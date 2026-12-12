@@ -8,6 +8,7 @@
 #   2. add that user to the gamemode and lact groups
 #   3. queue the kernel-cachyos MOK cert with the user's password
 #   4. remove the selinux pattern packages the product selects for Agama's sake
+#   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
 # The password is never printed: the log only says whether it was readable.
 exec >/var/log/varanus-post.log 2>&1
 echo "== varanus-post $(date -Is)"
@@ -47,6 +48,21 @@ if [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
 fi
 echo "-- MOK: pending after: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
 echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
+
+# 5. Default boot kernel (decisions.md "Default boot kernel"). varanus-secureboot's file
+# trigger only starts its unit on a running systemd, and a package trigger is too early
+# anyway: Agama writes the bootloader config in its finishing step, after the packages
+# (checked 2026-12-12). So nothing sets the default, and GRUB boots the kernel that sorts
+# highest. Run the rule in the target here: with the cert only pending it picks
+# kernel-default, and the unit moves to kernel-cachyos at the first boot after enrollment.
+# mokutil needs efivarfs, rpm and findmnt need /proc and /dev.
+bound=()
+for d in proc sys dev; do
+  mountpoint -q "/mnt/$d" || { mount --rbind "/$d" "/mnt/$d" && mount --make-rslave "/mnt/$d" && bound+=("$d"); }
+done
+echo "-- default: $(chroot /mnt varanus-secureboot default 2>&1 | tr '\n' ' ')"
+for d in "${bound[@]}"; do umount -R "/mnt/$d"; done
+echo "RESULT default boot entry: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
 
 # 4. SELinux: Agama writes security=selinux only when the "selinux" pattern is selected
 # (agama-manager set_selinux_config), so the product selects it. decisions.md "Patterns and

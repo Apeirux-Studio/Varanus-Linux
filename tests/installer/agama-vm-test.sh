@@ -20,6 +20,8 @@
 #   served on the host; same signed metadata, so the GPG check is unchanged.
 #   LOCAL_RPMS="build-out/base ..." (with MIRROR=1): also serve those dirs' binary RPMs as an
 #   unsigned repo at priority 90, to test package changes not yet on OBS.
+#   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
+#   that zypp's requested locales on the installed system follow it.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -36,7 +38,10 @@ SB=${SECUREBOOT:-1}
 RESUME=${RESUME:-0}
 MIRROR=${MIRROR:-0}
 LOCAL_RPMS=${LOCAL_RPMS:-}
+LOCALE=${LOCALE:-}
+KEYMAP=${KEYMAP:-}
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
+[ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 USERNAME=gamer
 USERPW=varanus-test   # first user's password, also the MOK password; throwaway VM only
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
@@ -104,14 +109,18 @@ EOF
   xorriso -as mkisofs -quiet -V OEMDRV -J -R -o "$W/oemdrv.iso" "$W/oemdrv" 2>/dev/null
 
   # The "image" config: what a Varanus installer image would load before the user arrives.
-  python3 - tests/installer/varanus-post.sh "$REPO_URL" "$FPR" "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" > "$W/profile.json" <<'EOF'
+  python3 - tests/installer/varanus-post.sh "$REPO_URL" "$FPR" "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" \
+    "$LOCALE" "$KEYMAP" > "$W/profile.json" <<'EOF'
 import json, sys
 post, url, fpr, local = open(sys.argv[1]).read(), sys.argv[2], sys.argv[3], sys.argv[4]
+locale, keymap = sys.argv[5], sys.argv[6]
 repos = [{"alias": f"varanus-{p.lower()}", "url": url.format(p=p), "gpgFingerprints": [fpr]}
          for p in ("Core", "Gaming", "Kernel")]
 if local:
     repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
+l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap)) if v}
 print(json.dumps({
+    **({"l10n": l10n} if l10n else {}),
     "product": {"id": "Varanus"},
     "software": {"onlyRequired": True, "extraRepositories": repos},
     "scripts": {"post": [{"name": "varanus-post", "chroot": False, "content": post}]},
@@ -157,7 +166,8 @@ print("  config: product", c.get("product", {}).get("id"),
       "| repos", len(c.get("software", {}).get("extraRepositories", [])),
       "| post scripts", len(c.get("scripts", {}).get("post", [])),
       "| user", u.get("userName"), "| password shown in plain text:",
-      bool(u.get("password")) and not u.get("hashedPassword"))'
+      bool(u.get("password")) and not u.get("hashedPassword"),
+      "| l10n", c.get("l10n", c.get("localization")))'
 
   if [ -n "$LOCAL_RPMS" ]; then
     # allowUnsigned covers repo metadata only: zypp still asks about each unsigned package,
@@ -206,7 +216,12 @@ ok "installed system boots, ssh up"
 echo "== installed system"
 running=$(g uname -r)
 echo "  kernel: $running; cmdline: $(g cat /proc/cmdline)"
-[[ $running == *cachyos* ]] && ok "booted kernel-cachyos by default" || bad "default boot is $running"
+# decisions.md "Default boot kernel": under Secure Boot the cert isn't enrolled at install
+# time, so the post script's varanus-secureboot run picks kernel-default; kernel-cachyos
+# follows from the next boot (checked at the end). Without Secure Boot, kernel-cachyos now.
+echo "  varanus-secureboot state: $(g "cat /var/lib/varanus-secureboot/default-kernel 2>&1" | tr '\n' ' ')"
+first=cachyos; [ "$SB" = 1 ] && first=default
+[[ $running == *-$first ]] && ok "first boot: kernel-$first" || bad "first boot is $running, not kernel-$first"
 state=$(g systemctl is-system-running)
 [ "$state" = running ] && ok "system running" || { bad "system state: $state"; g "systemctl --failed --no-legend" | sed 's/^/    /'; }
 if [ "$SB" = 1 ]; then
@@ -220,8 +235,9 @@ pats=$(g "rpm -qa 'patterns-*' | grep -v '^patterns-glibc-hwcaps-'")
 [ -z "$pats" ] && ok "no patterns installed (hwcaps trigger aside: $(g "rpm -qa 'patterns-glibc-hwcaps-*'"))" \
   || bad "patterns installed: $(tr '\n' ' ' <<<"$pats")"
 echo "  packages installed: $(g 'rpm -qa | wc -l')"
-inr=$(g "zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^ *[a-z0-9]' ")
-echo "  zypper inr --dry-run would add Recommends: $(g "zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
+# LC_ALL=C: the messages are parsed, and a LOCALE run translates them.
+inr=$(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^ *[a-z0-9]' ")
+echo "  zypper inr --dry-run would add Recommends: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
 g "test -f /usr/etc/zypp/zypp.conf.d/50-varanus.conf" && ok "varanus-settings onlyRequires drop-in present" || bad "no 50-varanus.conf"
 g "zypper -n --no-refresh lr -u" | grep -ci varanus | xargs -I{} echo "  varanus repos in the target: {}"
 opts=$(g "findmnt -no OPTIONS /")
@@ -230,7 +246,7 @@ g "grep -E ' / ' /etc/fstab" | sed 's/^/    fstab: /'
 echo "  btrfs default subvolume: $(g 'btrfs subvolume get-default /')"
 g "snapper --no-dbus list-configs 2>/dev/null | grep -q root" && ok "snapper root config" || bad "no snapper root config"
 echo "  bootloader: $(g "grep -h LOADER_TYPE /etc/sysconfig/bootloader")"
-ids=$(g "id $USERNAME")
+ids=$(g "LC_ALL=C id $USERNAME")
 echo "  $ids"
 for grp in wheel gamemode lact; do
   [[ $ids == *"($grp)"* ]] && ok "$USERNAME in $grp" || bad "$USERNAME not in $grp"
@@ -249,6 +265,32 @@ g "zypper -n in --no-recommends tree" >/dev/null 2>&1
 after=$(g "snapper --no-dbus list --type pre-post --columns pre-number,post-number,description | tail -1")
 [[ $after == *zypp* ]] && ok "zypper install made a pre/post snapshot pair (last before: $before; now: $(xargs <<<"$after"))" \
   || bad "no zypp snapshot after zypper install: $after"
+
+if [ -n "$LOCALE" ]; then
+  echo "== locale $LOCALE"
+  lang=${LOCALE%%[._]*}
+  echo "  locale.conf: $(g "cat /etc/locale.conf 2>/dev/null" | tr '\n' ' ')"
+  [[ $(g "grep '^LANG=' /etc/locale.conf") == *"$LOCALE"* ]] && ok "LANG=$LOCALE in /etc/locale.conf" \
+    || bad "/etc/locale.conf: $(g "cat /etc/locale.conf 2>&1")"
+  req=$(g "cat /var/lib/zypp/RequestedLocales 2>&1")
+  echo "  /var/lib/zypp/RequestedLocales: $(tr '\n' ' ' <<<"$req")"
+  grep -qE "^$lang([_.@]|\$)" <<<"$req" && ok "zypp requested locales include $lang" \
+    || bad "zypp requested locales lack $lang"
+  g "zypper -n --no-refresh locales" > "$W/zypper-locales.log" 2>&1
+  echo "  zypper locales: $W/zypper-locales.log; lines naming $lang:"
+  grep -E "^${lang}[_ ]" "$W/zypper-locales.log" | sed 's/^/    /'
+  echo "  translation packages installed: $(g "rpm -qa --qf '%{NAME}\n' | grep -cE -- '-lang\$|-translations\$'")"
+  # What a zypper run in the installed system would add for the requested locales.
+  echo "  zypper inr --dry-run: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'new packages? to install'")"
+fi
+
+if [ "$SB" = 1 ]; then
+  echo "== reboot: the unit has seen the enrolled cert"
+  echo "  post script: $(grep -h '^RESULT default' "$W/post.log")"
+  echo "  first boot's unit: $(g "journalctl -b -u varanus-secureboot-default -o cat --no-pager | grep '^default:'" | tr '\n' ' ')"
+  reboot_vm && running=$(g uname -r) && [[ $running == *-cachyos ]] && ok "second boot: kernel-cachyos ($running)" \
+    || bad "second boot: ${running:-no ssh}"
+fi
 
 echo "fails: $fails (logs and screenshots in $W)"
 exit "$fails"

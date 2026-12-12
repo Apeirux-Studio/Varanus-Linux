@@ -31,9 +31,11 @@ How the test drives it:
   the first user as a separate load, the way the web UI sets it. Then `agama install`.
 - The post script `tests/installer/varanus-post.sh` (`chroot: false`) reads the first user
   from `agama config show`, adds them to `gamemode` and `lact`, and queues the
-  kernel-cachyos cert with `mokutil --import`, using that user's password.
+  kernel-cachyos cert with `mokutil --import`, using that user's password. Since
+  2026-12-12 it also sets the default boot kernel (below, "Locale and default boot").
 - Power off, boot the disk with the same UEFI variables, answer MokManager with the
-  user's password, then check the installed system over ssh.
+  user's password, then check the installed system over ssh. Under Secure Boot the test
+  reboots once more and expects kernel-cachyos.
 
 Findings while setting it up:
 - Product file: agama-web-server stops at start-up when a product has no `icon:`.
@@ -150,6 +152,55 @@ What each fix is, and why it was needed:
   `zypper in tree` works and snapper shows the pair `zypp(zypper)`. Our product now lists
   it too, and varanus-base Requires the capability `openSUSE-repos` (any flavor, e.g. the
   `-NVIDIA` one) so it can't be removed.
+
+### Locale and default boot (2026-12-12)
+
+Run: `tests/installer/mirror-repos.py && MIRROR=1 LOCALE=de_DE.UTF-8 KEYMAP=de
+tests/installer/agama-vm-test.sh` (Secure Boot on; mirror refreshed the same day:
+varanus-base 0.6.2, varanus-settings 0.6.1, kernel-cachyos 7.3.8.1-1.3, kernel-default
+7.3.8-1.1). `LOCALE` adds `"l10n": {"locale": ..., "keymap": ...}` to the image profile (the
+key in the ISO's config schema; `localization` is the deprecated name). Output:
+`build-out/vm/agama-test-de.out` (run 8), `build-out/vm/agama-test-de2.out` (run 9).
+
+| Check | Run 8 | Run 9 (post script step 5) |
+|---|---|---|
+| `agama config show` l10n | `de_DE.UTF-8`, keymap `de` | same |
+| `/etc/locale.conf` | `LANG=de_DE.UTF-8` | same |
+| `/var/lib/zypp/RequestedLocales` | `de_DE`, `de` (`zypper locales`: both "Angefordert", `en` fallback) | same |
+| Translation packages installed (`-lang`, `-translations`) | 43 of 773 packages | same |
+| grubenv after install | `saved_entry=openSUSE Tumbleweed` (a title) | id path of the kernel-default entry |
+| First boot (MOK enrolled at this boot) | kernel-default, **by version sort** | kernel-default, set by varanus-secureboot |
+| Unit at first boot | `boot entry set to 7.3.8-1-cachyos` | same |
+| Second boot | kernel-cachyos (checked by hand) | kernel-cachyos |
+| Checks | 1 failure (test expected kernel-cachyos at first boot) | 29 pass, 0 fail |
+
+Findings:
+- Agama sets zypp's requested locales from `l10n.locale` (closes the open point in
+  lang-onlyrequires.md).
+- **Default boot at install time.** varanus-secureboot's `%transfiletriggerin` starts
+  `varanus-secureboot-default.service` only when systemd runs (`/run/systemd/system`), so in
+  the installer nothing set the default. GRUB then booted the top entry, the kernel that
+  sorts highest: on 2026-12-12 both were 7.3.8-1 and `default` sorts above `cachyos`. Run 7
+  booted kernel-cachyos first only because it was newer then. Had kernel-cachyos sorted
+  first and the user skipped MokManager, the first boot would have stopped at "bad shim
+  loader signature" (decisions.md "Default boot kernel" exists to prevent that).
+- Fix, in `tests/installer/varanus-post.sh` step 5: bind `/proc`, `/sys`, `/dev` into `/mnt`
+  and run `chroot /mnt varanus-secureboot default`. With the cert pending it logs
+  "7.3.8-1-cachyos needs its certificate enrolled; using 7.3.8-1-default" and sets that
+  entry by id path. Its state file records `last=` that kernel, so the first boot doesn't
+  count as a pick from the boot menu, and the unit moves the default to kernel-cachyos.
+- A package trigger can't do this (tried 2026-12-12 with a varanus-secureboot 0.3.1 build,
+  not kept): libzypp installs each package with its own `rpm --root /mnt` call and runs every
+  `%posttrans` and `%transfiletriggerin` at the end (`rpm --runposttrans`). varanus-secureboot's
+  trigger did run there (17:51:47), but Agama writes the bootloader config (`/etc/sysconfig/bootloader`,
+  `GRUB_DEFAULT=saved`, `grub.cfg`) in its finishing step, after `software_install`
+  (17:52:02), so grubenv kept the title. Decided with the user: the installer's post script
+  sets it (KIWI/Agama image files, Phase 5).
+- So under Secure Boot the user's first boot is always kernel-default, and kernel-cachyos
+  starts from the second boot. Without Secure Boot the post script picks kernel-cachyos
+  right away (not run on 2026-12-12; `SECUREBOOT=0` expects it).
+- Test notes: the guest's command output follows its locale, so the test parses `zypper`
+  and `id` output under `LC_ALL=C`.
 
 Test harness notes: the first run's MOK step failed because QEMU `sendkey` needs `minus`
 for `-` (fixed with `typetext` in `tests/lib/vm.sh`); MokManager then showed "Password

@@ -38,7 +38,10 @@ Translation packages only the Recommends install has, beyond the above: none-loc
   `qtkeychain-qt6-lang-all`, no `locale()`, and only libqt6keychain1 Recommends it. Fix:
   `(qtkeychain-qt6-lang if libqt6keychain1)` in varanus-base 0.6.2. So a `*-lang` glob in
   the drift baseline would be wrong; the baseline lists the checked names.
-- Unverified: that an Agama install in another language sets zypp's requested locales
-  (`/var/lib/zypp/RequestedLocales`) on the installed system. Check in the installer VM test.
+- An Agama install in another language sets zypp's requested locales on the installed
+  system (checked 2026-12-12, installer VM test with `LOCALE=de_DE.UTF-8`, docs/research/installer.md
+  "Locale and default boot"): `/var/lib/zypp/RequestedLocales` holds `de_DE` and `de`,
+  `/etc/locale.conf` `LANG=de_DE.UTF-8`, and 43 translation packages come in under
+  `onlyRequired`. So the `locale()` provides above work on a real install.
 - Cosmetic: the script's `requested:` line prints empty (its parse of `zypper locales`
   output is wrong); the counts show `addlocale de` took effect.

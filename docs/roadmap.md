@@ -15,6 +15,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > drift job kept, dnf5 rejected. Recommends-off stays until upstream zypper#240 (libsolv
 > `disfavor`) lands. Gentoo unsurveyed; revisit only if Tumbleweed hits a blocker. Browser:
 > Brave from Brave's RPM repo, others at first boot (decisions.md "Browser").
+> Installer VM test 2026-12-12 (docs/research/installer.md "Locale and default boot"): a
+> German Agama install sets zypp's RequestedLocales (`de_DE de`). Found: nothing set the
+> default boot kernel at install time (the varanus-secureboot trigger needs a running
+> systemd), so the first boot was whichever kernel sorts highest. Fixed in the prototype
+> post script (step 5, `chroot /mnt varanus-secureboot default`); 29/29 checks pass (run 9).
+> Moving it into varanus-secureboot's trigger was tried and dropped: Agama writes the
+> bootloader config after all package triggers (installer.md). Step 5 was restored as in
+> run 9 and not re-run after the restore.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
@@ -35,8 +43,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    `#0b7285`, steel `#6a8599`, amber `#ec9a1e`, light `#dae4ec`. Contrast: navy text on teal
    buttons (white on teal fails, 2.97:1); light themes need deep teal. Splash notes: script
    theme, throbber instead of a progress bar, no text, needs a password-prompt state.
-2. Check that Agama sets zypp's RequestedLocales on a non-English install (installer VM
-   test; docs/research/lang-onlyrequires.md). btrfsmaintenance leftovers, need hardware:
+2. btrfsmaintenance leftovers, need hardware:
    whether missed monthly balance/scrub fire right at boot (Persistent catch-up), and
    whether scrub hurts game I/O on NVMe (`none` scheduler ignores the idle class). Open
    decision raised 2026-12-11: `:Optimized` with CachyOS's flags (decisions.md "Open").
@@ -321,7 +328,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       three installer files, turned from the prototypes in `tests/installer/` into packaged
       files. They already do, in the VM: the MOK cert queued with the user's new password
       (decisions.md "kernel-cachyos MOK enrollment"), the first user in `gamemode` and `lact`
-      (docs/system-config.md), `compress=zstd:1`, SELinux. Still to do there: explain the
+      (docs/system-config.md), `compress=zstd:1`, SELinux, the default boot kernel
+      (post script step 5; a package trigger runs before Agama writes the bootloader config,
+      so it stays in the post script, decided with the user 2026-12-12). Still to do there: explain the
       MokManager screen to the user; decide whether the image profile or a `varanus-repos`
       package adds our repos; put our packages on the ISO (OBS home repos serve ~40 KB/s)
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`

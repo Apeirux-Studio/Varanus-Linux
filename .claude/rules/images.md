@@ -7,6 +7,11 @@ paths:
 
 - One KIWI description, one profile per desktop (`kde` now). Shared parts stay
   desktop-agnostic.
+- The ISO package is a `_link` to `openSUSE:Factory/agama-installer` (decisions.md "ISO
+  type", "ISO sources"). `images/` holds the `_link`, our full `agama-installer.kiwi` (it
+  replaces Factory's; SPDX `GPL-2.0-only`) and our own files. Don't copy Factory's
+  `config.sh`, `fix_bootconfig` or `live-root.tar.xz` into the repo: they come through the link.
+  The package isn't scmsync: push it with osc (OBS write, needs the user's OK).
 - Explicit package lists only. No patterns (`namedCollection`) and no recommends, so
   the installed system matches what `varanus-base` + the desktop package require.
 - The ISO must check for x86-64-v3 (`/lib64/ld-linux-x86-64.so.2 --help` lists

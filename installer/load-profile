@@ -1,0 +1,25 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Loads the Varanus image profile into Agama when the installer starts, before the user
+# reaches the web UI (decisions.md "Installer"; docs/research/installer.md "The ISO's KIWI
+# description and profile loading"). Only loads it: nothing is installed until the user
+# says so. A profile given with inst.auto= loads after this one (the unit runs before
+# agama-autoinstall.service) and so takes precedence.
+#   /usr/share/varanus-installer/profile.json: product, onlyRequired, our repos, storage
+#   /usr/libexec/varanus-installer/varanus-post.sh: added as the post script
+# The profile is JSON, which can't carry comments; the reasons for its settings are in
+# varanus-installer.spec.
+set -euo pipefail
+profile=${VARANUS_PROFILE:-/usr/share/varanus-installer/profile.json}
+post=${VARANUS_POST:-/usr/libexec/varanus-installer/varanus-post.sh}
+
+# agama-web-server.service starts before it answers.
+for _ in $(seq 120); do
+  agama config show >/dev/null 2>&1 && break
+  sleep 1
+done
+
+jq --rawfile post "$post" \
+  '.scripts.post = [{"name": "varanus-post", "chroot": false, "content": $post}]' \
+  "$profile" | agama config load
+echo "Varanus installer profile loaded"

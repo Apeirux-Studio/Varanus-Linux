@@ -14,7 +14,7 @@ installed), then replays each solver testcase through libsolv's `testsolv` with
 | Side | Set | Solver |
 |---|---|---|
 | Stock | Agama `tumbleweed.yaml`: `pattern:enhanced_base`, `pattern:selinux`, `os-prober`, NetworkManager, openSUSE-repos-Tumbleweed, sudo-policy-wheel-auth-self; KDE chosen (`pattern:kde`) | Recommends on |
-| Varanus | `tests/installer/varanus-product.yaml` (`pattern:selinux` + mandatory_packages), varanus-gaming, `pattern:kde` as the stand-in for varanus-desktop-kde | `--no-recommends` (= `solver.onlyRequires`) |
+| Varanus | `installer/varanus.yaml` (`pattern:selinux` + mandatory_packages), varanus-gaming, `pattern:kde` as the stand-in for varanus-desktop-kde | `--no-recommends` (= `solver.onlyRequires`) |
 | Both | openSUSE-release, kernel-default, snapper, btrfsprogs, grub2-x86_64-efi, shim (what Agama adds) | |
 
 Without a product package in the set, the solver picks `Aeon-release`, so both sides name

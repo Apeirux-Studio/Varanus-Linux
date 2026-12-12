@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=Load the Varanus installer profile into Agama
+Documentation=https://github.com/Nwyfre/Varanus-Linux
+# The agama CLI talks to the web server. agama-autoinstall loads a user's inst.auto=
+# profile, which must come after ours to override it.
+After=agama-web-server.service
+Requires=agama-web-server.service
+Before=agama-autoinstall.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/varanus-installer/load-profile
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=multi-user.target

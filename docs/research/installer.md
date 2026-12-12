@@ -22,6 +22,10 @@ https://download.opensuse.org/repositories/systemsmanagement:/Agama:/Release/ima
 `agama-25+727.31ebf67f3-167.8` and `agama-products-opensuse-25+690.c5cb3b637-94.1`.
 
 How the test drives it:
+- Runs 1 to 10 (2026-12-10 to 2026-12-12) describe the prototypes below. Since then the
+  files are the `varanus-installer` package (`installer/varanus.yaml`, `profile.json`,
+  `varanus-post.sh`), and the test installs that RPM in the live system and starts its
+  profile unit ("varanus-installer package" below).
 - A second disk labelled `OEMDRV` holds `autoinst.json`. Agama loads it by itself at boot.
   Its only content is a pre script that lets the test's ssh key in, so nothing else is set.
 - Over ssh: `tests/installer/varanus-product.yaml` goes to
@@ -161,6 +165,8 @@ varanus-base 0.6.2, varanus-settings 0.6.1, kernel-cachyos 7.3.8.1-1.3, kernel-d
 7.3.8-1.1). `LOCALE` adds `"l10n": {"locale": ..., "keymap": ...}` to the image profile (the
 key in the ISO's config schema; `localization` is the deprecated name). Output:
 `build-out/vm/agama-test-de.out` (run 8), `build-out/vm/agama-test-de2.out` (run 9).
+Run 10 (2026-12-12, `build-out/vm/agama-test-de3.out`) repeats run 9 after step 5 was
+restored from the trigger experiment below: 29 pass, 0 fail, same results as run 9.
 
 | Check | Run 8 | Run 9 (post script step 5) |
 |---|---|---|
@@ -207,6 +213,59 @@ for `-` (fixed with `typetext` in `tests/lib/vm.sh`); MokManager then showed "Pa
 doesn't match", and the unenrolled kernel-cachyos stopped at "Verification failed:
 Security Policy Violation" and a GRUB menu with no countdown, as in boot-default.md.
 
+### The ISO's KIWI description and profile loading (2026-12-12, source read, not run)
+
+Factory builds the Agama ISO itself (`openSUSE:Factory/agama-installer`, the same files as
+`systemsmanagement:Agama:Release`; Tumbleweed ships `skelcd-agama-installer-openSUSE` 25.0.0
+and Agama 25+727, the same Agama build as `:Release`). The package holds
+`agama-installer.kiwi`, `config.sh`, `fix_bootconfig`, `config-cdroot.tar.xz` and
+`live-root.tar.xz`, generated from Agama's `live/` directory (~100 files, GPLv2).
+- The image is a kiosk: `gnome-kiosk` + Firefox on Agama's web UI, `agama-products-opensuse`,
+  and openSUSE branding for GRUB, Plymouth and Firefox.
+- Boot menu (`config-cdroot/fix_bootconfig.x86_64`): entries read "Install <profile> (<arch>)"
+  with `_` in the KIWI profile name turned into spaces. The GRUB theme is `SLE` if that
+  directory exists, else `openSUSE`. `config.sh` sets the volume label
+  `Install-<profile>-<arch>` and the live root from it. KIWI profile names are limited to 16
+  characters (a comment in the kiwi file: the ISO volume ID is at most 32).
+- A `_link` package can replace a linked file with its own: `home:technicomp:benchtop:installer`
+  links to Factory's `agama-installer` with its own `_multibuild` (flavor `TCBL`); `osc cat`
+  of the expanded package gives theirs, Factory's says `openSUSE`. `agama-installer:TCBL`
+  showed `succeeded` (`osc results`, 2026-12-12).
+
+**Preloading a profile.** `agama-autoinstall.service` (After/BindsTo
+`agama-web-server.service`) runs `agama-autoinstall`, which reads options from
+`/run/agama/cmdline.d/` (the kernel command line plus the image's `/etc/cmdline.d`). With
+no `inst.auto=`, it tries fixed locations: `label://OEMDRV/autoinst.{jsonnet,json,xml}`,
+`/run/initramfs/live/autoinst.*` (the medium's root) and `/autoinst.*` (the image root).
+**After any profile loads it starts the install** and then reboots, unless `inst.install=0`
+is set. So a profile in the image root would install without asking unless every boot carries
+`inst.install=0`, and that flag would also stop a user's own `inst.auto=` unattended install.
+Plan instead: our own unit, ordered after `agama-web-server.service` and before
+`agama-autoinstall.service`, runs `agama config load` on our profile, the same call
+`agama-vm-test.sh` makes over ssh. A user's `inst.auto` profile then still loads on top.
+Unverified: when the web server is ready to answer after it starts (the unit may need to wait).
+
+### varanus-installer package (2026-12-12)
+
+Run: `tools/local-build installer && MIRROR=1 tests/installer/agama-vm-test.sh` (Secure Boot
+on, no locale; output `build-out/vm/agama-test-pkg.out`). The test installs
+`varanus-installer-0.1.0` in the live ISO with `rpm -i`, restarts `agama.service` and
+`agama-web-server.service`, and starts `varanus-installer-profile.service` straight after.
+Container test: `tests/installer/install-test.sh` (13 checks, header has the command).
+
+| Check | Result |
+|---|---|
+| `rpm -i` in the live system (its Requires are all on the stock ISO) | pass |
+| Unit enabled by the preset | pass |
+| Unit loads the profile right after a web server restart (load-profile's wait) | pass |
+| Agama config after the unit: product Varanus, onlyRequired, 3 repos, post script | pass |
+| Install (57 min, mirror) and every installed-system check of run 9/10 | 34 pass, 0 fail |
+
+Finding: a later `agama config load` **replaces** list values rather than appending to them.
+After the test's own load, `scripts.post` held its 2 scripts (not 3) and
+`software.extraRepositories` its 3 mirror repos (not 6). So a user's `inst.auto` profile
+that sets repos or scripts drops ours; it must repeat them if it wants them.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.
@@ -234,6 +293,11 @@ Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.
 - Agama profile keys used: `agama config show` / `agama config load` on the ISO above.
 - Agama SELinux switch: https://github.com/agama-project/agama/blob/master/rust/agama-manager/src/actions.rs
   (`set_selinux_config`, read 2026-12-10), consistent with the run 4 journal.
+- Agama ISO description: `osc cat openSUSE:Factory agama-installer <file>` and
+  https://github.com/agama-project/agama/tree/master/live (read 2026-12-12).
+- Profile autoloading: https://github.com/agama-project/agama/blob/master/rust/agama-autoinstall/src/main.rs,
+  `auto_loader.rs`, `rust/share/agama-autoinstall.service`,
+  `rust/agama-utils/src/kernel_cmdline.rs` (read 2026-12-12).
 - Pattern contents: `tools/tw-pkg info patterns-base-base patterns-base-bootloader
   patterns-base-selinux patterns-base-minimal_base` (2026-12-10).
 - Calamares: the `calamares-3.4.2-1.3` RPM's `usr/lib64/calamares/modules/` (bootloader,

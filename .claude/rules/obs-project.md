@@ -39,7 +39,8 @@ paths:
   `buildtime` mode.
 - Package meta: `obs/packages/<pkg>.meta.xml` with
   `<scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=<dir>#main</scmsync>`
-  (decision "Source delivery"). Package sources are never `osc commit`ted. The build
+  (decision "Source delivery"). Package sources are never `osc commit`ted, except the
+  ISO's `_link` package (`images/`, decision "ISO sources"). The build
   description must sit at the top of `<dir>`.
 - Every scmsync package also gets a `trigger_services` step in `.obs/workflows.yml`, or
   pushes won't reach OBS. Add the step only once the package exists on OBS (meta

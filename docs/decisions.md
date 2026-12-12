@@ -148,6 +148,7 @@ OBS clones and builds it directly, so there's no `osc commit` and no duplicate s
   and reports results as GitHub commit statuses.
 - Prjconf and project meta stay in `obs/` and are applied with `osc meta`, not via
   whole-project scmsync (`_config`), which the OBS guide calls more limited.
+- Exception: the ISO package is a `_link` pushed with osc ("ISO sources").
 - Requires a public repo. build.opensuse.org workers have no network, so upstream sources
   come from a server-side `_service`: `obs_scm` in default mode (the OBS source server,
   which has network, clones the pinned tag after each sync), then buildtime `tar` +
@@ -638,8 +639,9 @@ The ISO runs the unmodified Agama installer and adds three files of ours:
 - A post script: adds the first user to `gamemode` and `lact`, queues the kernel-cachyos
   MOK cert with the password the user just set (`agama config show` has it), and removes
   the selinux pattern packages.
-Prototypes: `tests/installer/varanus-product.yaml`, `varanus-post.sh` and the profile in
-`agama-vm-test.sh`. Packaging them into the KIWI ISO is a Phase 5 task.
+Packaged as `varanus-installer` (`installer/`, 2026-12-12: `varanus.yaml`, `profile.json`,
+`varanus-post.sh`, and a unit that loads the profile at boot); runs 1 to 10 of
+`agama-vm-test.sh` used them as prototypes in `tests/installer/`.
 Agama turns SELinux on only when the `selinux` pattern is selected, so the product selects
 it and the post script removes the two pattern packages (their contents are varanus-base
 Requires). Agama doesn't copy installation repos to the target, hence
@@ -650,6 +652,40 @@ stock Agama (docs/research/installer.md, run 7, 2026-12-10).
 Alternatives considered: Calamares (ships no openSUSE configuration, its zypp backend fails
 on current zypper, no snapper, SELinux or MOK handling: all of it would be ours to write and
 maintain); a patched Agama (a fork to maintain, with nothing it needs to change yet).
+
+### ISO type: installer-only first, forked from the Agama ISO's KIWI description (2026-12-12)
+The first Varanus ISO boots straight into the installer, as the stock Agama ISO does: a
+kiosk browser shows Agama's web UI, with no live desktop to try. Its KIWI description is a
+fork of `systemsmanagement:Agama:Release/agama-installer` (sources in Agama's `live/`
+directory on GitHub), with our product file, image profile and post script added ("Installer").
+Per-desktop KIWI profiles ("Desktop") pick which desktop the product file installs.
+A live KDE Plasma ISO may follow later as another image.
+Reason: the shortest way to a bootable, testable Varanus ISO, and the VM test already boots
+this kind of ISO. Chosen by the user.
+Alternatives considered: a live KDE ISO first, forked from `openSUSE:Factory:Live/livecd-openSUSE`
+(lets users test their GPU before installing, ~3 GB; that image still uses YaST's
+`live-net-installer`, and nobody upstream ships Agama in a live desktop yet: its Leap 16 list
+says "TODO: Try Agama?", read 2026-12-12); both at once (the most work up front). Either way
+Agama installs from the repos rather than copying the image.
+
+### ISO sources: an OBS `_link` to Factory's `agama-installer`, our kiwi file overriding theirs (2026-12-12)
+The `:Images` ISO package is a `_link` to `openSUSE:Factory/agama-installer`. It carries its
+own `agama-installer.kiwi` (x86_64 only, our profiles and packages, no openSUSE branding),
+which replaces Factory's file, plus an archive of our own files. `config.sh`,
+`fix_bootconfig` and the `live-root` overlay come from Factory, so they always match
+Tumbleweed's Agama packages. scmsync can't merge a `_link` (obs-reference.md "SCM bridge"),
+so this package is the exception to "Source delivery": its files live in `images/` and a
+tools script pushes them with osc, as for the `obs/` metas. Our kiwi file is derived from
+Agama's and carries `SPDX-License-Identifier: GPL-2.0-only`.
+Verified 2026-12-12: `home:technicomp:benchtop:installer` links to Factory's
+`agama-installer` with its own `_multibuild`; the expanded file is theirs, not Factory's, and
+`agama-installer:TCBL` builds.
+Reason: the least upstream code in our repo, and Agama's image scripts track Tumbleweed by
+themselves. Chosen by the user.
+Alternatives considered: a vendored fork of Agama's `live/` (~100 GPL-2.0 files) built via
+scmsync (re-synced by hand each Agama release, and a newer Tumbleweed Agama could break it
+silently); a `_link` that patches Factory's kiwi file instead of replacing it (breaks whenever
+upstream edits the lines it touches).
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

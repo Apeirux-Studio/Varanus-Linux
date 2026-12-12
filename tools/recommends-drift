@@ -37,7 +37,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 BASELINE = REPO / "docs/recommends-baseline.txt"
 # The installer's product file; its mandatory patterns and packages are the Varanus set.
-PRODUCT = REPO / "tests/installer/varanus-product.yaml"
+PRODUCT = REPO / "installer/varanus.yaml"
 # What Agama adds for every install (storage and boot), and the release package of the
 # product (base_product: openSUSE). Without a product, the solver picks Aeon-release.
 AGAMA = "openSUSE-release kernel-default snapper btrfsprogs grub2-x86_64-efi shim"

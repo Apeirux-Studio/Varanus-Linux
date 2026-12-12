@@ -5,13 +5,15 @@
 # boot the result and check it against what decisions.md asks of the installer.
 #   - Boot the unmodified ISO. A second disk labelled OEMDRV holds autoinst.json, which Agama
 #     loads by itself; its only content is a pre script that lets our ssh key in.
-#   - Over ssh: add tests/installer/varanus-product.yaml as an Agama product, load the
-#     "image" config (product, onlyRequired, our OBS repos, the post script
-#     tests/installer/varanus-post.sh), then the first user as a separate load, the way the
-#     web UI sets it after the image defaults. Then `agama install`.
+#   - Over ssh: install the varanus-installer RPM (installer/, built with
+#     `tools/local-build installer`) in the live system, restart Agama so it reads the product
+#     file, and start varanus-installer-profile.service, which loads the image profile as it
+#     will at boot on our ISO. Then the test's own settings (mirror or local repos, locale,
+#     a post script that keeps ssh access to the installed system), and the first user as a
+#     separate load, the way the web UI sets it after the image defaults. Then `agama install`.
 #   - Power off, boot the disk (same UEFI vars), answer MokManager with the user's password,
 #     and check the installed system over ssh.
-# Inputs: build-out/vm/agama/agama.iso (agama-installer.x86_64-openSUSE.iso, see the research
+# Inputs: build-out/installer/varanus-installer-*.noarch.rpm, build-out/vm/agama/agama.iso (agama-installer.x86_64-openSUSE.iso, see the research
 # note), build-out/vm/ovmf/ (as tests/lib/vm.sh). Needs network (packages come from
 # download.opensuse.org; our OBS repos can be as slow as 40 KB/s). Takes 20 min to 2 h.
 # Usage: [SECUREBOOT=0] [RESUME=1] tests/installer/agama-vm-test.sh
@@ -46,7 +48,6 @@ USERNAME=gamer
 USERPW=varanus-test   # first user's password, also the MOK password; throwaway VM only
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
 MOKPW=$USERPW
-FPR=0D985E0046888A1368D57B7092F2ED99017F0948   # home:johnny_swingdice OBS signing key
 REPO_URL='https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/{p}/x86_64_v3/'
 MIRROR_PORT=${MIRROR_PORT:-8089}
 [ -n "$LOCAL_RPMS" ] && [ "$MIRROR" != 1 ] && { echo "LOCAL_RPMS needs MIRROR=1"; exit 1; }
@@ -54,6 +55,8 @@ MIRROR_PORT=${MIRROR_PORT:-8089}
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
 [ -f "$ISO" ] || { echo "missing $ISO"; exit 1; }
+INST_RPM=$(find build-out/installer -maxdepth 1 -name 'varanus-installer-*.noarch.rpm' 2>/dev/null | sort | tail -1)
+[ -n "$INST_RPM" ] || { echo "missing varanus-installer RPM: tools/local-build installer"; exit 1; }
 
 if [ "$SB" = 1 ]; then
   code=$OVMF/ovmf-x86_64-ms-4m-code.bin vars=$OVMF/ovmf-x86_64-ms-4m-vars.bin
@@ -108,29 +111,31 @@ print(json.dumps({"scripts": {"pre": [{"name": "test-ssh", "content": pre}]}}))
 EOF
   xorriso -as mkisofs -quiet -V OEMDRV -J -R -o "$W/oemdrv.iso" "$W/oemdrv" 2>/dev/null
 
-  # The "image" config: what a Varanus installer image would load before the user arrives.
-  python3 - tests/installer/varanus-post.sh "$REPO_URL" "$FPR" "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" \
-    "$LOCALE" "$KEYMAP" > "$W/profile.json" <<'EOF'
+  # Test settings, loaded after the package's profile: the repos (only when they differ from
+  # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
+  python3 - installer/profile.json installer/varanus-post.sh "$REPO_URL" "$MIRROR" \
+    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" > "$W/test.json" 2> "$W/nrepos" <<'EOF'
 import json, sys
-post, url, fpr, local = open(sys.argv[1]).read(), sys.argv[2], sys.argv[3], sys.argv[4]
-locale, keymap = sys.argv[5], sys.argv[6]
-repos = [{"alias": f"varanus-{p.lower()}", "url": url.format(p=p), "gpgFingerprints": [fpr]}
-         for p in ("Core", "Gaming", "Kernel")]
-if local:
-    repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
+profile, post = json.load(open(sys.argv[1])), open(sys.argv[2]).read()
+url, mirror, local, locale, keymap = sys.argv[3:8]
+cfg = {}
+repos = profile["software"]["extraRepositories"]
+if mirror == "1" or local:
+    names = {"varanus-core": "Core", "varanus-gaming": "Gaming", "varanus-kernel": "Kernel"}
+    repos = [dict(r, url=url.format(p=names[r["alias"]])) for r in repos]
+    if local:
+        repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
+    cfg["software"] = {"extraRepositories": repos}
 l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap)) if v}
-print(json.dumps({
-    **({"l10n": l10n} if l10n else {}),
-    "product": {"id": "Varanus"},
-    "software": {"onlyRequired": True, "extraRepositories": repos},
-    "scripts": {"post": [{"name": "varanus-post", "chroot": False, "content": post}]},
-    # Agama ignores mount_options in a product's volume_templates (2026-12-10), so the
-    # profile sets them: "/" named with its options, the product's other volumes generated.
-    "storage": {"drives": [{"partitions": [
-        {"search": "*", "delete": True},
-        {"filesystem": {"path": "/", "mountOptions": ["compress=zstd:1"]}},
-        {"generate": "default"}]}]},
-}, indent=2))
+if l10n:
+    cfg["l10n"] = l10n
+# Root ssh access to the installed system with the installer's key.
+ssh = ("#!/bin/bash\ninstall -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \\\n"
+       "  && chroot /mnt systemctl enable sshd.service && echo ssh key copied > /var/log/test-ssh.log\n")
+cfg["scripts"] = {"post": [{"name": "varanus-post", "chroot": False, "content": post},
+                           {"name": "test-ssh", "chroot": False, "content": ssh}]}
+print(json.dumps(cfg, indent=2))
+print(len(repos), file=sys.stderr)
 EOF
   printf '{"user": {"fullName": "Test Gamer", "userName": "%s", "password": "%s", "hashedPassword": false}}\n' \
     "$USERNAME" "$USERPW" > "$W/user.json"
@@ -145,15 +150,31 @@ EOF
   echo "  agama: $(g "rpm -q agama agama-products-opensuse | tr '\n' ' '")"
   echo "  kernel cmdline: $(g cat /proc/cmdline)"
 
-  echo "== configure: Varanus product, image config, then the user"
+  echo "== configure: varanus-installer package, test settings, then the user"
   g "systemctl mask --runtime --now agama-autoinstall.service" >/dev/null 2>&1
-  gput tests/installer/varanus-product.yaml "$W/profile.json" "$W/user.json" || exit 1
-  g "cp /root/varanus-product.yaml /usr/share/agama/products.d/varanus.yaml && systemctl restart agama.service agama-web-server.service" \
-    || bad "restart Agama with the product file"
-  for _ in $(seq 60); do g "agama config show" >/dev/null 2>&1 && break; sleep 3; done
-  g "agama config load < /root/profile.json" > "$W/load-profile.log" 2>&1 \
-    && ok "image config loaded (product Varanus, onlyRequired, 3 OBS repos, post script)" \
-    || { bad "image config load: $(tail -5 "$W/load-profile.log")"; }
+  gput "$INST_RPM" "$W/test.json" "$W/user.json" || exit 1
+  g "rpm -i /root/$(basename "$INST_RPM")" > "$W/rpm-install.log" 2>&1 \
+    && ok "varanus-installer installed in the live system (its Requires are on the ISO)" \
+    || { bad "rpm -i varanus-installer: $(tail -3 "$W/rpm-install.log")"; exit 1; }
+  [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
+    && ok "profile unit enabled by the preset" || bad "profile unit not enabled"
+  # Started right after the web server, as at boot: load-profile has to wait for it.
+  g "systemctl restart agama.service agama-web-server.service && systemctl start varanus-installer-profile.service" \
+    > "$W/load-profile.log" 2>&1 \
+    && ok "varanus-installer-profile.service loaded the profile right after a web server restart" \
+    || bad "profile unit: $(tail -5 "$W/load-profile.log")"
+  g "journalctl -u varanus-installer-profile.service --no-pager" >> "$W/load-profile.log" 2>&1
+  c=$(g "agama config show") || c='{}'
+  python3 -c '
+import json, sys
+c = json.loads(sys.argv[1])
+ok = (c.get("product", {}).get("id") == "Varanus" and c.get("software", {}).get("onlyRequired")
+      and len(c.get("software", {}).get("extraRepositories", [])) == 3
+      and [s["name"] for s in c.get("scripts", {}).get("post", [])] == ["varanus-post"])
+sys.exit(0 if ok else 1)' "$c" && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script" \
+    || bad "profile in Agama after the unit: $(head -c 400 <<<"$c")"
+  g "agama config load < /root/test.json" > "$W/load-test.log" 2>&1 \
+    && ok "test settings loaded" || bad "test settings load: $(tail -5 "$W/load-test.log")"
   g "agama config load < /root/user.json" > "$W/load-user.log" 2>&1 && ok "first user loaded" \
     || bad "user load: $(tail -5 "$W/load-user.log")"
   # Recorded without the password value.
@@ -163,7 +184,7 @@ c = json.load(sys.stdin)
 u = c.get("user", {})
 print("  config: product", c.get("product", {}).get("id"),
       "| onlyRequired", c.get("software", {}).get("onlyRequired"),
-      "| repos", len(c.get("software", {}).get("extraRepositories", [])),
+      "| repos", len(c.get("software", {}).get("extraRepositories", [])), "(expected '"$(cat "$W/nrepos")"')",
       "| post scripts", len(c.get("scripts", {}).get("post", [])),
       "| user", u.get("userName"), "| password shown in plain text:",
       bool(u.get("password")) and not u.get("hashedPassword"),
@@ -193,6 +214,8 @@ echo "  install took $(( ($(date +%s) - start) / 60 )) min; $(tail -1 "$W/instal
 grep -q '^rc=0' "$W/install.log" && ok "agama install" || { bad "agama install"; tail -20 "$W/install.log"; }
 g "cat /var/log/varanus-post.log" > "$W/post.log" 2>&1
 grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post script did not run"
+grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
+  || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
 g "journalctl -b --no-pager" > "$W/installer-journal.log" 2>&1
 g "tar czf - /var/log/agama* 2>/dev/null" > "$W/agama-logs.tgz" 2>/dev/null

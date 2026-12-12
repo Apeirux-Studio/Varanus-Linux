@@ -24,6 +24,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
+| `installer/` | `varanus-installer`: Agama product file, image profile and post script for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
 | `cpu-check/` | `varanus-cpu-check`: refuses installation on CPUs below x86-64-v3 |
 | `needs-x86-64-v3-cpu/` | `varanus-needs-x86-64-v3-cpu`: marker built as RPM arch `x86_64_v3`, required by meta packages |
@@ -35,7 +36,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `game-devices-udev/` | `game-devices-udev` controller udev rules, without the Stadia flashing rules (`:Gaming`) |
 | `patterns/` | `patterns-varanus`: opt-in patterns for existing Tumbleweed users |
 | `branding/` | Release and branding packages |
-| `images/` | KIWI live ISO description |
+| `images/` | KIWI installer ISO description |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
 | `tests/` | Reproducible experiments and package tests |

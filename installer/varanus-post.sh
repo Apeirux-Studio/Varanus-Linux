@@ -1,9 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Agama post-install script (chroot: false) for tests/installer/agama-vm-test.sh: runs in
-# the installer after the packages are in; the new system is mounted at /mnt.
-# Checks what an installer-side Varanus step can do with the first user's details
-# (decisions.md "kernel-cachyos MOK enrollment", roadmap Phase 5 installer items):
+# Agama post-install script (chroot: false) of the Varanus installer: runs in the installer
+# after the packages are in; the new system is mounted at /mnt. load-profile puts it into
+# Agama's config (decisions.md "Installer", "kernel-cachyos MOK enrollment"):
 #   1. read the first user from Agama's config, as the web UI leaves it
 #   2. add that user to the gamemode and lact groups
 #   3. queue the kernel-cachyos MOK cert with the user's password
@@ -72,8 +71,4 @@ echo "-- selinux: $(grep -h '^GRUB_CMDLINE_LINUX_DEFAULT' /mnt/etc/default/grub)
 echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.autorelabel; do [ -e "$f" ] && printf '%s ' "$f"; done)"
 chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
-
-# Test plumbing only: root ssh access to the installed system with the installer's key.
-install -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \
-  && chroot /mnt systemctl enable sshd.service && echo "RESULT ssh key copied"
 exit 0

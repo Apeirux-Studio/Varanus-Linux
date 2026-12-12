@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Sat Dec 12 17:36:20 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0: the Agama product file, image profile and
+  post-install script of the Varanus installer ISO (tested as
+  prototypes in tests/installer/agama-vm-test.sh), plus
+  varanus-installer-profile.service, which loads the profile into
+  Agama at boot without starting an installation.

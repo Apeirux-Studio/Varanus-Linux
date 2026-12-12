@@ -3,28 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Published 2026-12-12 (commit 0d51ed8, `:Core` published): varanus-base 0.6.2-1.1
-> (`(man-pages-posix if man-pages)`, `(qt6-translations if libQt6Core6)`,
-> `(qtkeychain-qt6-lang if libqt6keychain1)`) and varanus-settings 0.6.1-1.1 (preset disables
-> btrfs-trim.timer and btrfs-defrag.timer; docs/research/btrfsmaintenance.md). Drift re-run
-> afterwards (snapshot 20261210): 1 to review, `plymouth-dracut` (on hold, branding), 0 stale.
-> Drift after 0.6.1 (docs/research/recommends-drift.md "After 0.6.1"): 11, not 8. 3 were
-> second-order (Recommends of packages 0.6.1 newly requires), triaged with the user. Re-run
-> the report after every varanus-base release.
-> Decided 2026-12-12 (decisions.md): "Base: Tumbleweed (reaffirmed)"; zypper + onlyRequires +
-> drift job kept, dnf5 rejected. Recommends-off stays until upstream zypper#240 (libsolv
-> `disfavor`) lands. Gentoo unsurveyed; revisit only if Tumbleweed hits a blocker. Browser:
-> Brave from Brave's RPM repo, others at first boot (decisions.md "Browser").
-> Installer VM test 2026-12-12 (docs/research/installer.md "Locale and default boot"): a
-> German Agama install sets zypp's RequestedLocales (`de_DE de`). Found: nothing set the
-> default boot kernel at install time (the varanus-secureboot trigger needs a running
-> systemd), so the first boot was whichever kernel sorts highest. Fixed in the prototype
-> post script (step 5, `chroot /mnt varanus-secureboot default`); 29/29 checks pass (run 9).
-> Moving it into varanus-secureboot's trigger was tried and dropped: Agama writes the
-> bootloader config after all package triggers (installer.md). Step 5 was restored as in
-> run 9 and not re-run after the restore.
+> Session 2026-12-12 (Phase 5 started): decided "ISO type" (installer-only first, like the
+> stock Agama ISO; live KDE ISO under Later) and "ISO sources" (OBS `_link` to Factory's
+> `agama-installer`, our own kiwi file overrides theirs, pushed with osc, not scmsync;
+> override verified on `home:technicomp:benchtop:installer`). New package `varanus-installer`
+> 0.1.0 in `installer/` (product file, image profile, post script, preset-enabled
+> `varanus-installer-profile.service` that runs `agama config load`; prototypes moved out of
+> `tests/installer/`). Local build, rpmlint clean, `tests/installer/install-test.sh` 13/13;
+> `MIRROR=1 tests/installer/agama-vm-test.sh` (installs the RPM in the live ISO) 34/34.
+> Found: a later `agama config load` replaces lists (repos, scripts) instead of appending
+> (installer.md "varanus-installer package"). Run 10 confirmed post script step 5: 29/29.
+> Earlier 2026-12-12: varanus-base 0.6.2 / varanus-settings 0.6.1 published; drift: only
+> `plymouth-dracut` (on hold, branding). Re-run the drift report after every varanus-base release.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
+0. Push varanus-installer (user OK): after `git push`, apply
+   `obs/packages/varanus-installer.meta.xml` (command in its header), check the `:Core`
+   build, then add its `trigger_services` step to `.obs/workflows.yml`. Then `images/`
+   (roadmap Phase 5 subtasks under "KIWI installer ISO"): `_link`, our
+   `agama-installer.kiwi` (x86_64, profile `Varanus_KDE`, `varanus-installer` instead of
+   `agama-products-opensuse`, `-upstream` branding packages), osc push script, `:Images`
+   meta + prjconf. Open point: the product file installs no desktop yet
+   (varanus-desktop-kde doesn't exist), so the first ISO installs a base system.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
    2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's
@@ -47,7 +47,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    whether missed monthly balance/scrub fire right at boot (Persistent catch-up), and
    whether scrub hurts game I/O on NVMe (`none` scheduler ignores the idle class). Open
    decision raised 2026-12-11: `:Optimized` with CachyOS's flags (decisions.md "Open").
-   Then the KIWI ISO with Agama (Phase 5).
 3. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
@@ -324,8 +323,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Push varanus-base 0.6.0 (base system, SELinux, tools, snapshot tooling, openSUSE-repos
       Requires) and varanus-unpattern 0.2.0 (keeps the hwcaps pattern) to OBS (pushed
       2026-12-11; confirm the builds finish, list review still to do)
-- [ ] KIWI live ISO (one description with a profile per desktop) carrying Agama and our
-      three installer files, turned from the prototypes in `tests/installer/` into packaged
+- [ ] KIWI installer ISO (decisions.md "ISO type", "ISO sources": an OBS `_link` to Factory's
+      `agama-installer` with our own kiwi file in `images/`, a profile per desktop) carrying
+      Agama and our three installer files, turned from the prototypes in `tests/installer/` into packaged
       files. They already do, in the VM: the MOK cert queued with the user's new password
       (decisions.md "kernel-cachyos MOK enrollment"), the first user in `gamemode` and `lact`
       (docs/system-config.md), `compress=zstd:1`, SELinux, the default boot kernel
@@ -333,6 +333,24 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       so it stays in the post script, decided with the user 2026-12-12). Still to do there: explain the
       MokManager screen to the user; decide whether the image profile or a `varanus-repos`
       package adds our repos; put our packages on the ISO (OBS home repos serve ~40 KB/s)
+  - [x] How the ISO loads our image profile without starting an install (2026-12-12,
+        installer.md "The ISO's KIWI description and profile loading"): our own unit runs
+        `agama config load` after agama-web-server, before agama-autoinstall (source read)
+  - [ ] `varanus-installer` 0.1.0 (`installer/`, `:Core`): product file, image profile, post
+        script, `varanus-installer-profile.service` + `load-profile` (preset-enabled). Local
+        build, rpmlint clean, `tests/installer/install-test.sh` 13/13 (2026-12-12). VM test
+        with the RPM in the live ISO passes 34/34 (installer.md "varanus-installer package").
+        Next: push +
+        apply `obs/packages/varanus-installer.meta.xml` (user OK), then the workflow step
+  - [ ] `images/`: `_link`, `agama-installer.kiwi` (x86_64 only, profile `Varanus_KDE` →
+        boot entry "Install Varanus KDE (x86_64)", label `Install-Varanus-KDE-x86_64`; drop
+        `agama-products-opensuse` and the openSUSE branding packages, whose GRUB theme
+        `fix_bootconfig.x86_64` expects, so the menu falls back to plain text until we have
+        branding; use `MozillaFirefox-branding-upstream`, `plymouth-branding-upstream`,
+        `grub2-branding-upstream`, all in Tumbleweed), the osc push script,
+        `obs/images.meta.xml` + prjconf. The ISO needs no v3 packages (varanus-installer is
+        noarch) until our packages go on it
+  - [ ] `agama-vm-test.sh` boots our ISO (ISO=) without the ssh-loaded product and profile
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
       (decisions.md "Default boot kernel", "GRUB menu")
 - [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;
@@ -344,3 +362,4 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] x86_64_v4 + znver4 repositories with automatic repo selection by CPU
 - [ ] COSMIC edition, then other desktops
 - [ ] Own domain in front of the download.opensuse.org repo URLs
+- [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")

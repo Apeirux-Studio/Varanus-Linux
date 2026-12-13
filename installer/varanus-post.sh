@@ -6,6 +6,7 @@
 #   1. read the first user from Agama's config, as the web UI leaves it
 #   2. add that user to the gamemode and lact groups
 #   3. queue the kernel-cachyos MOK cert with the user's password (only with Secure Boot on)
+#      and tell the user about the MokManager screen (an Agama question, in the background)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
 # The password is never printed: the log only says whether it was readable.
@@ -57,7 +58,29 @@ elif [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
     rm -f "$h"
   fi
 fi
-echo "-- MOK: pending after: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
+pending=$(mokutil --list-new 2>&1 | grep -c 'Subject:')
+echo "-- MOK: pending after: $pending"
+
+# 3b. Tell the user about MokManager before they reboot (decisions.md "kernel-cachyos MOK
+# enrollment"). An Agama question shows as a dialog in the web UI. It is asked in the
+# background: `agama questions ask` waits for the answer, and an unattended install has
+# nobody to give one (with questions.policy "auto" Agama answers it at once). The dialog
+# stays up until the user presses OK; then the CLI deletes the question.
+if [ "$sb_on" = true ] && [ "$pending" -gt 0 ]; then
+  notice=$(jq -n '{
+    class: "varanusMokNotice",
+    text: ("Secure Boot is on, so one more step is needed when the computer restarts. "
+      + "A blue screen will say \"Press any key to perform MOK management\". Press a key "
+      + "within 10 seconds, choose Enroll MOK, Continue and Yes, type the password of "
+      + "your user account, then choose Reboot. That screen may use a US keyboard layout."),
+    data: {details: ("This lets Varanus start its gaming kernel with Secure Boot on. If you "
+      + "miss the screen, Varanus starts with its standard kernel instead, and you can "
+      + "repeat this step later with: sudo varanus-secureboot")},
+    actions: [{id: "ok", label: "OK"}],
+    defaultAction: "ok"}')
+  setsid -f agama questions ask <<<"$notice" >/var/log/varanus-mok-notice.log 2>&1 \
+    && echo "RESULT mok notice asked" || echo "RESULT mok notice FAIL"
+fi
 echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
 
 # 5. Default boot kernel (decisions.md "Default boot kernel"). varanus-secureboot's file

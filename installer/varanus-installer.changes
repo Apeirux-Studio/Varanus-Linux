@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec 13 18:29:47 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.3:
+  * varanus-post tells the user, in a dialog in the installer,
+    about the MokManager screen at the next boot when it queued
+    the kernel-cachyos certificate. The question is asked in the
+    background, so unattended installs do not wait for it.
+
+-------------------------------------------------------------------
 Sun Dec 13 17:23:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.2:

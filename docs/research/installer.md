@@ -361,6 +361,35 @@ test now checks the skip and screenshots the first boot (`mok-prompt.ppm`).
   tests/installer/agama-vm-test.sh` (output `build-out/vm/agama-test-iso-14.4-nosb.out`):
   36 pass, 0 fail; MOK import skipped, no MokManager in the serial log, first boot kernel-cachyos.
 
+**MokManager notice in the installer (2026-12-13, varanus-installer 0.2.3).** Agama has no
+hook for a custom page, but `agama questions ask` (agama-cli 25+727) reads a question as
+JSON on stdin, creates it, waits for the answer, prints it and deletes the question. The web
+UI shows any question without a special class as a dialog: `text`, then `data.details` as a
+second paragraph, one button per action, no title (source at 31ebf67f3:
+`rust/agama-utils/src/api/question.rs` `QuestionSpec`, `rust/agama-cli/src/questions.rs`,
+`web/src/components/questions/{Questions,GenericQuestion,QuestionDialog}.tsx`). With
+`questions.policy: auto` Agama answers with `defaultAction`. varanus-post asks one
+(class `varanusMokNotice`, one action `ok`) after it queued the cert, with `setsid -f`, so
+the script and so the install never wait on it.
+
+| Check (`MIRROR=1 tests/installer/agama-vm-test.sh`, stock ISO, local 0.2.3 RPM) | Result |
+|---|---|
+| Secure Boot on: question pending after the install (`agama questions list`) | pass |
+| The dialog in the kiosk after the install (`mok-notice.png`): both paragraphs and OK | pass |
+| Enter on OK: question gone, `agama questions ask` printed `{"action":"ok"}`, then "Installation complete" with Reboot (`mok-notice-ok.png`) | pass |
+| Secure Boot off: no question (`SECUREBOOT=0`) | pass |
+| Install and the rest | SB on 35 pass (`build-out/vm/agama-test-sb-0.2.3c.out`), SB off 32 pass, 0 fail |
+
+- The dialog covers the page until OK is pressed, so the user reads it before the
+  Reboot button shows.
+- The stock-ISO path restarts `agama-web-server` after `rpm -i`, which left the kiosk on
+  "Log in as root". The test now sets a throwaway root password and logs the kiosk in
+  (Tab first: nothing has focus on that page). Inferred, not tested: on our ISO, with no
+  restart, the kiosk stays logged in as it boots.
+- Not translated: the text is English whatever the installer language.
+- "That screen may use a US keyboard layout": MokManager reads keys through the firmware;
+  not tested with another layout.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

@@ -19,7 +19,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > for nothing: 0.2.2 queues it only with Secure Boot on (decisions.md "kernel-cachyos MOK
 > enrollment"; installer.md "Secure Boot off"); verified on the stock ISO, SB off 31/0 and SB on 33/0, and on ISO Build14.4 (SB off 36/0).
 0. Done 2026-12-13: 0.2.2 pushed, built in `:Core`, ISO Build14.4 rebuilt and checked with
-   Secure Boot off (36/0, no MokManager). The MokManager explanation is done (in chat).
+   Secure Boot off (36/0, no MokManager). MokManager notice for users: varanus-installer
+   0.2.3 shows it as an Agama dialog (installer.md "MokManager notice"); after the user
+   pushes it, rebuild the ISO (OBS write) and check the dialog on our ISO, where the kiosk
+   isn't logged out by the test.
    Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
    `starfield`: menu unthemed; needs a Factory file copied into the repo, against
    .claude/rules/images.md, so best done with a Varanus GRUB theme after the name);
@@ -330,8 +333,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       (decisions.md "kernel-cachyos MOK enrollment"), the first user in `gamemode` and `lact`
       (docs/system-config.md), `compress=zstd:1`, SELinux, the default boot kernel
       (post script step 5; a package trigger runs before Agama writes the bootloader config,
-      so it stays in the post script, decided with the user 2026-12-12). Still to do there: explain the
-      MokManager screen to the user; decide whether the image profile or a `varanus-repos`
+      so it stays in the post script, decided with the user 2026-12-12). Still to do there: decide whether the image profile or a `varanus-repos`
       package adds our repos; put our packages on the ISO (OBS home repos serve ~40 KB/s)
   - [x] How the ISO loads our image profile without starting an install (2026-12-12,
         installer.md "The ISO's KIWI description and profile loading"): our own unit runs

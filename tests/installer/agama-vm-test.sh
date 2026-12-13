@@ -259,6 +259,15 @@ print(json.dumps({"answers": [{"class": "packageProvideError", "data": {"package
     gput "$W/answers.json" && g "agama questions answers /root/answers.json" \
       && ok "answers for unsigned local packages loaded" || bad "load answers.json"
   fi
+  if [ "$PACKAGED" = 0 ]; then
+    # The web server restart above leaves the kiosk on "Log in as root" (seen 2026-12-13),
+    # so dialogs such as the MokManager notice would not show. Log it in with a throwaway
+    # root password (this VM only).
+    # Nothing has focus on that page: Tab moves to the password field.
+    g "echo 'root:$USERPW' | chpasswd" && keys tab && typetext "$USERPW" && keys ret
+    sleep 5; shot kiosk-login
+    echo "  screenshot: $W/kiosk-login.ppm (the kiosk logged in, not the login page)"
+  fi
   echo "== agama install (log: $W/install.log)"
   g "nohup bash -c 'agama install; echo rc=\$?' > /var/log/varanus-install.log 2>&1 &" </dev/null
 fi
@@ -277,10 +286,23 @@ grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
 if [ "$SB" = 1 ]; then
   grep -q '^RESULT mok import via .* ok' "$W/post.log" && ok "MOK cert queued" || bad "MOK cert not queued"
+  # The MokManager notice: an Agama question left pending for the user (installer/varanus-post.sh 3b).
+  g "agama questions list" > "$W/questions.json" 2>&1
+  grep -q varanusMokNotice "$W/questions.json" && ok "MokManager notice pending in Agama" \
+    || bad "no MokManager notice (see $W/questions.json)"
+  shot mok-notice
+  echo "  CHECK the screenshot $W/mok-notice.ppm: the notice dialog over Agama's page"
+  # OK has the focus: Enter answers it, and the waiting `agama questions ask` deletes it.
+  keys ret; sleep 5; shot mok-notice-ok
+  grep -q varanusMokNotice <<<"$(g "agama questions list" 2>&1)" \
+    && bad "MokManager notice still pending after OK" || ok "MokManager notice gone after OK"
+  echo "  post: notice answer: $(g "cat /var/log/varanus-mok-notice.log" 2>&1 | tr -d '\n ')"
 else
   # Secure Boot off: no MOK request, or shim shows MokManager at the next boot for nothing.
   grep -q '^RESULT mok import skipped' "$W/post.log" && grep -q '^-- MOK: pending after: 0' "$W/post.log" \
     && ok "MOK import skipped, nothing pending" || bad "MOK request queued with Secure Boot off"
+  grep -q varanusMokNotice <<<"$(g "agama questions list" 2>&1)" && bad "MokManager notice shown with Secure Boot off" \
+    || ok "no MokManager notice"
 fi
 g "journalctl -b --no-pager" > "$W/installer-journal.log" 2>&1
 g "tar czf - /var/log/agama* 2>/dev/null" > "$W/agama-logs.tgz" 2>/dev/null

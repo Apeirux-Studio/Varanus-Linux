@@ -430,7 +430,9 @@ Secure Boot on, 2026-12-10). Secure Boot stays optional: the post script queues 
 only when Secure Boot is on (changed 2026-12-13, varanus-installer 0.2.2). With it off,
 shim still showed MokManager for 10 s at the first boot and dropped the request
 (docs/research/installer.md "Secure Boot off"); turning Secure Boot on later brings
-the helper's login notification.
+the helper's login notification. The explanation is an Agama question that varanus-post asks in the
+background (a dialog in the installer, with OK; 2026-12-13, varanus-installer 0.2.3,
+docs/research/installer.md "MokManager notice").
 Alternatives considered: require a root password (installer sets one; breaks silently if
 root is locked later, and at cert renewal); our own scriptlet that queues the cert with the
 first `wheel` user's password hash via `--hash-file` (automatic, but ambiguous with several

@@ -714,6 +714,24 @@ Alternatives considered: document only, with users inlining the script (long, an
 date with each package update); wrap agama-autoinstall so ours is merged back in (catches
 careless profiles, but ties us to Agama's unit and loader internals).
 
+### OpenSpec: specs hold shipped behavior, changes for behavior changes (2026-12-13)
+OpenSpec (CLI 1.14.0, schema `spec-driven`) is layered on the existing docs:
+- `openspec/specs/`: behavior Varanus ships and has verified, as SHALL requirements with
+  WHEN/THEN scenarios. Each requirement cites the research note or test that proves it.
+- `decisions.md` stays the "why". A change's `design.md` links to the entries it relies on
+  and doesn't restate them; a new choice made during a change still goes here via /decide.
+- `system-config.md` stays the plan for what isn't built yet. An item moves into a spec
+  when it ships and is verified.
+- `roadmap.md` links active changes (`openspec/changes/<name>/`) and doesn't copy their tasks.
+- A change (proposal, delta specs, design, tasks) is used for work that adds or alters
+  user-visible system behavior: a package feature, an installer step, a default. Fixes that
+  restore spec'd behavior, version bumps, docs and tooling go in directly.
+Reason: specs give each shipped behavior a checkable contract, without moving the plan or
+the reasoning out of the documents that already hold them. Chosen by the user.
+Alternatives considered: specs replace system-config.md (mixes the plan with verified
+behavior); changes only, minimal specs (no contract for later changes to check against);
+a change for every multi-step task (overhead for tooling and refactors).
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

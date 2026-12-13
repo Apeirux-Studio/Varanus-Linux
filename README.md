@@ -39,6 +39,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `images/` | Installer ISO: `_link` to Factory's `agama-installer` plus our kiwi file, pushed with `tools/push-images` |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
+| `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
 | `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `push-images` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |

@@ -8,30 +8,22 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > question dialog asked by varanus-post; installer.md "MokManager notice", decisions.md
 > "kernel-cachyos MOK enrollment"). ISO Build14.5 has 0.2.3 (`build-out/vm/varanus-iso/new/`).
 > Verified: CPU refusal on Build14.3 (IvyBridge), SB on 37/0 (14.3), SB off 36/0 (14.4), notice on
-> the stock ISO SB on 35/0. After each varanus-installer update, request the ISO rebuild:
+> the stock ISO SB on 35/0, and on our ISO Build14.5 SB on 40/0 (dialog with the kiosk still
+> logged in; installer.md "MokManager notice"). After each varanus-installer update, request the ISO rebuild:
 > `tools/tw osc rebuild home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`
 > (OBS write; OBS doesn't rebuild it alone). Gotcha: the Bash hook blocks command text with
 > `zypper`/`osc`, even inside `$(...)` or heredocs: put such loops in a script file.
-> In progress: the SB-on install test on Build14.5 (`MIRROR=1 ISO=build-out/vm/varanus-iso/new/*.iso
-> tests/installer/agama-vm-test.sh`, output `build-out/vm/agama-test-iso-14.5.out`) was at "boot the
-> installed disk" when the session ended; the notice was pending and cleared by OK. Left: read
-> its `fails:` line, view `build-out/vm/agama-run/mok-notice.ppm` (dialog on our ISO, kiosk not
-> logged out; the test's login step is stock-ISO only), record in installer.md.
-0. OpenSpec was added (commit ad8ffab, CLI 1.14.0, schema spec-driven; skills in `.claude/` and
-   a copy in `.agents/`). Nothing uses it yet; `openspec/config.yaml` is the empty template.
-   To do, in order: (user) decide its role against decisions.md (design), roadmap (tasks),
-   system-config.md (specs). Proposed: specs = current verified behavior and cite research
-   notes; a change's design links to decisions.md; roadmap links active changes. Then fill
-   config.yaml (American English, no "openSUSE", Requires not Recommends, verify Tumbleweed
-   behavior, OBS/GitHub writes need OK, tools via `tools/tw`; tasks name the proving test),
-   write starting specs (installer: CPU check, MokManager notice, SB optional; default boot
-   kernel; secureboot enrollment; zypp settings), add OpenSpec to CLAUDE.md, rules/docs.md,
-   /handoff and /decide, and ask whether `.agents/` is wanted.
-   Then: `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
+> OpenSpec set up 2026-12-13 (decisions.md "OpenSpec"): `openspec/config.yaml` filled, five
+> starting specs (cpu-requirement, installer-secure-boot, boot-default-kernel,
+> secureboot-enrollment, package-dependencies), `tools/check` runs `openspec validate`.
+> No active changes. `.agents/` was removed (306ea64).
+0. Next behavior work goes through an OpenSpec change (`/opsx:propose`), linked here:
+   `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
    `starfield`: unthemed menu; best done with a Varanus GRUB theme after the name);
    product file still installs no desktop (varanus-desktop-kde doesn't exist; needs the
    GTK/WebKit Requires decision); packages on the ISO (OBS home repos ~40 KB/s); then
-   `osc release` to a `:Release` flow.
+   `osc release` to a `:Release` flow. Spec gaps marked "Verified by: not yet": kernel-default
+   sorting above kernel-cachyos, a user zypp override, Plasma notification on hardware.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
    2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's

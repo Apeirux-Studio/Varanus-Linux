@@ -18,6 +18,9 @@ have in context, and use `--stat` instead of full diffs.
 2. **Update `docs/roadmap.md`** (always):
    - Check off completed items. Add newly discovered tasks under the right phase.
    - Rewrite **Next up** as 1–3 concrete next actions. Mark user-only actions (user action).
+   - Active OpenSpec changes (`openspec list`): link each from Next up as
+     `openspec/changes/<name>/` with its state from `openspec status --change <name>`;
+     don't copy its tasks. Drop the link of a change archived this session.
    - If work stopped mid-task, add a single `> In progress:` line under Next up:
      what's done, what's left, and any non-obvious state (e.g. "OBS build of X failing
      at step Y, log excerpt in docs/research/…"). Remove it when the work is finished.
@@ -26,6 +29,7 @@ have in context, and use `--stat` instead of full diffs.
    - A design choice was made or reversed → `docs/decisions.md`, with a date and a one-line reason.
    - Something was verified by experiment or research → a short note in
      `docs/research/<topic>.md`, plus a way to reproduce it (script in `tests/` if there is one).
+     If it proves a spec requirement marked "Verified by: not yet", update that line.
    - A durable convention emerged → put it where it loads only when needed: file-type
      conventions in `.claude/rules/<area>.md`, procedures in a skill, and only hard
      project-wide rules as one line in `CLAUDE.md` (loaded every turn).
@@ -33,7 +37,8 @@ have in context, and use `--stat` instead of full diffs.
      describes it in the same commit.
    - Never record secrets, tokens, or passwords anywhere.
 
-4. **Check.** Run `tools/check` on the changed files and fix errors. If
+4. **Check.** Run `tools/check` on the changed files and fix errors. If `openspec/`
+   changed, `openspec validate --all --strict` must pass. If
    `.claude/hooks/` changed, `python3 .claude/hooks/test_guards.py` must pass.
 
 5. **Commit.** Stage only the session's relevant files by name (no `git add -A`).

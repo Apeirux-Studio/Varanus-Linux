@@ -384,8 +384,12 @@ the script and so the install never wait on it.
   Reboot button shows.
 - The stock-ISO path restarts `agama-web-server` after `rpm -i`, which left the kiosk on
   "Log in as root". The test now sets a throwaway root password and logs the kiosk in
-  (Tab first: nothing has focus on that page). Inferred, not tested: on our ISO, with no
-  restart, the kiosk stays logged in as it boots.
+  (Tab first: nothing has focus on that page).
+- On our ISO: Build14.5 (varanus-installer 0.2.3), Secure Boot on, `MIRROR=1
+  ISO=build-out/vm/varanus-iso/new/varanus-installer*.iso tests/installer/agama-vm-test.sh`
+  (output `build-out/vm/agama-test-iso-14.5.out`): 40 pass, 0 fail. The dialog showed over
+  Agama's page with the kiosk still logged in, with no login step (`mok-notice.png`); OK
+  cleared it; cert enrolled; first boot kernel-default, second boot kernel-cachyos.
 - Not translated: the text is English whatever the installer language.
 - "That screen may use a US keyboard layout": MokManager reads keys through the firmware;
   not tested with another layout.

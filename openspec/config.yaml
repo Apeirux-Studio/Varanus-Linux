@@ -1,32 +1,54 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Role of OpenSpec in this repo: docs/decisions.md "OpenSpec".
+context: |
+  Varanus Linux: a gaming/performance distro based on Tumbleweed, built on public OBS.
+  Targets x86-64-v3 and KDE Plasma first; keep behavior target- and desktop-agnostic.
+  Write in American English, plain short sentences, absolute dates (YYYY-MM-DD).
+  Never use "openSUSE" in Varanus names or user-facing text (trademark); naming upstream
+  packages, repos or paths that contain it is fine.
+  Recommends are off on Varanus (solver.onlyRequires): what a package needs must be Requires.
+  Nothing patent-encumbered or non-redistributable may be built on public OBS.
+  zypp settings ship as a vendor drop-in under /usr/etc/zypp/zypp.conf.d/.
+  Tumbleweed tooling (osc, zypper, rpm, kiwi, obs-build) runs only via tools/tw.
+  Writes to OBS or GitHub and legal files need the user's OK.
+  Tumbleweed behavior must be verified (/experiment, /tw-pkg) before relying on it;
+  label anything unverified.
+  The "why" lives in docs/decisions.md, the plan for unbuilt items in
+  docs/system-config.md, verified findings in docs/research/. Link to them, don't copy.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Use a change only when user-visible system behavior is added or altered; fixes,
+      version bumps, docs and tooling don't need one.
+    - Name the packages touched and the OBS projects they build in.
+    - Name each docs/decisions.md entry the change relies on or would need.
+  specs:
+    - Requirements describe what an installed system or the installer does, not how a
+      spec file or script does it.
+    - 'Under each requirement, add a line "Verified by:" naming the test or the
+      docs/research note that proves it, or "Verified by: not yet" with the reason.'
+    - Say what happens on unsupported hardware and with Secure Boot on and off, where it
+      matters.
+  design:
+    - Link docs/decisions.md entries instead of restating them; a new architectural choice
+      is recorded there with /decide.
+    - State which Tumbleweed behavior the design relies on and where it was verified.
+  tasks:
+    - Each behavior task names the test or check that proves it (tests/..., tools/check,
+      tools/local-build, an ISO test run).
+    - Mark OBS or GitHub writes and anything needing hardware as "(user OK)" or
+      "(hardware)".
+    - 'End with doc tasks: research note, roadmap, and system-config.md items that shipped.'
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - Run tools/check on changed files before marking a task done.
+      - Don't push, commit or write to OBS without the user's OK.
+  archive:
+    guidance:
+      - Before archiving, confirm each new requirement's "Verified by:" points at a passing
+        test or research note.
+      - Remove the change's link from docs/roadmap.md and tick shipped items in
+        docs/system-config.md.

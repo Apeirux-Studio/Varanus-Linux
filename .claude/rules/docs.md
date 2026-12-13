@@ -4,13 +4,20 @@ paths:
   - "README.md"
   - "CLAUDE.md"
   - ".claude/**/*.md"
+  - "openspec/**"
 ---
 
 # Docs and Claude config
 
 - Roles: `roadmap.md` = status + Next up; `decisions.md` = settled/open design choices;
-  `system-config.md` = planned settings/software; `research/` = verified findings.
-  Don't duplicate between them; link instead.
+  `system-config.md` = planned settings/software; `research/` = verified findings;
+  `openspec/specs/` = shipped, verified behavior; `openspec/changes/` = behavior changes in
+  progress. Don't duplicate between them; link instead (decisions.md "OpenSpec").
+- Specs: one durable capability per spec (kebab-case, flat layout). Each requirement states
+  one behavior with SHALL/MUST, has `#### Scenario:` blocks with WHEN/THEN, and a
+  "Verified by:" line naming the test or research note, or "not yet" and why. Edit main specs
+  directly only for a fix in wording or evidence; behavior changes go through a change's delta
+  specs. Validate with `openspec validate --specs --strict` (and `--changes`).
 - Decisions: heading, date `(YYYY-MM-DD)`, the choice, a one-line reason, alternatives
   considered. Reversals edit the entry and say what changed and when.
 - Research notes: date tested, exact repro command (script in `tests/<topic>/`),

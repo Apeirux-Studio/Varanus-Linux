@@ -1,6 +1,6 @@
 ---
 name: check
-description: Run the Varanus repo linters (secrets, trademark, spec checks, xmllint, shellcheck, actionlint, rpmlint, spec-cleaner) and fix what they report; also re-tests the Claude hook guards. Use before committing, after larger edits, or when asked to lint or validate.
+description: Run the Varanus repo linters (secrets, trademark, spec checks, xmllint, OpenSpec validation, shellcheck, actionlint, rpmlint, spec-cleaner) and fix what they report; also re-tests the Claude hook guards. Use before committing, after larger edits, or when asked to lint or validate.
 argument-hint: "[paths...]"
 ---
 

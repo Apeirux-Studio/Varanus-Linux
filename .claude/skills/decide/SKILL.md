@@ -21,4 +21,7 @@ model: sonnet
    - `.claude/rules/*.md` or a skill: if it creates a convention Claude must follow
      when editing files.
    - `CLAUDE.md`: only if it's a hard, project-wide rule (one line).
+   - OpenSpec: if an active change relies on the decision, link the entry from its
+     `design.md`. If it alters shipped behavior, the behavior change goes through a change
+     (delta spec), not a direct edit of `openspec/specs/`.
 5. Show the user the diff summary (`git diff --stat`) and the new entry.

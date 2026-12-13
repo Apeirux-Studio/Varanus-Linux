@@ -10,6 +10,9 @@ COSMIC/other desktops come later, so keep things target- and desktop-agnostic.
 - `docs/decisions.md`: architecture, settled and open. Read it before proposing
   architectural changes; record new ones with /decide.
 - `docs/system-config.md`: planned settings and software. `docs/research/`: verified findings.
+- `openspec/specs/`: shipped, verified behavior. Work that adds or alters user-visible
+  behavior goes through an OpenSpec change (/opsx:propose, apply, archive); role in
+  decisions.md "OpenSpec".
 - `README.md`: repo layout. `.claude/rules/`: per-area conventions, which load
   automatically when you touch matching files.
 

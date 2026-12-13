@@ -204,6 +204,21 @@ def container_checks(files: list[str], kinds: dict[str, str]) -> None:
             warn(section.split(" ", 1)[1].strip("'"), "spec-cleaner would reformat it (see: tools/tw spec-cleaner -d --diff-prog 'diff -u' FILE)")
 
 
+def openspec_checks(files: list[str]) -> None:
+    """Specs and changes must pass strict validation; archived changes need every task done."""
+    if not any(f.startswith("openspec/") for f in files):
+        return
+    if not shutil.which("openspec"):
+        warn("tools/check", "openspec not found; skipped OpenSpec validation")
+        return
+    for args in (["--all", "--strict"], ["--archived"]):
+        cmd = ["openspec", "validate", *args, "--no-interactive"]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode:
+            out = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.strip())
+            err("openspec/", f"{' '.join(cmd[1:])} failed:\n{out}")
+
+
 def sh_quote(s: str) -> str:
     return "'" + s.replace("'", "'\\''") + "'"
 
@@ -224,6 +239,7 @@ def main() -> int:
     files = [f for f in files if not f.startswith(("osc/", "build-out/")) and "/templates/" not in f]
     kinds = {f: kind(f) for f in files}
     host_checks(files, kinds)
+    openspec_checks(files)
     if not host_only:
         container_checks(files, kinds)
     for w in warnings:

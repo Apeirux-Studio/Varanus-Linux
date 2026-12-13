@@ -17,6 +17,8 @@
 # note), build-out/vm/ovmf/ (as tests/lib/vm.sh). Needs network (packages come from
 # download.opensuse.org; our OBS repos can be as slow as 40 KB/s). Takes 20 min to 2 h.
 # Usage: [SECUREBOOT=0] [RESUME=1] tests/installer/agama-vm-test.sh
+#   ISO=build-out/vm/varanus-iso/varanus-installer*.iso: boot our own ISO (images/, from OBS), which
+#   carries varanus-installer: checks its boot menu, label and the profile loaded at boot instead.
 #   RESUME=1: pick up a run whose VM is still installing (e.g. after the caller died).
 #   MIRROR=1: take our OBS repos from build-out/vm/varanus-mirror (tests/installer/mirror-repos.py),
 #   served on the host; same signed metadata, so the GPG check is unchanged.
@@ -55,8 +57,13 @@ MIRROR_PORT=${MIRROR_PORT:-8089}
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
 [ -f "$ISO" ] || { echo "missing $ISO"; exit 1; }
-INST_RPM=$(find build-out/installer -maxdepth 1 -name 'varanus-installer-*.noarch.rpm' 2>/dev/null | sort | tail -1)
-[ -n "$INST_RPM" ] || { echo "missing varanus-installer RPM: tools/local-build installer"; exit 1; }
+# Our own ISO (images/, built on OBS) already carries varanus-installer and loads the profile
+# at boot; the stock Agama ISO gets the RPM over ssh.
+case "$(basename "$(realpath "$ISO")")" in varanus-installer*) PACKAGED=1 ;; *) PACKAGED=0 ;; esac
+if [ "$PACKAGED" = 0 ]; then
+  INST_RPM=$(find build-out/installer -maxdepth 1 -name 'varanus-installer-*.noarch.rpm' 2>/dev/null | sort | tail -1)
+  [ -n "$INST_RPM" ] || { echo "missing varanus-installer RPM: tools/local-build installer"; exit 1; }
+fi
 
 if [ "$SB" = 1 ]; then
   code=$OVMF/ovmf-x86_64-ms-4m-code.bin vars=$OVMF/ovmf-x86_64-ms-4m-vars.bin
@@ -141,6 +148,15 @@ EOF
     "$USERNAME" "$USERPW" > "$W/user.json"
 
 
+  if [ "$PACKAGED" = 1 ]; then
+    # The boot menu isn't visible here (-display none), so read it from the ISO.
+    xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/grub.cfg "$W/iso-grub.cfg" >/dev/null 2>&1
+    grep -q 'menuentry "Install Varanus KDE (x86_64)"' "$W/iso-grub.cfg" 2>/dev/null \
+      && ok "ISO boot menu: Install Varanus KDE (x86_64)" || bad "ISO boot menu entry missing (see $W/iso-grub.cfg)"
+    echo "  ISO grub theme lines: $(grep -E 'set theme=|themes/' "$W/iso-grub.cfg" | head -2 | tr -s ' ' | tr '\n' ';')"
+    echo "  ISO themes dir: $(xorriso -indev "$ISO" -ls /boot/grub2/themes 2>/dev/null | grep -v '^xorriso' | tr '\n' ' ')"
+  fi
+
   echo "== boot the Agama ISO ($(basename "$(realpath "$ISO")")), secure boot: $SB"
   qemu_up -drive file="$W/oemdrv.iso",if=virtio,format=raw,readonly=on \
     -drive file="$ISO",media=cdrom,readonly=on || exit 1
@@ -152,27 +168,47 @@ EOF
 
   echo "== configure: varanus-installer package, test settings, then the user"
   g "systemctl mask --runtime --now agama-autoinstall.service" >/dev/null 2>&1
-  gput "$INST_RPM" "$W/test.json" "$W/user.json" || exit 1
-  g "rpm -i /root/$(basename "$INST_RPM")" > "$W/rpm-install.log" 2>&1 \
-    && ok "varanus-installer installed in the live system (its Requires are on the ISO)" \
-    || { bad "rpm -i varanus-installer: $(tail -3 "$W/rpm-install.log")"; exit 1; }
-  [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
-    && ok "profile unit enabled by the preset" || bad "profile unit not enabled"
-  # Started right after the web server, as at boot: load-profile has to wait for it.
-  g "systemctl restart agama.service agama-web-server.service && systemctl start varanus-installer-profile.service" \
-    > "$W/load-profile.log" 2>&1 \
-    && ok "varanus-installer-profile.service loaded the profile right after a web server restart" \
-    || bad "profile unit: $(tail -5 "$W/load-profile.log")"
-  g "journalctl -u varanus-installer-profile.service --no-pager" >> "$W/load-profile.log" 2>&1
+  if [ "$PACKAGED" = 1 ]; then
+    gput "$W/test.json" "$W/user.json" || exit 1
+    echo "  live system: $(g "rpm -q varanus-installer agama-products-opensuse | tr '\n' ' '")"
+    g "rpm -q varanus-installer" >/dev/null 2>&1 && ! g "rpm -q agama-products-opensuse" >/dev/null 2>&1 \
+      && ok "ISO carries varanus-installer, not agama-products-opensuse" || bad "ISO packages (see above)"
+    g "test -e /dev/disk/by-label/Install-Varanus-KDE-x86_64" \
+      && ok "ISO volume label Install-Varanus-KDE-x86_64" || bad "ISO volume label: $(g 'ls /dev/disk/by-label' | tr '\n' ' ')"
+    [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
+      && ok "profile unit enabled in the image" || bad "profile unit not enabled"
+    g "systemctl is-active varanus-installer-profile.service" > "$W/load-profile.log" 2>&1 \
+      && ok "varanus-installer-profile.service loaded the profile at boot" \
+      || bad "profile unit at boot: $(cat "$W/load-profile.log")"
+  else
+    gput "$INST_RPM" "$W/test.json" "$W/user.json" || exit 1
+    g "rpm -i /root/$(basename "$INST_RPM")" > "$W/rpm-install.log" 2>&1 \
+      && ok "varanus-installer installed in the live system (its Requires are on the ISO)" \
+      || { bad "rpm -i varanus-installer: $(tail -3 "$W/rpm-install.log")"; exit 1; }
+    [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
+      && ok "profile unit enabled by the preset" || bad "profile unit not enabled"
+    # Started right after the web server, as at boot: load-profile has to wait for it.
+    g "systemctl restart agama.service agama-web-server.service && systemctl start varanus-installer-profile.service" \
+      > "$W/load-profile.log" 2>&1 \
+      && ok "varanus-installer-profile.service loaded the profile right after a web server restart" \
+      || bad "profile unit: $(tail -5 "$W/load-profile.log")"
+  fi
+  g "journalctl -b -u varanus-installer-profile.service -u agama-autoinstall.service --no-pager" >> "$W/load-profile.log" 2>&1
+  # On our ISO agama-autoinstall has also loaded the OEMDRV profile (pre script) by now.
   c=$(g "agama config show") || c='{}'
-  python3 -c '
+  printf '%s\n' "$c" > "$W/config-after-profile.json"
+  missing=$(python3 -c '
 import json, sys
 c = json.loads(sys.argv[1])
-ok = (c.get("product", {}).get("id") == "Varanus" and c.get("software", {}).get("onlyRequired")
-      and len(c.get("software", {}).get("extraRepositories", [])) == 3
-      and [s["name"] for s in c.get("scripts", {}).get("post", [])] == ["varanus-post"])
-sys.exit(0 if ok else 1)' "$c" && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script" \
-    || bad "profile in Agama after the unit: $(head -c 400 <<<"$c")"
+sw, sc = c.get("software", {}), c.get("scripts", {})
+checks = {"product Varanus": c.get("product", {}).get("id") == "Varanus",
+          "onlyRequired": sw.get("onlyRequired") is True,
+          "3 repos": len(sw.get("extraRepositories", [])) == 3,
+          "post script": [s["name"] for s in sc.get("post", [])] == ["varanus-post"],
+          "storage": "storage" in c}
+print(", ".join(k for k, v in checks.items() if not v))' "$c")
+  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script, storage" \
+    || bad "profile in Agama after the unit lacks: $missing (full: $W/config-after-profile.json)"
   g "agama config load < /root/test.json" > "$W/load-test.log" 2>&1 \
     && ok "test settings loaded" || bad "test settings load: $(tail -5 "$W/load-test.log")"
   g "agama config load < /root/user.json" > "$W/load-user.log" 2>&1 && ok "first user loaded" \

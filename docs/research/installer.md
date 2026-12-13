@@ -266,6 +266,34 @@ After the test's own load, `scripts.post` held its 2 scripts (not 3) and
 `software.extraRepositories` its 3 mirror repos (not 6). So a user's `inst.auto` profile
 that sets repos or scripts drops ours; it must repeat them if it wants them.
 
+### Our ISO from OBS (2026-12-13)
+
+`home:johnny_swingdice:Varanus:Images/agama-installer:Varanus_KDE` (images/, pushed with
+`tools/push-images`) built on the first try: `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build14.1.iso`,
+908 MB, with varanus-installer 0.1.0-1.1, agama 25+727, kernel-default 7.3.8. Run:
+`MIRROR=1 ISO=build-out/vm/varanus-iso/varanus-installer*.iso tests/installer/agama-vm-test.sh`
+(Secure Boot on; output `build-out/vm/agama-test-iso.out`).
+
+| Check | Result |
+|---|---|
+| Boot menu entry "Install Varanus KDE (x86_64)" (read from the ISO's grub.cfg) | pass |
+| Boots with Secure Boot; volume label `Install-Varanus-KDE-x86_64` | pass |
+| varanus-installer on the ISO, agama-products-opensuse not | pass |
+| Profile unit enabled in the image, ran at boot, before agama-autoinstall (journal) | pass |
+| Agama config after boot holds our whole profile | **fail, unresolved** (below) |
+| Install and every installed-system check (MokManager, default kernel kernel-cachyos, ...) | 33 pass in all |
+
+- The ISO's grub.cfg names the `openSUSE` theme (Factory's `fix_bootconfig.x86_64`); KIWI
+  copied only `starfield` to the ISO, so the menu has no theme. A themed menu needs our own
+  `fix_bootconfig.x86_64` in `config-cdroot` (or our GRUB theme under the name it expects).
+- Still on the ISO through dependencies: `branding-openSUSE`, `NetworkManager-branding-openSUSE`,
+  `gio-branding-openSUSE`, `systemd-{default-settings,presets}-branding-openSUSE`.
+- Open: after boot, agama-autoinstall loaded the test's OEMDRV profile (only `scripts.pre`)
+  after our unit, then tried to install and stopped on "noAuth" (no user). The check printed
+  only the first 400 characters of the config, so whether that load dropped our post script,
+  repos or storage is unknown. The test now saves the whole config to
+  `$W/config-after-profile.json` and names what is missing. A boot-only run answers it.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

@@ -3,28 +3,26 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-12 (Phase 5 started): decided "ISO type" (installer-only first, like the
-> stock Agama ISO; live KDE ISO under Later) and "ISO sources" (OBS `_link` to Factory's
-> `agama-installer`, our own kiwi file overrides theirs, pushed with osc, not scmsync;
-> override verified on `home:technicomp:benchtop:installer`). New package `varanus-installer`
-> 0.1.0 in `installer/` (product file, image profile, post script, preset-enabled
-> `varanus-installer-profile.service` that runs `agama config load`; prototypes moved out of
-> `tests/installer/`). Local build, rpmlint clean, `tests/installer/install-test.sh` 13/13;
-> `MIRROR=1 tests/installer/agama-vm-test.sh` (installs the RPM in the live ISO) 34/34.
-> Found: a later `agama config load` replaces lists (repos, scripts) instead of appending
-> (installer.md "varanus-installer package"). Run 10 confirmed post script step 5: 29/29.
-> Earlier 2026-12-12: varanus-base 0.6.2 / varanus-settings 0.6.1 published; drift: only
-> `plymouth-dracut` (on hold, branding). Re-run the drift report after every varanus-base release.
+> Session 2026-12-13: varanus-installer 0.1.0 published in `:Core` (workflow step added).
+> New `:Images` project (obs/images.meta.xml + prjconf: `Type: kiwi`, `Repotype: staticlinks`,
+> `Target: x86_64-linux`) with `agama-installer`, a `_link` to Factory's plus our
+> `images/agama-installer.kiwi` and `_multibuild` (flavor `Varanus_KDE`), pushed with the new
+> `tools/push-images` (`-n` dry run). First OBS build succeeded:
+> `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build14.1.iso` (908 MB). VM test on it
+> (`MIRROR=1 ISO=build-out/vm/varanus-iso/*.iso tests/installer/agama-vm-test.sh`, new packaged
+> mode) 33 pass / 1 fail (installer.md "Our ISO from OBS"). Factory's prjconf `images` block never
+> reaches us (evaluated as `snapshot`), so our prjconf repeats what we need.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-0. Push varanus-installer (user OK): after `git push`, apply
-   `obs/packages/varanus-installer.meta.xml` (command in its header), check the `:Core`
-   build, then add its `trigger_services` step to `.obs/workflows.yml`. Then `images/`
-   (roadmap Phase 5 subtasks under "KIWI installer ISO"): `_link`, our
-   `agama-installer.kiwi` (x86_64, profile `Varanus_KDE`, `varanus-installer` instead of
-   `agama-products-opensuse`, `-upstream` branding packages), osc push script, `:Images`
-   meta + prjconf. Open point: the product file installs no desktop yet
-   (varanus-desktop-kde doesn't exist), so the first ISO installs a base system.
+0. Resolve the one failing check: boot our ISO (with OEMDRV) and read
+   `build-out/vm/agama-run/config-after-profile.json` (the test now saves it; a boot-only run
+   is enough, stop the VM after the configure step). Question: does agama-autoinstall's load
+   of a pre-script-only profile drop our post script/repos/storage? If yes, a user's `inst.auto`
+   profile loses all of ours: decide whether load-profile should re-apply, or document it.
+   Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
+   `starfield`: menu unthemed); the x86-64-v3 CPU refusal on the ISO (.claude/rules/images.md);
+   MokManager explanation for the user; product file still installs no desktop
+   (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
    2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's
@@ -336,13 +334,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] How the ISO loads our image profile without starting an install (2026-12-12,
         installer.md "The ISO's KIWI description and profile loading"): our own unit runs
         `agama config load` after agama-web-server, before agama-autoinstall (source read)
-  - [ ] `varanus-installer` 0.1.0 (`installer/`, `:Core`): product file, image profile, post
+  - [x] `varanus-installer` 0.1.0 (`installer/`, `:Core`): product file, image profile, post
         script, `varanus-installer-profile.service` + `load-profile` (preset-enabled). Local
         build, rpmlint clean, `tests/installer/install-test.sh` 13/13 (2026-12-12). VM test
         with the RPM in the live ISO passes 34/34 (installer.md "varanus-installer package").
-        Next: push +
-        apply `obs/packages/varanus-installer.meta.xml` (user OK), then the workflow step
-  - [ ] `images/`: `_link`, `agama-installer.kiwi` (x86_64 only, profile `Varanus_KDE` →
+        Published in `:Core` 2026-12-13, workflow step added
+  - [x] `images/`: `_link`, `agama-installer.kiwi` (x86_64 only, profile `Varanus_KDE` →
         boot entry "Install Varanus KDE (x86_64)", label `Install-Varanus-KDE-x86_64`; drop
         `agama-products-opensuse` and the openSUSE branding packages, whose GRUB theme
         `fix_bootconfig.x86_64` expects, so the menu falls back to plain text until we have
@@ -350,7 +347,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         `grub2-branding-upstream`, all in Tumbleweed), the osc push script,
         `obs/images.meta.xml` + prjconf. The ISO needs no v3 packages (varanus-installer is
         noarch) until our packages go on it
-  - [ ] `agama-vm-test.sh` boots our ISO (ISO=) without the ssh-loaded product and profile
+  - [x] `agama-vm-test.sh` boots our ISO (ISO=) without the ssh-loaded product and profile
+        (2026-12-13: 33 pass, 1 open: config after the OEMDRV load, see Next up 0)
+  - [ ] Profile survives a user's `inst.auto`/OEMDRV profile (or documented that it doesn't)
+  - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`)
+  - [ ] x86-64-v3 check on the ISO with a clear refusal message
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
       (decisions.md "Default boot kernel", "GRUB menu")
 - [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;

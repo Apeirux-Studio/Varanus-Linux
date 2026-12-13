@@ -743,6 +743,26 @@ Alternatives considered: specs replace system-config.md (mixes the plan with ver
 behavior); changes only, minimal specs (no contract for later changes to check against);
 a change for every multi-step task (overhead for tooling and refactors).
 
+### Desktop Recommends: varanus-desktop-kde requires what stock Tumbleweed KDE gets (2026-12-13)
+For the GTK, WebKitGTK and gsettings Recommends that the gaming audit left to the desktop
+package, varanus-desktop-kde matches stock Tumbleweed KDE: it Requires gvfs (with the
+gvfs-backends and gvfs-fuse stock pulls), adwaita-fonts, cantarell-fonts,
+xdg-desktop-portal-gtk, gstreamer-plugins-good and gstreamer-plugins-good-gtk, and udisks2
+directly (Plasma's device handling needs it; today it only comes through varanus-base's
+fwupd). Still left out, as triaged 2026-12-12 in `docs/recommends-baseline.txt`:
+notification-daemon (Plasma has its own), the gtk3 immodules (per language), the gvfs AFC and
+Samba backends. Also required, beyond stock KDE (which installs neither): gstreamer-plugins-bad
+and geoclue2 (both Tumbleweed Oss; required, not built by us). The exact list is fixed in the
+varanus-desktop-kde OpenSpec change.
+Reason: the fewest surprises for GTK apps on Plasma (Lutris, Bottles, Steam's dialogs);
+chosen by the user, who also asked for gstreamer-plugins-bad and geoclue2.
+Alternatives considered: only what fills a known gap (gvfs, adwaita-fonts, udisks2, fwupd);
+only Plasma's own needs (udisks2, fwupd), GTK apps without gvfs.
+Evidence: `tools/tw-pkg plan fwupd plasma6-desktop plasma6-workspace dolphin discover6
+sddm-qt6 flatpak` (Requires only vs stock, Tumbleweed 2026-12-13) and
+`tools/recommends-drift` (snapshot 20261210): gstreamer-plugins-good comes only from
+`patterns-kde-kde_multimedia`; docs/research/gaming-recommends.md.
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

@@ -57,6 +57,10 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   udisks2, xdg-desktop-portal-gtk, fonts) are left to `varanus-desktop-kde`
 
 ## varanus-desktop-kde (Phase 5)
+- GTK/desktop Requires as stock Tumbleweed KDE gets them: gvfs (+ backends, fuse),
+  adwaita-fonts, cantarell-fonts, xdg-desktop-portal-gtk, gstreamer-plugins-good(-gtk),
+  udisks2, plus gstreamer-plugins-bad and geoclue2 (decisions.md "Desktop Recommends",
+  2026-12-13)
 - Package list from the Recommends audit (2026-12-12): the entries marked
   `varanus-desktop-kde (planned)` in `docs/recommends-baseline.txt` (KDE apps, SDDM, Plasma
   add-ons, KWallet PAM, Breeze, fonts and sounds for GTK apps, gvfs, ...).

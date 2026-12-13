@@ -85,7 +85,7 @@ qt6-platformtheme-gtk3 for Qt apps under GTK desktops, not Plasma
 libqt5-qtbase-platformtheme-gtk3 for Qt apps under GTK desktops, not Plasma
 notification-daemon Plasma has its own notification daemon
 openssh-askpass-gnome ksshaskpass6 instead (desktop-kde)
-xdg-desktop-portal-gtk xdg-desktop-portal-kde serves Flatpaks on Plasma
+xdg-desktop-portal-gtk varanus-desktop-kde (planned)
 wacomtablet-kcm6 needs the X11 wacom driver; Plasma 6's tablet settings cover Wayland
 kgamma6 X11 gamma tool
 avahi optional service or tool, installable later

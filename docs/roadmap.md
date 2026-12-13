@@ -14,10 +14,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > write; OBS doesn't rebuild it alone). A `tools/push-images` commit starts one by itself.
 > Gotcha: the Bash hook blocks command text with `zypper`/`osc`, even inside `$(...)` or
 > heredocs: put such loops in a script file.
-0. Desktop (chosen by the user for next): `/decide` the GTK/WebKit Requires question
-   (system-config.md "varanus-desktop-kde": the GTK/WebKit Recommends left to it), then
-   `/opsx:propose` a change for `varanus-desktop-kde` and the installer's product file
-   (today the ISO installs no desktop). Link the change here once it exists.
+0. Desktop (chosen by the user for next): `/opsx:propose` a change for `varanus-desktop-kde`
+   and the installer's product file (today the ISO installs no desktop). Its Requires:
+   system-config.md "varanus-desktop-kde" and decisions.md "Desktop Recommends" (2026-12-13;
+   the user also wants gstreamer-plugins-bad and geoclue2). The proposal must say whether
+   geoclue2 (a location service) is on by default. Link the change here once it exists.
    Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
    grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on
    the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked
@@ -311,8 +312,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `:Core/x86_64_v3` to inherit the v3 Optflags; i586 at baseline
 
 ## Phase 5: Images + release
-- [ ] varanus-desktop-kde, branding, release package. Decide the GTK/WebKit desktop
-      Recommends left out of the gaming audit (docs/research/gaming-recommends.md)
+- [ ] varanus-desktop-kde, branding, release package. GTK/WebKit desktop Recommends
+      decided 2026-12-13 (decisions.md "Desktop Recommends")
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
       passes all 29 checks, docs/research/installer.md)

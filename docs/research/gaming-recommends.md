@@ -45,5 +45,20 @@ pipewire-pulseaudio, pipewire-alsa, scx.
 | glibc-gconv-modules-extra-32bit | glibc-32bit | skipped: the 64-bit package isn't installed either; no consumer found |
 | alsa-oss-32bit, pulseaudio-utils-32bit | libasound2-32bit, libpulse0-32bit | skipped: OSS emulation and CLI tools |
 | samba-client-32bit, samba-winbind-libs-32bit, samba-gpupdate, logrotate | samba Supplements and Recommends | skipped |
-| gvfs, udisks2, xdg-desktop-portal(-gtk), geoclue2, gstreamer-plugins-good/-bad, adwaita/cantarell fonts, gtk3 immodules, notification-daemon | GTK, WebKitGTK and gsettings Recommends | deferred to `varanus-desktop-kde` (desktop choices) |
+| gvfs, udisks2, xdg-desktop-portal(-gtk), geoclue2, gstreamer-plugins-good/-bad, adwaita/cantarell fonts, gtk3 immodules, notification-daemon | GTK, WebKitGTK and gsettings Recommends | deferred to `varanus-desktop-kde`; settled 2026-12-13 (decisions.md "Desktop Recommends", see below) |
 | everything else (libblockdev, lvm2, cryptsetup, poppler, ghostscript, sane, debuginfod, …) | dependencies of the above | skipped with them |
+
+## The desktop set with varanus-base counted (2026-12-13)
+Run: `tools/tw-pkg plan fwupd plasma6-desktop plasma6-workspace dolphin discover6 sddm-qt6 flatpak`
+(Requires only, as on Varanus, against what stock Tumbleweed adds through Recommends). `fwupd`
+stands in for varanus-base, which requires it; the tool can't resolve our own packages.
+
+| Package | Varanus (Requires only) | Stock adds it |
+|---|---|---|
+| udisks2 | yes, through fwupd's Requires (Solid only Recommends it) | |
+| fwupd | yes (varanus-base) | |
+| gvfs, adwaita-fonts, cantarell-fonts, xdg-desktop-portal-gtk | no | yes |
+| gstreamer-plugins-good(-gtk) | no | only through `patterns-kde-kde_multimedia` (`tools/recommends-drift`, snapshot 20261210) |
+| gstreamer-plugins-bad, geoclue2 | no | no |
+
+- Without fwupd in the set, udisks2 is missing: nothing else on a Plasma install requires it.

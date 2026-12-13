@@ -20,6 +20,15 @@
       }
     ]
   },
+  "scripts": {
+    "post": [
+      {
+        "name": "varanus-post",
+        "chroot": false,
+        "url": "file:///usr/libexec/varanus-installer/varanus-post.sh"
+      }
+    ]
+  },
   "storage": {
     "drives": [
       {

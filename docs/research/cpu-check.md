@@ -267,6 +267,33 @@ path to `:Gaming` `x86_64_v3`, package `varanus-kiwi-probe` (`tests/obs-probe/ki
   Inferred: the worker was v3+, since libzypp in the image root installed the
   `x86_64_v3` RPMs, and the prjconf constrains to `x86-64-v3` workers.
 
+## The installer ISO on a CPU below x86-64-v3 (2026-12-13)
+Run: `tools/local-build installer && tests/installer/cpu-vm-test.sh` (stock Agama ISO,
+QEMU `-cpu IvyBridge`, no Secure Boot; logs and `tty1.png` in `build-out/vm/agama-cpu/`).
+varanus-installer 0.2.0 ships `cpu-check` (the `%pretrans` test of varanus-cpu-check in
+bash), `varanus-installer-cpu-check.service` (preset-enabled, `Before=` gdm, getty.target
+and agama-autoinstall) and one drop-in for `gdm.service` and `agama-autoinstall.service`:
+`ConditionPathExists=!/run/varanus-installer/cpu-unsupported`.
+
+| Check (IvyBridge) | Result |
+|---|---|
+| Loader lists x86-64-v2 as the top supported level | pass |
+| Unit writes the flag and `/run/issue.d/99-varanus-cpu.issue` | pass |
+| `systemctl restart display-manager`: gdm skipped (`ConditionResult=no`), no kiosk process | pass |
+| `systemctl start agama-autoinstall`: skipped | pass |
+| tty1 (screenshot): Agama's console lines, then our message last, headline in red, above the login prompt | pass |
+
+- Without the check the live ISO boots on such a CPU (its live system is plain `x86_64`
+  Tumbleweed), and the install would fail later in Agama's solver: varanus-base requires
+  `varanus-needs-x86-64-v3-cpu`, which zypp hides there ("Readable error" above).
+- Agama's own `/run/issue.d` files are numbered 10 to 71 (`agama-issue-generator`), so ours
+  is `99-` to come last. agetty takes `\e{lightred}` escapes, as Agama's `\e{lightgreen}`.
+- Not yet run: the unit at boot on our own ISO (needs the ISO rebuilt with 0.2.0; then
+  `ISO=build-out/vm/varanus-iso/*.iso tests/installer/cpu-vm-test.sh`, screenshot only,
+  since agama-autoinstall and so the OEMDRV ssh step are skipped).
+- Container test (stub loader, flag set and cleared, unreadable output lets the installer
+  start): `tests/installer/install-test.sh`, 22 checks.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).

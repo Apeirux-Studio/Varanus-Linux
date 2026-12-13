@@ -19,6 +19,10 @@
 # Usage: [SECUREBOOT=0] [RESUME=1] tests/installer/agama-vm-test.sh
 #   ISO=build-out/vm/varanus-iso/varanus-installer*.iso: boot our own ISO (images/, from OBS), which
 #   carries varanus-installer: checks its boot menu, label and the profile loaded at boot instead.
+#   On our ISO agama-autoinstall loads the OEMDRV profile after our unit, and its `scripts`
+#   replace ours: so that profile also carries the varanus-post entry by file:// URL, as a
+#   user's inst.auto profile has to (docs/research/installer.md).
+#   BOOT_ONLY=1: stop after the config checks of the configure step; no install.
 #   RESUME=1: pick up a run whose VM is still installing (e.g. after the caller died).
 #   MIRROR=1: take our OBS repos from build-out/vm/varanus-mirror (tests/installer/mirror-repos.py),
 #   served on the host; same signed metadata, so the GPG check is unchanged.
@@ -40,6 +44,7 @@ ISO=${ISO:-build-out/vm/agama/agama.iso}
 PORT=${PORT:-2223}
 SB=${SECUREBOOT:-1}
 RESUME=${RESUME:-0}
+BOOT_ONLY=${BOOT_ONLY:-0}
 MIRROR=${MIRROR:-0}
 LOCAL_RPMS=${LOCAL_RPMS:-}
 LOCALE=${LOCALE:-}
@@ -107,24 +112,29 @@ else
   cp "$vars" "$W/vars.bin"
   qemu-img create -q -f qcow2 "$W/disk.qcow2" 40G
 
-  # OEMDRV profile: only a pre script, so nothing is configured or installed by it.
-  python3 - "$W/key.pub" > "$W/oemdrv/autoinst.json" <<'EOF'
+  # OEMDRV profile: a pre script, and on our ISO the varanus-post entry a user's profile
+  # needs (its scripts replace ours). Nothing else is configured by it.
+  python3 - "$W/key.pub" "$PACKAGED" > "$W/oemdrv/autoinst.json" <<'EOF'
 import json, sys
 key = open(sys.argv[1]).read().strip()
 pre = ("#!/bin/bash\ninstall -d -m700 /root/.ssh\n"
        f"echo '{key}' > /root/.ssh/authorized_keys\nchmod 600 /root/.ssh/authorized_keys\n"
        "systemctl start sshd.service\n")
-print(json.dumps({"scripts": {"pre": [{"name": "test-ssh", "content": pre}]}}))
+scripts = {"pre": [{"name": "test-ssh", "content": pre}]}
+if sys.argv[2] == "1":
+    scripts["post"] = [{"name": "varanus-post", "chroot": False,
+                        "url": "file:///usr/libexec/varanus-installer/varanus-post.sh"}]
+print(json.dumps({"scripts": scripts}))
 EOF
   xorriso -as mkisofs -quiet -V OEMDRV -J -R -o "$W/oemdrv.iso" "$W/oemdrv" 2>/dev/null
 
   # Test settings, loaded after the package's profile: the repos (only when they differ from
   # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
-  python3 - installer/profile.json installer/varanus-post.sh "$REPO_URL" "$MIRROR" \
+  python3 - installer/profile.json "$REPO_URL" "$MIRROR" \
     "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" > "$W/test.json" 2> "$W/nrepos" <<'EOF'
 import json, sys
-profile, post = json.load(open(sys.argv[1])), open(sys.argv[2]).read()
-url, mirror, local, locale, keymap = sys.argv[3:8]
+profile = json.load(open(sys.argv[1]))
+url, mirror, local, locale, keymap = sys.argv[2:7]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
@@ -139,8 +149,8 @@ if l10n:
 # Root ssh access to the installed system with the installer's key.
 ssh = ("#!/bin/bash\ninstall -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \\\n"
        "  && chroot /mnt systemctl enable sshd.service && echo ssh key copied > /var/log/test-ssh.log\n")
-cfg["scripts"] = {"post": [{"name": "varanus-post", "chroot": False, "content": post},
-                           {"name": "test-ssh", "chroot": False, "content": ssh}]}
+# Ours as the profile names it (by URL), which a later load would otherwise drop.
+cfg["scripts"] = {"post": profile["scripts"]["post"] + [{"name": "test-ssh", "chroot": False, "content": ssh}]}
 print(json.dumps(cfg, indent=2))
 print(len(repos), file=sys.stderr)
 EOF
@@ -177,6 +187,10 @@ EOF
       && ok "ISO volume label Install-Varanus-KDE-x86_64" || bad "ISO volume label: $(g 'ls /dev/disk/by-label' | tr '\n' ' ')"
     [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
       && ok "profile unit enabled in the image" || bad "profile unit not enabled"
+    # A v3 CPU (-cpu host) passes the check; tests/installer/cpu-vm-test.sh covers a v2 one.
+    g "systemctl is-active varanus-installer-cpu-check.service gdm.service >/dev/null && ! test -e /run/varanus-installer/cpu-unsupported" \
+      && ok "CPU check passed, kiosk (gdm) running" \
+      || bad "CPU check or gdm: $(g "systemctl is-active varanus-installer-cpu-check.service gdm.service" | tr '\n' ' ')"
     g "systemctl is-active varanus-installer-profile.service" > "$W/load-profile.log" 2>&1 \
       && ok "varanus-installer-profile.service loaded the profile at boot" \
       || bad "profile unit at boot: $(cat "$W/load-profile.log")"
@@ -204,11 +218,19 @@ sw, sc = c.get("software", {}), c.get("scripts", {})
 checks = {"product Varanus": c.get("product", {}).get("id") == "Varanus",
           "onlyRequired": sw.get("onlyRequired") is True,
           "3 repos": len(sw.get("extraRepositories", [])) == 3,
-          "post script": [s["name"] for s in sc.get("post", [])] == ["varanus-post"],
+          "post script by URL": [(s["name"], s.get("url")) for s in sc.get("post", [])]
+                               == [("varanus-post", "file:///usr/libexec/varanus-installer/varanus-post.sh")],
           "storage": "storage" in c}
 print(", ".join(k for k, v in checks.items() if not v))' "$c")
-  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script, storage" \
+  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script by URL, storage" \
     || bad "profile in Agama after the unit lacks: $missing (full: $W/config-after-profile.json)"
+  if [ "$PACKAGED" = 1 ]; then
+    grep -q 'Configuration loaded from label://OEMDRV/autoinst.json' "$W/load-profile.log" \
+      && ok "agama-autoinstall loaded the OEMDRV profile after our unit" || bad "OEMDRV profile not loaded (see $W/load-profile.log)"
+    g "test -s /run/agama/scripts/post/varanus-post" && ok "Agama fetched varanus-post from its file:// URL" \
+      || bad "varanus-post not staged under /run/agama/scripts/post"
+  fi
+  [ "$BOOT_ONLY" = 1 ] && { echo "fails: $fails (BOOT_ONLY: no install; logs in $W)"; exit "$fails"; }
   g "agama config load < /root/test.json" > "$W/load-test.log" 2>&1 \
     && ok "test settings loaded" || bad "test settings load: $(tail -5 "$W/load-test.log")"
   g "agama config load < /root/user.json" > "$W/load-user.log" 2>&1 && ok "first user loaded" \

@@ -88,6 +88,12 @@ project (rejected: a fork of the Secure Boot signing tool to maintain); keep the
    Verified on OBS 2026-12-09: an image built this way holds `ananicy-cpp` and the marker
    as `x86_64_v3` RPMs. Image descriptions list `zypper` in the bootstrap packages (OBS
    only provides what the description names).
+5. **Installer ISO** (2026-12-13). The live ISO itself runs on any x86_64 CPU, so
+   varanus-installer checks at boot (the same loader test) and on a CPU below v3 skips
+   gdm (the kiosk) and agama-autoinstall through drop-ins, leaving a message on the text
+   console. Alternatives considered: the solver error Agama would show (names a marker
+   package, deep in the web UI); a GRUB check (GRUB's `cpuid` can't test AVX2); a page in
+   the kiosk (needs Agama UI changes).
 Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
 probe and the marker test settled it.
 Changed 2026-12-08: kernel-cachyos excepted from the RPM arch `x86_64_v3` build (see 1.),
@@ -686,6 +692,21 @@ Alternatives considered: a vendored fork of Agama's `live/` (~100 GPL-2.0 files)
 scmsync (re-synced by hand each Agama release, and a newer Tumbleweed Agama could break it
 silently); a `_link` that patches Factory's kiwi file instead of replacing it (breaks whenever
 upstream edits the lines it touches).
+
+### Installer post script: named by file:// URL in the image profile; inst.auto profiles repeat it (2026-12-13)
+varanus-installer's `profile.json` names the post script as
+`{"name": "varanus-post", "chroot": false, "url": "file:///usr/libexec/varanus-installer/varanus-post.sh"}`;
+load-profile loads the file as is (0.2.0; 0.1.0 inlined the script with jq). A user's
+unattended profile (`inst.auto=` or an OEMDRV disk) loads after ours. If it sets any
+`scripts`, it must carry that same entry, and if it sets `software.extraRepositories`, it
+must repeat our three repos. Users get this in the install docs once they exist.
+Reason: a later profile with a `scripts` key replaces the whole `scripts` object, so an
+unattended install would skip varanus-post (no MOK cert, no default boot kernel, no
+gamemode/lact groups; docs/research/installer.md "A user's profile replaces our scripts").
+With the URL form, keeping it takes one short entry. Chosen by the user.
+Alternatives considered: document only, with users inlining the script (long, and out of
+date with each package update); wrap agama-autoinstall so ours is merged back in (catches
+careless profiles, but ties us to Agama's unit and loader internals).
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

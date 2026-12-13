@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+[Unit]
+Description=Check that the CPU can run Varanus Linux (x86-64-v3)
+Documentation=https://github.com/Nwyfre/Varanus-Linux
+# Before anything that shows the installer or the console: gdm (the kiosk) and the
+# agama-autoinstall drop-ins read its flag file, agetty its /run/issue.d message.
+Before=display-manager.service gdm.service getty.target agama-autoinstall.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/varanus-installer/cpu-check
+
+[Install]
+WantedBy=multi-user.target

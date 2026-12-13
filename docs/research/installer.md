@@ -280,7 +280,7 @@ that sets repos or scripts drops ours; it must repeat them if it wants them.
 | Boots with Secure Boot; volume label `Install-Varanus-KDE-x86_64` | pass |
 | varanus-installer on the ISO, agama-products-opensuse not | pass |
 | Profile unit enabled in the image, ran at boot, before agama-autoinstall (journal) | pass |
-| Agama config after boot holds our whole profile | **fail, unresolved** (below) |
+| Agama config after boot holds our whole profile | fail: the OEMDRV profile's `scripts` replaced ours (below) |
 | Install and every installed-system check (MokManager, default kernel kernel-cachyos, ...) | 33 pass in all |
 
 - The ISO's grub.cfg names the `openSUSE` theme (Factory's `fix_bootconfig.x86_64`); KIWI
@@ -288,11 +288,40 @@ that sets repos or scripts drops ours; it must repeat them if it wants them.
   `fix_bootconfig.x86_64` in `config-cdroot` (or our GRUB theme under the name it expects).
 - Still on the ISO through dependencies: `branding-openSUSE`, `NetworkManager-branding-openSUSE`,
   `gio-branding-openSUSE`, `systemd-{default-settings,presets}-branding-openSUSE`.
-- Open: after boot, agama-autoinstall loaded the test's OEMDRV profile (only `scripts.pre`)
-  after our unit, then tried to install and stopped on "noAuth" (no user). The check printed
-  only the first 400 characters of the config, so whether that load dropped our post script,
-  repos or storage is unknown. The test now saves the whole config to
-  `$W/config-after-profile.json` and names what is missing. A boot-only run answers it.
+- After boot, agama-autoinstall loaded the test's OEMDRV profile (only `scripts.pre`)
+  after our unit, then tried to install and stopped on "noAuth" (no user).
+
+**A user's profile replaces our scripts (2026-12-13, boot-only runs of the ISO above).**
+The same OEMDRV profile, with agama-autoinstall left to run on its own. Our unit finished,
+agama-autoinstall started right after it, loaded `label://OEMDRV/autoinst.json` 1.3 s later
+and called the install 1 s after that (journal). Agama's config after that load:
+`product`, `software` (onlyRequired, 3 repos) and `storage` as our profile set them, but
+`scripts` held only the OEMDRV `pre` script: **a profile that has a `scripts` key replaces
+the whole `scripts` object, so `scripts.post` (varanus-post) is gone** even though that
+profile set no post script. (Lists inside a section are replaced too: "varanus-installer
+package" above.) So an unattended `inst.auto`/OEMDRV install would skip varanus-post: no
+gamemode/lact groups, no MOK cert queued, no default boot kernel (under Secure Boot GRUB
+may then boot kernel-cachyos, whose signature isn't enrolled), and the selinux pattern
+packages stay.
+- A script entry can name a file instead of carrying it: `{"name": "varanus-post",
+  "chroot": false, "url": "file:///usr/libexec/varanus-installer/varanus-post.sh"}` in the
+  OEMDRV profile loaded, `agama config show` kept the `url` form, and Agama copied the file
+  to `/run/agama/scripts/post/varanus-post` at load time. A pre script with
+  `"url": "file:///usr/bin/true"` ran (its `.exit` file was written under
+  `/run/agama/scripts/pre/`).
+- It runs at install time: full install on the stock ISO with the RPM built from
+  `installer/` when it had only the URL change (a 0.1.1 build, before the CPU check;
+  `MIRROR=1 tests/installer/agama-vm-test.sh`, Secure Boot on, output
+  `build-out/vm/agama-test-url.out`, 2026-12-13). The test's settings name varanus-post by
+  URL plus test-ssh inline: both ran, 46 min install, 32 pass, 0 fail (groups, MOK cert
+  enrolled, kernel-default first boot then kernel-cachyos, pattern packages removed).
+- Run: these two runs used the test's boot and OEMDRV steps from a scratch script
+  (outputs in `build-out/vm/agama-boot{,-url}/`). The repo form is
+  `BOOT_ONLY=1 MIRROR=1 ISO=build-out/vm/varanus-iso/*.iso tests/installer/agama-vm-test.sh`.
+  Its OEMDRV profile carries the varanus-post URL entry, and it checks that the entry
+  survives and that Agama staged the file.
+- Decided: decisions.md "Installer post script"; varanus-installer 0.1.1 names it by URL
+  in its own profile too.
 
 ## Calamares
 

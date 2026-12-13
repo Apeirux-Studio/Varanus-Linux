@@ -1,0 +1,41 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Refuses a CPU below x86-64-v3 on the installer ISO with a readable message (decisions.md
+# "CPU check"; .claude/rules/images.md). Runs at boot from varanus-installer-cpu-check.service,
+# before gdm and the console logins. On such a CPU it writes:
+# - the message, as the last file in /run/issue.d/ (Agama's own run 10 to 71), so agetty
+#   shows it right above the login prompt on the text console;
+# - the flag file the gdm and agama-autoinstall drop-ins check, so neither the kiosk nor
+#   an unattended install starts.
+# Same test as varanus-cpu-check's %pretrans: the dynamic loader's list of supported
+# glibc-hwcaps levels. Anything it can't read lets the installer start.
+set -euo pipefail
+flag=${VARANUS_CPU_FLAG:-/run/varanus-installer/cpu-unsupported}
+issue=${VARANUS_CPU_ISSUE:-/run/issue.d/99-varanus-cpu.issue}
+ld=${VARANUS_LD:-/lib64/ld-linux-x86-64.so.2}
+
+out=$(GLIBC_TUNABLES='' "$ld" --help 2>/dev/null) || out=
+if [[ $out != *glibc-hwcaps* || $out == *"x86-64-v3 (supported"* ]]; then
+  rm -f "$flag" "$issue"
+  echo "CPU supports x86-64-v3 (or the loader didn't say): installer starts"
+  exit 0
+fi
+
+mkdir -p "${flag%/*}" "${issue%/*}"
+: > "$flag"
+cat > "$issue" <<'EOF'
+
+  *****************************************************************************
+  \e{lightred}This computer's CPU can't run Varanus Linux.\e{reset}
+
+  Varanus Linux is built for x86-64-v3 CPUs: Intel Haswell (2013) or newer,
+  AMD Excavator, Zen or newer. This CPU doesn't support x86-64-v3, so the
+  installer won't start. Your disks have not been touched.
+
+  Remove the installation medium and turn the computer off with its power
+  button.
+  *****************************************************************************
+
+EOF
+echo "CPU below x86-64-v3: installer stopped, message in $issue" >&2
+exit 0

@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Sun Dec 13 13:37:52 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0:
+  * profile.json names the post script by a file:// URL instead of
+    load-profile inlining it with jq. An inst.auto profile that sets
+    any scripts replaces the whole scripts section, ours included;
+    it can now keep the post script with one short entry.
+  * varanus-installer-cpu-check.service: on a CPU below x86-64-v3
+    the installer ISO starts neither the kiosk (gdm) nor
+    agama-autoinstall, and the text console says why.
+
+-------------------------------------------------------------------
 Sat Dec 12 17:36:20 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package 0.1.0: the Agama product file, image profile and

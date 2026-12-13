@@ -4,9 +4,9 @@
 # Varanus). Run from the repo root after tools/local-build installer:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
-# Checks the files, the preset, and what load-profile hands to `agama config load` (with a
-# stub agama in front of the real one). Agama itself runs only on the ISO
-# (tests/installer/agama-vm-test.sh).
+# Checks the files, the presets, the CPU check (with a stub loader) and what load-profile
+# hands to `agama config load` (with a stub agama in front of the real one). Agama itself
+# runs only on the ISO (tests/installer/agama-vm-test.sh, cpu-vm-test.sh).
 set -uo pipefail
 fail=0
 # check <description> <command...>: PASS if the command succeeds.
@@ -49,10 +49,35 @@ check "loaded profile: product Varanus, onlyRequired, 3 signed repos" quiet jq -
 check "loaded profile: / with compress=zstd:1" \
   quiet jq -e '[.storage.drives[0].partitions[] | select(.filesystem.path == "/")][0].filesystem.mountOptions == ["compress=zstd:1"]' \
   /tmp/loaded.json
-# shellcheck disable=SC2016  # $p is a jq variable
-check "loaded profile: post script inlined unchanged, chroot false" \
-  quiet jq -e --rawfile p "$post" '.scripts.post == [{"name": "varanus-post", "chroot": false, "content": $p}]' \
+# By URL, so a user's inst.auto profile can keep it with the same entry.
+# shellcheck disable=SC2016  # $u is a jq variable
+check "loaded profile: post script by file:// URL, chroot false" \
+  quiet jq -e --arg u "file://$post" '.scripts.post == [{"name": "varanus-post", "chroot": false, "url": $u}]' \
   /tmp/loaded.json
+check "post script at the URL's path, executable" test -x "$post"
 check "post script has no test-only steps" bash -c "! grep -q authorized_keys $post"
+# CPU check: the real loader here (the host CPU is v3+), then a stub loader that lists
+# x86-64-v3 as unsupported, as on an IvyBridge (docs/research/cpu-check.md).
+cc=/usr/libexec/varanus-installer/cpu-check
+check "CPU check unit enabled by the preset" \
+  test "$(systemctl is-enabled varanus-installer-cpu-check.service 2>&1)" = enabled
+check "systemd-analyze verify (CPU check unit)" \
+  quiet systemd-analyze verify --man=no /usr/lib/systemd/system/varanus-installer-cpu-check.service
+for u in gdm agama-autoinstall; do
+  check "$u drop-in skips it on the flag" \
+    grep -qx 'ConditionPathExists=!/run/varanus-installer/cpu-unsupported' \
+    "/usr/lib/systemd/system/$u.service.d/50-varanus-cpu-check.conf"
+done
+export VARANUS_CPU_FLAG=/tmp/cc/flag VARANUS_CPU_ISSUE=/tmp/cc/issue.d/99-varanus-cpu.issue
+check "this CPU: no flag, no message" bash -c "$cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG && ! test -e \$VARANUS_CPU_ISSUE"
+cat > /tmp/ld-v2 <<'EOF'
+#!/bin/bash
+printf 'Subdirectories of glibc-hwcaps directories, in priority order:\n  x86-64-v4\n  x86-64-v3\n  x86-64-v2 (supported, searched)\n'
+EOF
+chmod 755 /tmp/ld-v2
+check "v2-only CPU: flag and console message written, exit 0" \
+  bash -c "VARANUS_LD=/tmp/ld-v2 $cc 2>/dev/null && test -e \$VARANUS_CPU_FLAG && grep -q 'x86-64-v3 CPUs' \$VARANUS_CPU_ISSUE"
+check "back on this CPU: flag and message removed" bash -c "$cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG && ! test -e \$VARANUS_CPU_ISSUE"
+check "unreadable loader output: installer starts" bash -c "VARANUS_LD=/bin/false $cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG"
 check "rpm -V clean" rpm -V varanus-installer
 exit $fail

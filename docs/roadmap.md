@@ -14,15 +14,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > reaches us (evaluated as `snapshot`), so our prjconf repeats what we need.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-0. Resolve the one failing check: boot our ISO (with OEMDRV) and read
-   `build-out/vm/agama-run/config-after-profile.json` (the test now saves it; a boot-only run
-   is enough, stop the VM after the configure step). Question: does agama-autoinstall's load
-   of a pre-script-only profile drop our post script/repos/storage? If yes, a user's `inst.auto`
-   profile loses all of ours: decide whether load-profile should re-apply, or document it.
+0. Failing check resolved 2026-12-13: a later profile's `scripts` replace ours whole
+   (research installer.md "A user's profile replaces our scripts"); decided: post script by
+   file:// URL (decisions.md "Installer post script"). varanus-installer 0.2.0 has it, plus
+   the ISO's x86-64-v3 refusal (decisions.md "CPU check" 5.; local build, container test and
+   `tests/installer/cpu-vm-test.sh` on the stock ISO pass; not on OBS yet). Next: push
+   installer/ (the `:Core` workflow), wait for the ISO rebuild in `:Images`, re-download
+   it, and run `MIRROR=1 ISO=build-out/vm/varanus-iso/*.iso tests/installer/agama-vm-test.sh`
+   (`BOOT_ONLY=1` for the config checks alone; its OEMDRV profile carries the varanus-post
+   URL entry a user would add) and `ISO=... tests/installer/cpu-vm-test.sh`.
    Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
-   `starfield`: menu unthemed); the x86-64-v3 CPU refusal on the ISO (.claude/rules/images.md);
-   MokManager explanation for the user; product file still installs no desktop
-   (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
+   `starfield`: menu unthemed); MokManager explanation for the user; product file still
+   installs no desktop (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
    2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's
@@ -349,9 +352,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         noarch) until our packages go on it
   - [x] `agama-vm-test.sh` boots our ISO (ISO=) without the ssh-loaded product and profile
         (2026-12-13: 33 pass, 1 open: config after the OEMDRV load, see Next up 0)
-  - [ ] Profile survives a user's `inst.auto`/OEMDRV profile (or documented that it doesn't)
+  - [x] Profile vs a user's `inst.auto`/OEMDRV profile: its `scripts` replace ours; post script
+        now by file:// URL, users repeat that entry (decisions.md "Installer post script",
+        2026-12-13; varanus-installer 0.2.0)
   - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`)
-  - [ ] x86-64-v3 check on the ISO with a clear refusal message
+  - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
+        `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
+        after the rebuild)
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
       (decisions.md "Default boot kernel", "GRUB menu")
 - [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;

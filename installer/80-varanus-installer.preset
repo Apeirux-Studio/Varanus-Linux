@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: MIT
-# Varanus installer ISO: load our Agama profile at boot.
+# Varanus installer ISO: check the CPU, and load our Agama profile at boot.
+enable varanus-installer-cpu-check.service
 enable varanus-installer-profile.service

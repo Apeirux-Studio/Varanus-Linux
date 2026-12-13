@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.1.0
+Version:        0.2.0
 Release:        0
 Summary:        Agama installer configuration for the Varanus Linux ISO
 License:        MIT
@@ -21,13 +21,16 @@ Source3:        varanus-post.sh
 Source4:        load-profile
 Source5:        varanus-installer-profile.service
 Source6:        80-varanus-installer.preset
+Source7:        cpu-check
+Source8:        varanus-installer-cpu-check.service
+Source9:        50-varanus-cpu-check.conf
 BuildRequires:  jq
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true.
 # - agama: reads the product file and runs the web server the unit waits for.
 # - agama-cli: `agama config show` / `agama config load` (load-profile, post script).
-# - jq: load-profile inlines the post script; the post script reads Agama's config.
+# - jq: the post script reads Agama's config.
 # - mokutil: the post script queues the kernel-cachyos certificate.
 # - shadow: the post script's `usermod -R /mnt` (the target may have no usermod).
 # - util-linux: mount, umount and mountpoint in the post script.
@@ -58,6 +61,8 @@ is meant for the ISO only, not for installed systems.
   for MokManager, sets the default boot kernel with varanus-secureboot, and
   removes the SELinux pattern packages (their contents stay, required by
   varanus-base). Its log is %{_localstatedir}/log/varanus-post.log in the installer.
+- A CPU check at boot: on a CPU below x86-64-v3 the installer doesn't start
+  (gdm and agama-autoinstall are skipped) and the text console explains why.
 
 %prep
 cp %{SOURCE0} .
@@ -71,28 +76,37 @@ install -Dpm 0755 %{SOURCE3} %{buildroot}%{_libexecdir}/varanus-installer/varanu
 install -Dpm 0755 %{SOURCE4} %{buildroot}%{_libexecdir}/varanus-installer/load-profile
 install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/varanus-installer-profile.service
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_presetdir}/80-varanus-installer.preset
+install -Dpm 0755 %{SOURCE7} %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
+install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/varanus-installer-cpu-check.service
+# The same drop-in for both: skip the unit when cpu-check flagged the CPU.
+install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/gdm.service.d/50-varanus-cpu-check.conf
+install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
 
 %check
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/load-profile
-# The profile load-profile sends to Agama: valid JSON with the post script inlined.
-jq -e --rawfile post %{SOURCE3} \
-  '.scripts.post = [{"name": "varanus-post", "chroot": false, "content": $post}]
-   | .product.id == "Varanus" and .software.onlyRequired
-     and (.software.extraRepositories | length) == 3' \
+bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
+# The profile load-profile sends to Agama: valid JSON, and the post script named by a
+# file:// URL to where this package installs it. By URL, not inlined: a user's inst.auto
+# profile that sets any scripts replaces ours, and then needs only this one entry to keep
+# it (docs/research/installer.md "A user's profile replaces our scripts").
+jq -e '.product.id == "Varanus" and .software.onlyRequired
+       and (.software.extraRepositories | length) == 3
+       and .scripts.post == [{"name": "varanus-post", "chroot": false,
+         "url": "file://%{_libexecdir}/varanus-installer/varanus-post.sh"}]' \
   %{SOURCE2} >/dev/null
 
 %pre
-%service_add_pre varanus-installer-profile.service
+%service_add_pre varanus-installer-profile.service varanus-installer-cpu-check.service
 
 %post
-%service_add_post varanus-installer-profile.service
+%service_add_post varanus-installer-profile.service varanus-installer-cpu-check.service
 
 %preun
-%service_del_preun varanus-installer-profile.service
+%service_del_preun varanus-installer-profile.service varanus-installer-cpu-check.service
 
 %postun
-%service_del_postun_without_restart varanus-installer-profile.service
+%service_del_postun_without_restart varanus-installer-profile.service varanus-installer-cpu-check.service
 
 %files
 %license LICENSE
@@ -102,6 +116,12 @@ jq -e --rawfile post %{SOURCE3} \
 %{_datadir}/varanus-installer
 %{_libexecdir}/varanus-installer
 %{_unitdir}/varanus-installer-profile.service
+%{_unitdir}/varanus-installer-cpu-check.service
+# Shared with gdm and agama, which own them too; not required, so owned here as well.
+%dir %{_unitdir}/gdm.service.d
+%dir %{_unitdir}/agama-autoinstall.service.d
+%{_unitdir}/gdm.service.d/50-varanus-cpu-check.conf
+%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
 %{_presetdir}/80-varanus-installer.preset
 
 %changelog

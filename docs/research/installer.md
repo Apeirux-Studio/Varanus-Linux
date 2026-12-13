@@ -390,6 +390,9 @@ the script and so the install never wait on it.
   (output `build-out/vm/agama-test-iso-14.5.out`): 40 pass, 0 fail. The dialog showed over
   Agama's page with the kiosk still logged in, with no login step (`mok-notice.png`); OK
   cleared it; cert enrolled; first boot kernel-default, second boot kernel-cachyos.
+- Build15.1 (varanus-installer 0.2.4, the rename to Varanus OS, 2026-12-13): same test,
+  output `build-out/vm/agama-test-iso-15.1.out`: 40 pass, 0 fail; the installer's header
+  says "Varanus OS" (`mok-notice.png`).
 - Not translated: the text is English whatever the installer language.
 - "That screen may use a US keyboard layout": MokManager reads keys through the firmware;
   not tested with another layout.

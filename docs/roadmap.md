@@ -6,7 +6,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Session 2026-12-13 (4): varanus-installer 0.2.3 (pushed, built in `:Core`) = 0.2.1 splash fix
 > + 0.2.2 (MOK cert queued only with Secure Boot on) + 0.2.3 (MokManager notice: an Agama
 > question dialog asked by varanus-post; installer.md "MokManager notice", decisions.md
-> "kernel-cachyos MOK enrollment"). ISO Build14.5 has 0.2.3 (`build-out/vm/varanus-iso/new/`).
+> "kernel-cachyos MOK enrollment"). ISO Build15.1 has 0.2.4 (`build-out/vm/varanus-iso/new/`; Build14.5 in `old/`).
 > Verified: CPU refusal on Build14.3 (IvyBridge), SB on 37/0 (14.3), SB off 36/0 (14.4), notice on
 > the stock ISO SB on 35/0, and on our ISO Build14.5 SB on 40/0 (dialog with the kiosk still
 > logged in; installer.md "MokManager notice"). After each varanus-installer update, request the ISO rebuild:
@@ -26,11 +26,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    sorting above kernel-cachyos, a user zypp override, Plasma notification on hardware.
 1. Name: "Varanus OS" (decisions.md "Name", 2026-12-13). Rename: docs, Claude config and
    `TRADEMARKS.md`, `LICENSE` copyright lines and `obs/*.meta.xml` done 2026-12-13 (meta pushed to OBS
-   2026-12-13); package text at each package's next version bump. varanus-installer 0.2.4
-   (rename only) and the ISO's kiwi file are edited, built locally and pass
-   `tests/installer/install-test.sh` (23/0). Left: once 0.2.4 is built in `:Core`,
-   `tools/push-images` (kiwi file) and the ISO rebuild, then `cpu-vm-test.sh` and
-   `agama-vm-test.sh` on the new ISO (product name in the header, CPU message). Keep the `varanus` prefix and
+   2026-12-13); package text at each package's next version bump. Done for the installer:
+   varanus-installer 0.2.4 and the kiwi file, ISO Build15.1 (`build-out/vm/varanus-iso/new/`):
+   CPU refusal 0 fail, SB-on install 40/0, header "Varanus OS". Left: the other packages'
+   text at their next bump (`grep -rn 'Varanus Linux'` lists them). Keep the `varanus` prefix and
    the GitHub repo name. (user action) Trademark: unregistered use by VARANUS LLC and a
    "Varanus" gaming mouse (GamKoo/XG) still to check; then a clearance opinion (USPTO Law
    School Clinic program or an attorney) and an intent-to-use filing for "Varanus OS" in

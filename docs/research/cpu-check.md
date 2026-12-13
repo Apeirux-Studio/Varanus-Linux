@@ -301,8 +301,12 @@ and agama-autoinstall) and one drop-in for `gdm.service` and `agama-autoinstall.
   check). The screen showed no splash: Agama's console lines, our message with the red
   headline, then `agama login:`. That console is tty2 (Agama's banner says so; the
   screenshot is whatever is on screen, the file is still named `tty1.ppm`).
+- On Build15.1 (varanus-installer 0.2.4, 2026-12-13): pass, 0 fail (output
+  `build-out/vm/cpu-test-iso-15.1.out`). The headline now reads "This computer's CPU can't
+  run Varanus OS.", no splash.
 - Container test (stub loader, flag set and cleared, unreadable output lets the installer
-  start): `tests/installer/install-test.sh`, 22 checks.
+  start): `tests/installer/install-test.sh`, 23 checks (product name and message wording
+  added in 0.2.4).
 
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).

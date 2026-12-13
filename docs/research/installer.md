@@ -356,6 +356,10 @@ test now checks the skip and screenshots the first boot (`mok-prompt.ppm`).
   boot kernel-cachyos. Secure Boot on (`MIRROR=1 tests/installer/agama-vm-test.sh`, output
   `build-out/vm/agama-test-sb-0.2.2.out`): 33 pass, 0 fail; cert queued and enrolled,
   kernel-default first boot, then kernel-cachyos.
+- On our ISO: Build14.4 (varanus-installer 0.2.2-1.1, rebuild requested 2026-12-13),
+  `SECUREBOOT=0 MIRROR=1 ISO=build-out/vm/varanus-iso/new/varanus-installer*.iso
+  tests/installer/agama-vm-test.sh` (output `build-out/vm/agama-test-iso-14.4-nosb.out`):
+  36 pass, 0 fail; MOK import skipped, no MokManager in the serial log, first boot kernel-cachyos.
 
 ## Calamares
 

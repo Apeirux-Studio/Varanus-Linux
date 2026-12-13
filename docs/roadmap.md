@@ -17,10 +17,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > the refusal message on tty2 above a login prompt, no splash; full install 37/0 (Secure
 > Boot on). Secure Boot off (35/0) found shim showing MokManager for 10 s for a cert queued
 > for nothing: 0.2.2 queues it only with Secure Boot on (decisions.md "kernel-cachyos MOK
-> enrollment"; installer.md "Secure Boot off"); verified on the stock ISO, SB off 31/0 and SB on 33/0.
-0. Commit and push 0.2.2 (the user's call), wait for it in `:Core`, request the ISO rebuild
-   (OBS write, user's OK), and spot-check the new ISO (`SECUREBOOT=0 MIRROR=1 ISO=<iso>
-   tests/installer/agama-vm-test.sh`). The MokManager explanation is done (in chat).
+> enrollment"; installer.md "Secure Boot off"); verified on the stock ISO, SB off 31/0 and SB on 33/0, and on ISO Build14.4 (SB off 36/0).
+0. Done 2026-12-13: 0.2.2 pushed, built in `:Core`, ISO Build14.4 rebuilt and checked with
+   Secure Boot off (36/0, no MokManager). The MokManager explanation is done (in chat).
    Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
    `starfield`: menu unthemed; needs a Factory file copied into the repo, against
    .claude/rules/images.md, so best done with a Varanus GRUB theme after the name);

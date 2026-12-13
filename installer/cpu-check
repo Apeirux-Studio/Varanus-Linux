@@ -37,5 +37,8 @@ cat > "$issue" <<'EOF'
   *****************************************************************************
 
 EOF
+# gdm's ExecStartPre is what quits the splash on this ISO; with gdm skipped, nothing would,
+# and plymouth-quit-wait.service would hold the console logins forever (seen 2026-12-13).
+plymouth quit 2>/dev/null || true
 echo "CPU below x86-64-v3: installer stopped, message in $issue" >&2
 exit 0

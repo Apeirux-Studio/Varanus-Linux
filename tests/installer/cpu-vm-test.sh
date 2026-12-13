@@ -58,9 +58,10 @@ if [ "$PACKAGED" = 1 ]; then
   # No ssh on our ISO here (see the header): give it time to boot, then read the screen.
   sleep 150
   shot tty1
-  g true 2>/dev/null && bad "ssh came up: agama-autoinstall ran the OEMDRV pre script" \
-    || ok "no ssh: agama-autoinstall didn't run the OEMDRV profile"
-  echo "  screenshot: $W/tty1.ppm (expect the 'can't run Varanus Linux' message, no kiosk)"
+  g true 2>/dev/null && bad "ssh came up: agama-autoinstall ran the OEMDRV pre script"
+  # No ssh proves nothing by itself (a hung boot has none either): read the screenshot.
+  echo "  CHECK the screenshot $W/tty1.ppm: the 'can't run Varanus Linux' message above a"
+  echo "  login prompt; a splash screen means the boot hangs (plymouth-quit-wait)"
 else
   wait_ssh 2>/dev/null || wait_ssh || { bad "no ssh (OEMDRV pre script)"; exit 1; }
   echo "  loader: $(g "GLIBC_TUNABLES= /lib64/ld-linux-x86-64.so.2 --help | grep x86-64-v" | tr -s ' \n' ' ')"

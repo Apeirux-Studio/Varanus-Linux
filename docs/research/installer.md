@@ -286,6 +286,12 @@ that sets repos or scripts drops ours; it must repeat them if it wants them.
 - The ISO's grub.cfg names the `openSUSE` theme (Factory's `fix_bootconfig.x86_64`); KIWI
   copied only `starfield` to the ISO, so the menu has no theme. A themed menu needs our own
   `fix_bootconfig.x86_64` in `config-cdroot` (or our GRUB theme under the name it expects).
+- No automatic rebuild (2026-12-13): after varanus-installer 0.2.0 succeeded in `:Core`
+  (09:45), the ISO stayed `succeeded` for 30 min with `_reason` still "new build", though
+  the kiwi file names varanus-installer and `:Images` sets no `rebuild`/`block` mode.
+  `osc rebuild home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3
+  x86_64` started it. Why OBS didn't is not known; until it is, request the rebuild after a
+  varanus-installer update.
 - Still on the ISO through dependencies: `branding-openSUSE`, `NetworkManager-branding-openSUSE`,
   `gio-branding-openSUSE`, `systemd-{default-settings,presets}-branding-openSUSE`.
 - After boot, agama-autoinstall loaded the test's OEMDRV profile (only `scripts.pre`)

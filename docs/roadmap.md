@@ -3,29 +3,34 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-13: varanus-installer 0.1.0 published in `:Core` (workflow step added).
-> New `:Images` project (obs/images.meta.xml + prjconf: `Type: kiwi`, `Repotype: staticlinks`,
-> `Target: x86_64-linux`) with `agama-installer`, a `_link` to Factory's plus our
-> `images/agama-installer.kiwi` and `_multibuild` (flavor `Varanus_KDE`), pushed with the new
-> `tools/push-images` (`-n` dry run). First OBS build succeeded:
-> `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build14.1.iso` (908 MB). VM test on it
-> (`MIRROR=1 ISO=build-out/vm/varanus-iso/*.iso tests/installer/agama-vm-test.sh`, new packaged
-> mode) 33 pass / 1 fail (installer.md "Our ISO from OBS"). Factory's prjconf `images` block never
-> reaches us (evaluated as `snapshot`), so our prjconf repeats what we need.
+> Session 2026-12-13 (2): a user's inst.auto/OEMDRV profile with any `scripts` replaces ours
+> whole. Decided: post script by file:// URL (decisions.md "Installer post script"). Added the
+> ISO's x86-64-v3 refusal (decisions.md "CPU check" 5.: cpu-check unit, gdm and
+> agama-autoinstall drop-ins, message in `/run/issue.d`). varanus-installer 0.2.0 is on OBS
+> and in ISO Build14.2 (`build-out/vm/varanus-iso/`). Full install with the URL form passed
+> (32/0, stock ISO). OBS did NOT rebuild the ISO by itself after the `:Core` update: run
+> `tools/tw osc rebuild home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`
+> (an OBS write) after each varanus-installer update (installer.md "Our ISO from OBS").
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-0. Failing check resolved 2026-12-13: a later profile's `scripts` replace ours whole
-   (research installer.md "A user's profile replaces our scripts"); decided: post script by
-   file:// URL (decisions.md "Installer post script"). varanus-installer 0.2.0 has it, plus
-   the ISO's x86-64-v3 refusal (decisions.md "CPU check" 5.; local build, container test and
-   `tests/installer/cpu-vm-test.sh` on the stock ISO pass; not on OBS yet). Next: push
-   installer/ (the `:Core` workflow), wait for the ISO rebuild in `:Images`, re-download
-   it, and run `MIRROR=1 ISO=build-out/vm/varanus-iso/*.iso tests/installer/agama-vm-test.sh`
-   (`BOOT_ONLY=1` for the config checks alone; its OEMDRV profile carries the varanus-post
-   URL entry a user would add) and `ISO=... tests/installer/cpu-vm-test.sh`.
+> In progress: Build14.2 on `-cpu IvyBridge` hung at the splash. gdm's ExecStartPre is what
+> quits plymouth, so with gdm skipped `plymouth-quit-wait` held every getty and the message
+> never showed. Fixed in 0.2.1 (cpu-check runs `plymouth quit`; local build + container test
+> 22/22 pass; committed and pushed, not yet verified on an ISO).
+0. Wait for 0.2.1 to succeed in `:Core` (`tools/tw osc results home:johnny_swingdice:Varanus:Core
+   varanus-installer`), request the ISO rebuild (above, needs the user's OK), download it
+   (`tools/tw osc getbinaries home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE
+   x86_64_v3 x86_64 -d build-out/vm/varanus-iso/new`), then:
+   `ISO=<iso> tests/installer/cpu-vm-test.sh` (read `build-out/vm/agama-cpu/tty1.ppm`: message
+   above a login prompt, not a splash) and the full
+   `MIRROR=1 ISO=<iso> tests/installer/agama-vm-test.sh` (new checks: CPU check passed + gdm
+   running, OEMDRV profile with the varanus-post URL entry, Agama staged it). Record both in
+   docs/research/cpu-check.md and installer.md.
    Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
-   `starfield`: menu unthemed); MokManager explanation for the user; product file still
-   installs no desktop (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
+   `starfield`: menu unthemed; needs a Factory file copied into the repo, against
+   .claude/rules/images.md, so best done with a Varanus GRUB theme after the name);
+   MokManager explanation for the user; product file still installs no desktop
+   (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
    2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's

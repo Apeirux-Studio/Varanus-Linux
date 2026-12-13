@@ -288,9 +288,15 @@ and agama-autoinstall) and one drop-in for `gdm.service` and `agama-autoinstall.
   `varanus-needs-x86-64-v3-cpu`, which zypp hides there ("Readable error" above).
 - Agama's own `/run/issue.d` files are numbered 10 to 71 (`agama-issue-generator`), so ours
   is `99-` to come last. agetty takes `\e{lightred}` escapes, as Agama's `\e{lightgreen}`.
-- Not yet run: the unit at boot on our own ISO (needs the ISO rebuilt with 0.2.0; then
-  `ISO=build-out/vm/varanus-iso/*.iso tests/installer/cpu-vm-test.sh`, screenshot only,
-  since agama-autoinstall and so the OEMDRV ssh step are skipped).
+- On our own ISO with 0.2.0 (Build14.2, 2026-12-13): **fail**. The boot stayed on the
+  splash; Esc showed "A start job is running for Hold until boot process finishes up"
+  (`plymouth-quit-wait.service`) at 2 min 53 s, and tty2 was blank. On this ISO plymouth is
+  quit by gdm's own drop-in (`ExecStartPre=-/usr/bin/plymouth quit --retain-splash`), so a
+  skipped gdm leaves it running and every getty waits on it. The stock-ISO run missed it
+  because there the check ran after boot. 0.2.1: cpu-check runs `plymouth quit` after
+  writing the message. To verify on the rebuilt ISO:
+  `ISO=build-out/vm/varanus-iso/*.iso tests/installer/cpu-vm-test.sh` and read the
+  screenshot (agama-autoinstall and so the OEMDRV ssh step are skipped there).
 - Container test (stub loader, flag set and cleared, unreadable output lets the installer
   start): `tests/installer/install-test.sh`, 22 checks.
 

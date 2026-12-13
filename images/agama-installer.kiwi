@@ -17,13 +17,13 @@
 
 <image schemaversion="8.3" name="varanus-installer">
     <description type="system">
-        <author>Varanus Linux contributors</author>
+        <author>Varanus OS contributors</author>
         <contact>https://github.com/Nwyfre/Varanus-Linux</contact>
-        <specification>Varanus Linux installer (Agama live ISO)</specification>
+        <specification>Varanus OS installer (Agama live ISO)</specification>
     </description>
     <profiles>
         <!-- at most 16 characters: the profile name is part of the ISO volume ID (max. 32) -->
-        <profile name="Varanus_KDE" description="Varanus Linux with KDE Plasma" import="true"/>
+        <profile name="Varanus_KDE" description="Varanus OS with KDE Plasma" import="true"/>
     </profiles>
     <preferences>
         <version>0.1.0</version>

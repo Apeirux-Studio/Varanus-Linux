@@ -21,6 +21,7 @@ echo "PASS: installed $(rpm -q varanus-installer)"
 
 check "product file in Agama's products.d" test -f /usr/share/agama/products.d/varanus.yaml
 check "product id Varanus" grep -qx 'id: Varanus' /usr/share/agama/products.d/varanus.yaml
+check "product name Varanus OS" grep -qx 'name: Varanus OS' /usr/share/agama/products.d/varanus.yaml
 check "agama-cli pulled (agama command)" quiet command -v agama
 check "unit enabled by the preset" \
   test "$(systemctl is-enabled varanus-installer-profile.service 2>&1)" = enabled
@@ -76,7 +77,7 @@ printf 'Subdirectories of glibc-hwcaps directories, in priority order:\n  x86-64
 EOF
 chmod 755 /tmp/ld-v2
 check "v2-only CPU: flag and console message written, exit 0" \
-  bash -c "VARANUS_LD=/tmp/ld-v2 $cc 2>/dev/null && test -e \$VARANUS_CPU_FLAG && grep -q 'x86-64-v3 CPUs' \$VARANUS_CPU_ISSUE"
+  bash -c "VARANUS_LD=/tmp/ld-v2 $cc 2>/dev/null && test -e \$VARANUS_CPU_FLAG && grep -q 'x86-64-v3 CPUs' \$VARANUS_CPU_ISSUE && grep -q \"can't run Varanus OS\" \$VARANUS_CPU_ISSUE"
 check "back on this CPU: flag and message removed" bash -c "$cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG && ! test -e \$VARANUS_CPU_ISSUE"
 check "unreadable loader output: installer starts" bash -c "VARANUS_LD=/bin/false $cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG"
 check "rpm -V clean" rpm -V varanus-installer

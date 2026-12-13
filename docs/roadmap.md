@@ -25,10 +25,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    `osc release` to a `:Release` flow. Spec gaps marked "Verified by: not yet": kernel-default
    sorting above kernel-cachyos, a user zypp override, Plasma notification on hardware.
 1. Name: "Varanus OS" (decisions.md "Name", 2026-12-13). Rename: docs, Claude config and
-   `TRADEMARKS.md`, `LICENSE` copyright lines and `obs/*.meta.xml` done 2026-12-13 (the meta
-   isn't pushed to OBS yet: needs the user's OK); package text at each package's next
-   version bump (varanus-installer first: product name in `varanus.yaml`, the CPU message in
-   `cpu-check`, then the ISO's kiwi file and an ISO rebuild). Keep the `varanus` prefix and
+   `TRADEMARKS.md`, `LICENSE` copyright lines and `obs/*.meta.xml` done 2026-12-13 (meta pushed to OBS
+   2026-12-13); package text at each package's next version bump. varanus-installer 0.2.4
+   (rename only) and the ISO's kiwi file are edited, built locally and pass
+   `tests/installer/install-test.sh` (23/0). Left: once 0.2.4 is built in `:Core`,
+   `tools/push-images` (kiwi file) and the ISO rebuild, then `cpu-vm-test.sh` and
+   `agama-vm-test.sh` on the new ISO (product name in the header, CPU message). Keep the `varanus` prefix and
    the GitHub repo name. (user action) Trademark: unregistered use by VARANUS LLC and a
    "Varanus" gaming mouse (GamKoo/XG) still to check; then a clearance opinion (USPTO Law
    School Clinic program or an attorney) and an intent-to-use filing for "Varanus OS" in

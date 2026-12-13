@@ -1,7 +1,7 @@
 #
 # spec file for package varanus-installer
 #
-# Copyright (c) 2026 Apeirux Studio LLC and Varanus Linux contributors
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus OS contributors
 # SPDX-License-Identifier: MIT
 #
 # The MIT license above covers this spec file. The License: tag below
@@ -9,9 +9,9 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.3
+Version:        0.2.4
 Release:        0
-Summary:        Agama installer configuration for the Varanus Linux ISO
+Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
@@ -44,7 +44,7 @@ Requires:       util-linux
 BuildArch:      noarch
 
 %description
-Configuration for the Agama installer on the Varanus Linux installer ISO. It
+Configuration for the Agama installer on the Varanus OS installer ISO. It
 is meant for the ISO only, not for installed systems.
 
 - The Varanus product (varanus.yaml in Agama's products.d): SELinux as the

@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Sun Dec 13 20:47:33 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.4:
+  * Rename the distribution to Varanus OS: product name in the
+    installer, the CPU refusal message on the console, the CPU
+    check unit description and the package text.
+
+-------------------------------------------------------------------
 Sun Dec 13 18:29:47 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.3:

@@ -4,7 +4,7 @@
 # products.d/tumbleweed.yaml (agama-products-opensuse); this keeps only what we set.
 # Also read by tools/recommends-drift (mandatory_patterns and mandatory_packages).
 id: Varanus
-name: Varanus Linux
+name: Varanus OS
 description: 'Gaming and performance distribution based on Tumbleweed.'
 # Required: agama-web-server refuses to start on a product without it. default.svg is
 # the neutral logo in agama-web-ui's assets/logos/.

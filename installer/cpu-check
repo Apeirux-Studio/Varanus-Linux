@@ -26,9 +26,9 @@ mkdir -p "${flag%/*}" "${issue%/*}"
 cat > "$issue" <<'EOF'
 
   *****************************************************************************
-  \e{lightred}This computer's CPU can't run Varanus Linux.\e{reset}
+  \e{lightred}This computer's CPU can't run Varanus OS.\e{reset}
 
-  Varanus Linux is built for x86-64-v3 CPUs: Intel Haswell (2013) or newer,
+  Varanus OS is built for x86-64-v3 CPUs: Intel Haswell (2013) or newer,
   AMD Excavator, Zen or newer. This CPU doesn't support x86-64-v3, so the
   installer won't start. Your disks have not been touched.
 

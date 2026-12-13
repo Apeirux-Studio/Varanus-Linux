@@ -60,7 +60,7 @@ if [ "$PACKAGED" = 1 ]; then
   shot tty1
   g true 2>/dev/null && bad "ssh came up: agama-autoinstall ran the OEMDRV pre script"
   # No ssh proves nothing by itself (a hung boot has none either): read the screenshot.
-  echo "  CHECK the screenshot $W/tty1.ppm: the 'can't run Varanus Linux' message above a"
+  echo "  CHECK the screenshot $W/tty1.ppm: the 'can't run Varanus OS' message above a"
   echo "  login prompt; a splash screen means the boot hangs (plymouth-quit-wait)"
 else
   wait_ssh 2>/dev/null || wait_ssh || { bad "no ssh (OEMDRV pre script)"; exit 1; }
@@ -73,7 +73,7 @@ else
     && ok "CPU check unit ran" || bad "CPU check unit failed"
   g "test -e /run/varanus-installer/cpu-unsupported" && ok "flag set on $CPU" || bad "no flag on $CPU"
   g "cat /run/issue.d/99-varanus-cpu.issue" > "$W/issue.txt" 2>&1
-  grep -q "can't run Varanus Linux" "$W/issue.txt" && ok "console message in /run/issue.d" || bad "no console message"
+  grep -q "can't run Varanus OS" "$W/issue.txt" && ok "console message in /run/issue.d" || bad "no console message"
   # As at boot: gdm (the kiosk) is skipped. Its ExecStopPost switches to tty1.
   g "systemctl restart display-manager.service" > "$W/gdm.log" 2>&1
   sleep 5

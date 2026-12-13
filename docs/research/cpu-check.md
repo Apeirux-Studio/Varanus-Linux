@@ -294,9 +294,13 @@ and agama-autoinstall) and one drop-in for `gdm.service` and `agama-autoinstall.
   quit by gdm's own drop-in (`ExecStartPre=-/usr/bin/plymouth quit --retain-splash`), so a
   skipped gdm leaves it running and every getty waits on it. The stock-ISO run missed it
   because there the check ran after boot. 0.2.1: cpu-check runs `plymouth quit` after
-  writing the message. To verify on the rebuilt ISO:
-  `ISO=build-out/vm/varanus-iso/*.iso tests/installer/cpu-vm-test.sh` and read the
-  screenshot (agama-autoinstall and so the OEMDRV ssh step are skipped there).
+  writing the message.
+- On our own ISO with 0.2.1 (Build14.3, 2026-12-13): **pass**. Run:
+  `ISO=build-out/vm/varanus-iso/new/varanus-installer*.iso tests/installer/cpu-vm-test.sh`
+  (agama-autoinstall and so the OEMDRV ssh step are skipped, so the screenshot is the only
+  check). The screen showed no splash: Agama's console lines, our message with the red
+  headline, then `agama login:`. That console is tty2 (Agama's banner says so; the
+  screenshot is whatever is on screen, the file is still named `tty1.ppm`).
 - Container test (stub loader, flag set and cleared, unreadable output lets the installer
   start): `tests/installer/install-test.sh`, 22 checks.
 

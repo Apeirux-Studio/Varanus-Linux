@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec 13 17:23:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.2:
+  * varanus-post queues the kernel-cachyos MOK certificate only
+    when Secure Boot is on. With it off, shim still showed
+    MokManager for 10 seconds at the first boot and then dropped
+    the request.
+
+-------------------------------------------------------------------
 Sun Dec 13 15:41:09 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.1:

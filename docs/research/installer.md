@@ -329,6 +329,34 @@ packages stay.
 - Decided: decisions.md "Installer post script"; varanus-installer 0.1.1 names it by URL
   in its own profile too.
 
+**Build14.3, varanus-installer 0.2.1 (2026-12-13).** The ISO from the rebuild above, with
+the URL form and the CPU check. Run:
+`MIRROR=1 ISO=build-out/vm/varanus-iso/new/varanus-installer*.iso tests/installer/agama-vm-test.sh`
+(Secure Boot on; output `build-out/vm/agama-test-iso-14.3.out`). **37 pass, 0 fail**, 34 min
+install. New checks that passed: CPU check passed and gdm running, our profile with the
+varanus-post URL entry, the OEMDRV profile loaded after ours, Agama fetched varanus-post
+from its `file://` URL, the post script ran, MOK cert enrolled, first boot kernel-default
+and then kernel-cachyos. The same ISO on a CPU below v3: cpu-check.md.
+
+**Secure Boot off (2026-12-13).** Same ISO, `SECUREBOOT=0 MIRROR=1 ISO=... agama-vm-test.sh`
+(OVMF without enrolled keys: `mokutil --sb-state` says "SecureBoot disabled, Platform is
+in Setup Mode"; output `build-out/vm/agama-test-iso-14.3-nosb.out`). 35 pass, 0 fail;
+first boot kernel-cachyos, no varanus-secureboot enrollment flag. But the post script
+(0.2.1) queued the MOK cert anyway ("pending after: 1"), and at the first boot shim showed
+"Shim UEFI key management / Press any key to perform MOK management", counted down 10 s and
+booted on (serial log). After boot nothing was pending: shim dropped the unanswered
+request, so the cert wasn't enrolled either. Inferred, not tested: real firmware with
+Secure Boot off but keys enrolled (not Setup Mode) behaves the same, since shim acts on
+the pending request either way. Fix: varanus-installer 0.2.2 queues the cert only when
+`mokutil --sb-state` says Secure Boot is on (the states varanus-secureboot uses); the
+test now checks the skip and screenshots the first boot (`mok-prompt.ppm`).
+- 0.2.2 verified: `tools/local-build installer && SECUREBOOT=0 MIRROR=1 tests/installer/agama-vm-test.sh`
+  (stock ISO with the local RPM; output `build-out/vm/agama-test-nosb-0.2.2.out`): 31 pass,
+  0 fail. "mok import skipped", nothing pending, no MokManager text in the serial log, first
+  boot kernel-cachyos. Secure Boot on (`MIRROR=1 tests/installer/agama-vm-test.sh`, output
+  `build-out/vm/agama-test-sb-0.2.2.out`): 33 pass, 0 fail; cert queued and enrolled,
+  kernel-default first boot, then kernel-cachyos.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

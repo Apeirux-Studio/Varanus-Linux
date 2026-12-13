@@ -275,6 +275,13 @@ grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post sc
 grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
   || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
+if [ "$SB" = 1 ]; then
+  grep -q '^RESULT mok import via .* ok' "$W/post.log" && ok "MOK cert queued" || bad "MOK cert not queued"
+else
+  # Secure Boot off: no MOK request, or shim shows MokManager at the next boot for nothing.
+  grep -q '^RESULT mok import skipped' "$W/post.log" && grep -q '^-- MOK: pending after: 0' "$W/post.log" \
+    && ok "MOK import skipped, nothing pending" || bad "MOK request queued with Secure Boot off"
+fi
 g "journalctl -b --no-pager" > "$W/installer-journal.log" 2>&1
 g "tar czf - /var/log/agama* 2>/dev/null" > "$W/agama-logs.tgz" 2>/dev/null
 
@@ -290,6 +297,12 @@ if [ "$SB" = 1 ]; then
   keys spc; keys down ret; keys down ret; keys down ret
   typetext "$MOKPW"
   keys ret; shot mok-done; keys ret
+else
+  # Without Secure Boot nothing should stop the boot. A queued key would bring up MokManager
+  # ("Press any key", 10 s timeout; seen with varanus-installer 0.2.1): screenshot that moment.
+  timeout 120 bash -c "until grep -aq 'BdsDxe: starting' '$W/serial.log'; do sleep 0.2; done"
+  sleep 3; shot mok-prompt
+  echo "  CHECK the screenshot $W/mok-prompt.ppm: GRUB or the boot, not MokManager"
 fi
 wait_long_ssh || { bad "no ssh into the installed system"; exit 1; }
 ok "installed system boots, ssh up"
@@ -308,6 +321,11 @@ state=$(g systemctl is-system-running)
 if [ "$SB" = 1 ]; then
   grep -q 'SecureBoot enabled' <<<"$(g mokutil --sb-state)" && ok "SecureBoot enabled" || bad "SB: $(g mokutil --sb-state 2>&1)"
   g "mokutil --list-enrolled | grep -q 'OBS Project'" && ok "OBS cert enrolled with the user's password" || bad "OBS cert not enrolled"
+else
+  echo "  SB state: $(g mokutil --sb-state 2>&1 | tr '\n' ' ')"
+  echo "  MOK requests still pending: $(g "mokutil --list-new 2>&1 | grep -c 'Subject:'")"
+  g "test -e /run/varanus-secureboot/enroll-needed" && bad "varanus-secureboot flags enrollment with Secure Boot off" \
+    || ok "no enrollment flag with Secure Boot off"
 fi
 grep -qx Enforcing <<<"$(g getenforce)" && ok "SELinux enforcing" || bad "SELinux: $(g getenforce 2>&1)"
 # patterns-glibc-hwcaps-x86_64_v3 is let through: zypp adds it on any x86-64-v3 CPU through its

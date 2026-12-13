@@ -5,7 +5,7 @@
 # Agama's config (decisions.md "Installer", "kernel-cachyos MOK enrollment"):
 #   1. read the first user from Agama's config, as the web UI leaves it
 #   2. add that user to the gamemode and lact groups
-#   3. queue the kernel-cachyos MOK cert with the user's password
+#   3. queue the kernel-cachyos MOK cert with the user's password (only with Secure Boot on)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
 # The password is never printed: the log only says whether it was readable.
@@ -30,11 +30,23 @@ for grp in gamemode lact; do
   fi
 done
 
-echo "-- MOK: SecureBoot state: $(mokutil --sb-state 2>&1)"
+# Only with Secure Boot on. With it off, shim still shows MokManager ("Press any key",
+# 10 s) at the next boot and drops the request when nobody answers (Build14.3, 2026-12-13):
+# a blue screen for nothing. If the user turns Secure Boot on later, varanus-secureboot's
+# login notification asks them to enroll. Same states as varanus-secureboot's sb_state.
+sb=$(mokutil --sb-state 2>&1)
+echo "-- MOK: SecureBoot state: $(tr '\n' ' ' <<<"$sb")"
+case $sb in
+  *"validation is disabled in shim"*) sb_on=false ;;
+  *"SecureBoot enabled"*) sb_on=true ;;
+  *) sb_on=false ;;
+esac
 echo "-- MOK: pending before: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
 cert=$(chroot /mnt rpm -ql kernel-cachyos | grep '^/etc/uefi/certs/.*\.crt$' | head -1)
 echo "-- MOK: kernel-cachyos cert: ${cert:-none}"
-if [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
+if [ "$sb_on" = false ]; then
+  echo "RESULT mok import skipped: Secure Boot off"
+elif [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
   if printf '%s\n%s\n' "$pw" "$pw" | mokutil --ignore-keyring --import "/mnt$cert"; then
     echo "RESULT mok import via stdin ok"
   else

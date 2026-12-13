@@ -426,7 +426,11 @@ Reason: SUSE's `--root-pw` enrollment fails silently when root is locked (common
 sudo-only setups), and the cert must be enrolled again when it is renewed (the OBS project
 cert expires 2029-02-10) and on systems not installed with our installer; this covers all three.
 The installer half is the Agama post script (see "Installer"; verified in a VM with
-Secure Boot on, 2026-12-10).
+Secure Boot on, 2026-12-10). Secure Boot stays optional: the post script queues the cert
+only when Secure Boot is on (changed 2026-12-13, varanus-installer 0.2.2). With it off,
+shim still showed MokManager for 10 s at the first boot and dropped the request
+(docs/research/installer.md "Secure Boot off"); turning Secure Boot on later brings
+the helper's login notification.
 Alternatives considered: require a root password (installer sets one; breaks silently if
 root is locked later, and at cert renewal); our own scriptlet that queues the cert with the
 first `wheel` user's password hash via `--hash-file` (automatic, but ambiguous with several

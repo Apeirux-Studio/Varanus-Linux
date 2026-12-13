@@ -13,23 +13,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > (an OBS write) after each varanus-installer update (installer.md "Our ISO from OBS").
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-> In progress: Build14.2 on `-cpu IvyBridge` hung at the splash. gdm's ExecStartPre is what
-> quits plymouth, so with gdm skipped `plymouth-quit-wait` held every getty and the message
-> never showed. Fixed in 0.2.1 (cpu-check runs `plymouth quit`; local build + container test
-> 22/22 pass; committed and pushed, not yet verified on an ISO).
-0. Wait for 0.2.1 to succeed in `:Core` (`tools/tw osc results home:johnny_swingdice:Varanus:Core
-   varanus-installer`), request the ISO rebuild (above, needs the user's OK), download it
-   (`tools/tw osc getbinaries home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE
-   x86_64_v3 x86_64 -d build-out/vm/varanus-iso/new`), then:
-   `ISO=<iso> tests/installer/cpu-vm-test.sh` (read `build-out/vm/agama-cpu/tty1.ppm`: message
-   above a login prompt, not a splash) and the full
-   `MIRROR=1 ISO=<iso> tests/installer/agama-vm-test.sh` (new checks: CPU check passed + gdm
-   running, OEMDRV profile with the varanus-post URL entry, Agama staged it). Record both in
-   docs/research/cpu-check.md and installer.md.
+> Session 2026-12-13 (3): 0.2.1 verified on ISO Build14.3 (requested rebuild): IvyBridge shows
+> the refusal message on tty2 above a login prompt, no splash; full install 37/0 (Secure
+> Boot on). Secure Boot off (35/0) found shim showing MokManager for 10 s for a cert queued
+> for nothing: 0.2.2 queues it only with Secure Boot on (decisions.md "kernel-cachyos MOK
+> enrollment"; installer.md "Secure Boot off"); verified on the stock ISO, SB off 31/0 and SB on 33/0.
+0. Commit and push 0.2.2 (the user's call), wait for it in `:Core`, request the ISO rebuild
+   (OBS write, user's OK), and spot-check the new ISO (`SECUREBOOT=0 MIRROR=1 ISO=<iso>
+   tests/installer/agama-vm-test.sh`). The MokManager explanation is done (in chat).
    Then: our `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
    `starfield`: menu unthemed; needs a Factory file copied into the repo, against
    .claude/rules/images.md, so best done with a Varanus GRUB theme after the name);
-   MokManager explanation for the user; product file still installs no desktop
+   product file still installs no desktop
    (varanus-desktop-kde doesn't exist). Then `osc release` to a `:Release` flow.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled

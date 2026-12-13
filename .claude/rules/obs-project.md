@@ -25,8 +25,8 @@ paths:
   repository name) in its `<path>`, before `openSUSE:Factory/snapshot`, to inherit them.
   Don't copy Optflags into other prjconfs (decisions.md "CPU-target flags").
 - The RPM-arch settings (`Target: x86_64_v3-linux` etc.) also come from `obs/core.prjconf`.
-  The only override is `obs/kernel.prjconf` (`Target: x86_64-linux`, Secure Boot signing;
-  decisions.md "CPU check").
+  The only overrides (`Target: x86_64-linux`) are `obs/kernel.prjconf` (Secure Boot
+  signing; decisions.md "CPU check") and `obs/images.prjconf` (KIWI fails as a v3 cross build).
 - Every prjconf macro or flag gets a comment: what it does and why we need it.
 - Nothing patent-encumbered or non-redistributable on public OBS (codecs, NVIDIA blob).
 - XML must be well-formed (`tools/check` runs xmllint).

@@ -1,0 +1,53 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Push images/ to the installer ISO package on OBS with osc (decisions.md "ISO sources":
+# a _link can't come through scmsync). The OBS package then holds exactly images/'s files.
+# Needs the package to exist (obs/packages/agama-installer.meta.xml, applied once).
+#
+#   tools/push-images -n   show what would change (osc status + diff), commit nothing
+#   tools/push-images      commit; the message names the git commit it came from
+#
+# images/ must be committed first: the repo is the source of truth. The working copy is
+# osc/agama-installer (gitignored, recreated each run).
+set -euo pipefail
+
+PRJ=home:johnny_swingdice:Varanus:Images
+PKG=agama-installer
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+cd "$REPO"
+
+dry=0
+case "${1:-}" in
+  -n) dry=1 ;;
+  "") ;;
+  *) echo "usage: tools/push-images [-n]" >&2; exit 2 ;;
+esac
+
+if [[ -n $(git status --porcelain -- images) ]]; then
+  echo "push-images: images/ has uncommitted changes; commit them first" >&2
+  exit 1
+fi
+rev=$(git rev-parse --short HEAD)
+if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+  echo "push-images: note: $rev is not on origin/main yet" >&2
+fi
+
+wc=osc/$PKG
+rm -rf "$wc"
+mkdir -p osc
+# -u: the link's own files, not the expanded package with Factory's files merged in.
+tools/tw osc checkout -u -o "$wc" "$PRJ" "$PKG"
+
+# Make the working copy match images/: drop files images/ no longer has, copy the rest.
+find "$wc" -maxdepth 1 -type f ! -name '.*' -delete
+cp -p images/* "$wc"/
+
+cd "$wc"
+"$REPO/tools/tw" osc addremove
+"$REPO/tools/tw" osc status
+if [[ $dry -eq 1 ]]; then
+  "$REPO/tools/tw" osc diff
+  echo "push-images: dry run, nothing committed" >&2
+  exit 0
+fi
+"$REPO/tools/tw" osc commit -m "images/ at git $rev (https://github.com/Nwyfre/Varanus-Linux)"

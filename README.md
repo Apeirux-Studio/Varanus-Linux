@@ -36,11 +36,11 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `game-devices-udev/` | `game-devices-udev` controller udev rules, without the Stadia flashing rules (`:Gaming`) |
 | `patterns/` | `patterns-varanus`: opt-in patterns for existing Tumbleweed users |
 | `branding/` | Release and branding packages |
-| `images/` | KIWI installer ISO description |
+| `images/` | Installer ISO: `_link` to Factory's `agama-installer` plus our kiwi file, pushed with `tools/push-images` |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `push-images` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

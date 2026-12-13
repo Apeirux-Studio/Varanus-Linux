@@ -1,0 +1,17 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply: tools/tw osc meta prj -F obs/images.meta.xml home:johnny_swingdice:Varanus:Images
+     The installer ISO: agama-installer, a _link to Factory's (images/, decisions.md "ISO
+     sources"), pushed with tools/push-images rather than scmsync. -->
+<project name="home:johnny_swingdice:Varanus:Images">
+  <title>Varanus Linux: Images</title>
+  <description>Installer ISO for Varanus Linux: Agama's installer image with the Varanus product and settings (agama-installer, one flavor per desktop). It installs over the network from Tumbleweed and the Varanus repositories. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"): it holds
+       varanus-installer. Then the Tumbleweed snapshot, which has everything else the
+       live system needs. Add :Gaming/:Kernel only when their packages go on the ISO. -->
+  <repository name="x86_64_v3">
+    <path project="home:johnny_swingdice:Varanus:Core" repository="x86_64_v3"/>
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

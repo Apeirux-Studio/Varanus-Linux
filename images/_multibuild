@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- One flavor per desktop; each is a KIWI profile in agama-installer.kiwi (OBS-Profiles:
+     @BUILD_FLAVOR@). The name shows in the boot menu ("Install Varanus KDE (x86_64)") and
+     the ISO volume ID ("Install-Varanus-KDE-x86_64"): at most 16 characters. -->
+<multibuild>
+  <flavor>Varanus_KDE</flavor>
+</multibuild>

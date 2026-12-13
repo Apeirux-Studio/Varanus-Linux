@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Build config for home:johnny_swingdice:Varanus:Images.
+# Apply: tools/tw osc meta prjconf -F obs/images.prjconf home:johnny_swingdice:Varanus:Images
+# OBS appends this after :Core's prjconf (inherited through the repository path), so a
+# setting here overrides :Core's. Factory's own image settings sit in its
+# `%if "%_repository" == "images"` block, which is evaluated with Factory's repository name
+# (snapshot), so they never reach us; the ones we need are repeated here.
+
+%if "%_repository" == "x86_64_v3"
+# Build the packages here with KIWI (agama-installer.kiwi), not rpmbuild.
+Type: kiwi
+# Publish the ISO under a stable name as well (a symlink without version and build
+# number), so download links don't change with every build. systemsmanagement:Agama:Release
+# uses the same.
+Repotype: staticlinks
+# No pattern metadata: this repository publishes an ISO, not packages.
+Patterntype: none
+%ifarch x86_64
+# Undo :Core's "Target: x86_64_v3-linux": under it obs-build runs KIWI as a cross build
+# for x86_64_v3, which fails (.claude/rules/images.md, decisions.md "CPU check").
+# The ISO holds no x86_64_v3 packages yet (varanus-installer is noarch). :Core's
+# "Constraint: hardware:cpu:flag x86-64-v3" still applies, so a later ISO with v3
+# packages builds on a v3 worker.
+Target: x86_64-linux
+%endif
+%endif

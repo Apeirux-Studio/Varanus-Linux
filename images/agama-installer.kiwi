@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OBS-ExclusiveArch: x86_64 -->
+<!-- OBS-Profiles: @BUILD_FLAVOR@ -->
+<!-- SPDX-License-Identifier: GPL-2.0-only
+     Derived from openSUSE:Factory/agama-installer's agama-installer.kiwi (Agama's live/
+     directory, GPL-2.0-only), which this file replaces through images/_link (decisions.md
+     "ISO sources"). Changes from Factory's file, kept small so upstream updates are easy
+     to carry over:
+     - x86_64 only, one profile per desktop (Varanus_KDE), no Leap/SLE profiles.
+     - varanus-installer (product file, image profile, post script) instead of
+       agama-products-opensuse.
+     - Upstream branding for GRUB, Plymouth and Firefox instead of openSUSE's.
+     - No staging-build-key (Factory staging only) and no nodejs(engine) (openQA only).
+     This is the installer's live system, not the installed one: Agama installs from the
+     repositories (decisions.md "ISO type"), so Varanus's package rules (no patterns, no
+     Recommends) apply to the product file in installer/, not to this list. -->
+
+<image schemaversion="8.3" name="varanus-installer">
+    <description type="system">
+        <author>Varanus Linux contributors</author>
+        <contact>https://github.com/Nwyfre/Varanus-Linux</contact>
+        <specification>Varanus Linux installer (Agama live ISO)</specification>
+    </description>
+    <profiles>
+        <!-- at most 16 characters: the profile name is part of the ISO volume ID (max. 32) -->
+        <profile name="Varanus_KDE" description="Varanus Linux with KDE Plasma" import="true"/>
+    </profiles>
+    <preferences>
+        <version>0.1.0</version>
+        <packagemanager>zypper</packagemanager>
+        <locale>en_US</locale>
+        <keytable>us</keytable>
+        <timezone>Europe/Berlin</timezone>
+        <rpm-excludedocs>true</rpm-excludedocs>
+        <rpm-check-signatures>false</rpm-check-signatures>
+    </preferences>
+    <!-- Factory's comment: without a theme KIWI gives a text mode boot menu. starfield is
+         grub2-branding-upstream's theme. Factory's fix_bootconfig.x86_64 then points
+         grub.cfg at the openSUSE theme, which isn't there, so the menu has no theme
+         (unverified until the ISO boots). Our own theme comes with Varanus branding. -->
+    <preferences profiles="Varanus_KDE">
+        <bootloader-theme>starfield</bootloader-theme>
+    </preferences>
+    <!-- the ISO Volume ID is set by the fix_bootconfig script -->
+    <preferences arch="x86_64" profiles="Varanus_KDE">
+        <type image="iso" flags="dmsquash" firmware="uefi" mediacheck="true" publisher="Apeirux Studio LLC" editbootconfig="fix_bootconfig">
+            <bootloader name="grub2" timeout="10"/>
+        </type>
+    </preferences>
+    <users>
+        <!-- the password is configured during boot -->
+        <user password="!*" home="/root" name="root" groups="root"/>
+    </users>
+    <repository type="rpm-md">
+        <source path="obsrepositories:/"/>
+    </repository>
+    <!-- common set of packages (SSH-based and remote installation, etc.), as in Factory -->
+    <packages type="image">
+        <package name="avahi"/>
+        <package name="bind-utils"/>
+        <package name="curl"/>
+        <package name="systemd"/>
+        <package name="combustion"/>
+        <package name="procps"/>
+        <package name="iputils"/>
+        <package name="hyper-v"/>
+        <package name="vim"/>
+        <package name="vim-data"/>
+        <package name="grub2"/>
+        <package name="grub2-x86_64-efi"/>
+        <package name="grub2-i386-pc"/>
+        <package name="syslinux"/>
+        <package name="openssh"/>
+        <package name="iproute2"/>
+        <package name="less"/>
+        <package name="bash-completion"/>
+        <package name="dhcp-client"/>
+        <package name="which"/>
+        <!-- the firmware files not referenced by any kernel driver are removed from the image -->
+        <package name="kernel-firmware"/>
+        <package name="adaptec-firmware"/>
+        <package name="atmel-firmware"/>
+        <package name="ipw-firmware"/>
+        <package name="mpt-firmware"/>
+        <package name="zd1211-firmware"/>
+        <package name="iscsiuio"/>
+        <package name="systemd-zram-service"/> <!-- needed for zram -->
+        <package name="shim"/>
+        <package name="timezone"/>
+        <package name="dracut-kiwi-live"/>
+        <package name="NetworkManager"/>
+        <package name="NetworkManager-tui"/>
+        <package name="agama"/>
+        <package name="agama-yast"/>
+        <package name="agama-web-ui"/>
+        <package name="agama-cli"/>
+        <package name="agama-cli-bash-completion"/>
+        <package name="agama-autoinstall"/>
+        <package name="rubygem(agama-yast)"/>
+        <package name="rubygem(byebug)"/>
+        <package name="psmisc"/>
+        <package name="joe"/>
+        <package name="checkmedia"/>
+        <package name="libtss2-tcti-device0"/>
+        <package name="jq"/>
+        <package name="yast2-schema"/>
+        <package name="qrencode"/>
+        <package name="qemu-guest-agent"/>
+        <package name="aaa_base-extras"/>
+        <!-- to work correctly with the fips=1 boot parameter -->
+        <package name="libopenssl-3-fips-provider"/>
+        <!-- it can be used by users in AutoYaST pre-scripts -->
+        <package name="perl-XML-Simple"/>
+        <archive name="live-root.tar.xz"/>
+        <!-- IPMI support -->
+        <package name="ipmitool"/>
+        <!-- jsc#PED-13114 -->
+        <package name="tpm2.0-tools"/>
+        <!-- image cleanup tool -->
+        <package name="image-janitor"/>
+        <!-- plymouth bsc#1248507 -->
+        <package name="plymouth"/>
+        <package name="plymouth-dracut"/>
+        <!-- the live system's kernel: openSUSE-signed, boots with Secure Boot on. The
+             installed system gets kernel-cachyos and kernel-default (installer/varanus.yaml). -->
+        <package name="kernel-default"/>
+    </packages>
+
+    <!-- packages for local installation (desktop, browser, etc.): Agama's kiosk session.
+         The installed desktop comes from the product file, not from this list. -->
+    <packages type="image" profiles="Varanus_KDE">
+        <package name="bluez-firmware"/>
+        <package name="fontconfig"/>
+        <package name="fonts-config"/>
+        <package name="xauth"/>
+        <package name="MozillaFirefox"/>
+        <package name="gdm-systemd"/>
+        <package name="gnome-shell"/>
+        <package name="gnome-session-wayland"/>
+        <package name="gnome-kiosk"/>
+        <package name="spice-vdagent"/>
+    </packages>
+
+    <!-- Varanus: our product and settings, Tumbleweed's keys and repos, upstream branding -->
+    <packages type="image" profiles="Varanus_KDE">
+        <package name="varanus-installer"/>
+        <package name="grub2-branding-upstream"/>
+        <package name="MozillaFirefox-branding-upstream"/>
+        <package name="plymouth-branding-upstream"/>
+        <!-- Tumbleweed's signing key, imported by config.sh (the installation repos) -->
+        <package name="openSUSE-build-key"/>
+        <package name="patterns-openSUSE-base"/>
+        <package name="openSUSE-repos-Tumbleweed"/>
+    </packages>
+    <!-- the product file's base_product is openSUSE; the live system is Tumbleweed -->
+    <packages type="bootstrap">
+        <package name="udev"/>
+        <package name="filesystem"/>
+        <package name="glibc-locale"/>
+        <package name="ca-certificates"/>
+        <package name="ca-certificates-mozilla"/>
+        <package name="openSUSE-release"/>
+        <package name="openSUSE-release-ftp"/>
+    </packages>
+</image>

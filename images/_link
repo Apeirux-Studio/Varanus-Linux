@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The Varanus installer ISO (decisions.md "ISO sources"): Factory's agama-installer with
+     our own agama-installer.kiwi and _multibuild, which replace Factory's files of the same
+     name. config.sh, fix_bootconfig, config-cdroot.tar.xz, live-root.tar.xz, _constraints
+     and _service come from Factory. Pushed with tools/push-images, not scmsync. -->
+<link project="openSUSE:Factory" package="agama-installer"/>

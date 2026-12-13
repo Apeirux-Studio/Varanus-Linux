@@ -11,9 +11,17 @@ paths:
   type", "ISO sources"). `images/` holds the `_link`, our full `agama-installer.kiwi` (it
   replaces Factory's; SPDX `GPL-2.0-only`) and our own files. Don't copy Factory's
   `config.sh`, `fix_bootconfig` or `live-root.tar.xz` into the repo: they come through the link.
-  The package isn't scmsync: push it with osc (OBS write, needs the user's OK).
-- Explicit package lists only. No patterns (`namedCollection`) and no recommends, so
-  the installed system matches what `varanus-base` + the desktop package require.
+  The package isn't scmsync: push it with `tools/push-images` after committing `images/`
+  (`-n` for a dry run; the push is an OBS write and needs the user's OK).
+- Keep our kiwi file close to Factory's so upstream changes carry over: its header lists
+  every deliberate difference. Diff it against `osc cat openSUSE:Factory agama-installer
+  agama-installer.kiwi` when Agama changes.
+- The installer ISO's package list is the live system, not the installed one (Agama installs
+  from the repos), so it keeps Factory's selection (`patterns-openSUSE-base`, kiwi's default
+  Recommends handling). The Varanus package rules apply to `installer/varanus.yaml`.
+- Images that *are* the installed system (a live KDE ISO, later): explicit package lists
+  only. No patterns (`namedCollection`) and no recommends, so the installed system matches
+  what `varanus-base` + the desktop package require.
 - The ISO must check for x86-64-v3 (`/lib64/ld-linux-x86-64.so.2 --help` lists
   supported glibc-hwcaps) and refuse unsupported CPUs with a clear message.
 - The v3 packages (arch `x86_64_v3`) install only when kiwi runs without

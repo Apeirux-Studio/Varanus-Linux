@@ -3,8 +3,8 @@
      The installer ISO: agama-installer, a _link to Factory's (images/, decisions.md "ISO
      sources"), pushed with tools/push-images rather than scmsync. -->
 <project name="home:johnny_swingdice:Varanus:Images">
-  <title>Varanus Linux: Images</title>
-  <description>Installer ISO for Varanus Linux: Agama's installer image with the Varanus product and settings (agama-installer, one flavor per desktop). It installs over the network from Tumbleweed and the Varanus repositories. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <title>Varanus OS: Images</title>
+  <description>Installer ISO for Varanus OS: Agama's installer image with the Varanus product and settings (agama-installer, one flavor per desktop). It installs over the network from Tumbleweed and the Varanus repositories. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"): it holds
        varanus-installer. Then the Tumbleweed snapshot, which has everything else the

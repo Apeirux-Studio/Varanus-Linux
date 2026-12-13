@@ -2,8 +2,19 @@
 
 ## Settled
 
-### Name: Varanus Linux
-Package and project prefix: `varanus` (e.g. `varanus-settings`, `home:<user>:Varanus`).
+### Name: Varanus OS (2026-12-13)
+The distribution is "Varanus OS". Package and project prefix stays `varanus` (e.g.
+`varanus-settings`, `home:<user>:Varanus`), and so does the GitHub repo name
+(`Varanus-Linux`): about 30 OBS scmsync URLs point at it.
+Reason: chosen by the user.
+Alternatives considered: keep "Varanus Linux" (possibly already in use for a use-based
+trademark filing through public downloads; "Varanus OS" is intent-to-use until an ISO ships
+under that name, roadmap "Name and trademark").
+Rename timing: docs, Claude config, OBS titles and legal files (`TRADEMARKS.md`, the
+`LICENSE` copyright lines; the user's OK, 2026-12-13) now; text inside packages (Summary, %description,
+config comments, the installer's product name and CPU message, the ISO's kiwi file) at each
+package's next version bump.
+Changed 2026-12-13: was "Varanus Linux" (the name since the project began).
 
 ### License: MIT (2026-12-03)
 Chosen for maximum reuse, including by openSUSE, and to match openSUSE's spec-file

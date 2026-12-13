@@ -3,8 +3,8 @@
      Packages reach this project through per-package scmsync (obs/packages/*.meta.xml).
      No prjconf of its own yet: the CPU-target Optflags come from :Core via the path. -->
 <project name="home:johnny_swingdice:Varanus:Gaming">
-  <title>Varanus Linux: Gaming</title>
-  <description>Gaming packages for Varanus Linux that Tumbleweed lacks or ships outdated (ananicy-cpp and rules, later Proton and tools). Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <title>Varanus OS: Gaming</title>
+  <description>Gaming packages for Varanus OS that Tumbleweed lacks or ships outdated (ananicy-cpp and rules, later Proton and tools). Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <!-- Split debug symbols into -debuginfo/-debugsource subpackages (openSUSE norm).
        Without this OBS ships unstripped binaries (rpmlint unstripped-binary-or-object;

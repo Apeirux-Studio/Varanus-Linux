@@ -2,7 +2,7 @@ schema: spec-driven
 
 # Role of OpenSpec in this repo: docs/decisions.md "OpenSpec".
 context: |
-  Varanus Linux: a gaming/performance distro based on Tumbleweed, built on public OBS.
+  Varanus OS: a gaming/performance distro based on Tumbleweed, built on public OBS.
   Targets x86-64-v3 and KDE Plasma first; keep behavior target- and desktop-agnostic.
   Write in American English, plain short sentences, absolute dates (YYYY-MM-DD).
   Never use "openSUSE" in Varanus names or user-facing text (trademark); naming upstream

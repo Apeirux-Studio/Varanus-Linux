@@ -11,6 +11,10 @@ paths:
 - Header: the comment block from `.claude/skills/new-package/templates/template.spec`
   (copyright line + `SPDX-License-Identifier`). The spec's own license is MIT; the
   `License:` tag describes the *package contents* as an SPDX expression.
+- The distribution is "Varanus OS" (decisions.md "Name"). When you bump a package's
+  version, change any "Varanus Linux" in its Summary, %description, config comments and
+  user-facing text in the same bump (with a `.changes` entry), and update tests that match
+  that text. Don't change it without a bump. Copyright lines follow `LICENSE`.
 - `%changelog` stays empty. History lives in `<name>.changes`; add entries with
   `tools/tw osc vc` (or by hand in the same format: 67-dash separator, UTC date, `- ` bullets).
   Every functional change gets an entry.

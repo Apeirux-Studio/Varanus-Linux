@@ -1,4 +1,4 @@
-# Varanus Linux
+# Varanus OS
 
 Gaming/performance distro based on openSUSE Tumbleweed, built on public OBS
 (build.opensuse.org). Targets x86-64-v3 and KDE Plasma first; v4/znver4 and

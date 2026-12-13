@@ -6,8 +6,8 @@
      the spec), not from :Core's Optflags. Module/Secure Boot signing uses the project cert
      inherited from home:johnny_swingdice (docs/research/kernel-cachyos.md). -->
 <project name="home:johnny_swingdice:Varanus:Kernel">
-  <title>Varanus Linux: Kernel</title>
-  <description>CachyOS kernel (kernel-cachyos) and kernel modules for Varanus Linux. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <title>Varanus OS: Kernel</title>
+  <description>CachyOS kernel (kernel-cachyos) and kernel modules for Varanus OS. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <!-- No <debuginfo>: kernel debug info is several GB; the spec disables it anyway. -->
   <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"), then the

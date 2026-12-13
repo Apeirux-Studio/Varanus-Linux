@@ -19,24 +19,21 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > No active changes. `.agents/` was removed (306ea64).
 0. Next behavior work goes through an OpenSpec change (`/opsx:propose`), linked here:
    `fix_bootconfig.x86_64` (grub.cfg names the `openSUSE` theme, ISO has only
-   `starfield`: unthemed menu; best done with a Varanus GRUB theme after the name);
+   `starfield`: unthemed menu; best done with a Varanus GRUB theme, now that the name is settled);
    product file still installs no desktop (varanus-desktop-kde doesn't exist; needs the
    GTK/WebKit Requires decision); packages on the ISO (OBS home repos ~40 KB/s); then
    `osc release` to a `:Release` flow. Spec gaps marked "Verified by: not yet": kernel-default
    sorting above kernel-cachyos, a user zypp override, Plasma notification on hardware.
-1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
-   (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
-   2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's
-   tmsearch.uspto.gov searches (2026-12-12, live + pending): Classes 9/42, and wordmark
-   `VARANUS` and `*VARANUS*` in all classes, found no VARANUS mark. Left: unregistered use by VARANUS LLC
-   and a "Varanus" gaming mouse (GamKoo/XG); then a clearance opinion (USPTO Law School Clinic
-   program or an attorney) and a filing in Apeirux Studio LLC's name. Filing basis to ask them:
-   free public downloads count as use in commerce (Planetary Motion v. Techsplosion, 11th
-   Cir. 2001; recalled, verify), so "Varanus Linux" may already qualify for use-based
-   filing, while "Varanus OS" would be intent-to-use until an ISO ships under that name.
-   Then /decide the name. A rename touches ~99 lines: docs, OBS titles and TRADEMARKS.md
-   (legal, needs the user's OK) now, package text at each package's next version bump. Keep
-   the GitHub repo name: ~30 OBS scmsync URLs point at it.
+1. Name: "Varanus OS" (decisions.md "Name", 2026-12-13). Rename: docs, Claude config and
+   `TRADEMARKS.md`, `LICENSE` copyright lines and `obs/*.meta.xml` done 2026-12-13 (the meta
+   isn't pushed to OBS yet: needs the user's OK); package text at each package's next
+   version bump (varanus-installer first: product name in `varanus.yaml`, the CPU message in
+   `cpu-check`, then the ISO's kiwi file and an ISO rebuild). Keep the `varanus` prefix and
+   the GitHub repo name. (user action) Trademark: unregistered use by VARANUS LLC and a
+   "Varanus" gaming mouse (GamKoo/XG) still to check; then a clearance opinion (USPTO Law
+   School Clinic program or an attorney) and an intent-to-use filing for "Varanus OS" in
+   Apeirux Studio LLC's name. USPTO searches (2026-12-12, Classes 9/42, `*VARANUS*` in all
+   classes) found no live VARANUS mark; reg. 5458992 was cancelled 2024-11-15.
    Branding concepts (logo, Plymouth splash) were shared in chat, not saved in the repo.
    Palette sampled from them: navy `#060b12`, surface `#1a2836`, teal `#12a4bc`, deep teal
    `#0b7285`, steel `#6a8599`, amber `#ec9a1e`, light `#dae4ec`. Contrast: navy text on teal

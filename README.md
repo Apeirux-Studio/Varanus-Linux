@@ -1,4 +1,4 @@
-# Varanus Linux
+# Varanus OS
 
 A gaming- and performance-focused distribution based on openSUSE Tumbleweed,
 built on the openSUSE Build Service (OBS).
@@ -10,7 +10,7 @@ built on the openSUSE Build Service (OBS).
 - Preconfigured for gaming, with gaming software preinstalled
 - No patterns installed and no automatic recommends, so removed software stays removed
 
-Varanus Linux is an independent project and is not affiliated with or endorsed by openSUSE.
+Varanus OS is an independent project and is not affiliated with or endorsed by openSUSE.
 
 ## Layout
 

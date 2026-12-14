@@ -3,22 +3,22 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-14 (second): `add-desktop-kde` tasks 2.1-2.5, 2.7, 2.8 and 3.1 are done
-> (13/23). varanus-desktop-kde 0.1.0, varanus-base 0.6.3 and varanus-installer 0.2.5 build
-> locally and pass their container tests; Myrlyn is the package manager (decisions.md).
-> None of the three is on OBS. **The commit is not pushed**: a push to main makes OBS sync and
-> publish varanus-base and varanus-installer, which is task 3.3 (user OK). installer 0.2.5
-> needs varanus-desktop-kde in `:Core`, so don't rebuild the ISO before that exists.
-> Next: task 3.2 (desktop checks in `tests/installer/agama-vm-test.sh`, not started). Then run
-> it before any push, with the stock Agama ISO and the local RPMs: `MIRROR=1 LOCAL_RPMS="build-out/base
-> build-out/settings build-out/desktop-kde" tests/installer/agama-vm-test.sh`, also with
-> `SECUREBOOT=0`; the mirror is from 2026-12-12 (refresh: `tests/installer/mirror-repos.py`).
-> Notes for 3.2: call the login check on both boots (kernel-default, then kernel-cachyos);
-> attach the USB disk only when booting the installed disk; run `udisksctl` through
-> `systemd-run --user -M gamer@`, as an ssh session isn't polkit-active (unverified); use
-> `systemctl is-system-running --wait`; also check the wallet is open (spec) and which session
-> SDDM preselects (docs/research/desktop-kde.md "Session").
-> (user action) OK a `package-reviewer` run on `desktop-kde/` (task 2.6), then the push (3.3).
+> In progress (2026-12-14, third session): `add-desktop-kde` task 3.2. The desktop checks are written in
+> `tests/installer/agama-vm-test.sh` but have **not run on an installed system**: the first run
+> stopped at `agama install` because the product file lacked Non-Oss (steam). Fixed in
+> varanus-installer 0.2.5, with the mirror repos under new aliases (Agama had kept the OBS URLs).
+> Next: rerun it, then with `SECUREBOOT=0` (one at a time, both use `varanus-mirror/local`):
+> `MIRROR=1 LOCAL_RPMS="build-out/base build-out/settings build-out/desktop-kde"
+> tests/installer/agama-vm-test.sh > build-out/vm/agama-test-kde-sb.out 2>&1`. All RPMs in
+> `build-out/` are current. Look at the `*-sddm*.ppm` screenshots first: unverified are the
+> greeter's keyboard input and focus, the preselected session, whether Agama asks about Steam's
+> license, and `udisksctl` through `systemd-run -M gamer@`.
+> Then the open review findings of task 2.6 (listed there; `desktop-data` brings openSUSE wallpapers).
+> KWallet is now off by default (user; decisions.md, docs/research/kwallet.md). Check Wi-Fi
+> passwords without it on hardware.
+> **The commits are not pushed**: a push to main makes OBS sync and publish varanus-base and
+> varanus-installer, which is task 3.3 (user OK, after the VM runs pass). installer 0.2.5 needs
+> varanus-desktop-kde in `:Core`, so don't rebuild the ISO before that exists.
 > Resume with `/opsx:apply add-desktop-kde`.
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS

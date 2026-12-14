@@ -66,6 +66,22 @@ Local RPMs with the review follow-up and the Breeze login theme, same script and
 
 The screenshots show the Breeze login with the password field visible and focused in both runs.
 
+### Our ISO, Build15.2 (2026-12-14, task 3.4)
+varanus-installer 0.2.5-1.1 on the ISO, packages from `:Core` only (no local RPMs):
+`MIRROR=1 ISO=build-out/vm/varanus-iso/15.2/varanus-installer*.iso tests/installer/agama-vm-test.sh`.
+
+| Secure Boot | Kernels | Result |
+|---|---|---|
+| on | kernel-default, then kernel-cachyos | 69 pass, 0 fail |
+| off (`SECUREBOOT=0`) | kernel-cachyos | 60 pass, 0 fail |
+
+1984 packages, no patterns but the hwcaps one, no core dumps. Not checked: a GTK file dialog,
+clicking a USB drive in Dolphin, a search in Discover, real hardware.
+
+## Location off
+What it means for Night Light, weather widgets and browsers, and how to turn it on:
+docs/research/geoclue.md (Night Light's fallback is read from the source, not tested).
+
 ## Review follow-up (2026-12-14, task 2.6)
 Solved and tested in an `opensuse/tumbleweed` container with the repos of 2026-12-14.
 

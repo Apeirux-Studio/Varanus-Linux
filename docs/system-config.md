@@ -57,22 +57,24 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   udisks2, xdg-desktop-portal-gtk, fonts) are left to `varanus-desktop-kde`
 
 ## varanus-desktop-kde (Phase 5)
-- GTK/desktop Requires as stock Tumbleweed KDE gets them: gvfs (+ backends, fuse),
+- [x] varanus-desktop-kde 0.1.0 (`:Core`, 2026-12-14). Evidence: docs/research/desktop-kde.md
+- [x] GTK/desktop Requires as stock Tumbleweed KDE gets them: gvfs (+ backends, fuse),
   adwaita-fonts, cantarell-fonts, xdg-desktop-portal-gtk, gstreamer-plugins-good(-gtk),
   udisks2, plus gstreamer-plugins-bad and geoclue2 (decisions.md "Desktop Recommends",
   2026-12-13)
-- Package list from the Recommends audit (2026-12-12): the entries marked
-  `varanus-desktop-kde (planned)` in `docs/recommends-baseline.txt` (KDE apps, SDDM, Plasma
-  add-ons, KWallet PAM, Breeze, fonts and sounds for GTK apps, gvfs, ...).
-  Not in the audit but needed: `flatpak`, `flatpak-remote-flathub`, `discover6-backend-flatpak`,
+- [x] Package list from the Recommends audit (2026-12-12): KDE apps, SDDM, Plasma add-ons,
+  KWallet PAM, Breeze, fonts and sounds for GTK apps, gvfs, ...
+- [x] Flatpak with Flathub, not in the audit but needed: `flatpak`, `flatpak-remote-flathub`, `discover6-backend-flatpak`,
   `google-noto-coloremoji-fonts`
-- Also required (2026-12-14): VLC, plasma6-nm-openvpn, Myrlyn and the triage in
-  docs/research/desktop-kde.md. The package is built and tested in a container, not yet on OBS
-- Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
+- [x] Also required (2026-12-14): VLC, plasma6-nm-openvpn, Myrlyn and the triage in
+  docs/research/desktop-kde.md
+- [x] Defaults in `varanus-desktop-kde-settings`: KWallet off (decisions.md "KWallet off by
+  default"), the Breeze theme on the SDDM login screen
+- [ ] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system
   default before implementing
-- Browser: Brave from Brave's RPM repo (decisions.md "Browser"). Check that
+- [ ] Browser: Brave from Brave's RPM repo (decisions.md "Browser"). Check that
   plasma6-browser-integration's native messaging host is found by Brave
 
 ## First-boot helper (standalone, not KDE-specific)

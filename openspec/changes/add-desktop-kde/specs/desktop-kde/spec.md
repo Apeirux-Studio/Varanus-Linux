@@ -13,8 +13,9 @@ An installed KDE edition SHALL boot to the SDDM login screen and SHALL start a P
 Wayland session for a user who logs in there. This SHALL work on kernel-cachyos and on
 kernel-default, so it works with Secure Boot on before the certificate is enrolled. The login
 screen SHALL show the password field, with no on-screen keyboard over it.
-Verified by: not yet. Planned: `tests/installer/agama-vm-test.sh` logs in at the SDDM
-screen and checks the session over ssh.
+Verified by: `tests/installer/agama-vm-test.sh` (ISO Build15.2, 2026-12-14: login, Wayland
+session and theme on both kernels with Secure Boot on, and on kernel-cachyos with it off; VM with
+standard VGA). The password field: seen in the screenshots. Not yet on hardware.
 
 #### Scenario: First boot
 - **WHEN** the installed system boots for the first time
@@ -37,7 +38,7 @@ screen and checks the session over ssh.
 An installed KDE edition SHALL include Dolphin, Konsole, Kate, Ark, Gwenview, Okular,
 Spectacle, KCalc, Discover, System Monitor and the KWallet manager.
 Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: every app
-installed). Starting them: not yet, planned in the ISO test.
+installed) and `tests/installer/agama-vm-test.sh` (ISO Build15.2, 2026-12-14: every app starts).
 
 #### Scenario: Apps present
 - **WHEN** a user opens the application launcher after the first login
@@ -48,7 +49,8 @@ KWallet SHALL be off for every user until they turn it on: no wallet is created,
 daemon keeps running and no app prompts for a wallet (decisions.md "KWallet off by default").
 A user's own setting SHALL win, and removing a default app SHALL NOT turn KWallet back on.
 Verified by: `tests/kwallet/disabled-test.sh` (container, 2026-12-14: both daemons exit, a
-user's `~/.config/kwalletrc` wins). On an installed system: not yet, planned in the ISO test.
+user's `~/.config/kwalletrc` wins) and `tests/installer/agama-vm-test.sh` (ISO Build15.2,
+2026-12-14: no wallet and no daemon after the login).
 
 #### Scenario: First login
 - **WHEN** the first user logs in at the SDDM screen
@@ -76,8 +78,8 @@ installed). The dialog itself: not yet, checked by hand in the ISO's desktop.
 ### Requirement: Removable drives mount without a root password
 The logged-in user SHALL be able to mount a USB drive from Dolphin or the Disks & Devices
 applet without a root password.
-Verified by: not yet. Needs udisks2 and polkit in the installed system; planned check in
-the ISO test (`udisksctl` as the first user on an attached disk image).
+Verified by: `tests/installer/agama-vm-test.sh` (ISO Build15.2, 2026-12-14: `udisksctl` mounts a
+hot-plugged USB disk as the first user, no password). Clicking it in Dolphin: not yet.
 
 #### Scenario: USB drive
 - **WHEN** the user plugs in a USB drive and clicks it in Dolphin

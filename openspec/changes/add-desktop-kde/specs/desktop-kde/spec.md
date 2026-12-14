@@ -1,0 +1,108 @@
+# Spec Delta
+
+## Purpose
+
+The KDE edition installs a complete KDE Plasma desktop as one meta-package, with no
+patterns and no Recommends: graphical login, the default apps, GTK app integration,
+media playback and Flatpak.
+
+## ADDED Requirements
+
+### Requirement: Graphical login into Plasma
+An installed KDE edition SHALL boot to the SDDM login screen and SHALL start a Plasma
+Wayland session for a user who logs in there. This SHALL work on kernel-cachyos and on
+kernel-default, so it works with Secure Boot on before the certificate is enrolled.
+Verified by: not yet. Planned: `tests/installer/agama-vm-test.sh` logs in at the SDDM
+screen and checks the session over ssh.
+
+#### Scenario: First boot
+- **WHEN** the installed system boots for the first time
+- **THEN** `graphical.target` is the default target and the SDDM login screen shows
+
+#### Scenario: Login
+- **WHEN** the first user logs in at the SDDM screen with their password
+- **THEN** a Plasma Wayland session starts for that user (`plasmashell` runs, the session type is `wayland`)
+
+#### Scenario: Without a hardware GPU driver
+- **WHEN** no Mesa hardware driver matches the GPU, as in a VM with standard VGA
+- **THEN** Plasma still starts, rendered in software
+
+#### Scenario: Either kernel
+- **WHEN** the system boots kernel-default instead of kernel-cachyos
+- **THEN** the login and the Plasma session work the same way
+
+### Requirement: Default KDE apps
+An installed KDE edition SHALL include Dolphin, Konsole, Kate, Ark, Gwenview, Okular,
+Spectacle, KCalc, Discover, System Monitor and the KWallet manager, with KWallet unlocked
+by the login password.
+Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` (container)
+and the ISO test.
+
+#### Scenario: Apps present
+- **WHEN** a user opens the application launcher after the first login
+- **THEN** each of the listed apps is installed and starts
+
+#### Scenario: Wallet unlocked at login
+- **WHEN** the user logs in at the SDDM screen with their password
+- **THEN** their default wallet is open without a second password prompt
+
+### Requirement: GTK apps fit into Plasma
+GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and
+network locations through gvfs, the GTK file portal, the Breeze GTK theme and the fonts
+they expect, as on stock Tumbleweed KDE (decisions.md "Desktop Recommends").
+Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` checks each
+package; a GTK app is checked by hand in the ISO's desktop.
+
+#### Scenario: GTK file dialog
+- **WHEN** a GTK app opens a file chooser through the desktop portal
+- **THEN** the dialog shows mounted drives and the trash, in the Breeze GTK theme
+
+### Requirement: Removable drives mount without a root password
+The logged-in user SHALL be able to mount a USB drive from Dolphin or the Disks & Devices
+applet without a root password.
+Verified by: not yet. Needs udisks2 and polkit in the installed system; planned check in
+the ISO test (`udisksctl` as the first user on an attached disk image).
+
+#### Scenario: USB drive
+- **WHEN** the user plugs in a USB drive and clicks it in Dolphin
+- **THEN** the drive mounts and its files show, with no password prompt
+
+### Requirement: Media playback with redistributable codecs
+The KDE edition SHALL play open media formats through GStreamer, with Tumbleweed's base,
+good and bad plugin sets. Codecs Tumbleweed doesn't ship stay an opt-in from the
+first-boot helper (decisions.md "Codecs and NVIDIA").
+Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` checks the
+plugin packages and that `gst-inspect-1.0` lists their elements.
+
+#### Scenario: Open format
+- **WHEN** a user plays a VP9/Opus WebM file in a GStreamer-based player
+- **THEN** it plays
+
+### Requirement: Flatpak with Flathub
+The KDE edition SHALL include Flatpak with the Flathub remote configured system-wide.
+Discover SHALL install apps through its Flatpak backend, and SHALL NOT use PackageKit.
+Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh`
+(`flatpak remotes --system` lists flathub; no PackageKit package installed).
+
+#### Scenario: Flathub available
+- **WHEN** the user runs `flatpak remotes` on a fresh install
+- **THEN** `flathub` is listed as a system remote
+
+#### Scenario: Discover
+- **WHEN** the user searches for an app in Discover
+- **THEN** results come from Flathub, and no PackageKit service runs
+
+### Requirement: A removed default app stays removed
+A user SHALL be able to remove a default app. That removes the app and the
+`varanus-desktop-kde` meta-package, and no other default app. Later updates SHALL NOT
+install the app again.
+Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh`. The same
+behavior as varanus-gaming (docs/research/kmp.md: "Removing a KMP takes the meta with it").
+
+#### Scenario: Remove Kate
+- **WHEN** the user runs `zypper rm kate`
+- **THEN** zypper removes kate and varanus-desktop-kde, and every other default app stays installed
+
+#### Scenario: Update after removal
+- **WHEN** the user later runs `zypper dup`
+- **THEN** kate is not installed again

@@ -1,7 +1,7 @@
 #
 # spec file for package varanus-settings
 #
-# Copyright (c) 2026 Apeirux Studio LLC and Varanus Linux contributors
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus OS contributors
 # SPDX-License-Identifier: MIT
 #
 # The MIT license above covers this spec file. The License: tag below
@@ -9,9 +9,9 @@
 #
 
 Name:           varanus-settings
-Version:        0.6.1
+Version:        0.7.0
 Release:        0
-Summary:        Varanus Linux system defaults for gaming and performance
+Summary:        Varanus OS system defaults for gaming and performance
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
@@ -24,6 +24,7 @@ Source6:        60-varanus-swap.conf
 Source7:        80-varanus.preset
 Source8:        60-varanus-writeback.conf
 Source9:        61-varanus-writeback.rules
+Source10:       20-varanus-location.conf
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(udev)
@@ -36,7 +37,7 @@ Requires:       zram-generator
 BuildArch:      noarch
 
 %description
-Desktop-agnostic vendor defaults for Varanus Linux:
+Desktop-agnostic vendor defaults for Varanus OS:
 - libzypp installs only hard dependencies (no Recommends).
 - Higher vm.max_map_count, and no split-lock slowdown, for games.
 - BFQ I/O scheduler for rotational disks.
@@ -49,8 +50,11 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - LACT GPU control daemon (lactd.service) enabled by preset.
 - btrfsmaintenance's trim and defrag timers disabled by preset: fstrim.timer
   already trims every filesystem weekly, and defrag has nothing configured.
+- GeoClue location sources off: apps get no location and no network
+  location service is asked, until the user turns them on.
 
-Every file lives under /usr. Override any of them from /etc.
+Every file lives under /usr, except the GeoClue drop-in in %{_sysconfdir}/geoclue/conf.d/
+(the only place GeoClue reads one). Override any of them from /etc.
 
 %prep
 cp %{SOURCE0} .
@@ -67,6 +71,7 @@ install -Dpm 0644 %{SOURCE6} %{buildroot}%{_sysctldir}/60-varanus-swap.conf
 install -Dpm 0644 %{SOURCE7} %{buildroot}%{_presetdir}/80-varanus.preset
 install -Dpm 0644 %{SOURCE8} %{buildroot}%{_sysctldir}/60-varanus-writeback.conf
 install -Dpm 0644 %{SOURCE9} %{buildroot}%{_udevrulesdir}/61-varanus-writeback.rules
+install -Dpm 0644 %{SOURCE10} %{buildroot}%{_sysconfdir}/geoclue/conf.d/20-varanus-location.conf
 
 %check
 # Syntax and semantics check of the udev rules (systemd >= 254).
@@ -116,5 +121,10 @@ fi
 %{_presetdir}/80-varanus.preset
 %{_sysctldir}/60-varanus-writeback.conf
 %{_udevrulesdir}/61-varanus-writeback.rules
+# geoclue reads drop-ins only from /etc/geoclue/conf.d/ (docs/research/geoclue.md). Co-owned
+# with geoclue2, which this package doesn't require: the file does nothing without it.
+%dir %{_sysconfdir}/geoclue
+%dir %{_sysconfdir}/geoclue/conf.d
+%config(noreplace) %{_sysconfdir}/geoclue/conf.d/20-varanus-location.conf
 
 %changelog

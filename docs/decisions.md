@@ -763,6 +763,22 @@ sddm-qt6 flatpak` (Requires only vs stock, Tumbleweed 2026-12-13) and
 `tools/recommends-drift` (snapshot 20261210): gstreamer-plugins-good comes only from
 `patterns-kde-kde_multimedia`; docs/research/gaming-recommends.md.
 
+### Location service off by default: geoclue2 installed, every source disabled by a drop-in (2026-12-13)
+geoclue2 is installed ("Desktop Recommends"), but it gives no location until the user turns it on.
+`varanus-settings` ships a geoclue drop-in that sets `enable=false` for the `ip`, `wifi`,
+`3g`, `cdma`, `modem-gps` and `network-nmea` sources. Tumbleweed's geoclue2 2.8.2 has all of
+them on and is D-Bus activated (read from the RPM, 2026-12-13). geoclue reads drop-ins
+only from `/etc/geoclue/conf.d/`, in name order, so ours is
+`/etc/geoclue/conf.d/20-varanus-location.conf`. A user's file that sorts after it
+(`90-location.conf`) turns sources back on (docs/research/geoclue.md, 2026-12-13).
+It lives in `varanus-settings`, not in a desktop package, so every edition gets it ("Desktop").
+Reason: no location lookups (and no requests to a network location service) unless
+the user asks for them. Chosen by the user.
+Alternatives considered: stock behavior, sources on (what Tumbleweed does); mask
+`geoclue.service` (apps that ask wait for a D-Bus timeout, and turning it on takes root
+and `systemctl unmask` instead of a config file); the drop-in in `varanus-desktop-kde`
+(each future edition would need a copy); geoclue2 left out (the user asked for it).
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

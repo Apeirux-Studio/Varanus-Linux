@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Varanus Linux: cap the unwritten (dirty) data each slow disk may hold.
+# Varanus OS: cap the unwritten (dirty) data each slow disk may hold.
 # Installed to /usr/lib/udev/rules.d/.
 #
 # 60-varanus-writeback.conf sizes the global dirty limit for fast internal drives. Without

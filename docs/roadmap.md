@@ -3,22 +3,36 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-13 (5): OpenSpec set up (decisions.md "OpenSpec": specs = shipped, verified
-> behavior with "Verified by:" lines; a change for any user-visible behavior change; roadmap
-> links active changes). Five specs in `openspec/specs/`; `tools/check` runs `openspec
-> validate`. Name settled as "Varanus OS" (decisions.md "Name"); installer 0.2.4 renamed and
-> verified on ISO Build15.1 (`build-out/vm/varanus-iso/new/`; CPU refusal 0 fail, SB-on install
-> 40/0). No active OpenSpec changes.
+> Session 2026-12-13 (6): proposed OpenSpec change `add-desktop-kde` (all 4 artifacts, valid;
+> the user chose geoclue2 off by default, varanus-gaming on the ISO, Brave and Baloo as later
+> changes). Applied tasks 1.1–1.3 (3/22): decisions.md "Location service off by default";
+> geoclue experiment (docs/research/geoclue.md, `tests/geoclue/test.sh`: drop-ins only in
+> `/etc/geoclue/conf.d/`, name order, later file wins); varanus-settings 0.7.0 with
+> `20-varanus-location.conf` (local build OK, rpmlint: only the known sysctl errors) and the
+> Varanus OS rename of its text. Not committed (the user commits via /commit-msg), not on OBS.
+> In progress: add-desktop-kde task 1.4 next (extend `tests/varanus-settings/install-test.sh`:
+> drop-in present, user `90-location.conf` survives `rpm -Uvh --replacepkgs`), then 1.5, then
+> group 2 (the package). Resume with `/opsx:apply add-desktop-kde`.
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS
 > write; OBS doesn't rebuild it alone). A `tools/push-images` commit starts one by itself.
 > Gotcha: the Bash hook blocks command text with `zypper`/`osc`, even inside `$(...)` or
 > heredocs: put such loops in a script file.
-0. Desktop (chosen by the user for next): `/opsx:propose` a change for `varanus-desktop-kde`
-   and the installer's product file (today the ISO installs no desktop). Its Requires:
-   system-config.md "varanus-desktop-kde" and decisions.md "Desktop Recommends" (2026-12-13;
-   the user also wants gstreamer-plugins-bad and geoclue2). The proposal must say whether
-   geoclue2 (a location service) is on by default. Link the change here once it exists.
+0. Desktop: OpenSpec change [`add-desktop-kde`](../openspec/changes/add-desktop-kde/)
+   (2026-12-13; progress in its `tasks.md`): `varanus-desktop-kde`, and the product file
+   installs it plus `varanus-gaming`. geoclue2 is installed with every source off
+   (decisions.md "Location service off by default"). Brave, the Baloo default, fontconfig
+   and branding each come in a later change.
+   Desktop look (user, 2026-12-14; not stock KDE): its own OpenSpec change after
+   add-desktop-kde, explored first (`/opsx:explore`). Wanted: Sweet KDE or Layan (undecided;
+   for Sweet, the user leans to the Ambar Blue Plasma variant over Candy, to fit the palette);
+   icons Sweet's or BeautyLine (preferred over Candy); not Sweet's Mac-like title-bar buttons;
+   Kvantum, Darkly, Better Blur (KWin effect), Panel Colorizer (top bar as floating pill
+   islands with custom transparency), Material You colors. Layout: floating top bar as pills
+   (like Garuda), a plain Plasma panel as the bottom dock (no third-party dock). To check per
+   item: in Tumbleweed or ours to package, license fit for public OBS, upkeep on Plasma
+   updates (a compiled KWin effect breaks on KWin ABI bumps), applied to new users only via
+   a look-and-feel package, fit with the Varanus palette (navy/teal/amber, item 1).
    Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
    grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on
    the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked

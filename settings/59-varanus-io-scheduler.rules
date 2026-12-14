@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Varanus Linux: BFQ I/O scheduler for rotational disks (HDDs).
+# Varanus OS: BFQ I/O scheduler for rotational disks (HDDs).
 # Installed to /usr/lib/udev/rules.d/.
 #
 # The kernel already picks the right scheduler for flash: "none" for multiqueue NVMe and

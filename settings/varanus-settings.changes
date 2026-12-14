@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Sun Dec 13 22:12:07 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.7.0:
+  * 20-varanus-location.conf in /etc/geoclue/conf.d/: turn off
+    GeoClue's network, Wi-Fi, IP and modem location sources, so
+    apps get no location until the user enables them with a later
+    drop-in (90-location.conf)
+  * Rename the distribution to Varanus OS in the package text and
+    file comments
+
+-------------------------------------------------------------------
 Sat Dec 12 14:47:50 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.1:

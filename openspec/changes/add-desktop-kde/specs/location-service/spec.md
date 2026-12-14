@@ -11,9 +11,9 @@ gives out no location until the user turns it on. This holds for every desktop e
 On a fresh install, GeoClue SHALL give no location to an app that asks, and SHALL NOT
 contact a network location service or the modem. This SHALL hold on every desktop
 edition, and SHALL NOT depend on the CPU target or on Secure Boot.
-Verified by: not yet. Planned: an /experiment in a Tumbleweed container (geoclue2 2.8.2
-with the Varanus drop-in, `where-am-i` demo, no outgoing request), recorded in
-`docs/research/geoclue.md`.
+Verified by: `tests/geoclue/test.sh` (container, geoclue2 2.8.2; results in
+`docs/research/geoclue.md`: no location, 0 lookups with the Varanus drop-in), 2026-12-13,
+and `tests/varanus-settings/install-test.sh` ("only the static source is on"), 2026-12-14.
 
 #### Scenario: App asks for a location
 - **WHEN** an app requests a location from GeoClue on a fresh install
@@ -27,9 +27,9 @@ with the Varanus drop-in, `where-am-i` demo, no outgoing request), recorded in
 ### Requirement: The user can turn location lookups on
 A drop-in of the user's in GeoClue's configuration directory SHALL turn location sources
 back on. A package update SHALL keep the user's drop-in and its effect.
-Verified by: not yet. Planned: the same experiment, with a user drop-in that enables the
-IP and Wi-Fi sources, before and after reinstalling the package that ships the Varanus
-drop-in.
+Verified by: `tests/geoclue/test.sh` (a user `90-location.conf` gets a location again),
+2026-12-13, and `tests/varanus-settings/install-test.sh` (the same file and its effect
+survive `rpm -Uvh --replacepkgs` of varanus-settings), 2026-12-14.
 
 #### Scenario: Override
 - **WHEN** the user adds a drop-in that sorts after the Varanus one and enables the Wi-Fi source

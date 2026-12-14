@@ -3,16 +3,17 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-13 (6): proposed OpenSpec change `add-desktop-kde` (all 4 artifacts, valid;
-> the user chose geoclue2 off by default, varanus-gaming on the ISO, Brave and Baloo as later
-> changes). Applied tasks 1.1–1.3 (3/22): decisions.md "Location service off by default";
-> geoclue experiment (docs/research/geoclue.md, `tests/geoclue/test.sh`: drop-ins only in
-> `/etc/geoclue/conf.d/`, name order, later file wins); varanus-settings 0.7.0 with
-> `20-varanus-location.conf` (local build OK, rpmlint: only the known sysctl errors) and the
-> Varanus OS rename of its text. Not committed (the user commits via /commit-msg), not on OBS.
-> In progress: add-desktop-kde task 1.4 next (extend `tests/varanus-settings/install-test.sh`:
-> drop-in present, user `90-location.conf` survives `rpm -Uvh --replacepkgs`), then 1.5, then
-> group 2 (the package). Resume with `/opsx:apply add-desktop-kde`.
+> Session 2026-12-14: `add-desktop-kde` group 1 (location service) is done, 5/22 tasks:
+> `tests/varanus-settings/install-test.sh` also checks the geoclue drop-in and a user override
+> across a reinstall (all pass). varanus-settings 0.7.0 is not on OBS yet (task 3.3).
+> In progress: task 2.1, the varanus-desktop-kde Requires list. Draft list, triage of 36
+> Recommends and findings are in `docs/research/desktop-kde.md`; `desktop-kde/` doesn't exist
+> yet. Must-have found: `xf86-input-libinput` (the X11 SDDM greeter has no input driver
+> without it). The list also needs a varanus-base bump (`pkexec` for GameMode, two hwcaps
+> libraries), which no task covers: add it to the tasks and to the 3.3 push.
+> Waiting for the user: Myrlyn (recommended) or YaST as the graphical package manager
+> (comparison in the same note). Then finish 2.1, put the skips in the baseline, and do 2.2.
+> Resume with `/opsx:apply add-desktop-kde`.
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS
 > write; OBS doesn't rebuild it alone). A `tools/push-images` commit starts one by itself.

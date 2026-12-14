@@ -762,6 +762,10 @@ Evidence: `tools/tw-pkg plan fwupd plasma6-desktop plasma6-workspace dolphin dis
 sddm-qt6 flatpak` (Requires only vs stock, Tumbleweed 2026-12-13) and
 `tools/recommends-drift` (snapshot 20261210): gstreamer-plugins-good comes only from
 `patterns-kde-kde_multimedia`; docs/research/gaming-recommends.md.
+Added 2026-12-14, chosen by the user: VLC (with its Phonon backend) as the media player and
+plasma6-nm-openvpn. Stock KDE gets both only from patterns, so the Recommends audit couldn't
+list them. Not OpenConnect or PPTP. Alternatives considered: Haruna (pulls a second ffmpeg),
+mpv (almost no interface), no player (docs/research/desktop-kde.md).
 
 ### Location service off by default: geoclue2 installed, every source disabled by a drop-in (2026-12-13)
 geoclue2 is installed ("Desktop Recommends"), but it gives no location until the user turns it on.

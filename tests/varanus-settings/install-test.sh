@@ -59,5 +59,30 @@ done
 for t in btrfs-balance btrfs-scrub; do
   check "btrfsmaintenance installed afterwards: $t.timer enabled" quiet systemctl is-enabled "$t.timer"
 done
+# GeoClue: sources off by default, and a user's later drop-in survives a reinstall of ours
+# (docs/research/geoclue.md; location lookups themselves are tested in tests/geoclue/test.sh).
+zypper -n -q in geoclue2 dbus-1-daemon >/dev/null
+mkdir -p /run/dbus
+dbus-daemon --system --fork
+# The sources geoclue reports as enabled with the configuration on disk now, on one line.
+geoclue_sources() {
+  local log pid
+  log=$(mktemp)
+  G_MESSAGES_DEBUG=all setpriv --reuid=srvGeoClue --regid=srvGeoClue --clear-groups \
+    /usr/libexec/geoclue >"$log" 2>&1 &
+  pid=$!
+  sleep 2
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  sed -n 's/.*Geoclue-DEBUG: [0-9:.]*: \(.*\) source: enabled/\1/p' "$log" | xargs
+}
+user_conf=/etc/geoclue/conf.d/90-location.conf
+check "geoclue: Varanus drop-in in place" test -f /etc/geoclue/conf.d/20-varanus-location.conf
+check "geoclue: only the static source is on" test "$(geoclue_sources)" = "Static"
+printf '[wifi]\nenable=true\n[ip]\nenable=true\n' >"$user_conf"
+user_sum=$(sha256sum "$user_conf")
+check "geoclue: user 90-location.conf turns Wi-Fi and IP on" test "$(geoclue_sources)" = "WiFi Static IP"
+check "varanus-settings reinstalls" quiet rpm -Uvh --replacepkgs /rpms/varanus-settings-*.noarch.rpm
+check "geoclue: user drop-in unchanged after the reinstall" test "$(sha256sum "$user_conf")" = "$user_sum"
+check "geoclue: Wi-Fi and IP still on after the reinstall" test "$(geoclue_sources)" = "WiFi Static IP"
 check "rpm -V clean" rpm -V varanus-settings
 exit $fail

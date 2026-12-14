@@ -23,16 +23,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    installs it plus `varanus-gaming`. geoclue2 is installed with every source off
    (decisions.md "Location service off by default"). Brave, the Baloo default, fontconfig
    and branding each come in a later change.
-   Desktop look (user, 2026-12-14; not stock KDE): its own OpenSpec change after
-   add-desktop-kde, explored first (`/opsx:explore`). Wanted: Sweet KDE or Layan (undecided;
-   for Sweet, the user leans to the Ambar Blue Plasma variant over Candy, to fit the palette);
-   icons Sweet's or BeautyLine (preferred over Candy); not Sweet's Mac-like title-bar buttons;
-   Kvantum, Darkly, Better Blur (KWin effect), Panel Colorizer (top bar as floating pill
-   islands with custom transparency), Material You colors. Layout: floating top bar as pills
-   (like Garuda), a plain Plasma panel as the bottom dock (no third-party dock). To check per
-   item: in Tumbleweed or ours to package, license fit for public OBS, upkeep on Plasma
-   updates (a compiled KWin effect breaks on KWin ABI bumps), applied to new users only via
-   a look-and-feel package, fit with the Varanus palette (navy/teal/amber, item 1).
+   Desktop look (decided 2026-12-14 after an explore session; decisions.md "Desktop look",
+   evidence in docs/research/desktop-look.md): its own OpenSpec change after add-desktop-kde
+   (`/opsx:propose`). Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
+   theme recolored, Panel Colorizer pills on top, plain Plasma bottom dock, BeautyLine icons,
+   KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
+   Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Check first: the license
+   of Helium (base of Sweet's panel theme), then Plasma 6.8 behavior of each part in a VM.
+   Login screen, splash and wallpaper stay in the branding change.
    Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
    grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on
    the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked

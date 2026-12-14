@@ -779,6 +779,24 @@ Alternatives considered: stock behavior, sources on (what Tumbleweed does); mask
 and `systemctl unmask` instead of a config file); the drop-in in `varanus-desktop-kde`
 (each future edition would need a copy); geoclue2 left out (the user asked for it).
 
+### Desktop look: Klassy, Varanus palette, Sweet Ambar Blue panel theme, Panel Colorizer pills (2026-12-14)
+The KDE edition's look, as one `Varanus` global theme that applies the parts below. Chosen by
+the user, 2026-12-14. Research and unverified items: docs/research/desktop-look.md. It gets
+its own OpenSpec change after `add-desktop-kde`.
+- App style and window decoration: Klassy (no Kvantum, no Darkly). Title-bar buttons are not
+  Sweet's colored dots.
+- Colors: the Varanus palette (navy, teal, amber), not Sweet's blue.
+- Panel and widget theme: Sweet Ambar Blue Plasma theme, recolored and credited.
+- Top bar: floating pills with Panel Colorizer (OBS build with its C++ plugin; the floating
+  dialogs options stay off). Bottom dock: a plain Plasma panel.
+- Icons: BeautyLine, shipped unmodified under its own name.
+- Blur: KWin's own. Better Blur DX is out of the defaults (game performance reports, exact-KWin
+  version pin); it may return as an optional package. Material You colors: maybe an opt-in later.
+- Packaging: our own pinned packages for Klassy, Panel Colorizer, BeautyLine and the Sweet
+  theme, not users adding other people's OBS repos.
+Alternatives considered: Kvantum with Sweet's artwork (see-through windows, but a second theme
+engine to recolor and keep in step); Darkly; Sweet's own colors.
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

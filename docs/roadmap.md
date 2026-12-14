@@ -3,16 +3,22 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Session 2026-12-14: `add-desktop-kde` group 1 (location service) is done, 5/22 tasks:
-> `tests/varanus-settings/install-test.sh` also checks the geoclue drop-in and a user override
-> across a reinstall (all pass). varanus-settings 0.7.0 is not on OBS yet (task 3.3).
-> In progress: task 2.1, the varanus-desktop-kde Requires list. Draft list, triage of 36
-> Recommends and findings are in `docs/research/desktop-kde.md`; `desktop-kde/` doesn't exist
-> yet. Must-have found: `xf86-input-libinput` (the X11 SDDM greeter has no input driver
-> without it). The list also needs a varanus-base bump (`pkexec` for GameMode, two hwcaps
-> libraries), which no task covers: add it to the tasks and to the 3.3 push.
-> Waiting for the user: Myrlyn (recommended) or YaST as the graphical package manager
-> (comparison in the same note). Then finish 2.1, put the skips in the baseline, and do 2.2.
+> Session 2026-12-14 (second): `add-desktop-kde` tasks 2.1-2.5, 2.7, 2.8 and 3.1 are done
+> (13/23). varanus-desktop-kde 0.1.0, varanus-base 0.6.3 and varanus-installer 0.2.5 build
+> locally and pass their container tests; Myrlyn is the package manager (decisions.md).
+> None of the three is on OBS. **The commit is not pushed**: a push to main makes OBS sync and
+> publish varanus-base and varanus-installer, which is task 3.3 (user OK). installer 0.2.5
+> needs varanus-desktop-kde in `:Core`, so don't rebuild the ISO before that exists.
+> Next: task 3.2 (desktop checks in `tests/installer/agama-vm-test.sh`, not started). Then run
+> it before any push, with the stock Agama ISO and the local RPMs: `MIRROR=1 LOCAL_RPMS="build-out/base
+> build-out/settings build-out/desktop-kde" tests/installer/agama-vm-test.sh`, also with
+> `SECUREBOOT=0`; the mirror is from 2026-12-12 (refresh: `tests/installer/mirror-repos.py`).
+> Notes for 3.2: call the login check on both boots (kernel-default, then kernel-cachyos);
+> attach the USB disk only when booting the installed disk; run `udisksctl` through
+> `systemd-run --user -M gamer@`, as an ssh session isn't polkit-active (unverified); use
+> `systemctl is-system-running --wait`; also check the wallet is open (spec) and which session
+> SDDM preselects (docs/research/desktop-kde.md "Session").
+> (user action) OK a `package-reviewer` run on `desktop-kde/` (task 2.6), then the push (3.3).
 > Resume with `/opsx:apply add-desktop-kde`.
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS

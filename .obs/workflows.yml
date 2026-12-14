@@ -33,6 +33,9 @@ sync_on_push:
         project: home:johnny_swingdice:Varanus:Core
         package: varanus-installer
     - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
+        package: varanus-desktop-kde
+    - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: ananicy-cpp
     - trigger_services:

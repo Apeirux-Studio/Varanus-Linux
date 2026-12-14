@@ -3,31 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Ready to archive (2026-12-14, fifth session): `add-desktop-kde` has 26 of 26 tasks done. Everything is
-> published in `:Core` (varanus-settings 0.7.0, varanus-base 0.6.3, varanus-desktop-kde 0.1.0 with
-> the Breeze login theme, varanus-installer 0.2.5). ISO Build15.2 passes the VM test with Secure Boot
-> on and off (docs/research/desktop-kde.md "Our ISO"). Task 3.5 is done: the GTK file dialogs were
-> checked by hand in the VM ("GTK file dialogs" there); the portal opens KDE's dialog, so the GTK
-> scenario in `specs/desktop-kde` became two. Next: `/opsx:archive add-desktop-kde`, then
-> `/opsx:propose` for the desktop look change.
+> Next (2026-12-14): `/opsx:propose add-kde-look`, the desktop look change (item 0). The research
+> is done (docs/research/desktop-look.md "Second pass"); no proposal files exist yet. Plan so far:
+> packages for Klassy, Panel Colorizer, BeautyLine and the recolored Sweet theme, plus a
+> `Varanus` global theme with its layout and vendor `kdeglobals`, required by varanus-desktop-kde.
+> Still to settle in the proposal: what goes in the top bar and the dock. `add-desktop-kde` is
+> archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
+> `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off
+> (docs/research/desktop-kde.md "Our ISO").
 > (user action) On hardware: Wi-Fi passwords with KWallet off (docs/research/kwallet.md).
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS
 > write; OBS doesn't rebuild it alone). A `tools/push-images` commit starts one by itself.
 > Gotcha: the Bash hook blocks command text with `zypper`/`osc`, even inside `$(...)` or
 > heredocs: put such loops in a script file.
-0. Desktop: OpenSpec change [`add-desktop-kde`](../openspec/changes/add-desktop-kde/)
-   (2026-12-13; progress in its `tasks.md`): `varanus-desktop-kde`, and the product file
-   installs it plus `varanus-gaming`. geoclue2 is installed with every source off
-   (decisions.md "Location service off by default"). Brave, the Baloo default, fontconfig
+0. Desktop: `varanus-desktop-kde` shipped 2026-12-14. Brave, the Baloo default, fontconfig
    and branding each come in a later change.
    Desktop look (decided 2026-12-14 after an explore session; decisions.md "Desktop look",
-   evidence in docs/research/desktop-look.md): its own OpenSpec change after add-desktop-kde
+   evidence in docs/research/desktop-look.md): its own OpenSpec change, next
    (`/opsx:propose`). Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
    theme recolored, Panel Colorizer pills on top, plain Plasma bottom dock, BeautyLine icons,
    KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
-   Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Check first: the license
-   of Helium (base of Sweet's panel theme), then Plasma 6.8 behavior of each part in a VM.
+   Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is
+   fine (CC BY-SA 4.0). First task: Plasma 6.8 behavior of each part in a VM.
    Login screen, splash and wallpaper stay in the branding change.
    Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
    grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on

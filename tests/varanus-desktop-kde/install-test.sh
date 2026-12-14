@@ -38,7 +38,7 @@ for p in "${apps[@]}" sddm-qt6 plasma6-session plasma6-nm plasma6-nm-openvpn pla
 done
 # GTK apps, removable drives, media, location (decisions.md "Desktop Recommends").
 for p in gvfs gvfs-backends gvfs-fuse xdg-desktop-portal-gtk gtk3-metatheme-breeze6 \
-         gtk4-metatheme-breeze6 adwaita-fonts cantarell-fonts udisks2 geoclue2 \
+         gtk4-metatheme-breeze6 adwaita-fonts adwaita-icon-theme cantarell-fonts udisks2 geoclue2 \
          gstreamer-plugins-good gstreamer-plugins-bad phonon-vlc-qt6; do
   check "installed: $p" quiet rpm -q "$p"
 done
@@ -58,6 +58,13 @@ check "libinput X driver for the SDDM greeter" test -e /usr/lib64/xorg/modules/i
 check "a Plasma Wayland session file" test -e /usr/share/wayland-sessions/plasmawayland.desktop
 check "pam_kwallet in SDDM's PAM stack" \
   quiet grep -rqs pam_kwallet /etc/pam.d /usr/lib/pam.d --include='sddm*' --include='common-*'
+
+# desktop-data (a KDE pattern Requires) is left out: it brings the openSUSE wallpapers, and
+# Plasma has its own menu file. The app menu must still build without it.
+check "no openSUSE wallpapers" not quiet rpm -q wallpaper-branding-openSUSE
+menu=$(XDG_MENU_PREFIX=plasma- QT_QPA_PLATFORM=offscreen kbuildsycoca6 --noincremental --menutest 2>&1)
+check "Plasma's app menu lists Dolphin and Konsole" \
+  test "$(grep -cE 'org\.kde\.(dolphin|konsole)\.desktop' <<<"$menu")" -ge 2
 
 check "KWallet off by default" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
 check "flathub is a system remote" grep -qw flathub <<<"$(flatpak remotes --system 2>/dev/null)"

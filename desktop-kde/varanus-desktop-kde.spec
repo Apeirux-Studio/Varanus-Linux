@@ -27,6 +27,9 @@ Source1:        kwalletrc
 #   screen's keyboard and mouse. Plasma itself runs on Wayland.
 # - GTK apps on Plasma (docs/decisions.md "Desktop Recommends"): gvfs with its backends
 #   and fuse, the GTK portal, the Breeze GTK themes, Adwaita and Cantarell fonts, sounds.
+#   adwaita-icon-theme: GTK 3 only Recommends it, for icons the Breeze theme lacks.
+# - Not desktop-data, which the KDE pattern requires: it brings the openSUSE wallpapers and
+#   a menu file Plasma doesn't read (docs/research/desktop-kde.md "desktop-data").
 # - Media: GStreamer's good and bad plugins (Tumbleweed's redistributable builds). VLC is
 #   the player; phonon-vlc-qt6 is the Phonon backend Okular uses.
 # - geoclue2 gives no location until the user turns it on: varanus-settings ships the
@@ -53,6 +56,7 @@ Requires:       7zip
 Requires:       Mesa-demo-egl
 Requires:       adobe-sourcecodepro-fonts
 Requires:       adwaita-fonts
+Requires:       adwaita-icon-theme
 Requires:       ark
 Requires:       aurorae6
 Requires:       bluedevil6
@@ -60,7 +64,6 @@ Requires:       bluez-obexd
 Requires:       breeze6-wallpapers
 Requires:       cantarell-fonts
 Requires:       ddcutil-i2c-udev-rules
-Requires:       desktop-data
 Requires:       discover6
 Requires:       discover6-backend-flatpak
 Requires:       discover6-backend-fwupd
@@ -177,6 +180,7 @@ install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
 %license LICENSE
 # In /etc/xdg, not /usr/etc/xdg: PAM starts ksecretd before XDG_CONFIG_DIRS is sure to be
 # set, and then only /etc/xdg is read (docs/research/kwallet.md).
+# varanus-check: allow-etc ksecretd may read only /etc/xdg at login (docs/decisions.md "KWallet off by default").
 %config(noreplace) %{_sysconfdir}/xdg/kwalletrc
 
 %changelog

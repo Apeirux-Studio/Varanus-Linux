@@ -155,6 +155,7 @@ xdmbgrd for xdm's own login screen; xdm is only installed because sddm-qt6 requi
 xinit for xdm's own login screen; xdm is only installed because sddm-qt6 requires it
 bluez-cups printing is left out of the KDE edition (system-config.md)
 sbc command-line codec tools, not needed for Bluetooth audio
+xdg-utils-screensaver VLC and Lutris inhibit the screensaver over D-Bus; pulls Perl modules (docs/research/desktop-kde.md)
 gcr-ssh-agent GNOME helper: ksshaskpass6 instead
 gcr-viewer GNOME helper: KDE apps show certificates themselves
 discover6-backend-packagekit no PackageKit (decisions.md); Myrlyn handles RPM packages

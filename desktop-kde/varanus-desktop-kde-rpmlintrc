@@ -5,7 +5,9 @@
 addFilter("explicit-lib-dependency libcanberra-gtk3-module")
 addFilter("explicit-lib-dependency libdisplay-info-tools")
 addFilter("explicit-lib-dependency libksysguard6-plugins")
-# The check takes every package with "theme" in its name for a branding package. These
-# are sound themes (KDE's Ocean and freedesktop.org's) with no branding flavors.
+# The check takes every package with "-theme" or "-branding" as a part of its name for a
+# branding package. These are GNOME's icon theme and two sound themes (KDE's Ocean and
+# freedesktop.org's), with no branding flavors.
+addFilter("branding-requires-unversioned adwaita-icon-theme")
 addFilter("branding-requires-unversioned ocean-sound-theme6")
 addFilter("branding-requires-specific-flavor sound-theme-freedesktop")

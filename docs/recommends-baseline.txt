@@ -80,8 +80,7 @@ gtk3-immodule-* input method for one script, installed with that language
 mkfontscale legacy X11 core-font index; fonts-config and fontconfig work without it (tested 2026-12-12)
 jack-dbus starts the classic JACK server; PipeWire provides JACK (pipewire-jack)
 
-# Skips for varanus-desktop-kde (triaged 2026-12-14, docs/research/desktop-kde.md). Stale in
-# drift runs until the job solves that package (openspec change add-desktop-kde, task 4.1).
+# Skips for varanus-desktop-kde (triaged 2026-12-14, docs/research/desktop-kde.md).
 xf86-input-evdev legacy X11 driver: libinput and modesetting cover the SDDM greeter
 xf86-input-joystick legacy X11 driver: libinput and modesetting cover the SDDM greeter
 xf86-input-wacom legacy X11 driver: libinput and modesetting cover the SDDM greeter

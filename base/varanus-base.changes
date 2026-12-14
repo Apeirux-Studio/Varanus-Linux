@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Mon Dec 14 12:55:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.3:
+  * Require pkexec: gamemoded starts its CPU, GPU and sysctl
+    helpers through it, and no package requires it
+  * Require xdg-utils: Wine and Lutris open links with xdg-open,
+    which no installed package required
+  * Require mokutil-bash-completion with mokutil
+  * Require the x86-64-v3 builds of libtesseract5 and libwavpack1
+    when the libraries are installed (the KDE desktop brings both)
+  * Call the distribution Varanus OS in the package text
+
+-------------------------------------------------------------------
 Sat Dec 12 14:37:17 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.2:

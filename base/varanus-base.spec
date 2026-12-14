@@ -1,7 +1,7 @@
 #
 # spec file for package varanus-base
 #
-# Copyright (c) 2026 Apeirux Studio LLC and Varanus Linux contributors
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus OS contributors
 # SPDX-License-Identifier: MIT
 #
 # The MIT license above covers this spec file. The License: tag below
@@ -9,9 +9,9 @@
 #
 
 Name:           varanus-base
-Version:        0.6.2
+Version:        0.6.3
 Release:        0
-Summary:        Varanus Linux essential packages
+Summary:        Varanus OS essential packages
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
@@ -39,6 +39,7 @@ Source0:        LICENSE
 #   libgamemodeauto0-32bit doesn't require libgamemode0-32bit (the 64-bit one does),
 #   so require that 32-bit soname too. Users must be in the "gamemode" group for
 #   GameMode's CPU/GPU tweaks and renice to apply (the installer adds the first user).
+#   gamemoded runs its CPU, GPU and sysctl helpers through pkexec, which nothing requires.
 # - scx: sched-ext CPU schedulers. varanus-settings' preset enables scx.service, which
 #   runs Tumbleweed's default scx_flash (docs/decisions.md "sched-ext").
 # - varanus-secureboot: enrolls the kernel-cachyos signing cert in MOK under Secure
@@ -79,6 +80,8 @@ Source0:        LICENSE
 #   completions, nmtui, Bluetooth tethering, the dconf GSettings backend (GTK apps such
 #   as Steam keep no settings without it), AVIF/HEIC decoders, container SELinux policy,
 #   POSIX man pages.
+# - xdg-utils: Wine (winebrowser), Lutris and many other programs open links with
+#   xdg-open, but almost nothing requires it (docs/research/desktop-kde.md).
 # - Translations (docs/research/lang-onlyrequires.md): onlyRequires still installs each
 #   -lang package that provides locale(<pkg>:<lang>) for the requested languages, but
 #   qt6-translations (Qt's own dialogs and buttons) and qtkeychain-qt6-lang provide no
@@ -131,15 +134,18 @@ Requires:       (libpng16-16-x86-64-v3 if libpng16-16)
 Requires:       (libpython3_13-1_0-x86-64-v3 if libpython3_13-1_0)
 Requires:       (libsqlite3-0-x86-64-v3 if libsqlite3-0)
 Requires:       (libtalloc2-x86-64-v3 if libtalloc2)
+Requires:       (libtesseract5-x86-64-v3 if libtesseract5)
 Requires:       (libva-glx2 if libva2)
 Requires:       (libvorbis0-x86-64-v3 if libvorbis0)
 Requires:       (libvorbisenc2-x86-64-v3 if libvorbisenc2)
 Requires:       (libvorbisfile3-x86-64-v3 if libvorbisfile3)
+Requires:       (libwavpack1-x86-64-v3 if libwavpack1)
 Requires:       (libxmlb2-x86-64-v3 if libxmlb2)
 Requires:       (libz1-x86-64-v3 if libz1)
 Requires:       (libzstd1-x86-64-v3 if libzstd1)
 Requires:       (man-pages-posix if man-pages)
 Requires:       (mbimcli-bash-completion if libmbim)
+Requires:       (mokutil-bash-completion if mokutil)
 Requires:       (openconnect-bash-completion if openconnect)
 Requires:       (powerprofilesctl-bash-completion if power-profiles-daemon)
 Requires:       (python313-base-x86-64-v3 if python313-base)
@@ -254,6 +260,7 @@ Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-jack
 Requires:       pipewire-pulseaudio
+Requires:       pkexec
 Requires:       policycoreutils
 Requires:       power-profiles-daemon
 Requires:       procps
@@ -298,6 +305,7 @@ Requires:       which
 Requires:       wireless-regdb
 Requires:       wireplumber
 Requires:       wtmpdb
+Requires:       xdg-utils
 Requires:       xfsprogs
 Requires:       xz
 Requires:       zypper
@@ -305,7 +313,7 @@ Requires:       zypper-needs-restarting
 BuildArch:      noarch
 
 %description
-Metapackage that hard-requires what every Varanus Linux system needs, since
+Metapackage that hard-requires what every Varanus OS system needs, since
 Varanus ignores Recommends and installs no patterns:
 - The base system Tumbleweed's base patterns provide: zypper, shadow, rpm,
   systemd, sudo, update-bootloader, SELinux with the targeted policy, and

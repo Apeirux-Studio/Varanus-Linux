@@ -26,7 +26,7 @@ zypper -n -q --no-gpg-checks in -y /rpms/settings/varanus-settings-*.noarch.rpm 
 echo "PASS: installed $(rpm -q varanus-base varanus-settings | tr '\n' ' ')"
 
 for p in pipewire wireplumber pipewire-pulseaudio pipewire-alsa rtkit \
-         gamemode gamemoded libgamemodeauto0 libgamemodeauto0-32bit libgamemode0-32bit; do
+         gamemode gamemoded pkexec libgamemodeauto0 libgamemodeauto0-32bit libgamemode0-32bit; do
   check "$p installed" installed "$p"
 done
 check "gamemode group exists (gamemoded sysusers)" quiet getent group gamemode
@@ -66,6 +66,7 @@ done
 for t in btrfs-balance btrfs-scrub; do
   check "$t.timer enabled" quiet systemctl is-enabled "$t.timer"
 done
+check "xdg-open installed (Wine and Lutris open links with it)" quiet command -v xdg-open
 # Conditional Requires "(X if Y)" (docs/research/recommends-drift.md): X arrives with Y.
 check "man-pages-posix installed (with man-pages)" installed man-pages-posix
 for p in qt6-translations qtkeychain-qt6-lang; do

@@ -9,14 +9,14 @@ Tumbleweed behavior this design relies on (Plasma 6.8.4, read 2026-12-14 unless 
 
 | Behavior | Status |
 |---|---|
-| `LookAndFeelPackage` in a vendor `kdeglobals` picks the theme; its `defaults` become a layer under the user's files; its layout script runs only for a user without panels | Read in source (desktop-look.md "Second pass"). **Unverified** in a session: task 1.3 |
-| Login shells set `XDG_CONFIG_DIRS=/etc/xdg:/usr/local/etc/xdg:/usr/etc/xdg` | Read in aaa_base's `xdg-environment.sh`. That the Plasma session has it: **unverified**, task 1.3 |
+| `LookAndFeelPackage` in a vendor `kdeglobals` picks the theme; its `defaults` become a layer under the user's files; its layout script runs only for a user without panels | Read in source (desktop-look.md "Second pass") and seen in a session (task 1.3) |
+| Login shells set `XDG_CONFIG_DIRS=/etc/xdg:/usr/local/etc/xdg:/usr/etc/xdg` | Read in aaa_base's `xdg-environment.sh`. The Plasma session has it, with `~/.config/kdedefaults` first (task 1.3) |
 | `plasma6-branding-openSUSE` owns `/etc/xdg/kdeglobals` | Read from the RPM |
 | Scripting offers `panel.hiding = "dodgewindows"`, `panel.lengthMode`, `panel.floating`, `applicationExists()` | Read in plasma-workspace `shell/scripting` |
-| The task manager doesn't filter out pins of missing apps; they get the `unknown` icon | Inferred from libtaskmanager's source |
+| The task manager doesn't filter out pins of missing apps; they get a blank page icon | Seen in the VM (task 1.4) |
 | plasma6-systemmonitor requires ksystemstats6, which has the CPU, GPU and memory sensors | Read from the RPMs |
-| Desktop files: `steam`, `net.lutris.Lutris`, `org.kde.konsole`, `org.kde.dolphin`; Discord on Flathub: `com.discordapp.Discord` | Read from the RPMs and Flathub. Brave's: **unverified**, task 1.4 |
-| Klassy 6.7.3 and Panel Colorizer 8.3.0 build on Tumbleweed | Their authors' OBS projects succeed. Running on 6.8: **unverified**, tasks 1.1 and 1.2 |
+| Desktop files: `steam`, `net.lutris.Lutris`, `org.kde.konsole`, `org.kde.dolphin`; Discord on Flathub: `com.discordapp.Discord` | Read from the RPMs and Flathub. Brave's is `brave-browser`, read from its RPM |
+| Klassy 6.7.3 and Panel Colorizer 8.3.0 build on Tumbleweed | Their authors' OBS projects succeed, and both run on 6.8.4 (tasks 1.1 and 1.2) |
 
 ## Goals / Non-Goals
 
@@ -41,7 +41,7 @@ Alternatives: a new `:Desktop` subproject (one more repo on every system, for fo
 ### D2. The look is a subpackage of `desktop-kde/`: `varanus-desktop-kde-look`
 It holds the global theme, `Varanus.colors`, the layout script, `kdeglobals` and `klassyrc`, and
 requires the four packages. So the defaults and the parts they name come and go together:
-removing Klassy removes the defaults, and Plasma should go back to Breeze (task 1.3).
+removing Klassy removes the defaults, and Plasma goes back to Breeze (task 1.3).
 Removing a default app removes only the meta-package, so the look stays.
 Alternatives: put it in `varanus-desktop-kde-settings` (KWallet's setting would go away with
 Klassy); in the meta-package (removing Kate would reset the look).
@@ -51,8 +51,7 @@ Klassy); in the meta-package (removing Kate would reset the look).
 `defaults`, so picking another theme replaces all of it. `/usr/etc/xdg/klassy/klassyrc` has
 Klassy's settings. An admin's file in `/etc/xdg` wins, and there is no file conflict with
 `plasma6-branding-openSUSE`; on a system that has it, its theme stays the default.
-If task 1.3 shows the session doesn't read `/usr/etc/xdg`, use `/etc/xdg` with
-`%config(noreplace)`, a conflict with that package and a `varanus-check: allow-etc` note.
+Task 1.3 confirmed that the session reads it.
 KWallet's file stays in `/etc/xdg` (decisions.md "KWallet off by default").
 
 ### D4. The layout script sets up both bars
@@ -63,7 +62,10 @@ KWallet's file stays in `/etc/xdg` (decisions.md "KWallet off by default").
 - Bottom: fit to content, centered, floating, `dodgewindows`, `org.kde.plasma.icontasks`.
 - Panel Colorizer's preset goes into the widget's own config: one pill per widget, colors from
   the color scheme, native panel background hidden, `enableDBusService=false` (no Python process
-  per session) and both floating-dialog options off (issue #603).
+  per session) and both floating-dialog options off (issue #603). Only the launcher and the system
+  monitor get a side margin, through `configurationOverrides`: margins shift the clock, and this way
+  it stays within 7 px of the center at 1280 wide (2.5 px at 1920).
+- The system monitor's labels are CPU, GPU and RAM, with a spare alternative so they aren't cut off.
 - The launcher icon is a neutral one named explicitly, because BeautyLine's `start-here*` icons may be
   other distros' logos. The branding change replaces it.
 
@@ -82,8 +84,8 @@ credits Sweet and Helium and says it was changed (a CC BY-SA 4.0 condition).
 Alternative: commit recolored SVGs (binary `.svgz` diffs, no trace of what changed).
 
 ### D7. Klassy 6.7.3 without its Qt 5 style
-`BUILD_QT5=OFF`: no default app found that uses Qt 5. If 6.7.3 fails on Plasma 6.8, pin a commit
-of upstream's `6.8temp` branch until the next release. If that fails too, stop and ask the user.
+`BUILD_QT5=OFF`: no default app found that uses Qt 5. 6.7.3 works on Plasma 6.8.4 (task 1.1), so
+upstream's `6.8temp` branch isn't needed.
 
 ### D8. Panel Colorizer requires its Python modules
 Its README lists dbus-python and gobject as runtime dependencies. Our layout switches that service
@@ -96,7 +98,7 @@ Tag 3.0.5 from Garuda's GitLab, own name, artwork unchanged (decisions.md "Deskt
 ## Risks / Trade-offs
 
 - [A new Plasma version breaks Klassy or Panel Colorizer] → A style or decoration that doesn't
-  load should fall back to Breeze (inferred; task 1.3 checks it by removing Klassy). OBS rebuilds
+  load should fall back to Breeze (inferred; task 1.3 tried only Klassy and the defaults both gone). OBS rebuilds
   both against each snapshot, so a build break shows there first. Then pin an upstream commit or patch.
 - [Panel Colorizer crash loop (#603)] → Both options that trigger it stay off; the VM test
   looks for `plasmashell` core dumps.

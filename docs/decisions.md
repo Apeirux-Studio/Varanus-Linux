@@ -148,12 +148,16 @@ beyond public OBS fair use.
 ```
 home:<user>:Varanus           container project, metadata only
   :Kernel      kernel-cachyos + kernel modules (nvidia-open, xpadneo, xone)
-  :Core        varanus-settings, varanus-base, patterns, release/branding, zypp drop-in
+  :Core        varanus-settings, varanus-base, patterns, release/branding, zypp drop-in,
+               desktop add-ons (Klassy, Panel Colorizer, BeautyLine, varanus-plasma-theme)
   :Gaming      ananicy-cpp + rules, Bottles, gaming tools Tumbleweed lacks (no Proton RPM, see "Gaming package set")
   :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags
   :Images      KIWI live ISO
   :Release     the single published repo users add; tested builds released here
 ```
+Desktop add-ons are in `:Core` (2026-12-14) because `varanus-desktop-kde` is there and requires
+them. Alternatives: a `:Desktop` subproject (one more repo on every system for four packages);
+`:Gaming` (wrong layer).
 
 ### Source delivery: per-package scmsync from GitHub (2026-12-03)
 Each OBS package's meta points at its directory in this repo:
@@ -824,6 +828,10 @@ its own OpenSpec change after `add-desktop-kde`.
   version pin); it may return as an optional package. Material You colors: maybe an opt-in later.
 - Packaging: our own pinned packages for Klassy, Panel Colorizer, BeautyLine and the Sweet
   theme, not users adding other people's OBS repos.
+- Tried in a VM on Plasma 6.8.4 (2026-12-14): Klassy 6.7.3 works as released, so no `6.8temp`
+  commit. The default theme is named by a vendor file, `/usr/etc/xdg/kdeglobals`; Plasma reads it,
+  so nothing goes in `/etc/xdg`. Users who never picked a global theme get the new colors, style
+  and icons at their next login and keep their panels.
 Alternatives considered: Kvantum with Sweet's artwork (see-through windows, but a second theme
 engine to recolor and keep in step); Darkly; Sweet's own colors.
 

@@ -3,15 +3,16 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-14): `/opsx:apply add-kde-look`, continue at task 1.2
-> (`openspec/changes/add-kde-look/`, planning done, 1 of 24 tasks done).
-> In progress: task group 1, the VM trial. 1.1 passed: Klassy 6.7.3 works on Plasma 6.8.4
-> (docs/research/desktop-look.md "VM trial of the parts", which also has the config keys found for
-> Panel Colorizer and the system monitor widget). The VM disk `build-out/vm/look/` has Klassy and
-> Panel Colorizer installed and is powered off; helpers in its `env.sh`. Log in by typing the
-> password at SDDM, as `tests/installer/agama-vm-test.sh` does. Left: 1.2 to 1.6.
-> Read the tasks, design and note, but not the long files in full (VM test script, upstream
-> sources): they filled the last session. `add-desktop-kde` is
+> Next (2026-12-14): `/opsx:apply add-kde-look`, continue at task 2.1, the `klassy/` package
+> (`openspec/changes/add-kde-look/`, planning done, 6 of 24 tasks done).
+> In progress: task group 1 (VM trial) is done: every part works on Plasma 6.8.4, and the vendor
+> default works from `/usr/etc/xdg/kdeglobals` (docs/research/desktop-look.md "VM trial of the
+> parts"). Groups 2 and 3 are packaging and need no VM. Not in git, needed later:
+> `build-out/vm/look/layout.js` (working layout script, base for 4.1), `build-out/sweet-kde/`
+> (Sweet at `e8865ce`, with `colors.py` to list its colors, for 3.2). The VM disk in
+> `build-out/vm/look/` is powered off, with Klassy, Panel Colorizer and a trial theme as the
+> default; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).
+> Read the tasks, design and note, not upstream sources in full. `add-desktop-kde` is
 > archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
 > `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off
 > (docs/research/desktop-kde.md "Our ISO").
@@ -29,7 +30,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    theme recolored, Panel Colorizer pills on top, plain Plasma bottom dock, BeautyLine icons,
    KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
    Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is
-   fine (CC BY-SA 4.0). First: Plasma 6.8 behavior of each part in a VM.
+   fine (CC BY-SA 4.0). Plasma 6.8 behavior of each part: checked in a VM 2026-12-14.
    Login screen, splash and wallpaper stay in the branding change.
    Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
    grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on

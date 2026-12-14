@@ -86,6 +86,58 @@ the password at SDDM. Screenshots in `build-out/vm/look/shots/`.
 | Task | Result |
 |---|---|
 | 1.1 Klassy 6.7.3 (`home:paulmcauley`, 6.7.3-1.18) | **works**: `kwin_wayland` has `org.kde.klassy.so` loaded, Dolphin, Kate and KCalc have `klassy6.so`, title bars drawn, no Klassy or KDecoration lines in the journal, no core dumps from the session. The `6.8temp` branch isn't needed. Default settings and Breeze colors only |
+| 1.2 Panel Colorizer 8.3.0 (`home:luisbocanegra`) | **works**: one pill per widget, no Python process of its own, no core dumps over 18 layout resets, 3 logins and one session of 11 minutes. Memory flat while idle (671 MB anonymous for 2 minutes, software rendering) |
+| 1.3 Vendor default theme | **works from `/usr/etc/xdg/kdeglobals`**, see below |
+| 1.4 Layout script parts | **work**, see below |
+| 1.5 Sweet panel theme at `e8865ce` with a `metadata.json` | **works**: dock, launcher, calendar, tray popup, KRunner, tooltip and notification draw with no missing part. Logout screen not seen |
+
+**Vendor default (1.3)**, with a trial global theme. The session's `XDG_CONFIG_DIRS` is
+`~/.config/kdedefaults:/etc/xdg:/usr/local/etc/xdg:/usr/etc/xdg`.
+
+| User | Result |
+|---|---|
+| New | theme, style, title bars, icons and both panels at the first login |
+| Had logged in before, never picked a theme | gets colors, style, icons and panel theme; keeps the old panel |
+| Had picked Breeze Dark | nothing changes |
+| New user's account after `rpm -e klassy` and removing the vendor file | Breeze style, title bars and colors; keeps the two panels; no core dumps |
+
+Not tried: Klassy removed while the vendor file stays (the package split rules that out).
+
+**Layout script (1.4)**
+- `applicationExists("<name>.desktop")` is right for RPM apps and for a desktop file in
+  `/var/lib/flatpak/exports/share/applications` (a stub, not a real Flatpak app), even one added
+  during the session.
+- A pin of a missing app shows as a blank page icon, so the filter is needed.
+- Sensors: `cpu/all/usage`, `memory/physical/usedPercent`; `gpu/all/usage` is in ksystemstats'
+  6.8.4 source, but the VM has no GPU sensor. The face leaves out a missing sensor, so the pill shows
+  CPU and memory.
+- `dodgewindows` hides the dock for a maximized window. The pointer has to push against the edge:
+  one touch shows only a glow. A test needs a second of motion along the edge.
+- Brave's RPM (1.101.63) has `brave-browser.desktop`; its `com.brave.Browser.desktop` is a
+  `NoDisplay` copy.
+
+**Pills**
+- Plasma's spacers ignore the margins Panel Colorizer adds, so margins push the clock off center:
+  21 px at 1280 wide with 8 px on every pill, 0 with none. With margins on the launcher and system
+  monitor only, it is 6.5 px at 1280 and 2.5 px at 1920, and the pills have enough padding.
+- Per-widget settings go in the widget's `configurationOverrides`, by widget id and name. An
+  override replaces the whole widget config, so it needs every key.
+- System monitor: `[SensorLabels]` sets the names. Short names got cut off ("RA..."); a label of
+  `RAM`, an em space, U+009C and `RAM` again fixes it (Qt shows the longest alternative that fits).
+  The text face reads best; bars and pie have no names.
+- Panel Colorizer logs a QML binding loop for `configurationOverrides` at start; no visible effect.
+
+**Sweet's SVGs**
+- 91 SVG files, 192 different color strings, also as `rgb()` and 3-digit hex. Visible accents:
+  `#0072ff`, `#3daee9`, `#3daee6`, and a green to purple gradient under open widgets and tabs
+  (`tabbar.svg`, with `#5433ff`, `#20bdff`, `#a5fecb`). Surfaces: `#161925`, `#101013`, `#12141e`,
+  `#1c1c21`, `#25252c`. Many others are margin hints, Inkscape page colors or stylesheet
+  defaults that Plasma replaces. Full list: `python3 -I build-out/sweet-kde/colors.py
+  build-out/sweet-kde` (not in git); the recolor script's map will hold it.
+- The trial's layout script, the base for task 4.1, is `build-out/vm/look/layout.js` (not in git).
+  Its launcher icon is `applications-all-symbolic`, from Breeze.
+- After a live theme switch the dock had a white hairline until the next login. Not a theme bug.
+- Popups are see-through and the VM showed no blur behind them. Check on hardware (task 6.2).
 
 - Klassy and Panel Colorizer 8.3.0 (`home:luisbocanegra`) install together on this snapshot with no
   conflict. The author's Klassy RPM pulls about 60 packages, mostly Qt 5 and KF5 (its Qt 5 style).
@@ -105,8 +157,8 @@ the password at SDDM. Screenshots in `build-out/vm/look/shots/`.
 ## To verify before shipping (unverified)
 
 1. Done 2026-12-14: Helium's license (above).
-2. Sweet panel theme on Plasma 6.8 (metadata says Plasma 5).
+2. Done 2026-12-14: the Sweet panel theme works on Plasma 6.8 (VM trial above).
 3. Done 2026-12-14: Klassy 6.7.3 works on Plasma 6.8.4 (VM trial above).
-4. Panel Colorizer with the pill preset on Plasma 6.8.
-5. The vendor `kdeglobals` in a first login, and what an existing user gets.
+4. Done 2026-12-14: Panel Colorizer with the pill preset (VM trial above).
+5. Done 2026-12-14: the vendor `kdeglobals` (VM trial above).
 6. Contrast of the Varanus color file, at least 4.5:1 for text.

@@ -6,11 +6,11 @@ Use a copy of the disk installed from ISO Build15.2 (`build-out/vm/agama-run/`).
 screenshots in docs/research/desktop-look.md.
 
 - [x] 1.1 Klassy 6.7.3 from the author's OBS project as app style and decoration; verify a window opens with Klassy title bars, the journal has no plugin errors and there are no core dumps. If it fails, try a `6.8temp` commit (design.md D7)
-- [ ] 1.2 Panel Colorizer 8.3.0 with a hand-made pill preset, `enableDBusService=false` and floating dialogs off; verify one pill per widget, no Python process, and no `plasmashell` crash after 10 minutes and a second login
-- [ ] 1.3 A minimal test theme named by `/usr/etc/xdg/kdeglobals` (design.md D3); verify with a new user (theme and layout applied), a user with panels (panels kept), a user who picked Breeze Dark (kept), and after removing Klassy and the vendor file (Breeze session starts). Decide `/usr/etc/xdg` or `/etc/xdg`
-- [ ] 1.4 Layout script parts: `applicationExists()` for an RPM and a Flatpak app, the missing-app pin, the sensor names, `dodgewindows`; look up Brave's desktop file name in its RPM; verify each has a result in the note
-- [ ] 1.5 Sweet's `Ambar-Blue` theme at `e8865ce` with a `metadata.json`; verify panels, dialogs and the tray popup draw with no missing parts. List every color its SVGs use
-- [ ] 1.6 Record with /decide: what is in the bars and the pin rule ("Desktop look"), desktop add-ons in `:Core` ("Planned OBS project layout"), and the 1.1 and 1.3 outcomes; update design.md where they differ; verify `tools/check docs/ openspec/`
+- [x] 1.2 Panel Colorizer 8.3.0 with a hand-made pill preset, `enableDBusService=false` and floating dialogs off; verify one pill per widget, no Python process, and no `plasmashell` crash after 10 minutes and a second login
+- [x] 1.3 A minimal test theme named by `/usr/etc/xdg/kdeglobals` (design.md D3); verify with a new user (theme and layout applied), a user with panels (panels kept), a user who picked Breeze Dark (kept), and after removing Klassy and the vendor file (Breeze session starts). Decide `/usr/etc/xdg` or `/etc/xdg`
+- [x] 1.4 Layout script parts: `applicationExists()` for an RPM and a Flatpak app, the missing-app pin, the sensor names, `dodgewindows`; look up Brave's desktop file name in its RPM; verify each has a result in the note
+- [x] 1.5 Sweet's `Ambar-Blue` theme at `e8865ce` with a `metadata.json`; verify panels, dialogs and the tray popup draw with no missing parts. List every color its SVGs use
+- [x] 1.6 Record with /decide: what is in the bars and the pin rule ("Desktop look"), desktop add-ons in `:Core` ("Planned OBS project layout"), and the 1.1 and 1.3 outcomes; update design.md where they differ; verify `tools/check docs/ openspec/`
 
 ## 2. Upstream packages
 

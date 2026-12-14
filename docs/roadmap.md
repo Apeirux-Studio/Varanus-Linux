@@ -3,11 +3,10 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-14): `/opsx:propose add-kde-look`, the desktop look change (item 0). The research
-> is done (docs/research/desktop-look.md "Second pass"); no proposal files exist yet. Plan so far:
-> packages for Klassy, Panel Colorizer, BeautyLine and the recolored Sweet theme, plus a
-> `Varanus` global theme with its layout and vendor `kdeglobals`, required by varanus-desktop-kde.
-> Still to settle in the proposal: what goes in the top bar and the dock. `add-desktop-kde` is
+> Next (2026-12-14): `/opsx:apply add-kde-look`, the desktop look change
+> (`openspec/changes/add-kde-look/`: all 4 planning files done and valid, 0 tasks started).
+> (user action) Review the proposal first. Task group 1 tries each part on Plasma 6.8 in a copy of
+> the Build15.2 VM disk, before any packaging. `add-desktop-kde` is
 > archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
 > `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off
 > (docs/research/desktop-kde.md "Our ISO").
@@ -20,8 +19,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 0. Desktop: `varanus-desktop-kde` shipped 2026-12-14. Brave, the Baloo default, fontconfig
    and branding each come in a later change.
    Desktop look (decided 2026-12-14 after an explore session; decisions.md "Desktop look",
-   evidence in docs/research/desktop-look.md): its own OpenSpec change, next
-   (`/opsx:propose`). Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
+   evidence in docs/research/desktop-look.md): OpenSpec change `openspec/changes/add-kde-look/`,
+   proposed 2026-12-14. Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
    theme recolored, Panel Colorizer pills on top, plain Plasma bottom dock, BeautyLine icons,
    KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
    Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is

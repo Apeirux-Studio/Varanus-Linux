@@ -68,8 +68,9 @@ Helium. A recolored, credited derivative can ship under CC BY-SA 4.0.
   avoid that process. Its spec has `ExclusiveArch: x86_64`, which needs `x86_64_v3` for us. Issue #603 is still open.
 - Sweet theme: the KDE Store tarball (2.3, 1.2 MB, sha256
   `ae18a0029f22f0a1925708bf467c2b3949360c483328b4cf44dcd0d6bf922a7c`) has expiring download
-  links, so `#!RemoteAsset` can't use it. Not checked: whether `EliverLara/Sweet-kde` on GitHub
-  has the same files. Most SVGs hardcode colors (`#0072ff`, `#161925`, `#101013`), so editing
+  links, so `#!RemoteAsset` can't use it. Source to use instead (checked 2026-12-14):
+  `EliverLara/Sweet-kde` on GitHub, branch `Ambar-Blue`, commit `e8865ce` (2025-04-25), same
+  license; not compared file by file with the tarball. Most SVGs hardcode colors (`#0072ff`, `#161925`, `#101013`), so editing
   the `colors` file isn't enough: the SVGs need a color map too. KF6 still reads
   `metadata.desktop`, with a warning; ship a `metadata.json`.
 - BeautyLine 3.0.5 (tag, 2026-07-18): 3174 files, 23 dangling symlinks, no `myrlyn` icon.

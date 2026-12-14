@@ -816,6 +816,9 @@ its own OpenSpec change after `add-desktop-kde`.
 - Panel and widget theme: Sweet Ambar Blue Plasma theme, recolored and credited.
 - Top bar: floating pills with Panel Colorizer (OBS build with its C++ plugin; the floating
   dialogs options stay off). Bottom dock: a plain Plasma panel.
+- What is in the bars (user, 2026-12-14): launcher left, clock center, a CPU/GPU/memory pill next
+  to the tray on the right, no virtual desktop switcher. The dock dodges windows and pins Brave,
+  Steam, Lutris, Discord, Konsole, Dolphin; an app not installed at the first login gets no pin.
 - Icons: BeautyLine, shipped unmodified under its own name.
 - Blur: KWin's own. Better Blur DX is out of the defaults (game performance reports, exact-KWin
   version pin); it may return as an optional package. Material You colors: maybe an opt-in later.

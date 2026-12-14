@@ -793,6 +793,19 @@ Alternatives considered: stock behavior, sources on (what Tumbleweed does); mask
 and `systemctl unmask` instead of a config file); the drop-in in `varanus-desktop-kde`
 (each future edition would need a copy); geoclue2 left out (the user asked for it).
 
+### KWallet off by default: a vendor kwalletrc in varanus-desktop-kde-settings (2026-12-14)
+KWallet is off until a user turns it on. `varanus-desktop-kde-settings`, a subpackage that
+`varanus-desktop-kde` requires, ships `/etc/xdg/kwalletrc` with `Enabled=false` under
+`[Wallet]`. A user's `~/.config/kwalletrc` wins. The KWallet packages stay installed, so
+turning it on needs no install, and pam_kwallet can unlock the wallet at login then.
+Evidence: docs/research/kwallet.md. Chosen by the user.
+Consequence: nothing provides the Secret Service (`org.freedesktop.secrets`), so apps that
+store passwords there can't. Some fall back to their own, weaker storage, others ask each time.
+Alternatives considered: KWallet on and unlocked by the login password (stock Tumbleweed KDE,
+and the plan until now); the packages left out (Plasma needs the libraries, and turning it on
+would take an install); the file in `varanus-desktop-kde` (removing Kate would remove it) or in
+`varanus-settings` (desktop-agnostic, see "Desktop").
+
 ### Desktop look: Klassy, Varanus palette, Sweet Ambar Blue panel theme, Panel Colorizer pills (2026-12-14)
 The KDE edition's look, as one `Varanus` global theme that applies the parts below. Chosen by
 the user, 2026-12-14. Research and unverified items: docs/research/desktop-look.md. It gets

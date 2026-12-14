@@ -33,19 +33,32 @@ screen and checks the session over ssh.
 
 ### Requirement: Default KDE apps
 An installed KDE edition SHALL include Dolphin, Konsole, Kate, Ark, Gwenview, Okular,
-Spectacle, KCalc, Discover, System Monitor and the KWallet manager, with KWallet unlocked
-by the login password.
+Spectacle, KCalc, Discover, System Monitor and the KWallet manager.
 Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: every app
-installed, pam_kwallet in SDDM's PAM stack). Starting them and the wallet unlock: not yet,
-planned in the ISO test.
+installed). Starting them: not yet, planned in the ISO test.
 
 #### Scenario: Apps present
 - **WHEN** a user opens the application launcher after the first login
 - **THEN** each of the listed apps is installed and starts
 
-#### Scenario: Wallet unlocked at login
-- **WHEN** the user logs in at the SDDM screen with their password
-- **THEN** their default wallet is open without a second password prompt
+### Requirement: KWallet is off by default
+KWallet SHALL be off for every user until they turn it on: no wallet is created, no KWallet
+daemon keeps running and no app prompts for a wallet (decisions.md "KWallet off by default").
+A user's own setting SHALL win, and removing a default app SHALL NOT turn KWallet back on.
+Verified by: `tests/kwallet/disabled-test.sh` (container, 2026-12-14: both daemons exit, a
+user's `~/.config/kwalletrc` wins). On an installed system: not yet, planned in the ISO test.
+
+#### Scenario: First login
+- **WHEN** the first user logs in at the SDDM screen
+- **THEN** no wallet is created, no wallet prompt shows, and neither `kwalletd6` nor `ksecretd` runs
+
+#### Scenario: User turns it on
+- **WHEN** a user's `~/.config/kwalletrc` has `Enabled=true` under `[Wallet]`
+- **THEN** KWallet works for that user from the next login
+
+#### Scenario: Default app removed
+- **WHEN** the user runs `zypper rm kate`, which also removes varanus-desktop-kde
+- **THEN** KWallet stays off
 
 ### Requirement: GTK apps fit into Plasma
 GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and

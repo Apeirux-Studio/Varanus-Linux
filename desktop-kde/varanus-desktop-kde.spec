@@ -15,6 +15,7 @@ Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
+Source1:        kwalletrc
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns (docs/decisions.md "Patterns and recommends"). spec-cleaner sorts the list
 # below, so the reasons are collected here. Sources and triage: docs/research/desktop-kde.md.
@@ -34,11 +35,11 @@ Source0:        LICENSE
 #   and no PackageKit backend; Myrlyn is the graphical tool for RPM packages and repos
 #   (docs/decisions.md "Graphical package manager"). p11-kit-server lets Flatpak apps see
 #   the system's CA certificates.
-# - Helpers that their users only Recommend: unar (RAR files in Ark), bluez-obexd
+# - Helpers that their users only Recommend: unar and 7zip (RAR and 7z in Ark), bluez-obexd
 #   (Bluetooth file transfer), kio-fuse (network files in non-KDE apps), markdownpart and
 #   svgpart (previews in Kate and Ark), urw-base35-fonts-D050000L (Zapf Dingbats in PDFs),
 #   udisks2 (removable drives).
-# - kImageAnnotator-lang (Spectacle's annotation tools) provides no locale(), so with
+# - kImageAnnotator-lang (Gwenview's annotation tools) provides no locale(), so with
 #   Recommends off it would be missing in every language.
 # - "(X if Y)": add-ons that only make sense with Y: the network and volume applets, the
 #   KWallet link for signond, and the tools that laptop and USB-stick modems need.
@@ -48,6 +49,7 @@ Requires:       (plasma6-nm-openvpn if NetworkManager)
 Requires:       (plasma6-pa if (pulseaudio or pipewire-alsa))
 Requires:       (signon-kwallet-extension if signond)
 Requires:       (usb_modeswitch if ModemManager)
+Requires:       7zip
 Requires:       Mesa-demo-egl
 Requires:       adobe-sourcecodepro-fonts
 Requires:       adwaita-fonts
@@ -123,6 +125,7 @@ Requires:       udisks2
 Requires:       unar
 Requires:       urw-base35-fonts-D050000L
 Requires:       varanus-base
+Requires:       varanus-desktop-kde-settings = %{version}
 Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       vlc
 Requires:       xdg-desktop-portal-gtk
@@ -133,7 +136,7 @@ BuildArch:      noarch
 %description
 Metapackage that hard-requires the KDE Plasma desktop of Varanus OS, on top of
 varanus-base, since Varanus ignores Recommends and installs no patterns:
-- Plasma on Wayland with the SDDM login screen and KWallet unlocked at login
+- Plasma on Wayland with the SDDM login screen
 - Dolphin, Konsole, Kate, Ark, Gwenview, Okular, Spectacle, KCalc and System
   Monitor, and VLC as the media player
 - Discover for Flatpak apps (with Flathub) and firmware updates, and Myrlyn for
@@ -143,7 +146,18 @@ varanus-base, since Varanus ignores Recommends and installs no patterns:
 - GStreamer plugins for open media formats
 - GeoClue for apps that use a location, off until the user turns it on
 
-Removing one of these packages removes this metapackage too, and nothing else.
+Removing a default app also removes this metapackage and the app's own add-ons,
+but no other default app.
+
+%package settings
+Summary:        Varanus OS defaults for the KDE Plasma desktop
+
+%description settings
+System-wide defaults for KDE Plasma on Varanus OS:
+- KWallet is off. Each user can turn it on in System Settings.
+
+This is separate from varanus-desktop-kde, which goes away when a default app is
+removed. The defaults stay.
 
 %prep
 cp %{SOURCE0} .
@@ -151,11 +165,18 @@ cp %{SOURCE0} .
 %build
 
 %install
+install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
 
 %check
-# Nothing to test: a metapackage installs only its license.
+# Nothing to test: a license and a config file.
 
 %files
 %license LICENSE
+
+%files settings
+%license LICENSE
+# In /etc/xdg, not /usr/etc/xdg: PAM starts ksecretd before XDG_CONFIG_DIRS is sure to be
+# set, and then only /etc/xdg is read (docs/research/kwallet.md).
+%config(noreplace) %{_sysconfdir}/xdg/kwalletrc
 
 %changelog

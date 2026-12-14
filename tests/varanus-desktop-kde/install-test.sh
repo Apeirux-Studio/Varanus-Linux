@@ -26,6 +26,7 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/base/varanus-base-[0-9]*.noarch.rpm \
   /rpms/cpu-check/varanus-cpu-check-[0-9]*.noarch.rpm \
   /rpms/needs-x86-64-v3-cpu/varanus-needs-x86-64-v3-cpu-[0-9]*.x86_64.rpm \
+  /rpms/desktop-kde/varanus-desktop-kde-settings-[0-9]*.noarch.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
 
@@ -58,6 +59,7 @@ check "a Plasma Wayland session file" test -e /usr/share/wayland-sessions/plasma
 check "pam_kwallet in SDDM's PAM stack" \
   quiet grep -rqs pam_kwallet /etc/pam.d /usr/lib/pam.d --include='sddm*' --include='common-*'
 
+check "KWallet off by default" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
 check "flathub is a system remote" grep -qw flathub <<<"$(flatpak remotes --system 2>/dev/null)"
 check "Myrlyn's root wrapper has sudo" bash -c 'test -x /usr/bin/myrlyn-sudo && command -v sudo >/dev/null'
 check "xdg-open for links from apps and games (varanus-base)" quiet command -v xdg-open
@@ -83,6 +85,7 @@ zypper -n -q rm kate >/dev/null || { echo "FAIL: remove kate"; fail=1; }
 gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
 check "removing kate removes only Kate and varanus-desktop-kde (got: $gone)" \
   test "$gone" = "kate kate-plugins varanus-desktop-kde "
+check "KWallet stays off after that" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
 dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
 check "a dry-run dup after that solves" test "$rc" = 0
 check "and doesn't bring kate back" not grep -qw kate <<<"$dup"

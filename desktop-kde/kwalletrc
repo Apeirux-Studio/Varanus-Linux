@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS: KWallet is off by default (decisions.md "KWallet off by default").
+# To turn it on for yourself: System Settings > KDE Wallet, or Enabled=true under [Wallet]
+# in ~/.config/kwalletrc, which wins over this file.
+[Wallet]
+Enabled=false

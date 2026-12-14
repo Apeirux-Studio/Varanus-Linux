@@ -101,6 +101,13 @@ set-default graphical.target`. A package scriptlet must not change the default t
 Alternatives: enable `sddm.service` directly (bypasses Tumbleweed's display-manager
 alternatives); autologin (no login screen, KWallet stays locked).
 
+### D6. KDE defaults ship in a subpackage, `varanus-desktop-kde-settings`
+KWallet is off by default (user, 2026-12-14; decisions.md "KWallet off by default"), through
+`/etc/xdg/kwalletrc`. The meta-package goes away when a user removes a default app, and its
+files with it, so the file is in a subpackage that requires no app.
+Alternatives: in `varanus-desktop-kde` (`zypper rm kate` would turn KWallet back on); in
+`varanus-settings` (it stays desktop-agnostic).
+
 ### D5. Drift tool: the stand-in goes once the package is on OBS
 `VARANUS_EXTRA` becomes empty, because the product file names both metas. The solve
 adds our OBS repos, so this step waits until `varanus-desktop-kde` is published in
@@ -117,8 +124,8 @@ adds our OBS repos, so this step waits until `varanus-desktop-kde` is published 
   stop arriving] → The same trade-off as `varanus-gaming` (docs/research/kmp.md). The drift
   job reports changes to the maintainers, not to users.
 - [The list can drift from Tumbleweed (a renamed KDE package breaks the install)] → The
-  `recommends-drift` job plus OBS's own build check (an unresolvable Requires shows as
-  "unresolvable" in `:Core`).
+  `recommends-drift` job and the container
+  install test. OBS doesn't check a meta-package's runtime Requires (inferred).
 - [Software rendering in a VM may be too slow for the login test] → The ISO test checks
   the session over ssh (`loginctl`, `plasmashell`) and takes one screenshot. It doesn't
   measure frame rates.

@@ -402,7 +402,8 @@ rm -f "$W/usb.img"; truncate -s 64M "$W/usb.img"
 echo hello > "$W/hello.txt"
 mkfs.vfat -n USBSTICK "$W/usb.img" >/dev/null && mcopy -i "$W/usb.img" "$W/hello.txt" ::hello.txt || exit 1
 # desktop_check plugs the disk in later, so the firmware never sees it at the first boot.
-qemu_up -device qemu-xhci,id=xhci -drive if=none,id=usbstick,format=raw,file="$W/usb.img" || exit 1
+# Absolute path: QEMU opens it again at the hot-plug, and -daemonize has changed its cwd to /.
+qemu_up -device qemu-xhci,id=xhci -drive if=none,id=usbstick,format=raw,file="$(realpath "$W/usb.img")" || exit 1
 if [ "$SB" = 1 ]; then
   # First boot: shim finds the queued key and starts MokManager (see tests/lib/vm.sh reboot_vm).
   timeout 120 bash -c "until grep -aq 'BdsDxe: starting' '$W/serial.log'; do sleep 0.2; done"

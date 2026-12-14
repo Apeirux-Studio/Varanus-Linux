@@ -35,8 +35,9 @@ screen and checks the session over ssh.
 An installed KDE edition SHALL include Dolphin, Konsole, Kate, Ark, Gwenview, Okular,
 Spectacle, KCalc, Discover, System Monitor and the KWallet manager, with KWallet unlocked
 by the login password.
-Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` (container)
-and the ISO test.
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: every app
+installed, pam_kwallet in SDDM's PAM stack). Starting them and the wallet unlock: not yet,
+planned in the ISO test.
 
 #### Scenario: Apps present
 - **WHEN** a user opens the application launcher after the first login
@@ -50,8 +51,8 @@ and the ISO test.
 GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and
 network locations through gvfs, the GTK file portal, the Breeze GTK theme and the fonts
 they expect, as on stock Tumbleweed KDE (decisions.md "Desktop Recommends").
-Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` checks each
-package; a GTK app is checked by hand in the ISO's desktop.
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: each package
+installed). The dialog itself: not yet, checked by hand in the ISO's desktop.
 
 #### Scenario: GTK file dialog
 - **WHEN** a GTK app opens a file chooser through the desktop portal
@@ -71,8 +72,8 @@ the ISO test (`udisksctl` as the first user on an attached disk image).
 The KDE edition SHALL play open media formats through GStreamer, with Tumbleweed's base,
 good and bad plugin sets. Codecs Tumbleweed doesn't ship stay an opt-in from the
 first-boot helper (decisions.md "Codecs and NVIDIA").
-Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh` checks the
-plugin packages and that `gst-inspect-1.0` lists their elements.
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: the plugin
+packages, and `gst-inspect-1.0` finds vp9dec, opusdec and matroskademux). No playback test.
 
 #### Scenario: Open format
 - **WHEN** a user plays a VP9/Opus WebM file in a GStreamer-based player
@@ -81,8 +82,9 @@ plugin packages and that `gst-inspect-1.0` lists their elements.
 ### Requirement: Flatpak with Flathub
 The KDE edition SHALL include Flatpak with the Flathub remote configured system-wide.
 Discover SHALL install apps through its Flatpak backend, and SHALL NOT use PackageKit.
-Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh`
-(`flatpak remotes --system` lists flathub; no PackageKit package installed).
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14:
+`flatpak remotes --system` lists flathub; no PackageKit daemon or backend). Discover's
+search: not yet.
 
 #### Scenario: Flathub available
 - **WHEN** the user runs `flatpak remotes` on a fresh install
@@ -96,12 +98,13 @@ Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh`
 A user SHALL be able to remove a default app. That removes the app and the
 `varanus-desktop-kde` meta-package, and no other default app. Later updates SHALL NOT
 install the app again.
-Verified by: not yet. Planned: `tests/varanus-desktop-kde/install-test.sh`. The same
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14; the update
+is a dry-run `zypper dup`). The same
 behavior as varanus-gaming (docs/research/kmp.md: "Removing a KMP takes the meta with it").
 
 #### Scenario: Remove Kate
 - **WHEN** the user runs `zypper rm kate`
-- **THEN** zypper removes kate and varanus-desktop-kde, and every other default app stays installed
+- **THEN** zypper removes kate (with its own kate-plugins package) and varanus-desktop-kde, and every other default app stays installed
 
 #### Scenario: Update after removal
 - **WHEN** the user later runs `zypper dup`

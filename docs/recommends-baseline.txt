@@ -143,6 +143,27 @@ gtk3-immodule-* input method for one script, installed with that language
 mkfontscale legacy X11 core-font index; fonts-config and fontconfig work without it (tested 2026-12-12)
 jack-dbus starts the classic JACK server; PipeWire provides JACK (pipewire-jack)
 
+# Skips for varanus-desktop-kde (triaged 2026-12-14, docs/research/desktop-kde.md). Stale in
+# drift runs until the job solves that package (openspec change add-desktop-kde, task 4.1).
+xf86-input-evdev legacy X11 driver: libinput and modesetting cover the SDDM greeter
+xf86-input-joystick legacy X11 driver: libinput and modesetting cover the SDDM greeter
+xf86-input-wacom legacy X11 driver: libinput and modesetting cover the SDDM greeter
+xf86-video-vesa legacy X11 driver: libinput and modesetting cover the SDDM greeter
+xorg-x11-driver-video legacy X11 driver: libinput and modesetting cover the SDDM greeter
+feh for xdm's own login screen; xdm is only installed because sddm-qt6 requires it
+xdmbgrd for xdm's own login screen; xdm is only installed because sddm-qt6 requires it
+xinit for xdm's own login screen; xdm is only installed because sddm-qt6 requires it
+bluez-cups printing is left out of the KDE edition (system-config.md)
+sbc command-line codec tools, not needed for Bluetooth audio
+gcr-ssh-agent GNOME helper: ksshaskpass6 instead
+gcr-viewer GNOME helper: KDE apps show certificates themselves
+discover6-backend-packagekit no PackageKit (decisions.md); Myrlyn handles RPM packages
+kuiviewer optional service or tool, installable later
+lrzip optional service or tool, installable later
+lzop optional service or tool, installable later
+phononsettings-qt6 optional service or tool, installable later
+plymouth-dracut Plymouth comes with the branding change (Phase 5)
+
 # Translations (docs/research/lang-onlyrequires.md): these provide locale(<pkg>:<lang>),
 # so onlyRequires still installs them for the user's languages. The audit solves in
 # English, where they do nothing. List names, not "*-lang": a translation package without
@@ -152,6 +173,9 @@ kf6-kuserfeedback-lang installed through locale() for the user's languages
 libKF6Baloo6-lang installed through locale() for the user's languages
 snapper-lang installed through locale() for the user's languages
 desktop-translations installed through locale() for the user's languages
+konsole-part-lang installed through locale() for the user's languages
+phonon4qt5-lang installed through locale() for the user's languages
+phonon-vlc-lang installed through locale() for the user's languages
 
 # Required by varanus-base as "(X if Y)", where Y isn't in the Varanus install. Stale
 # (delete it) once Y is installed and X comes with it.

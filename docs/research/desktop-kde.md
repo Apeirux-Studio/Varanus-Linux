@@ -6,9 +6,36 @@ solves; the container install used the repos of 2026-12-14.
 Method: (1) `tools/recommends-drift-solve` with the installer's packages, varanus-gaming and the
 draft list in place of `pattern:kde`, triaged with `tools/recommends-drift --from`; (2) the
 draft list installed with `--no-recommends` in a throwaway `opensuse/tumbleweed` container.
-The package and its test don't exist yet, so nothing here is tested on a booted system.
+The package is now `desktop-kde/` 0.1.0 (2026-12-14); its spec has the final list. Nothing here
+is tested on a booted system yet.
+
+## Results with the built package (2026-12-14)
+- Container: `tests/varanus-desktop-kde/install-test.sh` passes 57/57 (1519 packages without gaming;
+  repro command in its header). `tests/varanus-base/install-test.sh` passes 45/45 with 0.6.3.
+- Drift solve with the local RPMs (snapshot 20261210): 1971 packages against 2216 on stock, nothing
+  untriaged. 63 baseline entries turn stale; tasks 4.1 and 4.2 remove them.
+- `tools/tw-pkg plan` on our RPMs lists 267 more packages on stock. Baseline skips and what they
+  pull cover most. The rest, found by matching the installed packages' Recommends and the extras'
+  Supplements, isn't in the baseline because the drift job doesn't report it:
+
+| Package | Pulled in stock by | Outcome |
+|---|---|---|
+| xdg-utils | myrlyn | **required** (base): `xdg-open` was missing, and Wine's winebrowser, Lutris and Myrlyn call it |
+| mokutil-bash-completion | mokutil | **required** (base) if mokutil, like the other completions |
+| gvfs-backend-gphoto | gvfs and libgphoto2 | skipped, like the gvfs AFC and Samba backends |
+| nss-mdns | libKF6DNSSD6 | skipped: needs avahi, which is skipped |
+| gstreamer-libnice | libnice10 and gstreamer | skipped: WebRTC in GStreamer, no default app found that needs it |
+| ghostscript, cifs-utils | ImageMagick, samba-client | skipped: installable later |
+| Mesa-demo, ntsync-autoload, 32-bit extras | gaming set | gaming-recommends.md |
+
+  The drift job misses a package that stock *requires* through something Varanus leaves out, even
+  if a package on Varanus also recommends it (inferred from the solver output). Run the plan too.
+- Plasma links `libpackagekitqt6-2`, a client library. The PackageKit daemon isn't installed.
+- `zypper rm kate` also removes `kate-plugins`, Kate's own subpackage, and no other app.
 
 ## Draft Requires
+The draft of 2.1. The spec adds the "Require" rows below, VLC, plasma6-nm-openvpn and Myrlyn.
+
 Against the `pattern:kde` stand-in the list loses only the three pattern packages
 (1704 packages become 1892; stock has 2216).
 
@@ -31,7 +58,8 @@ sensors, sound-theme-freedesktop, spectacle, udisks2, xdg-desktop-portal-gtk,
 xwaylandvideobridge
 
 ## Triage of the 36 new Recommends and 2 hwcaps libraries
-Proposed, not yet in a spec or the baseline.
+Applied 2026-12-14: in `desktop-kde/`, `base/` (0.6.3) and docs/recommends-baseline.txt.
+`phonon-vlc-lang` came up with VLC: skipped, installed through `locale()`.
 
 | Package | Proposal |
 |---|---|
@@ -65,14 +93,14 @@ Proposed, not yet in a spec or the baseline.
 - **Display manager.** `display-manager.service` is enabled as an alias of
   `display-manager-legacy.service` (preset `95-default-SUSE.preset`), `sddm` is the default
   alternative and `systemctl get-default` says graphical.target. So design.md D4's fallback
-  (task 2.4) looks unneeded; the 2.3 test and the ISO test still have to confirm it.
+  (task 2.4) isn't needed in the container test; the ISO test still has to confirm it.
 - **Session.** Only `plasmawayland.desktop` exists, but SDDM's `DefaultSession` is
   `/usr/share/xsessions/default.desktop`, which doesn't. Unverified: which session the
   greeter preselects. Check it in the ISO test.
 - **Flathub.** flatpak-remote-flathub configures it: `flatpak remotes --system` lists flathub.
 - **GameMode.** `gamemoded` calls `pkexec` for its CPU, GPU and sysctl helpers, but nothing
   requires the `pkexec` package and it wasn't installed. Read from the binary, not tested at runtime.
-- `gst-inspect-1.0` wasn't installed by the list, so the container test has to install it itself.
+- `gst-inspect-1.0` is in `gstreamer-utils`, which the container test installs itself.
 
 ## Gaps the drift audit can't see
 Stock gets these from patterns, and the drift job only flags what a package on Varanus recommends.
@@ -80,7 +108,9 @@ Stock gets these from patterns, and the drift job only flags what a package on V
 - Player: **VLC** (`vlc`, with phonon-vlc-qt6), chosen by the user 2026-12-14. About 50 packages.
 - VPN: **plasma6-nm-openvpn** (6 packages, 5 MB), chosen by the user 2026-12-14. Not
   OpenConnect or PPTP. WireGuard needs no plugin.
-- Graphical package manager: **open**, the user asked how Myrlyn compares with YaST:
+- Graphical package manager: **Myrlyn**, chosen by the user 2026-12-14 (decisions.md). Its
+  `myrlyn-sudo` launcher uses `sudo -A` with its own password prompt; its only Recommends is
+  xdg-utils. Compared with YaST:
 
 | | Myrlyn 1.1.2 | YaST software module (yast2-packager 5.0.13, control center, Qt selector) |
 |---|---|---|

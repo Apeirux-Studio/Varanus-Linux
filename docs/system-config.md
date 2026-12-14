@@ -66,6 +66,8 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   add-ons, KWallet PAM, Breeze, fonts and sounds for GTK apps, gvfs, ...).
   Not in the audit but needed: `flatpak`, `flatpak-remote-flathub`, `discover6-backend-flatpak`,
   `google-noto-coloremoji-fonts`
+- Also required (2026-12-14): VLC, plasma6-nm-openvpn, Myrlyn and the triage in
+  docs/research/desktop-kde.md. The package is built and tested in a container, not yet on OBS
 - Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system

@@ -767,6 +767,16 @@ plasma6-nm-openvpn. Stock KDE gets both only from patterns, so the Recommends au
 list them. Not OpenConnect or PPTP. Alternatives considered: Haruna (pulls a second ffmpeg),
 mpv (almost no interface), no player (docs/research/desktop-kde.md).
 
+### Graphical package manager: Myrlyn, not YaST (2026-12-14)
+varanus-desktop-kde requires `myrlyn`. Discover handles only Flatpaks and firmware (no PackageKit),
+so this is the graphical tool for RPM packages, repos and distribution upgrades. Chosen by the user.
+Reason: one 1.6 MB Qt 6 package, actively released, against 112 packages (170 MB, Qt 5, KF5 and
+Ruby) for YaST's software module. It gets root through its own `sudo -A` wrapper and password
+prompt, and varanus-base requires sudo.
+Alternatives considered: YaST's software module (also lets the user add other YaST modules, which
+Varanus leaves out anyway); no graphical tool, only `zypper`.
+Evidence: docs/research/desktop-kde.md (comparison and dry-run installs, 2026-12-14).
+
 ### Location service off by default: geoclue2 installed, every source disabled by a drop-in (2026-12-13)
 geoclue2 is installed ("Desktop Recommends"), but it gives no location until the user turns it on.
 `varanus-settings` ships a geoclue drop-in that sets `enable=false` for the `ip`, `wifi`,

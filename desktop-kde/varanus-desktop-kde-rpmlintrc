@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# None of these three is a shared library that rpm could find through a soname: a GTK
+# module loaded at runtime, command-line tools, and System Monitor plugins loaded with
+# dlopen(). The KDE and GTK packages only Recommend them, so they must be named.
+addFilter("explicit-lib-dependency libcanberra-gtk3-module")
+addFilter("explicit-lib-dependency libdisplay-info-tools")
+addFilter("explicit-lib-dependency libksysguard6-plugins")
+# The check takes every package with "theme" in its name for a branding package. These
+# are sound themes (KDE's Ocean and freedesktop.org's) with no branding flavors.
+addFilter("branding-requires-unversioned ocean-sound-theme6")
+addFilter("branding-requires-specific-flavor sound-theme-freedesktop")

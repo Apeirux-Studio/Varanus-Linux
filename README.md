@@ -23,6 +23,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `nvidia-open-driver-G07-signed/` | `nvidia-open-driver-G07-signed-kmp-cachyos`, KMP-only copy of Factory's non-CUDA G07 (`:Kernel`) |
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
+| `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |

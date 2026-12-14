@@ -1,0 +1,89 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
+# image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
+# Run from the repo root after tools/local-build for settings, secureboot, base, cpu-check,
+# needs-x86-64-v3-cpu and desktop-kde:
+#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
+#     opensuse/tumbleweed bash /t/install-test.sh
+# There is no boot here: the SDDM login, the Plasma session and mounting a drive are
+# checked on the installed system (tests/installer/agama-vm-test.sh).
+set -uo pipefail
+fail=0
+# check <description> <command...>: PASS if the command succeeds.
+check() { local d=$1; shift; if "$@"; then echo "PASS: $d"; else echo "FAIL: $d"; fail=1; fi; }
+# shellcheck disable=SC2329  # called indirectly via check
+not() { ! "$@"; }
+# shellcheck disable=SC2329  # called indirectly via check
+quiet() { "$@" >/dev/null 2>&1; }
+pkgs() { rpm -qa --qf '%{NAME}\n' | LC_ALL=C sort -u; }
+
+image_patterns=$(pkgs | grep '^patterns-')
+zypper -n -q ref >/dev/null
+zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
+  /rpms/settings/varanus-settings-[0-9]*.noarch.rpm \
+  /rpms/secureboot/varanus-secureboot-[0-9]*.noarch.rpm \
+  /rpms/base/varanus-base-[0-9]*.noarch.rpm \
+  /rpms/cpu-check/varanus-cpu-check-[0-9]*.noarch.rpm \
+  /rpms/needs-x86-64-v3-cpu/varanus-needs-x86-64-v3-cpu-[0-9]*.x86_64.rpm \
+  /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
+echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
+
+# Spec desktop-kde, "Default KDE apps", plus VLC and Myrlyn (decisions.md).
+apps=(dolphin konsole kate ark gwenview okular spectacle kcalc discover6
+      plasma6-systemmonitor kwalletmanager vlc myrlyn)
+for p in "${apps[@]}" sddm-qt6 plasma6-session plasma6-nm plasma6-nm-openvpn plasma6-pa bluedevil6; do
+  check "installed: $p" quiet rpm -q "$p"
+done
+# GTK apps, removable drives, media, location (decisions.md "Desktop Recommends").
+for p in gvfs gvfs-backends gvfs-fuse xdg-desktop-portal-gtk gtk3-metatheme-breeze6 \
+         gtk4-metatheme-breeze6 adwaita-fonts cantarell-fonts udisks2 geoclue2 \
+         gstreamer-plugins-good gstreamer-plugins-bad phonon-vlc-qt6; do
+  check "installed: $p" quiet rpm -q "$p"
+done
+check "no varanus-gaming" not quiet rpm -q varanus-gaming
+# Plasma links the client library libpackagekitqt6-2; only the daemon and backends must be absent.
+check "no PackageKit daemon or backend" not grep -qE '^PackageKit|packagekit-backend|backend-packagekit' <<<"$(pkgs)"
+# The image itself has patterns installed; the hwcaps one comes from zypp on a v3 CPU.
+new=$(comm -13 <(echo "$image_patterns") <(pkgs | grep '^patterns-') | grep -v '^patterns-glibc-hwcaps-x86_64_v3$')
+check "no patterns added${new:+: $new}" test -z "$new"
+
+# Login: SDDM behind display-manager.service, with a driver for the X11 greeter's input.
+check "display-manager.service enabled" quiet systemctl is-enabled display-manager.service
+check "default target is graphical.target" test "$(systemctl get-default)" = graphical.target
+check "default display manager is sddm" \
+  grep -q sddm <<<"$(readlink -f /usr/lib/X11/displaymanagers/default-displaymanager)"
+check "libinput X driver for the SDDM greeter" test -e /usr/lib64/xorg/modules/input/libinput_drv.so
+check "a Plasma Wayland session file" test -e /usr/share/wayland-sessions/plasmawayland.desktop
+check "pam_kwallet in SDDM's PAM stack" \
+  quiet grep -rqs pam_kwallet /etc/pam.d /usr/lib/pam.d --include='sddm*' --include='common-*'
+
+check "flathub is a system remote" grep -qw flathub <<<"$(flatpak remotes --system 2>/dev/null)"
+check "Myrlyn's root wrapper has sudo" bash -c 'test -x /usr/bin/myrlyn-sudo && command -v sudo >/dev/null'
+check "xdg-open for links from apps and games (varanus-base)" quiet command -v xdg-open
+check "pkexec for GameMode (varanus-base)" quiet command -v pkexec
+check "location sources off (varanus-settings)" test -s /etc/geoclue/conf.d/20-varanus-location.conf
+# A translation package without locale() is lost in every language with Recommends off, so
+# the ones that docs/recommends-baseline.txt skips must provide it.
+for p in konsole-part-lang phonon4qt5-lang phonon-vlc-lang; do
+  check "$p provides locale()" grep -q '^ *locale(' <<<"$(zypper -n info --provides "$p" 2>/dev/null)"
+done
+check "no unsatisfied dependencies (rpm -Va)" \
+  not grep -q Unsatisfied <<<"$(rpm -Va --nofiles --nodigest --nosignature 2>&1)"
+
+# GStreamer elements for VP9 and Opus; the inspect tool isn't part of the desktop.
+zypper -n -q in --no-recommends gstreamer-utils >/dev/null || { echo "FAIL: install gstreamer-utils"; fail=1; }
+for e in vp9dec opusdec matroskademux; do
+  check "GStreamer element $e" quiet gst-inspect-1.0 "$e"
+done
+
+# Spec "A removed default app stays removed". kate-plugins is part of Kate.
+before=$(pkgs)
+zypper -n -q rm kate >/dev/null || { echo "FAIL: remove kate"; fail=1; }
+gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
+check "removing kate removes only Kate and varanus-desktop-kde (got: $gone)" \
+  test "$gone" = "kate kate-plugins varanus-desktop-kde "
+dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
+check "a dry-run dup after that solves" test "$rc" = 0
+check "and doesn't bring kate back" not grep -qw kate <<<"$dup"
+exit $fail

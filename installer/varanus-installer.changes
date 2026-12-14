@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Mon Dec 14 13:32:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.5:
+  * Install varanus-desktop-kde and varanus-gaming, so the
+    installed system has the KDE Plasma desktop and the gaming
+    packages instead of a text login.
+
+-------------------------------------------------------------------
 Sun Dec 13 20:47:33 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.4:

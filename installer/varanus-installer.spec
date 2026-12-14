@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.4
+Version:        0.2.5
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT

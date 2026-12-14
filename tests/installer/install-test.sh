@@ -22,6 +22,9 @@ echo "PASS: installed $(rpm -q varanus-installer)"
 check "product file in Agama's products.d" test -f /usr/share/agama/products.d/varanus.yaml
 check "product id Varanus" grep -qx 'id: Varanus' /usr/share/agama/products.d/varanus.yaml
 check "product name Varanus OS" grep -qx 'name: Varanus OS' /usr/share/agama/products.d/varanus.yaml
+for p in varanus-base varanus-desktop-kde varanus-gaming; do
+  check "product installs $p" grep -qx "    - $p" /usr/share/agama/products.d/varanus.yaml
+done
 check "agama-cli pulled (agama command)" quiet command -v agama
 check "unit enabled by the preset" \
   test "$(systemctl is-enabled varanus-installer-profile.service 2>&1)" = enabled

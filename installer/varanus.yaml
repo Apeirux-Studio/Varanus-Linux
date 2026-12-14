@@ -32,6 +32,10 @@ software:
     - openssh-server
     - sudo-policy-wheel-auth-self
     - varanus-base
+    # The KDE edition: the only one, so it is named here. A second desktop gets its own
+    # product file (openspec change add-desktop-kde, design.md D1).
+    - varanus-desktop-kde
+    - varanus-gaming
   optional_packages: []
   base_product: openSUSE
 

@@ -5,69 +5,12 @@
 # Background: docs/decisions.md "Patterns and recommends".
 # First full audit: snapshot 20261210, triaged 2026-12-12 (docs/research/recommends-drift.md).
 
-# Planned for varanus-desktop-kde (Phase 5). When that package requires one, the drift
-# job lists the entry as stale: delete it then.
-ark varanus-desktop-kde (planned)
-dolphin varanus-desktop-kde (planned)
-gwenview varanus-desktop-kde (planned)
-kate varanus-desktop-kde (planned)
-kcalc varanus-desktop-kde (planned)
-konsole varanus-desktop-kde (planned)
-okular varanus-desktop-kde (planned)
-spectacle varanus-desktop-kde (planned)
-discover6 varanus-desktop-kde (planned)
-discover6-notifier varanus-desktop-kde (planned)
-sddm-qt6 varanus-desktop-kde (planned)
-sddm-kcm6 varanus-desktop-kde (planned)
-bluedevil6 varanus-desktop-kde (planned)
-breeze6-wallpapers varanus-desktop-kde (planned)
-kdeplasma6-addons varanus-desktop-kde (planned)
-plasma6-systemmonitor varanus-desktop-kde (planned)
-libksysguard6-plugins varanus-desktop-kde (planned)
-plasma6-disks varanus-desktop-kde (planned)
-plasma6-thunderbolt varanus-desktop-kde (planned)
-plasma6-browser-integration varanus-desktop-kde (planned)
-plasma6-desktop-emojier varanus-desktop-kde (planned)
-kwalletmanager varanus-desktop-kde (planned)
-pam_kwallet6 varanus-desktop-kde (planned)
-pinentry-qt6 varanus-desktop-kde (planned)
-ksshaskpass6 varanus-desktop-kde (planned)
-flatpak-kcm6 varanus-desktop-kde (planned)
-ocean-sound-theme6 varanus-desktop-kde (planned)
-ffmpegthumbs varanus-desktop-kde (planned)
-kdegraphics-thumbnailers varanus-desktop-kde (planned)
-qalculate-data varanus-desktop-kde (planned)
-qca-qt6-plugins varanus-desktop-kde (planned)
-xwaylandvideobridge varanus-desktop-kde (planned)
-ddcutil-i2c-udev-rules varanus-desktop-kde (planned)
-sensors varanus-desktop-kde (planned)
-Mesa-demo-egl varanus-desktop-kde (planned)
-libdisplay-info-tools varanus-desktop-kde (planned)
-mobile-broadband-provider-info varanus-desktop-kde (planned)
-gtk3-metatheme-breeze6 varanus-desktop-kde (planned)
-gtk4-metatheme-breeze6 varanus-desktop-kde (planned)
-kde-gtk-config6-gtk3 varanus-desktop-kde (planned)
-gvfs varanus-desktop-kde (planned)
-libcanberra-gtk3-module varanus-desktop-kde (planned)
-sound-theme-freedesktop varanus-desktop-kde (planned)
-adwaita-fonts varanus-desktop-kde (planned)
-adobe-sourcecodepro-fonts varanus-desktop-kde (planned)
-poppler-data varanus-desktop-kde (planned)
-kf6-baloo-file varanus-desktop-kde (planned)
-signon-kwallet-extension varanus-desktop-kde (planned), as (signon-kwallet-extension if signond)
-
 # Skips.
-MozillaFirefox browser: Brave is preinstalled, Firefox is offered at first boot (decisions.md "Browser")
-patterns-* no patterns on installed systems (decisions.md)
 *-branding-openSUSE openSUSE branding: Varanus ships its own (Phase 5)
-opensuse-welcome-launcher openSUSE welcome app: the Varanus first-boot helper replaces it
 PackageKit-* no PackageKit (decisions.md)
-skanlite left out of the KDE edition, installable later (system-config.md)
 sane-backends left out of the KDE edition, installable later (system-config.md)
-plasma6-print-manager left out of the KDE edition, installable later (system-config.md)
 libreoffice-qt6 left out of the KDE edition, installable later (system-config.md)
 kaccounts-integration left out of the KDE edition, installable later (system-config.md)
-kdenetwork-filesharing left out of the KDE edition, installable later (system-config.md)
 bash-doc documentation
 coreutils-doc documentation
 coreutils-systemd-doc documentation
@@ -76,7 +19,6 @@ readline-doc documentation
 unzip-doc documentation
 pam-manpages documentation
 gxditview documentation
-khelpcenter documentation
 libstdc++6-pp debugging: pulls gdb or fetches debug info over the network
 debuginfod-client debugging: pulls gdb or fetches debug info over the network
 drkonqi6 debugging: pulls gdb or fetches debug info over the network
@@ -85,13 +27,9 @@ qt6-platformtheme-gtk3 for Qt apps under GTK desktops, not Plasma
 libqt5-qtbase-platformtheme-gtk3 for Qt apps under GTK desktops, not Plasma
 notification-daemon Plasma has its own notification daemon
 openssh-askpass-gnome ksshaskpass6 instead (desktop-kde)
-xdg-desktop-portal-gtk varanus-desktop-kde (planned)
 wacomtablet-kcm6 needs the X11 wacom driver; Plasma 6's tablet settings cover Wayland
-kgamma6 X11 gamma tool
-avahi optional service or tool, installable later
 dnsmasq optional service or tool, installable later
 NetworkManager-dns-dnsmasq optional service or tool, installable later
-busybox-static optional service or tool, installable later
 inxi optional service or tool, installable later
 pcsc-lite optional service or tool, installable later
 usbmuxd optional service or tool, installable later
@@ -121,7 +59,6 @@ grub2-systemd-sleep-plugin no hibernation: 1-2 GiB swap plus zram
 zypper-log extra tool nobody needs by default
 kf6-solid-tools extra tool nobody needs by default
 kf6-kwallet-tools extra tool nobody needs by default
-kf6-baloo-tools extra tool nobody needs by default
 libqmi-tools extra tool nobody needs by default
 zeromq-tools extra tool nobody needs by default
 tzselect extra tool nobody needs by default
@@ -155,7 +92,6 @@ xdmbgrd for xdm's own login screen; xdm is only installed because sddm-qt6 requi
 xinit for xdm's own login screen; xdm is only installed because sddm-qt6 requires it
 bluez-cups printing is left out of the KDE edition (system-config.md)
 sbc command-line codec tools, not needed for Bluetooth audio
-xdg-utils-screensaver VLC and Lutris inhibit the screensaver over D-Bus; pulls Perl modules (docs/research/desktop-kde.md)
 gcr-ssh-agent GNOME helper: ksshaskpass6 instead
 gcr-viewer GNOME helper: KDE apps show certificates themselves
 discover6-backend-packagekit no PackageKit (decisions.md); Myrlyn handles RPM packages
@@ -180,8 +116,5 @@ phonon-vlc-lang installed through locale() for the user's languages
 
 # Required by varanus-base as "(X if Y)", where Y isn't in the Varanus install. Stale
 # (delete it) once Y is installed and X comes with it.
-ModemManager-bash-completion varanus-base requires it if ModemManager
-mbimcli-bash-completion varanus-base requires it if libmbim
 openconnect-bash-completion varanus-base requires it if openconnect
-NetworkManager-bluetooth varanus-base requires it if NetworkManager and bluez
 container-selinux varanus-base requires it if podman or docker

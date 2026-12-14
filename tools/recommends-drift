@@ -45,9 +45,9 @@ AGAMA = "openSUSE-release kernel-default snapper btrfsprogs grub2-x86_64-efi shi
 # selinux preselected, mandatory_packages, optional os-prober) with KDE Plasma chosen.
 STOCK = (f"pattern:enhanced_base pattern:selinux pattern:kde os-prober NetworkManager "
          f"openSUSE-repos-Tumbleweed sudo-policy-wheel-auth-self {AGAMA}")
-# Added to the product's list: varanus-gaming, and pattern:kde solved with Requires only
-# as the stand-in for varanus-desktop-kde until that package exists.
-VARANUS_EXTRA = "varanus-gaming pattern:kde"
+# Added to the product's list. Empty: the product file names every Varanus meta package. Use it
+# as a stand-in for a package that isn't on OBS yet.
+VARANUS_EXTRA = ""
 HWCAPS = "-x86-64-v3"  # glibc-hwcaps library variants: <lib>-x86-64-v3
 
 

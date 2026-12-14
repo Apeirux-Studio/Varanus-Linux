@@ -14,7 +14,7 @@ installed), then replays each solver testcase through libsolv's `testsolv` with
 | Side | Set | Solver |
 |---|---|---|
 | Stock | Agama `tumbleweed.yaml`: `pattern:enhanced_base`, `pattern:selinux`, `os-prober`, NetworkManager, openSUSE-repos-Tumbleweed, sudo-policy-wheel-auth-self; KDE chosen (`pattern:kde`) | Recommends on |
-| Varanus | `installer/varanus.yaml` (`pattern:selinux` + mandatory_packages), varanus-gaming, `pattern:kde` as the stand-in for varanus-desktop-kde | `--no-recommends` (= `solver.onlyRequires`) |
+| Varanus | `installer/varanus.yaml` (`pattern:selinux` + mandatory_packages), varanus-gaming, `pattern:kde` as the stand-in for varanus-desktop-kde (until 2026-12-14; now the product file names both metas) | `--no-recommends` (= `solver.onlyRequires`) |
 | Both | openSUSE-release, kernel-default, snapper, btrfsprogs, grub2-x86_64-efi, shim (what Agama adds) | |
 
 Without a product package in the set, the solver picks `Aeon-release`, so both sides name
@@ -99,11 +99,22 @@ Open from the triage: the audit solves in English, so `-lang` packages that arri
 locale Supplements (`(foo and locale(de))`-style) never appear in it. Whether onlyRequires
 ignores those too is untested. If it does, non-English Varanus installs lack most translations.
 
+## With varanus-desktop-kde from OBS (2026-12-14, snapshot 20261210)
+`tools/recommends-drift` with `VARANUS_EXTRA` empty: 1972 packages on Varanus against 2216 on
+stock, nothing to decide. 64 baseline entries were stale and are gone; a second run reports 0
+stale. 49 were the `varanus-desktop-kde (planned)` ones, which the package now requires. The other 15:
+- Recommended only by packages Varanus doesn't install, so there is nothing to skip any more:
+  MozillaFirefox, `patterns-*`, opensuse-welcome-launcher, skanlite, plasma6-print-manager,
+  kdenetwork-filesharing, khelpcenter, kgamma6, avahi, busybox-static, kf6-baloo-tools. They stay
+  left out (docs/system-config.md "Left out of the KDE edition").
+- Required by varanus-base: ModemManager-bash-completion, mbimcli-bash-completion,
+  NetworkManager-bluetooth.
+- xdg-utils-screensaver: still left out (desktop-kde.md "Review follow-up"), but the drift job
+  doesn't report it.
+
 ## Caveats
 - Hardware Supplements depend on the machine that solves. This host has an AMD GPU, so
   `xf86-video-mach64`/`-r128` came in through `@SYSTEM`. A CI runner has no GPU.
-- `pattern:kde` with Requires only is a stand-in. Swap it for varanus-desktop-kde once that
-  package exists (`VARANUS_EXTRA` in `tools/recommends-drift`).
 - Inferred, not read in libsolv's source: the reason recorded is the rule that first
   decided the package, so a package that is both recommended and required can show only
   `unit`. It then counts as required, and its recommender's own decision covers it.

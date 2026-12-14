@@ -13,6 +13,9 @@ software:
   installation_repositories:
     - url: https://download.opensuse.org/tumbleweed/repo/oss/
       archs: x86_64
+    # Steam and wine-mono (varanus-gaming) are only in Non-Oss.
+    - url: https://download.opensuse.org/tumbleweed/repo/non-oss/
+      archs: x86_64
     - url: https://download.opensuse.org/update/tumbleweed/
       archs: x86_64
   # decisions.md "Patterns and recommends": no patterns, explicit package lists.

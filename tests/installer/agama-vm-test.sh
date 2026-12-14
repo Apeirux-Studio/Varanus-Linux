@@ -13,6 +13,9 @@
 #     separate load, the way the web UI sets it after the image defaults. Then `agama install`.
 #   - Power off, boot the disk (same UEFI vars), answer MokManager with the user's password,
 #     and check the installed system over ssh.
+#   - Desktop (openspec specs/desktop-kde): log in at the SDDM screen with sendkey, then check
+#     the Plasma session, KWallet off, the default apps and mounting a hot-plugged USB disk.
+#     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
 # Inputs: build-out/installer/varanus-installer-*.noarch.rpm, build-out/vm/agama/agama.iso (agama-installer.x86_64-openSUSE.iso, see the research
 # note), build-out/vm/ovmf/ (as tests/lib/vm.sh). Needs network (packages come from
 # download.opensuse.org; our OBS repos can be as slow as 40 KB/s). Takes 20 min to 2 h.
@@ -52,7 +55,9 @@ KEYMAP=${KEYMAP:-}
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 USERNAME=gamer
-USERPW=varanus-test   # first user's password, also the MOK password; throwaway VM only
+# First user's password, also the MOK password; throwaway VM only. Letters only: the SDDM login
+# types it by key position, and KEYMAP=de moves the punctuation.
+USERPW=varanustest
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
 MOKPW=$USERPW
 REPO_URL='https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/{p}/x86_64_v3/'
@@ -100,6 +105,85 @@ if [ "$MIRROR" = 1 ]; then
   trap cleanup EXIT
 fi
 wait_long_ssh() { wait_ssh 2>/dev/null || wait_ssh; }
+# wait_for <seconds> <command...>: retry until it succeeds.
+wait_for() {
+  local end=$(($(date +%s) + $1)); shift
+  until "$@"; do (( $(date +%s) > end )) && return 1; sleep 3; done
+}
+# Runs a command in the first user's service manager, where Plasma starts apps too. An ssh
+# session isn't active for polkit; a process here counts as the user's graphical session.
+as_user() { g "systemd-run --user -M $USERNAME@ --pipe --wait -q -- $*" </dev/null; }
+# shellcheck disable=SC2329  # the next three are called through wait_for
+greeter_up() { g "pgrep -u sddm -f greeter" >/dev/null 2>&1; }
+# shellcheck disable=SC2329
+plasma_up() { [ -n "$(wayland_session)" ] && g "pgrep -u $USERNAME -x plasmashell" >/dev/null 2>&1; }
+# shellcheck disable=SC2329
+usb_seen() { g "test -e /dev/disk/by-label/USBSTICK"; }
+# The first user's Wayland session: "Type=wayland Desktop=... Active=yes ...", or nothing.
+wayland_session() {
+  g "for s in \$(loginctl list-sessions --no-legend | awk '\$3 == \"$USERNAME\" {print \$1}'); do
+       loginctl show-session \$s -p Type -p Class -p Desktop -p Active -p Service | tr '\n' ' '; echo; done" \
+    </dev/null | grep 'Type=wayland'
+}
+# Log in at the SDDM screen and check the desktop (openspec specs/desktop-kde). $1 names the
+# boot in messages and screenshots.
+desktop_check() {
+  local n=$1 out
+  echo "== desktop on $n ($(g uname -r))"
+  [ "$(g systemctl get-default)" = graphical.target ] && ok "$n: default target graphical.target" \
+    || bad "$n: default target $(g systemctl get-default)"
+  wait_for 120 greeter_up && g "systemctl is-active display-manager.service" >/dev/null \
+    && ok "$n: display-manager.service active, SDDM greeter running" \
+    || { bad "$n: no SDDM greeter: $(g "systemctl is-active display-manager.service")"; shot "$n-no-greeter"
+         g "journalctl -b -u 'display-manager*' --no-pager" > "$W/$n-dm.log" 2>&1; return; }
+  sleep 15; shot "$n-sddm"
+  typetext "$USERPW"; sleep 1; shot "$n-sddm-typed"; keys ret
+  if wait_for 180 plasma_up; then
+    ok "$n: $USERNAME logged in at SDDM: Wayland session with plasmashell"
+    echo "    session: $(wayland_session)"
+  else
+    bad "$n: no Plasma Wayland session; sessions: $(g "loginctl list-sessions --no-legend" | tr '\n' ';')"
+    shot "$n-no-plasma"; g "journalctl -b --no-pager" > "$W/$n-journal.log" 2>&1; return
+  fi
+  sleep 30; shot "$n-plasma"
+  out=$(as_user busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet 2>&1)
+  # KWallet is off by default (decisions.md "KWallet off by default"): its D-Bus service exits,
+  # no daemon runs and the login made no wallet.
+  [[ $out != b\ * ]] && ! g "pgrep -u $USERNAME 'kwalletd|ksecretd'" >/dev/null 2>&1 \
+    && ! g "ls /home/$USERNAME/.local/share/kwalletd/*.kwl" >/dev/null 2>&1 \
+    && ok "$n: KWallet off, no wallet after the login" || bad "$n: KWallet is on: $out"
+
+  # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
+  usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on
+  if wait_for 30 usb_seen; then
+    out=$(as_user udisksctl mount --no-user-interaction -b /dev/disk/by-label/USBSTICK 2>&1)
+    if [[ $out == Mounted* ]] && [ "$(as_user cat "/run/media/$USERNAME/USBSTICK/hello.txt" 2>&1)" = hello ]; then
+      ok "$n: $USERNAME mounts a USB disk with no password and reads it"
+    else
+      bad "$n: USB disk as $USERNAME: $out"
+    fi
+    as_user udisksctl unmount --no-user-interaction -b /dev/disk/by-label/USBSTICK >/dev/null 2>&1
+  else
+    bad "$n: the test USB disk didn't show up in the guest"
+  fi
+  g "journalctl -b --no-pager" > "$W/$n-journal.log" 2>&1
+  echo "    core dumps: $(g "coredumpctl list --no-legend --no-pager 2>/dev/null" | awk '{print $(NF-1)}' | sort | uniq -c | tr '\n' ' ')"
+}
+# Every default app starts and is still running some seconds later.
+apps_check() {
+  local a state
+  local apps=(dolphin konsole kate ark gwenview okular spectacle kcalc plasma-discover
+              plasma-systemmonitor kwalletmanager5 vlc myrlyn)
+  for a in "${apps[@]}"; do
+    g "systemd-run --user -M $USERNAME@ -q --unit=test-$a -- $a" </dev/null >/dev/null 2>&1; sleep 3
+  done
+  sleep 20; shot apps
+  for a in "${apps[@]}"; do
+    state=$(g "systemctl --user -M $USERNAME@ show -p ActiveState -p Result -p ExecMainStatus test-$a" </dev/null | tr '\n' ' ')
+    [[ $state == *ActiveState=active* ]] && ok "$a starts" || bad "$a: $state"
+  done
+  g "systemctl --user -M $USERNAME@ stop 'test-*'" </dev/null >/dev/null 2>&1
+}
 
 if [ "$RESUME" = 1 ]; then
   # Attach to a VM this script started earlier whose run was cut off; the install goes on.
@@ -139,7 +223,10 @@ cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
     names = {"varanus-core": "Core", "varanus-gaming": "Gaming", "varanus-kernel": "Kernel"}
-    repos = [dict(r, url=url.format(p=names[r["alias"]])) for r in repos]
+    # New aliases: Agama keeps a repo it already added when only the URL of its alias changes
+    # (seen 2026-12-14: the OBS repos stayed in use, not the mirror).
+    prefix = "mirror-" if mirror == "1" else ""
+    repos = [dict(r, alias=prefix + r["alias"], url=url.format(p=names[r["alias"]])) for r in repos]
     if local:
         repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
     cfg["software"] = {"extraRepositories": repos}
@@ -311,7 +398,11 @@ echo "== power off, boot the installed disk"
 g "systemctl poweroff" >/dev/null 2>&1
 for _ in $(seq 60); do [ -e "/proc/$(cat "$W/qemu.pid" 2>/dev/null)" ] || break; sleep 2; done
 stop_vm; mv "$W/serial.log" "$W/serial-install.log"
-qemu_up || exit 1
+rm -f "$W/usb.img"; truncate -s 64M "$W/usb.img"
+echo hello > "$W/hello.txt"
+mkfs.vfat -n USBSTICK "$W/usb.img" >/dev/null && mcopy -i "$W/usb.img" "$W/hello.txt" ::hello.txt || exit 1
+# desktop_check plugs the disk in later, so the firmware never sees it at the first boot.
+qemu_up -device qemu-xhci,id=xhci -drive if=none,id=usbstick,format=raw,file="$W/usb.img" || exit 1
 if [ "$SB" = 1 ]; then
   # First boot: shim finds the queued key and starts MokManager (see tests/lib/vm.sh reboot_vm).
   timeout 120 bash -c "until grep -aq 'BdsDxe: starting' '$W/serial.log'; do sleep 0.2; done"
@@ -338,7 +429,7 @@ echo "  kernel: $running; cmdline: $(g cat /proc/cmdline)"
 echo "  varanus-secureboot state: $(g "cat /var/lib/varanus-secureboot/default-kernel 2>&1" | tr '\n' ' ')"
 first=cachyos; [ "$SB" = 1 ] && first=default
 [[ $running == *-$first ]] && ok "first boot: kernel-$first" || bad "first boot is $running, not kernel-$first"
-state=$(g systemctl is-system-running)
+state=$(g "timeout 300 systemctl is-system-running --wait")
 [ "$state" = running ] && ok "system running" || { bad "system state: $state"; g "systemctl --failed --no-legend" | sed 's/^/    /'; }
 if [ "$SB" = 1 ]; then
   grep -q 'SecureBoot enabled' <<<"$(g mokutil --sb-state)" && ok "SecureBoot enabled" || bad "SB: $(g mokutil --sb-state 2>&1)"
@@ -356,6 +447,11 @@ pats=$(g "rpm -qa 'patterns-*' | grep -v '^patterns-glibc-hwcaps-'")
 [ -z "$pats" ] && ok "no patterns installed (hwcaps trigger aside: $(g "rpm -qa 'patterns-glibc-hwcaps-*'"))" \
   || bad "patterns installed: $(tr '\n' ' ' <<<"$pats")"
 echo "  packages installed: $(g 'rpm -qa | wc -l')"
+for p in varanus-base varanus-gaming varanus-desktop-kde; do
+  g "rpm -q $p" >/dev/null && ok "$(g "rpm -q $p") installed" || bad "$p missing"
+done
+g "test -s /etc/geoclue/conf.d/20-varanus-location.conf && rpm -q geoclue2" >/dev/null \
+  && ok "geoclue2 installed, location drop-in present" || bad "geoclue2 or 20-varanus-location.conf missing"
 # LC_ALL=C: the messages are parsed, and a LOCALE run translates them.
 inr=$(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^ *[a-z0-9]' ")
 echo "  zypper inr --dry-run would add Recommends: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
@@ -405,12 +501,16 @@ if [ -n "$LOCALE" ]; then
   echo "  zypper inr --dry-run: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'new packages? to install'")"
 fi
 
+desktop_check "boot1-kernel-$first"
+[ -n "$(wayland_session)" ] && apps_check
+
 if [ "$SB" = 1 ]; then
   echo "== reboot: the unit has seen the enrolled cert"
   echo "  post script: $(grep -h '^RESULT default' "$W/post.log")"
   echo "  first boot's unit: $(g "journalctl -b -u varanus-secureboot-default -o cat --no-pager | grep '^default:'" | tr '\n' ' ')"
   reboot_vm && running=$(g uname -r) && [[ $running == *-cachyos ]] && ok "second boot: kernel-cachyos ($running)" \
     || bad "second boot: ${running:-no ssh}"
+  desktop_check boot2
 fi
 
 echo "fails: $fails (logs and screenshots in $W)"

@@ -105,6 +105,13 @@ alternatives); autologin (no login screen, KWallet stays locked).
 KWallet is off by default (user, 2026-12-14; decisions.md "KWallet off by default"), through
 `/etc/xdg/kwalletrc`. The meta-package goes away when a user removes a default app, and its
 files with it, so the file is in a subpackage that requires no app.
+The same subpackage sets SDDM's theme to KDE's Breeze, in
+`/usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf` (user, 2026-12-14). Without a theme SDDM uses its
+built-in one, and that one's on-screen keyboard covers the password field
+(docs/research/desktop-kde.md "VM run"). Stock Tumbleweed gets its theme from
+`plasma6-sddm-theme-openSUSE`, which is openSUSE branding. Breeze comes with plasma6-desktop, so
+it adds no package. An admin's file in `/etc/sddm.conf.d/` wins (sddm.conf(5)). The branding change
+may replace it.
 Alternatives: in `varanus-desktop-kde` (`zypper rm kate` would turn KWallet back on); in
 `varanus-settings` (it stays desktop-agnostic).
 

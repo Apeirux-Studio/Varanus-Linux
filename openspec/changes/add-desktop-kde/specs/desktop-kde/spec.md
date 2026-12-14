@@ -11,13 +11,15 @@ media playback and Flatpak.
 ### Requirement: Graphical login into Plasma
 An installed KDE edition SHALL boot to the SDDM login screen and SHALL start a Plasma
 Wayland session for a user who logs in there. This SHALL work on kernel-cachyos and on
-kernel-default, so it works with Secure Boot on before the certificate is enrolled.
+kernel-default, so it works with Secure Boot on before the certificate is enrolled. The login
+screen SHALL show the password field, with no on-screen keyboard over it.
 Verified by: not yet. Planned: `tests/installer/agama-vm-test.sh` logs in at the SDDM
 screen and checks the session over ssh.
 
 #### Scenario: First boot
 - **WHEN** the installed system boots for the first time
-- **THEN** `graphical.target` is the default target and the SDDM login screen shows
+- **THEN** `graphical.target` is the default target and the SDDM login screen shows, in the Breeze theme
+- **AND** the password field of the first user is visible and has the focus
 
 #### Scenario: Login
 - **WHEN** the first user logs in at the SDDM screen with their password

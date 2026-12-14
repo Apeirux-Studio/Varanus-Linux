@@ -56,6 +56,10 @@ check "default display manager is sddm" \
   grep -q sddm <<<"$(readlink -f /usr/lib/X11/displaymanagers/default-displaymanager)"
 check "libinput X driver for the SDDM greeter" test -e /usr/lib64/xorg/modules/input/libinput_drv.so
 check "a Plasma Wayland session file" test -e /usr/share/wayland-sessions/plasmawayland.desktop
+# With no theme, SDDM's built-in one hides the password field (docs/research/desktop-kde.md).
+theme=$(sed -n 's/^Current=//p' /usr/lib/sddm/sddm.conf.d/*.conf)
+check "login theme is breeze (got: $theme)" test "$theme" = breeze
+check "and it is installed" test -s /usr/share/sddm/themes/breeze/Main.qml
 check "pam_kwallet in SDDM's PAM stack" \
   quiet grep -rqs pam_kwallet /etc/pam.d /usr/lib/pam.d --include='sddm*' --include='common-*'
 
@@ -93,6 +97,8 @@ gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
 check "removing kate removes only Kate and varanus-desktop-kde (got: $gone)" \
   test "$gone" = "kate kate-plugins varanus-desktop-kde "
 check "KWallet stays off after that" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
+check "and the login theme stays breeze" \
+  grep -qx 'Current=breeze' /usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf
 dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
 check "a dry-run dup after that solves" test "$rc" = 0
 check "and doesn't bring kate back" not grep -qw kate <<<"$dup"

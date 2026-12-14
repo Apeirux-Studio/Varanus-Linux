@@ -10,7 +10,7 @@ The package is now `desktop-kde/` 0.1.0 (2026-12-14); its spec has the final lis
 is tested on a booted system except in "VM run" below.
 
 ## Results with the built package (2026-12-14)
-- Container: `tests/varanus-desktop-kde/install-test.sh` passes 57/57 (1519 packages without gaming;
+- Container: `tests/varanus-desktop-kde/install-test.sh` passes 65/65 (1522 packages without gaming;
   repro command in its header). `tests/varanus-base/install-test.sh` passes 45/45 with 0.6.3.
 - Drift solve with the local RPMs (snapshot 20261210): 1971 packages against 2216 on stock, nothing
   untriaged. 63 baseline entries turn stale; tasks 4.1 and 4.2 remove them.
@@ -50,7 +50,21 @@ install, 1986 packages, 1 failure (the test's own USB image path, fixed since).
   pass. Stock Tumbleweed gets its theme from `plasma6-sddm-theme-openSUSE`, which Varanus skips as
   branding. Tried by hand before the second boot: `Current=breeze` in
   `/usr/lib/sddm/sddm.conf.d/50-varanus.conf` shows KDE's Breeze login (from plasma6-desktop,
-  already installed) with the password field visible and focused. Not packaged yet (task 2.10).
+  already installed) with the password field visible and focused. The greeter's journal line
+  `Loading theme configuration from` tells the two apart: `qrc:/theme/theme.conf` is the built-in
+  one. Packaged the same day in `varanus-desktop-kde-settings` (`50-varanus-theme.conf`), and the
+  VM test now checks that line.
+
+### Rerun with the final RPMs (2026-12-14)
+Local RPMs with the review follow-up and the Breeze login theme, same script and stock Agama ISO,
+1984 packages. No core dumps in either run.
+
+| Secure Boot | Kernels | Result |
+|---|---|---|
+| on | kernel-default, then kernel-cachyos after the enrollment | 65 pass, 0 fail |
+| off (`SECUREBOOT=0`) | kernel-cachyos | 56 pass, 0 fail |
+
+The screenshots show the Breeze login with the password field visible and focused in both runs.
 
 ## Review follow-up (2026-12-14, task 2.6)
 Solved and tested in an `opensuse/tumbleweed` container with the repos of 2026-12-14.

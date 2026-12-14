@@ -16,6 +16,7 @@ License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
 Source1:        kwalletrc
+Source2:        50-varanus-theme.conf
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns (docs/decisions.md "Patterns and recommends"). spec-cleaner sorts the list
 # below, so the reasons are collected here. Sources and triage: docs/research/desktop-kde.md.
@@ -158,6 +159,7 @@ Summary:        Varanus OS defaults for the KDE Plasma desktop
 %description settings
 System-wide defaults for KDE Plasma on Varanus OS:
 - KWallet is off. Each user can turn it on in System Settings.
+- The SDDM login screen uses the Breeze theme.
 
 This is separate from varanus-desktop-kde, which goes away when a default app is
 removed. The defaults stay.
@@ -169,9 +171,10 @@ cp %{SOURCE0} .
 
 %install
 install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
+install -Dpm 0644 %{SOURCE2} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/50-varanus-theme.conf
 
 %check
-# Nothing to test: a license and a config file.
+# Nothing to test: a license and config files.
 
 %files
 %license LICENSE
@@ -182,5 +185,10 @@ install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
 # set, and then only /etc/xdg is read (docs/research/kwallet.md).
 # varanus-check: allow-etc ksecretd may read only /etc/xdg at login (docs/decisions.md "KWallet off by default").
 %config(noreplace) %{_sysconfdir}/xdg/kwalletrc
+# SDDM's vendor directory, owned here too because this package doesn't require sddm-qt6.
+# The theme itself is in plasma6-desktop.
+%dir %{_prefix}/lib/sddm
+%dir %{_prefix}/lib/sddm/sddm.conf.d
+%{_prefix}/lib/sddm/sddm.conf.d/50-varanus-theme.conf
 
 %changelog

@@ -137,6 +137,10 @@ desktop_check() {
     || { bad "$n: no SDDM greeter: $(g "systemctl is-active display-manager.service")"; shot "$n-no-greeter"
          g "journalctl -b -u 'display-manager*' --no-pager" > "$W/$n-dm.log" 2>&1; return; }
   sleep 15; shot "$n-sddm"
+  # SDDM's built-in theme (qrc:/theme) covers the password field with an on-screen keyboard.
+  out=$(g "journalctl -b --no-pager -o cat -t sddm-greeter-qt6" | grep 'Loading theme configuration from' | tail -1)
+  [[ $out == *'/usr/share/sddm/themes/breeze/'* ]] && ok "$n: login screen uses the Breeze theme" \
+    || bad "$n: login theme: ${out:-no theme line in the journal}"
   typetext "$USERPW"; sleep 1; shot "$n-sddm-typed"; keys ret
   if wait_for 180 plasma_up; then
     ok "$n: $USERNAME logged in at SDDM: Wayland session with plasmashell"

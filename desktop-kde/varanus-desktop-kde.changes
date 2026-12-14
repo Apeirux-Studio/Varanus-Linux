@@ -4,4 +4,5 @@ Mon Dec 14 12:55:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 - Initial package varanus-desktop-kde 0.1.0: the KDE Plasma desktop
   as explicit Requires (no patterns, no Recommends)
 - Subpackage varanus-desktop-kde-settings: KWallet off by default
-  (/etc/xdg/kwalletrc)
+  (/etc/xdg/kwalletrc), and the Breeze theme on the SDDM login
+  screen (/usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf)

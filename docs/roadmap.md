@@ -3,15 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress (2026-12-14, fifth session): `add-desktop-kde`, 25 of 26 tasks done. Everything is
+> Ready to archive (2026-12-14, fifth session): `add-desktop-kde` has 26 of 26 tasks done. Everything is
 > published in `:Core` (varanus-settings 0.7.0, varanus-base 0.6.3, varanus-desktop-kde 0.1.0 with
 > the Breeze login theme, varanus-installer 0.2.5). ISO Build15.2 passes the VM test with Secure Boot
-> on and off (docs/research/desktop-kde.md "Our ISO"; ISO in `build-out/vm/varanus-iso/15.2/`).
-> Left: task 3.5, a GTK file dialog by hand in the VM (drives, trash, Breeze theme). The installed
-> disk is `build-out/vm/agama-run-nosb/disk.qcow2`; boot it as `qemu_up` in
-> `tests/installer/agama-vm-test.sh` does, ssh key in the same directory. Then fill the "GTK apps" line
-> in `specs/desktop-kde` and run `/opsx:archive add-desktop-kde`.
-> Resume with `/opsx:apply add-desktop-kde`.
+> on and off (docs/research/desktop-kde.md "Our ISO"). Task 3.5 is done: the GTK file dialogs were
+> checked by hand in the VM ("GTK file dialogs" there); the portal opens KDE's dialog, so the GTK
+> scenario in `specs/desktop-kde` became two. Next: `/opsx:archive add-desktop-kde`, then
+> `/opsx:propose` for the desktop look change.
 > (user action) On hardware: Wi-Fi passwords with KWallet off (docs/research/kwallet.md).
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS

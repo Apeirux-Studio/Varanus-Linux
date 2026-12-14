@@ -75,8 +75,25 @@ varanus-installer 0.2.5-1.1 on the ISO, packages from `:Core` only (no local RPM
 | on | kernel-default, then kernel-cachyos | 69 pass, 0 fail |
 | off (`SECUREBOOT=0`) | kernel-cachyos | 60 pass, 0 fail |
 
-1984 packages, no patterns but the hwcaps one, no core dumps. Not checked: a GTK file dialog,
-clicking a USB drive in Dolphin, a search in Discover, real hardware.
+1984 packages, no patterns but the hwcaps one, no core dumps. Not checked:
+clicking a USB drive in Dolphin, a search in Discover, real hardware. GTK file dialogs: next section.
+
+## GTK file dialogs (2026-12-14, task 3.5)
+Claude drove the Secure Boot off install from Build15.2 (an overlay of its disk) and read the
+screenshots: a mounted USB disk, one file in the trash, small PyGObject scripts that open a file
+chooser as the first user. GTK 3.24.52 and 4.24.2, xdg-desktop-portal-kde6 6.8.4.
+
+| Dialog | Which one opens | USB disk | Trash in the sidebar |
+|---|---|---|---|
+| GTK 4 `FileDialog`; GTK 3 `FileChooserNative` with `GTK_USE_PORTAL=1` | KDE's own, through the portal | yes | yes |
+| GTK 3 `FileChooserDialog`, `FileChooserNative` | GTK's, Breeze GTK theme | yes | only if the app sets `local-only` to false (GTK's default is true) |
+| GTK 4 `FileChooserDialog` | GTK's, Breeze GTK theme | yes | no: GTK sets `show-trash` to false |
+
+- The portal dialog is KDE's because `/usr/share/xdg-desktop-portal/kde-portals.conf` has
+  `default=kde`. Varanus ships no portal setting. The GTK portal isn't used for file dialogs.
+- gvfs works: both GTK versions open `trash:///` and list the trashed file.
+- Lutris (GTK 3) starts in the Breeze GTK theme, with Breeze icons and Noto Sans. Its own file
+  dialog wasn't opened.
 
 ## Location off
 What it means for Night Light, weather widgets and browsers, and how to turn it on:

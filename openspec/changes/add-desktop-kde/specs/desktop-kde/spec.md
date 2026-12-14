@@ -66,14 +66,21 @@ user's `~/.config/kwalletrc` wins) and `tests/installer/agama-vm-test.sh` (ISO B
 
 ### Requirement: GTK apps fit into Plasma
 GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and
-network locations through gvfs, the GTK file portal, the Breeze GTK theme and the fonts
-they expect, as on stock Tumbleweed KDE (decisions.md "Desktop Recommends").
+network locations through gvfs, the Breeze GTK theme and the fonts they expect, as on stock
+Tumbleweed KDE (decisions.md "Desktop Recommends"). A file chooser opened through the desktop
+portal SHALL be KDE's file dialog, Plasma's default.
 Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: each package
-installed). The dialog itself: not yet, checked by hand in the ISO's desktop.
+installed), and by hand in the VM installed from ISO Build15.2 (2026-12-14: both dialogs, GTK 3
+and GTK 4; docs/research/desktop-kde.md "GTK file dialogs"). Network locations: not yet.
 
-#### Scenario: GTK file dialog
+#### Scenario: File dialog through the portal
 - **WHEN** a GTK app opens a file chooser through the desktop portal
-- **THEN** the dialog shows mounted drives and the trash, in the Breeze GTK theme
+- **THEN** KDE's file dialog opens, with mounted drives and the trash
+
+#### Scenario: GTK's own file dialog
+- **WHEN** a GTK app opens GTK's own file chooser
+- **THEN** it shows mounted drives, in the Breeze GTK theme
+- **AND** `trash:///` opens there and lists the trashed files
 
 ### Requirement: Removable drives mount without a root password
 The logged-in user SHALL be able to mount a USB drive from Dolphin or the Disks & Devices

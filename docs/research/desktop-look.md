@@ -1,7 +1,7 @@
 # Desktop look: candidate components (researched 2026-12-14)
 
-Not run on Tumbleweed yet: everything here is read from upstream repos, OBS and the KDE
-Store, labeled "unverified" until a VM test. Feeds decisions.md "Desktop look" and the
+Read from upstream repos, OBS and the KDE Store, and "unverified" unless "VM trial of the
+parts" below says otherwise. Feeds decisions.md "Desktop look" and the
 later OpenSpec change for it (after `add-desktop-kde`).
 
 ## Availability and license
@@ -77,11 +77,36 @@ Helium. A recolored, credited derivative can ship under CC BY-SA 4.0.
   `Inherits=hicolor,Adwaita,breeze`, so missing icons may come from Adwaita before Breeze. It
   carries other distros' logos; look at its `start-here*` icons before using one for the launcher.
 
+## VM trial of the parts (OpenSpec `add-kde-look`, task group 1, started 2026-12-14)
+An overlay of the Secure Boot off install from ISO Build15.2 (`build-out/vm/agama-run-nosb/`),
+Plasma 6.8.4, Qt 6.12.1, snapshot 20261210. Driven by hand with the helpers in
+`build-out/vm/look/env.sh` (not in git): `. build-out/vm/look/env.sh; up; wait_ssh`, then type
+the password at SDDM. Screenshots in `build-out/vm/look/shots/`.
+
+| Task | Result |
+|---|---|
+| 1.1 Klassy 6.7.3 (`home:paulmcauley`, 6.7.3-1.18) | **works**: `kwin_wayland` has `org.kde.klassy.so` loaded, Dolphin, Kate and KCalc have `klassy6.so`, title bars drawn, no Klassy or KDecoration lines in the journal, no core dumps from the session. The `6.8temp` branch isn't needed. Default settings and Breeze colors only |
+
+- Klassy and Panel Colorizer 8.3.0 (`home:luisbocanegra`) install together on this snapshot with no
+  conflict. The author's Klassy RPM pulls about 60 packages, mostly Qt 5 and KF5 (its Qt 5 style).
+- Klassy also ships its own global themes, color schemes, Plasma themes and icon themes
+  (`klassy`, `klassy-dark`), so System Settings lists them. It owns no `klassyrc`.
+- `python313-dbus-python` and `python313-gobject` are already on the installed system. No package
+  is named `python3`.
+- Read from Panel Colorizer's source, not tried: `hideWidget=true` hides its own icon outside edit
+  mode, and `globalSettings` (JSON) is merged over the built-in defaults, so the layout script
+  needs only the keys it changes. Both floating-dialog options are off by default;
+  `enableDBusService` is on by default.
+- Read, not tried: the system monitor widget's sensors are JSON lists, `highPrioritySensorIds`
+  and `totalSensors`, with the face in `chartFace`.
+- SDDM ignored an `[Autologin]` drop-in in `/etc/sddm.conf.d/` with
+  `Session=plasmawayland.desktop` (cause not looked into).
+
 ## To verify before shipping (unverified)
 
 1. Done 2026-12-14: Helium's license (above).
 2. Sweet panel theme on Plasma 6.8 (metadata says Plasma 5).
-3. Klassy 6.7.3 on Plasma 6.8 in a VM; if it fails, a pinned `6.8temp` commit.
+3. Done 2026-12-14: Klassy 6.7.3 works on Plasma 6.8.4 (VM trial above).
 4. Panel Colorizer with the pill preset on Plasma 6.8.
 5. The vendor `kdeglobals` in a first login, and what an existing user gets.
 6. Contrast of the Varanus color file, at least 4.5:1 for text.

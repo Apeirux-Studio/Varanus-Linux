@@ -142,5 +142,5 @@ ISO. Installed systems keep the desktop. Nothing is removed from them.
 
 ## Open Questions
 
-- Whether Plasma 6's Night Light uses GeoClue or its own lookup. This only changes the
-  wording of the research note's "what location off means" section, not the drop-in.
+None left. Night Light uses GeoClue through Qt Positioning, and falls back to fixed times
+without a location (docs/research/geoclue.md, 2026-12-14).

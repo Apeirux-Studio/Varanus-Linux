@@ -39,7 +39,16 @@ autostarts that agent in every desktop but GNOME). The Varanus drop-in
 
 What "location off" means for users: apps that ask for a location (browsers, Plasma's
 Night Light in its automatic mode, weather widgets) get none, and fall back to whatever
-manual setting they have. To turn location on, create
+manual setting they have.
+
+Night Light in Plasma 6.8 asks GeoClue, through Qt Positioning (`knighttimed`; the GeoClue
+plugin is in `qt6-positioning`, which plasma6-workspace requires). Without a location its
+default automatic mode uses fixed times, 18:00 to 06:00. Manual coordinates or own times in
+System Settings work with location off. Read from the source, not tested:
+`src/daemon/kdarklightmanager.cpp` and `kdarklightsettings.kcfg` in KDE/knighttime, branch
+Plasma/6.8, 2026-12-14.
+
+To turn location on, create
 `/etc/geoclue/conf.d/90-location.conf`:
 
 ```ini

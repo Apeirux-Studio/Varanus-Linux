@@ -3,17 +3,18 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress (2026-12-14, third session): `add-desktop-kde` task 3.2. The desktop checks are written in
-> `tests/installer/agama-vm-test.sh` but have **not run on an installed system**: the first run
-> stopped at `agama install` because the product file lacked Non-Oss (steam). Fixed in
-> varanus-installer 0.2.5, with the mirror repos under new aliases (Agama had kept the OBS URLs).
-> Next: rerun it, then with `SECUREBOOT=0` (one at a time, both use `varanus-mirror/local`):
+> In progress (2026-12-14, fourth session): `add-desktop-kde`. Task 2.6 is done, and the VM test
+> (3.2) ran on an installed system with Secure Boot on: the install, the login and every desktop check
+> pass on both kernels (docs/research/desktop-kde.md "VM run"). Its one failure was the test's own USB image path, fixed.
+> **Open question for the user (task 2.10):** ship the Breeze login theme in
+> `varanus-desktop-kde-settings`? Without it SDDM's on-screen keyboard covers the password field.
+> The one-line config was tried in the VM and works; it isn't packaged.
+> Next: 2.10 after the OK, rebuild `desktop-kde`, then rerun the test, and again with
+> `SECUREBOOT=0` (one at a time, both use `varanus-mirror/local`; about 20 min each):
 > `MIRROR=1 LOCAL_RPMS="build-out/base build-out/settings build-out/desktop-kde"
 > tests/installer/agama-vm-test.sh > build-out/vm/agama-test-kde-sb.out 2>&1`. All RPMs in
-> `build-out/` are current. Look at the `*-sddm*.ppm` screenshots first: unverified are the
-> greeter's keyboard input and focus, the preselected session, whether Agama asks about Steam's
-> license, and `udisksctl` through `systemd-run -M gamer@`.
-> Then the open review findings of task 2.6 (listed there; `desktop-data` brings openSUSE wallpapers).
+> `build-out/` are current. Look at the `*-sddm*.ppm` screenshots: the checks pass even when the
+> password field is hidden.
 > KWallet is now off by default (user; decisions.md, docs/research/kwallet.md). Check Wi-Fi
 > passwords without it on hardware.
 > **The commits are not pushed**: a push to main makes OBS sync and publish varanus-base and

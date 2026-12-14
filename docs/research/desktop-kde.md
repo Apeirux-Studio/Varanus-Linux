@@ -7,7 +7,7 @@ Method: (1) `tools/recommends-drift-solve` with the installer's packages, varanu
 draft list in place of `pattern:kde`, triaged with `tools/recommends-drift --from`; (2) the
 draft list installed with `--no-recommends` in a throwaway `opensuse/tumbleweed` container.
 The package is now `desktop-kde/` 0.1.0 (2026-12-14); its spec has the final list. Nothing here
-is tested on a booted system yet.
+is tested on a booted system except in "VM run" below.
 
 ## Results with the built package (2026-12-14)
 - Container: `tests/varanus-desktop-kde/install-test.sh` passes 57/57 (1519 packages without gaming;
@@ -33,7 +33,43 @@ is tested on a booted system yet.
 - Plasma links `libpackagekitqt6-2`, a client library. The PackageKit daemon isn't installed.
 - `zypper rm kate` also removes `kate-plugins`, Kate's own subpackage, and no other app.
 
+## VM run with Secure Boot on (2026-12-14, task 3.2)
+Stock Agama ISO, varanus-installer 0.2.5, local RPMs (varanus-desktop-kde from before the review
+follow-up below): `tests/installer/agama-vm-test.sh`, command in docs/roadmap.md. 10 minutes to
+install, 1986 packages, 1 failure (the test's own USB image path, fixed since).
+
+- On kernel-default (first boot) and kernel-cachyos (second boot): graphical.target, SDDM
+  greeter, login by keyboard, a Wayland session with plasmashell on standard VGA, KWallet off.
+- The greeter preselects "Plasma (Wayland)", although `DefaultSession` names a missing file.
+- All 13 default apps start and keep running; no core dumps.
+- `udisksctl` mounts a hot-plugged USB disk as the first user with no password. Checked by the
+  script on the second boot, by hand on the first.
+- Agama asks nothing about Steam's license.
+- **The password field is hidden.** With no `[Theme] Current`, SDDM loads its built-in theme, and
+  that opens an on-screen keyboard over the password field. Typing still works, so the checks
+  pass. Stock Tumbleweed gets its theme from `plasma6-sddm-theme-openSUSE`, which Varanus skips as
+  branding. Tried by hand before the second boot: `Current=breeze` in
+  `/usr/lib/sddm/sddm.conf.d/50-varanus.conf` shows KDE's Breeze login (from plasma6-desktop,
+  already installed) with the password field visible and focused. Not packaged yet (task 2.10).
+
+## Review follow-up (2026-12-14, task 2.6)
+Solved and tested in an `opensuse/tumbleweed` container with the repos of 2026-12-14.
+
+| Package | Outcome |
+|---|---|
+| desktop-data | **dropped**. The KDE pattern requires it, but it is only a capability of `desktop-data-openSUSE`. Without it the solve loses that package and `wallpaper-branding-openSUSE`, and no openSUSE desktop branding is left |
+| adwaita-icon-theme | **required**: libgtk-3-0 only Recommends it. The gaming set already brings it (libgtk-4-1 requires it) |
+| openal-soft-data | not required: the HRTF data is built into libopenal1, and steam requires the package anyway |
+| xdg-utils-screensaver | skipped: needs Perl modules. VLC and Lutris inhibit the screensaver over D-Bus; Wine calls `xdg-screensaver` only to start it (`start_screensaver` in winex11.drv/window.c, 12.0-rc1) |
+
+**desktop-data.** It ships `/etc/xdg/menus/applications.menu`, a YaST menu and a cursor theme
+script. Plasma sets `XDG_MENU_PREFIX=plasma-` and reads its own `plasma-applications.menu`:
+`kbuildsycoca6 --menutest` lists the apps in their categories without desktop-data. KService has
+a built-in fallback menu when the prefix isn't set (a string in libKF6Service, not tested).
+
 ## Draft Requires
+`desktop-data` in this list was dropped later ("Review follow-up" above).
+
 The draft of 2.1. The spec adds the "Require" rows below, VLC, plasma6-nm-openvpn and Myrlyn.
 
 Against the `pattern:kde` stand-in the list loses only the three pattern packages

@@ -11,7 +11,3 @@ addFilter("explicit-lib-dependency libksysguard6-plugins")
 addFilter("branding-requires-unversioned adwaita-icon-theme")
 addFilter("branding-requires-unversioned ocean-sound-theme6")
 addFilter("branding-requires-specific-flavor sound-theme-freedesktop")
-# The same for the look's icon and panel themes: each comes in one flavor, which the look
-# names by name in its defaults.
-addFilter("branding-requires-unversioned beautyline-icon-theme")
-addFilter("branding-requires-unversioned varanus-plasma-theme")

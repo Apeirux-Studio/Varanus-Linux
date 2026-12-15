@@ -8,10 +8,8 @@
 # describes the packaged software.
 #
 
-%define lnf_id io.github.nwyfre.varanus.desktop
-%define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.2.0
+Version:        0.1.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -19,14 +17,6 @@ URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
 Source1:        kwalletrc
 Source2:        50-varanus-theme.conf
-Source3:        Varanus.colors
-Source4:        look-and-feel-metadata.json
-Source5:        look-and-feel-defaults
-Source6:        look-and-feel-layout.js
-Source7:        look-and-feel-preview.png
-Source8:        kdeglobals
-Source9:        klassyrc
-Source10:       CC-BY-SA-4.0.txt
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns (docs/decisions.md "Patterns and recommends"). spec-cleaner sorts the list
 # below, so the reasons are collected here. Sources and triage: docs/research/desktop-kde.md.
@@ -57,7 +47,6 @@ Source10:       CC-BY-SA-4.0.txt
 #   Recommends off it would be missing in every language.
 # - "(X if Y)": add-ons that only make sense with Y: the network and volume applets, the
 #   KWallet link for signond, and the tools that laptop and USB-stick modems need.
-# - varanus-desktop-kde-look: the Varanus theme and panel layout (subpackage below).
 Requires:       (libmbim if ModemManager)
 Requires:       (plasma6-nm if NetworkManager)
 Requires:       (plasma6-nm-openvpn if NetworkManager)
@@ -140,7 +129,6 @@ Requires:       udisks2
 Requires:       unar
 Requires:       urw-base35-fonts-D050000L
 Requires:       varanus-base
-Requires:       varanus-desktop-kde-look = %{version}
 Requires:       varanus-desktop-kde-settings = %{version}
 Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       vlc
@@ -161,14 +149,12 @@ varanus-base, since Varanus ignores Recommends and installs no patterns:
 - What GTK apps expect: gvfs, the GTK portal, Breeze GTK themes, fonts
 - GStreamer plugins for open media formats
 - GeoClue for apps that use a location, off until the user turns it on
-- The Varanus look (varanus-desktop-kde-look)
 
 Removing a default app also removes this metapackage and the app's own add-ons,
 but no other default app.
 
 %package settings
 Summary:        Varanus OS defaults for the KDE Plasma desktop
-License:        MIT
 
 %description settings
 System-wide defaults for KDE Plasma on Varanus OS:
@@ -178,85 +164,20 @@ System-wide defaults for KDE Plasma on Varanus OS:
 This is separate from varanus-desktop-kde, which goes away when a default app is
 removed. The defaults stay.
 
-%package look
-Summary:        Varanus OS look for the KDE Plasma desktop
-# The theme's preview picture is artwork: CC-BY-SA-4.0 (docs/decisions.md "License").
-License:        MIT AND CC-BY-SA-4.0
-# Klassy and Panel Colorizer are built for x86-64-v3, so they come through the CPU
-# marker (docs/decisions.md "CPU check"). The look requires every part it names, so
-# removing one part removes the look, and Plasma goes back to Breeze at the next login
-# (openspec add-kde-look, design.md D2). Also what the theme and the layout name:
-# the bar's widgets (plasma6-workspace and plasma6-desktop), the CPU, GPU and memory
-# sensors (ksystemstats6) and the cursors. Not plasma6-systemmonitor, the System
-# Monitor app: removing a default app must leave the look in place.
-Requires:       (klassy if varanus-needs-x86-64-v3-cpu)
-Requires:       (plasma-panel-colorizer if varanus-needs-x86-64-v3-cpu)
-Requires:       beautyline-icon-theme
-Requires:       breeze6-cursors
-Requires:       ksystemstats6
-Requires:       plasma6-desktop
-Requires:       plasma6-workspace
-Requires:       varanus-needs-x86-64-v3-cpu
-Requires:       varanus-plasma-theme
-
-%description look
-The default look of KDE Plasma on Varanus OS, as a global theme named Varanus:
-- Klassy app style and title bars, with rounded corners
-- The Varanus color scheme (navy, teal and amber) and panel theme
-- BeautyLine icons
-- A top bar of floating pills: app launcher, clock, CPU, GPU and memory use,
-  and the system tray
-- A dock at the bottom that moves out of the way of windows, with pins for
-  Brave, Steam, Lutris, Discord, Konsole and Dolphin, if installed
-
-It is the default for users who haven't picked a global theme, and only a new
-user's first login sets up the panels. Users can pick another theme in System
-Settings.
-
 %prep
-cp %{SOURCE0} %{SOURCE10} .
+cp %{SOURCE0} .
 
 %build
 
 %install
 install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
 install -Dpm 0644 %{SOURCE2} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/50-varanus-theme.conf
-install -Dpm 0644 %{SOURCE3} %{buildroot}%{_datadir}/color-schemes/Varanus.colors
-install -Dpm 0644 %{SOURCE4} %{buildroot}%{lnf_dir}/metadata.json
-install -Dpm 0644 %{SOURCE5} %{buildroot}%{lnf_dir}/contents/defaults
-install -Dpm 0644 %{SOURCE6} %{buildroot}%{lnf_dir}/contents/layouts/org.kde.plasma.desktop-layout.js
-install -Dpm 0644 %{SOURCE7} %{buildroot}%{lnf_dir}/contents/previews/preview.png
-install -Dpm 0644 %{SOURCE8} %{buildroot}%{_distconfdir}/xdg/kdeglobals
-install -Dpm 0644 %{SOURCE9} %{buildroot}%{_distconfdir}/xdg/klassy/klassyrc
 
 %check
-# The vendor file, the theme's Id and its directory name must agree, the theme's
-# version must follow the package's, and the defaults must name the parts this
-# package requires. The install test checks that each of them is on disk.
-grep -qx 'LookAndFeelPackage=%{lnf_id}' %{buildroot}%{_distconfdir}/xdg/kdeglobals
-grep -q '"Id": "%{lnf_id}"' %{buildroot}%{lnf_dir}/metadata.json
-grep -q '"Version": "%{version}"' %{buildroot}%{lnf_dir}/metadata.json
-for line in widgetStyle=Klassy ColorScheme=Varanus Theme=BeautyLine name=Varanus \
-            library=org.kde.klassy; do
-  grep -qx "$line" %{buildroot}%{lnf_dir}/contents/defaults
-done
-grep -qx 'Name=Varanus' %{buildroot}%{_datadir}/color-schemes/Varanus.colors
+# Nothing to test: a license and config files.
 
 %files
 %license LICENSE
-
-%files look
-%license LICENSE CC-BY-SA-4.0.txt
-%dir %{_datadir}/color-schemes
-%{_datadir}/color-schemes/Varanus.colors
-%dir %{_datadir}/plasma
-%dir %{_datadir}/plasma/look-and-feel
-%{lnf_dir}/
-# Vendor defaults in /usr/etc/xdg: Plasma reads them there, after /etc/xdg (design.md D3).
-%dir %{_distconfdir}/xdg
-%{_distconfdir}/xdg/kdeglobals
-%dir %{_distconfdir}/xdg/klassy
-%{_distconfdir}/xdg/klassy/klassyrc
 
 %files settings
 %license LICENSE

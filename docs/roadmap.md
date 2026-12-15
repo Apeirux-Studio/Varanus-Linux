@@ -7,6 +7,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > done). First finish task 4.4 (package review, user OK given 2026-12-15): items 6 and 10 below are
 > left, then rebuild all five packages locally, rerun the install test (4.2) and tick 4.2 and 4.4.
 > Then group 5 (VM test).
+> Note: `main` builds `varanus-desktop-kde` 0.1.0 again: commit 91730d1 pushed 0.2.0 before its four
+> parts were on OBS, and a follow-up commit restored the 0.1.0 spec, `.changes` and rpmlintrc
+> (user, 2026-12-15). The look's other files stay in `desktop-kde/`. For local work and 6.1, bring
+> 0.2.0 back with `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec
+> desktop-kde/varanus-desktop-kde.changes desktop-kde/varanus-desktop-kde-rpmlintrc`; push it only
+> after the four packages are published. Until then `install-test.sh` expects the look and fails.
 > In progress: 4.1 and 4.3 done (2026-12-15). The look is files in `desktop-kde/` (`look-and-feel-*`,
 > `kdeglobals`, `klassyrc`, placeholder preview); the theme Id is `io.github.nwyfre.varanus.desktop`
 > (user, 2026-12-15: no domain). 4.2: `install-test.sh` extended; all look checks pass, but the run

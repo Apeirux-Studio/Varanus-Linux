@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Varanus global theme. Plasma copies these to ~/.config/kdedefaults/ as a defaults layer,
+# so a user's own settings win. The login screen, splash, cursor and wallpaper stay Plasma's.
+[kdeglobals][KDE]
+widgetStyle=Klassy
+
+[kdeglobals][General]
+ColorScheme=Varanus
+
+[kdeglobals][Icons]
+Theme=BeautyLine
+
+[plasmarc][Theme]
+name=Varanus
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.klassy
+theme=Klassy
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop

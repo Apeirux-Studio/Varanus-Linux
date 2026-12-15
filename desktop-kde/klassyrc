@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS defaults for Klassy's title bars. Only shape and behavior: colors come from the
+# Varanus color scheme, and everything not set here is Klassy's own default (openspec
+# add-kde-look, design.md D10). Values that match Klassy 6.7.3's defaults are set anyway,
+# so a change of default upstream doesn't change the look. Each user's own klassyrc wins.
+
+[Windeco]
+# Window corners rounded like the top bar's pills.
+WindowCornerRadius=14
+
+[ButtonBehaviour]
+# Plain icon buttons: no background until the pointer is on them.
+ShowBackgroundNormallyActive=false
+ShowBackgroundNormallyInactive=false
+
+[ButtonColors]
+# Icons in the title text color; the hover background is the accent (teal), red on close.
+ButtonIconColorsActive=TitleBarText
+ButtonIconColorsInactive=TitleBarText
+ButtonBackgroundColorsActive=AccentNegativeClose
+ButtonBackgroundColorsInactive=AccentNegativeClose
+
+[TitleBarOpacity]
+# Solid title bars, so KWin doesn't blur behind every window.
+TitleBarOpacityActive=100
+TitleBarOpacityInactive=100
+
+[WindowOutlineStyle]
+# A thin outline around each window.
+WindowOutlineThickness=1

@@ -162,6 +162,20 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 - SDDM ignored an `[Autologin]` drop-in in `/etc/sddm.conf.d/` with
   `Session=plasmawayland.desktop` (cause not looked into).
 
+## Packages (task group 4, 2026-12-15)
+- Recommends (task 4.3): `tools/tw-pkg plan` of the whole KDE desktop with and without the look's
+  RPMs (local builds, snapshot of 2026-12-15). The look adds its own six packages (look,
+  meta-package, Klassy, Panel Colorizer, BeautyLine, panel theme) and no other package. None of
+  them has Recommends, Supplements or Suggests, and the stock-Tumbleweed extras are the same 240
+  packages either way. Nothing new to triage.
+- Install test (task 4.2): `tests/varanus-desktop-kde/install-test.sh` checks the look's files, that
+  every name in the theme's `defaults` and every widget in its layout script is on disk, that
+  `zypper rm klassy` takes only the look and the meta-package, and that removing Kate keeps the
+  look. All look checks pass. On 2026-12-15 the run failed elsewhere: Tumbleweed's `repo-oss`
+  `repomd.xml` names an `appdata-icons` file that is 404 on cdn.opensuse.org and
+  download.opensuse.org, so every refresh after the desktop install fails (the locale, GStreamer
+  and `dup` checks). A plain container's refresh skips that file. Rerun once Tumbleweed fixes it.
+
 ## To verify before shipping (unverified)
 
 1. Done 2026-12-14: Helium's license (above).

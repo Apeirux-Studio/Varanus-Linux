@@ -43,6 +43,8 @@ It holds the global theme, `Varanus.colors`, the layout script, `kdeglobals` and
 requires the four packages. So the defaults and the parts they name come and go together:
 removing Klassy removes the defaults, and Plasma goes back to Breeze (task 1.3).
 Removing a default app removes only the meta-package, so the look stays.
+The global theme's Id is `io.github.nwyfre.varanus.desktop`: reverse DNS of the GitHub account,
+since there is no Varanus domain (user, 2026-12-15). Users' configs name it, so it stays.
 Alternatives: put it in `varanus-desktop-kde-settings` (KWallet's setting would go away with
 Klassy); in the meta-package (removing Kate would reset the look).
 
@@ -90,10 +92,13 @@ upstream's `6.8temp` branch isn't needed.
 ### D8. Panel Colorizer requires its Python modules
 Its README lists dbus-python and gobject as runtime dependencies. Our layout switches that service
 off, but a user who adds the widget again gets it on. So the package requires both.
+Spectacle, which only takes a saved preset's preview picture, is a Recommends: it is a default
+app, and a Requires would make removing it remove the look (D2; found in review, 2026-12-15).
 
 ### D9. BeautyLine as released
-Tag 3.0.5 from Garuda's GitLab, own name, artwork unchanged (decisions.md "Desktop look"). Only the
-23 dangling symlinks may be dropped if the build rejects them.
+Tag 3.0.5 from Garuda's GitLab, own name, artwork unchanged (decisions.md "Desktop look"). Only its
+24 symlinks with absolute targets are dropped: 23 point into the authors' home directories and
+one to a Breeze Dark icon that Inherits still supplies (review, 2026-12-15).
 
 ### D10. `klassyrc` changes only shape and behavior (user, 2026-12-15)
 Colors come from `Varanus.colors`. `klassyrc` sets five things and leaves the rest to Klassy's

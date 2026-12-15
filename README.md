@@ -23,7 +23,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `nvidia-open-driver-G07-signed/` | `nvidia-open-driver-G07-signed-kmp-cachyos`, KMP-only copy of Factory's non-CUDA G07 (`:Kernel`) |
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
-| `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps |
+| `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps; `-settings` (KWallet, SDDM defaults) and `-look` (Varanus global theme, colors, panel layout) |
 | `klassy/` | `klassy` Plasma app style and window decoration, without its Qt 5 style |
 | `plasma-panel-colorizer/` | `plasma-panel-colorizer` Plasma widget that styles panels (the top bar's pills), with its C++ plugin |
 | `beautyline-icon-theme/` | `beautyline-icon-theme` icon theme, artwork unmodified (noarch) |

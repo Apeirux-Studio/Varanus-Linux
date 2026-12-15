@@ -41,10 +41,12 @@ artwork and the theme name are unchanged.
 install -d %{buildroot}%{_datadir}/icons/BeautyLine
 cp -a actions apps devices filenames mimetypes places preferences status index.theme \
   %{buildroot}%{_datadir}/icons/BeautyLine/
-# 23 symlinks in 3.0.5 point into the author's home directory
-# (/home/troupal/Images/...). The build's symlink check rejects them, and an
-# icon lookup would fail on them anyway (design.md D9 of add-kde-look).
-find %{buildroot}%{_datadir}/icons/BeautyLine -xtype l -print -delete
+# 24 symlinks in 3.0.5 have absolute targets: 23 point into the authors' own
+# trees (/home/oosh/clones, /home/troupal/Images, /home/tango, /git/beautyline)
+# and dangle anywhere; one points to Breeze Dark's kcrash-report icon. Drop all
+# of them, so the result doesn't depend on what the build root has; the Breeze
+# icon still comes through Inherits (design.md D9 of add-kde-look).
+find %{buildroot}%{_datadir}/icons/BeautyLine -lname '/*' -print -delete
 # Upstream marks 226 SVG files executable; they are data. Modes only, the
 # artwork is unchanged.
 find %{buildroot}%{_datadir}/icons/BeautyLine -type f -exec chmod 0644 {} +

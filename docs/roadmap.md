@@ -3,25 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look`, continue at task 4.1, the `varanus-desktop-kde-look`
-> subpackage (`openspec/changes/add-kde-look/`, 11 of 24 tasks done).
-> In progress: groups 2 and 3 are done (2026-12-15). `desktop-kde/Varanus.colors` passes
-> `tests/varanus-desktop-kde/contrast-test.py` (130 pairs, lowest 4.74:1). `plasma-theme/`
-> (`varanus-plasma-theme`) recolors Sweet at build time from `colormap` and builds locally.
-> The five metas are in `obs/packages/` but not applied, no `.obs/workflows.yml` steps yet (6.1).
-> For 4.1: start from `build-out/vm/look/layout.js` (not in git). It lacks the Brave and Discord
-> pins (order: `brave-browser`, `steam`, `net.lutris.Lutris`, `com.discordapp.Discord`,
-> `org.kde.konsole`, `org.kde.dolphin`) and the kimpanel language list (copy it from Plasma's
-> `layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js`). The trial theme is
-> in `build-out/vm/look/lnf/`; its `defaults` must name `ColorScheme=Varanus`, icons `BeautyLine`
-> and Plasma theme `Varanus`. `klassyrc`: the five settings in design.md D10 (user, 2026-12-15). The preview image is a placeholder until the 5.3
-> screenshots (user, 2026-12-15). Unverified: with Sweet's `colors` file left out, panel
-> text should follow the system scheme; check in the VM (task 5). Notes: Panel Colorizer also
-> Requires `glib2-tools`; BeautyLine drops 23 symlinks (D9). The VM disk in `build-out/vm/look/`
-> is powered off; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).
-> Read the tasks, design and note, not upstream sources in full. `add-desktop-kde` is
-> archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
-> `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off
+> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 13 of 24 tasks
+> done). First finish task 4.4 (package review, user OK given 2026-12-15): items 6 and 10 below are
+> left, then rebuild all five packages locally, rerun the install test (4.2) and tick 4.2 and 4.4.
+> Then group 5 (VM test).
+> In progress: 4.1 and 4.3 done (2026-12-15). The look is files in `desktop-kde/` (`look-and-feel-*`,
+> `kdeglobals`, `klassyrc`, placeholder preview); the theme Id is `io.github.nwyfre.varanus.desktop`
+> (user, 2026-12-15: no domain). 4.2: `install-test.sh` extended; all look checks pass, but the run
+> fails on old checks because Tumbleweed's `repo-oss` names a 404 `appdata-icons` file (research
+> note "Packages"); rerun when fixed. Review fixes done but not yet rebuilt: Spectacle is a
+> Recommends of Panel Colorizer (D8; still to add the install-test case `zypper rm -D spectacle`
+> plans only spectacle and varanus-desktop-kde), plasma-theme's negated `%check` line, Klassy's
+> License adds LGPL, BeautyLine drops all 24 absolute symlinks (D9), the look is
+> `MIT AND CC-BY-SA-4.0` (preview is artwork) with more `%check` lines. Left from the review:
+> (6) a `klassy-rpmlintrc` filter for `desktopfile-without-binary kcmshell6` (kf6-kcmutils has
+> it) and Panel Colorizer's 14 `file-not-in-%lang` (try `%find_lang`); (10) icon cache for
+> BeautyLine: `macros.hicolor` (hicolor-icon-theme) says `%icon_theme_cache_post` is now a file
+> trigger; check whether BeautyLine needs `%icon_theme_cache_create_ghost BeautyLine` and a
+> `%ghost` cache. Unverified: Klassy's `save()` may copy the vendor klassyrc values into each
+> user's file; and with Sweet's `colors` file left out, panel text should follow the system
+> scheme; check both in the VM (task 5). The VM disk in `build-out/vm/look/` is powered off;
+> source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`). Read the tasks, design
+> and note, not upstream sources in full. `add-desktop-kde` is archived; its behavior is in
+> `openspec/specs/`. ISO Build15.2 passes the VM test with Secure Boot on and off
 > (docs/research/desktop-kde.md "Our ISO").
 > (user action) On hardware: Wi-Fi passwords with KWallet off (docs/research/kwallet.md).
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild

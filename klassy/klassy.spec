@@ -13,8 +13,11 @@ Version:        6.7.3
 Release:        0
 Summary:        Customizable app style and window decoration for KDE Plasma
 # From the source files' SPDX headers: Breeze-derived code is GPL-2.0-or-later or
-# "GPL-2.0-only OR GPL-3.0-only", the rest GPL-2.0-or-later or MIT.
-License:        (GPL-2.0-only OR GPL-3.0-only) AND GPL-2.0-or-later AND MIT
+# "GPL-2.0-only OR GPL-3.0-only", the rest GPL-2.0-or-later or MIT. The installed
+# color schemes are LGPL-2.0-or-later (SPDX headers), and so are the layout
+# templates ("LGPLv2+" in their metadata). The global themes' metadata says "LGPL 2.1"
+# with no "or later", and the Plasma themes' says "LGPL", read as LGPL-2.0-or-later.
+License:        (GPL-2.0-only OR GPL-3.0-only) AND GPL-2.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-only AND MIT
 URL:            https://github.com/paulmcauley/klassy
 # Created by the _service (obs_scm, then buildtime tar + recompress) from the
 # v%%{version} tag, without upstream's screenshots directory.

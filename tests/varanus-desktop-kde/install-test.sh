@@ -3,7 +3,8 @@
 # Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
 # image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
 # Run from the repo root after tools/local-build for settings, secureboot, base, cpu-check,
-# needs-x86-64-v3-cpu and desktop-kde:
+# needs-x86-64-v3-cpu, desktop-kde and the look's parts (klassy, plasma-panel-colorizer,
+# beautyline-icon-theme, plasma-theme):
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # There is no boot here: the SDDM login, the Plasma session and mounting a drive are
@@ -27,6 +28,11 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/cpu-check/varanus-cpu-check-[0-9]*.noarch.rpm \
   /rpms/needs-x86-64-v3-cpu/varanus-needs-x86-64-v3-cpu-[0-9]*.x86_64.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-settings-[0-9]*.noarch.rpm \
+  /rpms/desktop-kde/varanus-desktop-kde-look-[0-9]*.noarch.rpm \
+  /rpms/klassy/klassy-[0-9]*.x86_64.rpm \
+  /rpms/plasma-panel-colorizer/plasma-panel-colorizer-[0-9]*.x86_64.rpm \
+  /rpms/beautyline-icon-theme/beautyline-icon-theme-[0-9]*.noarch.rpm \
+  /rpms/plasma-theme/varanus-plasma-theme-[0-9]*.noarch.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
 
@@ -84,6 +90,50 @@ done
 check "no unsatisfied dependencies (rpm -Va)" \
   not grep -q Unsatisfied <<<"$(rpm -Va --nofiles --nodigest --nosignature 2>&1)"
 
+# The look (openspec add-kde-look). The session itself is checked in the VM test.
+lnf=$(sed -n 's/^LookAndFeelPackage=//p' /usr/etc/xdg/kdeglobals)
+lnf_dir=/usr/share/plasma/look-and-feel/$lnf
+check "vendor kdeglobals names the Varanus theme (got: $lnf)" test "$lnf" = io.github.nwyfre.varanus.desktop
+check "the theme's Id matches its directory" grep -q "\"Id\": \"$lnf\"" "$lnf_dir/metadata.json"
+check "the theme has a layout script" test -s "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js"
+check "the theme has a preview" test -s "$lnf_dir/contents/previews/preview.png"
+check "Klassy's vendor settings" grep -qx 'WindowCornerRadius=14' /usr/etc/xdg/klassy/klassyrc
+# Every name in the theme's defaults must be on disk, or Plasma falls back without a word.
+# A key this table doesn't know fails, so a new one gets a check too.
+group=
+while IFS= read -r line; do
+  case "$line" in \#*|'') continue ;; \[*) group=$line; continue ;; esac
+  key=${line%%=*} v=${line#*=}
+  case "$group/$key" in
+    '[kdeglobals][KDE]/widgetStyle') f=$(compgen -G "/usr/lib64/qt6/plugins/styles/${v,,}*.so") ;;
+    '[kdeglobals][General]/ColorScheme') f=/usr/share/color-schemes/$v.colors ;;
+    '[kdeglobals][Icons]/Theme') f=/usr/share/icons/$v/index.theme ;;
+    '[plasmarc][Theme]/name') f=/usr/share/plasma/desktoptheme/$v/metadata.json ;;
+    '[kcminputrc][Mouse]/cursorTheme') f=/usr/share/icons/$v/cursors ;;
+    '[kwinrc][org.kde.kdecoration2]/library') f=/usr/lib64/qt6/plugins/org.kde.kdecoration3/$v.so ;;
+    # The decoration's theme name: Klassy has one theme, inside its plugin.
+    '[kwinrc][org.kde.kdecoration2]/theme') f=/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.${v,,}.so ;;
+    '[ksplashrc][KSplash]/Theme') f=/usr/share/plasma/look-and-feel/$v ;;
+    *) f= ;;
+  esac
+  check "theme default $group $key=$v is on disk${f:+ ($f)}" test -n "$f" -a -e "$f"
+done < "$lnf_dir/contents/defaults"
+# Every widget the layout script adds must be installed.
+while IFS= read -r w; do
+  check "layout widget $w is installed" \
+    bash -c "test -e /usr/share/plasma/plasmoids/$w -o -e /usr/lib64/qt6/plugins/plasma/applets/$w.so"
+done < <(grep -o 'addWidget("[^"]*")' "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js" | cut -d'"' -f2)
+check "the CPU, GPU and memory sensors are installed" bash -c \
+  'for s in cpu gpu memory; do test -e /usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_$s.so || exit 1; done'
+check "Panel Colorizer's C++ plugin is installed" \
+  test -e /usr/lib64/qt6/qml/org/kde/plasma/panelcolorizer/libpanelcolorizerplugin.so
+# Spec desktop-kde-look "A removed theme part doesn't break the desktop": removing a part
+# takes the look and the meta-package with it, and nothing else. Dry run here, for real below.
+rm_plan=$(zypper -n rm -D klassy 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
+  sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
+check "zypper rm klassy would remove only the look and the meta-package (got: $rm_plan)" \
+  test "$rm_plan" = "klassy varanus-desktop-kde varanus-desktop-kde-look "
+
 # GStreamer elements for VP9 and Opus; the inspect tool isn't part of the desktop.
 zypper -n -q in --no-recommends gstreamer-utils >/dev/null || { echo "FAIL: install gstreamer-utils"; fail=1; }
 for e in vp9dec opusdec matroskademux; do
@@ -102,4 +152,19 @@ check "and the login theme stays breeze" \
 dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
 check "a dry-run dup after that solves" test "$rc" = 0
 check "and doesn't bring kate back" not grep -qw kate <<<"$dup"
+check "the look stays after removing kate" quiet rpm -q varanus-desktop-kde-look
+check "and the vendor theme with it" test -s /usr/etc/xdg/kdeglobals
+
+# Now remove Klassy for real: the look's defaults go, every default app stays.
+before=$(pkgs)
+zypper -n -q rm klassy >/dev/null || { echo "FAIL: remove klassy"; fail=1; }
+gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
+check "removing klassy removes only Klassy and the look (got: $gone)" \
+  test "$gone" = "klassy varanus-desktop-kde-look "
+check "and the vendor theme files with it" \
+  not test -e /usr/etc/xdg/kdeglobals -o -e /usr/etc/xdg/klassy/klassyrc -o -e "$lnf_dir"
+for p in "${apps[@]}"; do
+  [[ $p = kate ]] && continue  # removed above on purpose
+  check "still installed: $p" quiet rpm -q "$p"
+done
 exit $fail

@@ -30,9 +30,9 @@ BuildRequires:  cmake(Plasma)
 BuildRequires:  cmake(Qt6Gui)
 BuildRequires:  cmake(Qt6Qml)
 # Runtime tools the widget runs (Requires, not Recommends: solver.onlyRequires).
-# - spectacle: takes a preset's preview picture (configPresets.qml).
-# - glib2-tools: gdbus, for D-Bus calls when the C++ plugin isn't used
-#   (DBusFallback.qml, gdbus_get_signal.sh).
+# - glib2-tools: gdbus, for the widget's D-Bus signal monitor (DBusSignalMonitor.qml
+#   runs gdbus_get_signal.sh) and its fallback when the C++ plugin isn't used
+#   (DBusFallback.qml).
 # - python3-dbus-python, python3-gobject: the widget's D-Bus service
 #   (tools/service.py, run with "python3"). Our layout turns the service off,
 #   but a user who adds the widget again has it on (design.md D8 of add-kde-look).
@@ -40,7 +40,11 @@ BuildRequires:  cmake(Qt6Qml)
 Requires:       glib2-tools
 Requires:       python3-dbus-python
 Requires:       python3-gobject
-Requires:       spectacle
+# Spectacle only takes the preview picture of a preset the user saves
+# (configPresets.qml); without it the preset has no picture. Not a Requires:
+# Spectacle is a default app, and removing it must not remove this widget and
+# with it the Varanus look (design.md D2 of add-kde-look).
+Recommends:     spectacle
 %ifarch %{x86_64}
 # Built with x86-64-v3 Optflags: refuses older CPUs before anything is installed
 # (docs/decisions.md "CPU check"). obs-build would install Requires(pre) into the

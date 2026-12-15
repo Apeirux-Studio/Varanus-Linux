@@ -18,7 +18,7 @@ Each: scaffold with /new-package, pinned `_service`, `obs/packages/<name>.meta.x
 row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -qlp` and `--requires`.
 
 - [x] 2.1 `klassy/` (`BUILD_QT5=OFF`, CPU check, the source without upstream's screenshots)
-- [x] 2.2 `plasma-panel-colorizer/` (C++ plugin on, CPU check, Requires spectacle, python313-dbus-python and python313-gobject or their version-neutral names)
+- [x] 2.2 `plasma-panel-colorizer/` (C++ plugin on, CPU check, Requires python313-dbus-python and python313-gobject or their version-neutral names; Recommends spectacle, a default app, see design.md D8)
 - [x] 2.3 `beautyline-icon-theme/` (noarch, tag 3.0.5, artwork unchanged); also verify `Inherits` and that `index.theme` keeps the upstream name
 
 ## 3. Varanus colors and panel theme
@@ -28,9 +28,9 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 
 ## 4. The look package
 
-- [ ] 4.1 Subpackage `varanus-desktop-kde-look` in `desktop-kde/`: global theme (`metadata.json`, `defaults`, layout script per design.md D4 and D5, preview), vendor `kdeglobals` and `klassyrc`, Requires on the four packages; `varanus-desktop-kde` requires it; version bump with a `.changes` entry; verify `tools/check desktop-kde/` and `tools/local-build desktop-kde`
+- [x] 4.1 Subpackage `varanus-desktop-kde-look` in `desktop-kde/`: global theme (`metadata.json`, `defaults`, layout script per design.md D4 and D5, preview), vendor `kdeglobals` and `klassyrc`, Requires on the four packages; `varanus-desktop-kde` requires it; version bump with a `.changes` entry; verify `tools/check desktop-kde/` and `tools/local-build desktop-kde`
 - [ ] 4.2 Extend `tests/varanus-desktop-kde/install-test.sh`: look files in place, every name in `defaults` exists on disk, `zypper rm klassy` removes the look and the meta-package and no default app, `zypper rm kate` keeps the look; verify it passes in a container
-- [ ] 4.3 `tools/tw-pkg plan` on the new RPMs; give each Recommends a Requires or a baseline skip with a reason; verify a second run has nothing untriaged
+- [x] 4.3 `tools/tw-pkg plan` on the new RPMs; give each Recommends a Requires or a baseline skip with a reason; verify a second run has nothing untriaged
 - [ ] 4.4 Review by the `package-reviewer` agent, for all five packages (user OK to run the agent); fix what it finds; verify `tools/check`
 
 ## 5. VM test

@@ -57,7 +57,11 @@ find %{buildroot}%{theme_dir} -type f -exec chmod 0644 {} +
 # Only grays, palette colors and kept colors are left; the same check finds Sweet's
 # colors in the source, so it can see them.
 python3 -I %{SOURCE2} --verify %{SOURCE1} %{buildroot}%{theme_dir}
-! python3 -I %{SOURCE2} --verify %{SOURCE1} widgets >/dev/null 2>&1
+# Not "! cmd": bash -e ignores a negated command, so that line could never fail.
+if python3 -I %{SOURCE2} --verify %{SOURCE1} widgets >/dev/null 2>&1; then
+  echo "recolor.py --verify finds none of Sweet's colors in the source" >&2
+  exit 1
+fi
 grep -q '"Id": "Varanus"' %{buildroot}%{theme_dir}/metadata.json
 test ! -e %{buildroot}%{theme_dir}/colors
 

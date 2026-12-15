@@ -19,6 +19,8 @@ URL:            https://gitlab.com/garuda-linux/themes-and-settings/artwork/beau
 Source0:        %{name}-%{version}.tar.zst
 Source99:       %{name}-rpmlintrc
 BuildRequires:  fdupes
+# %%icon_theme_cache_create_ghost
+BuildRequires:  hicolor-icon-theme
 # index.theme: "Inherits=hicolor,Adwaita,breeze". Icons BeautyLine lacks come from
 # these themes, in that order, so they must be installed (Recommends are off).
 Requires:       adwaita-icon-theme
@@ -52,6 +54,10 @@ find %{buildroot}%{_datadir}/icons/BeautyLine -lname '/*' -print -delete
 find %{buildroot}%{_datadir}/icons/BeautyLine -type f -exec chmod 0644 {} +
 # Many icons are copies of each other (2 MB): link them.
 %fdupes -s %{buildroot}%{_datadir}/icons/BeautyLine
+# gtk3-tools' file trigger on %%{_datadir}/icons writes icon-theme.cache for every
+# theme with an index.theme. Own it, so removing BeautyLine also removes the cache
+# (Adwaita and Breeze do the same).
+%icon_theme_cache_create_ghost BeautyLine
 
 %check
 grep -qx 'Name=BeautyLine' %{buildroot}%{_datadir}/icons/BeautyLine/index.theme
@@ -61,5 +67,6 @@ grep -qx 'Inherits=hicolor,Adwaita,breeze' %{buildroot}%{_datadir}/icons/BeautyL
 %license COPYING
 %doc AUTHORS README.md
 %{_datadir}/icons/BeautyLine/
+%ghost %{_datadir}/icons/BeautyLine/icon-theme.cache
 
 %changelog

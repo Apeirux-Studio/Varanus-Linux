@@ -22,9 +22,12 @@ URL:            https://github.com/paulmcauley/klassy
 # Created by the _service (obs_scm, then buildtime tar + recompress) from the
 # v%%{version} tag, without upstream's screenshots directory.
 Source0:        %{name}-%{version}.tar.zst
+Source99:       %{name}-rpmlintrc
 BuildRequires:  cmake
 BuildRequires:  fdupes
 BuildRequires:  gcc-c++
+# %%icon_theme_cache_create_ghost
+BuildRequires:  hicolor-icon-theme
 BuildRequires:  kf6-extra-cmake-modules
 BuildRequires:  cmake(KDecoration3)
 BuildRequires:  cmake(KF6ColorScheme)
@@ -82,6 +85,10 @@ klassy/klassyrc.
 sed -i '1{/^#!/d}' %{buildroot}%{_kf6_applicationsdir}/klassy-settings.desktop
 # Icon aliases and Klassy's four global themes share many files (3.3 MB).
 %fdupes %{buildroot}%{_kf6_sharedir}
+# gtk3-tools' file trigger on %%{_datadir}/icons writes icon-theme.cache for every
+# theme with an index.theme. Own them, so removing Klassy also removes the caches.
+%icon_theme_cache_create_ghost klassy
+%icon_theme_cache_create_ghost klassy-dark
 %find_lang klassy_kwin_deco
 %find_lang klassy_style_config
 cat klassy_kwin_deco.lang klassy_style_config.lang > %{name}.lang
@@ -128,6 +135,8 @@ grep -qx 'WidgetStyle=Klassy' %{buildroot}%{_kf6_sharedir}/kstyle/themes/klassy.
 %{_kf6_sharedir}/color-schemes/OpalFruitsLight.colors
 %{_kf6_sharedir}/icons/klassy/
 %{_kf6_sharedir}/icons/klassy-dark/
+%ghost %{_kf6_sharedir}/icons/klassy/icon-theme.cache
+%ghost %{_kf6_sharedir}/icons/klassy-dark/icon-theme.cache
 %{_kf6_iconsdir}/hicolor/*/apps/klassy-settings.*
 %{_kf6_sharedir}/plasma/desktoptheme/klassy-dark/
 %{_kf6_sharedir}/plasma/desktoptheme/klassy-light/

@@ -83,19 +83,32 @@ rm -r %{buildroot}%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/translate
 # plasma_install_package doesn't keep the execute bit (upstream's install.sh
 # sets it by hand).
 chmod 0755 %{buildroot}%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/ui/tools/*
+# Tag the widget's own translations (contents/locale/*/LC_MESSAGES) with %%lang.
+# They stay in this package: a -lang subpackage would never be installed, as
+# Varanus ignores Recommends and Supplements (solver.onlyRequires).
+%find_lang plasma_applet_%{plasmoid_id} %{name}.lang
 
 %check
 # The widget's QML imports the plugin as org.kde.plasma.panelcolorizer.
 test -f %{buildroot}%{_kf6_qmldir}/org/kde/plasma/panelcolorizer/qmldir
 test -f %{buildroot}%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/metadata.json
 
-%files
+%files -f %{name}.lang
 %license LICENSE
 %doc CHANGELOG.md README.md
 %dir %{_kf6_qmldir}/org/kde/plasma
 %{_kf6_qmldir}/org/kde/plasma/panelcolorizer/
 %dir %{_kf6_plasmadir}
 %dir %{_kf6_plasmadir}/plasmoids
-%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/
+%dir %{_kf6_plasmadir}/plasmoids/%{plasmoid_id}
+%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/metadata.json
+%dir %{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents
+%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/config/
+%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/icons/
+%{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/ui/
+# The .mo files come from %%{name}.lang; find_lang lists no directories.
+%dir %{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/locale
+%dir %{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/locale/*
+%dir %{_kf6_plasmadir}/plasmoids/%{plasmoid_id}/contents/locale/*/LC_MESSAGES
 
 %changelog

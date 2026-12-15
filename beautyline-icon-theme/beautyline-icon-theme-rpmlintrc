@@ -3,3 +3,6 @@
 # (its regex matches "adwaita-icon-theme" and "hicolor-icon-theme"). These are plain
 # icon themes that BeautyLine inherits from; any version of them works.
 addFilter("branding-requires-unversioned (adwaita|hicolor)-icon-theme")
+# The %ghost icon-theme.cache is written by gtk3-tools' file trigger on
+# /usr/share/icons, not by a %post of this package (macros.hicolor).
+addFilter("ghost-files-without-postin")

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# The two settings pages' desktop files run kcmshell6, which kf6-kcmutils ships;
+# klassy Requires it. The check only looks for the binary in this package.
+addFilter("desktopfile-without-binary .* kcmshell6")
+# The %ghost icon-theme.cache files are written by gtk3-tools' file trigger on
+# /usr/share/icons, not by a %post of this package (macros.hicolor).
+addFilter("ghost-files-without-postin")

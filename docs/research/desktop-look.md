@@ -172,14 +172,16 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
   every name in the theme's `defaults` and every widget in its layout script is on disk, that
   `zypper rm klassy` takes only the look and the meta-package, and that removing Kate keeps the
   look. A later run (2026-12-15) adds that `zypper rm -D spectacle` plans only Spectacle and the
-  meta-package. 100 checks pass, among them all look checks. 7 fail, all for one reason outside
+  meta-package. Rerun 2026-12-15 with the 4.4 fixes (command in the script's header): all 107
+  checks pass. An earlier run that day had 100 pass and 7 fail, all for one reason outside
   Varanus: Tumbleweed's `repo-oss` `repomd.xml` (revision 1797174418) names an `appdata-icons`
   file, and MirrorCache sends that file to a mirror that lacks it (mirror.siena.edu, 404 from
   both cdn.opensuse.org and download.opensuse.org). After the desktop install the repo is the
   `openSUSE:repo-oss` service repo on cdn.opensuse.org, which gets a single redirect and fails
   every refresh (the three `locale()` checks, GStreamer, `dup`). A plain container's repo uses
   a metalink, falls back to a mirror with the file (ftp.fau.de: 200), and refreshes cleanly, even
-  with `libzypp-plugin-appdata` installed and keys imported again. Rerun once that mirror syncs.
+  with `libzypp-plugin-appdata` installed and keys imported again. By the rerun the problem
+  had gone; not checked whether that mirror synced or MirrorCache stopped choosing it.
 - Package review (task 4.4, `package-reviewer`, all five packages): fixes applied and rebuilt
   2026-12-15. Every package builds with no rpmlint warning except Klassy's upstream
   `gzipped-svg-icon` (and `unstripped-binary-or-object`, which only local builds report).
@@ -193,7 +195,31 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 ## VM test of the look (task 5.1, 2026-12-15)
 `tests/installer/look-check.sh` (sourced by `tests/installer/agama-vm-test.sh`, helper
 `tests/installer/look_vm.py`). Developed in the look VM with our local RPMs and a new user; all its
-checks pass there. A full install run is still to do.
+checks pass there.
+
+Full install runs, 2026-12-15, with the five packages from task 4.4 served locally:
+`MIRROR=1 LOCAL_RPMS="build-out/klassy build-out/plasma-panel-colorizer
+build-out/beautyline-icon-theme build-out/plasma-theme build-out/desktop-kde"
+[SECUREBOOT=0] tests/installer/agama-vm-test.sh` (stock Agama ISO).
+
+| Run | Boots checked | Result |
+|---|---|---|
+| Secure Boot on | kernel-default 7.3.8-1, then kernel-cachyos 7.3.8-1 | 89 pass, 0 fail |
+| `SECUREBOOT=0` | kernel-cachyos 7.3.8-1 | 68 pass, 0 fail |
+
+On each boot: theme, Klassy style and title bars, colors, panel theme and BeautyLine icons in
+use; the top bar's widgets in order and the dock; exactly two panels; pins `steam`, Lutris,
+Konsole, Dolphin (the installed default apps); a maximized Konsole at y=36 reaching the bottom
+edge; dock hidden (1 color in its box), then back (1292 colors); no core dumps. Screenshots
+(`build-out/vm/agama-run{,-nosb}/*-plasma.ppm`, `*-maximized.ppm`, `*-dock-back.ppm`) show the
+pills, the centered clock and the dock as designed, and match across all three boots.
+
+Seen in the screenshots, not part of the look's checks: Konsole's terminal keeps Breeze's
+default background (the look sets no Konsole profile), and under kernel-cachyos the shell prompt shows
+the host name `cachyos`. The installed system sets no host name, so the kernel's built-in
+default shows: `kernel-cachyos/config.cachyos` has `CONFIG_DEFAULT_HOSTNAME="cachyos"`, and the
+same install's journal says `localhost` under kernel-default. Not a look issue; a fix belongs in
+`kernel-cachyos/config.varanus` (docs/roadmap.md).
 
 | What | How it is read |
 |---|---|
@@ -207,6 +233,27 @@ checks pass there. A full install run is still to do.
   `input-send-event` does. The dock comes back after about one second of sliding along the
   bottom edge; separate short moves only show the edge glow.
 - Tumbleweed's `uptime` has no `-s`; the core dump check uses `/proc/stat` `btime` as `-S @<epoch>`.
+
+## Scenarios by hand (task 5.2, 2026-12-15)
+In the look VM, `build-out/vm/look/`: an overlay on a copy of the `SECUREBOOT=0` run's installed
+disk above (kernel-cachyos, the five local packages). Helpers: `env.sh` and `login.sh` there
+(`loginas USER`, `state USER`, `png NAME`); screenshots in `build-out/vm/look/shots/` and `review/` (the set for task 5.3). Each
+"logs in again" is a fresh SDDM login after the user's sessions were ended.
+
+| Scenario (spec) | What was done | Result |
+|---|---|---|
+| All installed (Pinned apps) | stub `brave-browser.desktop` and `com.discordapp.Discord.desktop` in `/usr/share/applications`, then a new user's first login | dock pins Brave, Steam, Lutris, Discord, Konsole, Dolphin in that order, BeautyLine icons for all six (`pins-six.png`) |
+| Changed panels | that user unpins Discord (plasmashell `evaluateScript`); the Varanus layout script gets an extra Trash widget in the dock; log in again | five pins, no Trash widget: the user's panels stay |
+| Another global theme | a new user (Varanus at first login) runs `lookandfeeltool -a org.kde.breezedark.desktop`; log in again | Breeze Dark, Breeze style and title bars, `breeze-dark` icons, default panel theme; still two panels |
+| Back to Varanus | the same user runs `lookandfeeltool --apply io.github.nwyfre.varanus.desktop --resetLayout`; log in again | Klassy, Varanus colors and panel theme, BeautyLine, top bar and six pins (`back-to-varanus.png`) |
+| User from before this change | `rpm -e --nodeps varanus-desktop-kde-look`, a new user logs in (Breeze, one bottom panel, pins System Settings, Discover, file manager); the look RPM goes back in (`rpm -V` clean); log in again | panels and pins unchanged; the theme switches to Varanus, since the user never picked one (`old-before.png`, `old-after.png`) |
+| Flatpak app | `flatpak install flathub org.kde.kcalc` (runtime `org.kde.Platform` 6.11), run in a Varanus session | starts; maps the runtime's `plugins/styles/breeze6.so`, so Breeze widgets in the Varanus colors, Klassy title bar from KWin; no core dump (`flatpak-kcalc.png`) |
+| Remove Klassy | `zypper -n rm klassy`; log in again | removes exactly `klassy`, `varanus-desktop-kde`, `varanus-desktop-kde-look` (package lists before and after); vendor `kdeglobals` and `klassyrc` gone; Plasma starts with Breeze style, title bars, colors and icons, no Klassy in `kwin_wayland`, no core dump; the user's two panels stay (`no-klassy.png`) |
+
+- With BeautyLine gone, the Brave stub's pin is blank: its `Icon=brave-browser` exists in
+  BeautyLine only. The real Brave RPM ships its own icon (not checked here).
+- Klassy: each user's `~/.config/klassy/klassyrc` holds only `[Global] LookAndFeelSet=...`, not
+  a copy of the vendor values. Whether saving Klassy's settings dialog copies them is not tested.
 
 ## To verify before shipping (unverified)
 

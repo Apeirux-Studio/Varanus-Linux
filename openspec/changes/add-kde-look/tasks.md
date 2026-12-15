@@ -29,14 +29,14 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 ## 4. The look package
 
 - [x] 4.1 Subpackage `varanus-desktop-kde-look` in `desktop-kde/`: global theme (`metadata.json`, `defaults`, layout script per design.md D4 and D5, preview), vendor `kdeglobals` and `klassyrc`, Requires on the four packages; `varanus-desktop-kde` requires it; version bump with a `.changes` entry; verify `tools/check desktop-kde/` and `tools/local-build desktop-kde`
-- [ ] 4.2 Extend `tests/varanus-desktop-kde/install-test.sh`: look files in place, every name in `defaults` exists on disk, `zypper rm klassy` removes the look and the meta-package and no default app, `zypper rm kate` keeps the look; verify it passes in a container
+- [x] 4.2 Extend `tests/varanus-desktop-kde/install-test.sh`: look files in place, every name in `defaults` exists on disk, `zypper rm klassy` removes the look and the meta-package and no default app, `zypper rm kate` keeps the look; verify it passes in a container
 - [x] 4.3 `tools/tw-pkg plan` on the new RPMs; give each Recommends a Requires or a baseline skip with a reason; verify a second run has nothing untriaged
 - [x] 4.4 Review by the `package-reviewer` agent, for all five packages (user OK to run the agent); fix what it finds; verify `tools/check`
 
 ## 5. VM test
 
-- [ ] 5.1 Extend `tests/installer/agama-vm-test.sh` after the login: theme, style, decoration and icons in use, both panels with the expected widgets in order, pins match the installed apps, no core dumps, screenshots of the desktop, a maximized window and the dock brought back; verify `tools/check tests/installer/` and a run with `MIRROR=1 LOCAL_RPMS=...`, Secure Boot on (both kernels) and `SECUREBOOT=0`
-- [ ] 5.2 By hand in that VM: the scenarios of "The user's choices win", "Remove Klassy", a Qt Flatpak app, and all six pins with stub desktop files for Brave and Discord; verify each is in the research note
+- [x] 5.1 Extend `tests/installer/agama-vm-test.sh` after the login: theme, style, decoration and icons in use, both panels with the expected widgets in order, pins match the installed apps, no core dumps, screenshots of the desktop, a maximized window and the dock brought back; verify `tools/check tests/installer/` and a run with `MIRROR=1 LOCAL_RPMS=...`, Secure Boot on (both kernels) and `SECUREBOOT=0`
+- [x] 5.2 By hand in that VM: the scenarios of "The user's choices win", "Remove Klassy", a Qt Flatpak app, and all six pins with stub desktop files for Brave and Discord; verify each is in the research note
 - [ ] 5.3 Show the user the screenshots (title-bar buttons, pills, dock, colors) and adjust until approved (user OK)
 
 ## 6. Ship

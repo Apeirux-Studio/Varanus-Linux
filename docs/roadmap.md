@@ -14,9 +14,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `org.kde.konsole`, `org.kde.dolphin`) and the kimpanel language list (copy it from Plasma's
 > `layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js`). The trial theme is
 > in `build-out/vm/look/lnf/`; its `defaults` must name `ColorScheme=Varanus`, icons `BeautyLine`
-> and Plasma theme `Varanus`. Open, ask the user: what `klassyrc` holds (the trial used Klassy's
-> defaults; design.md doesn't say), and the preview image (needs a VM screenshot of the final
-> look, maybe a placeholder until 5.3). Unverified: with Sweet's `colors` file left out, panel
+> and Plasma theme `Varanus`. `klassyrc`: the five settings in design.md D10 (user, 2026-12-15). The preview image is a placeholder until the 5.3
+> screenshots (user, 2026-12-15). Unverified: with Sweet's `colors` file left out, panel
 > text should follow the system scheme; check in the VM (task 5). Notes: Panel Colorizer also
 > Requires `glib2-tools`; BeautyLine drops 23 symlinks (D9). The VM disk in `build-out/vm/look/`
 > is powered off; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).

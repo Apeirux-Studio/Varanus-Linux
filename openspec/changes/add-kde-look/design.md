@@ -95,6 +95,14 @@ off, but a user who adds the widget again gets it on. So the package requires bo
 Tag 3.0.5 from Garuda's GitLab, own name, artwork unchanged (decisions.md "Desktop look"). Only the
 23 dangling symlinks may be dropped if the build rejects them.
 
+### D10. `klassyrc` changes only shape and behavior (user, 2026-12-15)
+Colors come from `Varanus.colors`. `klassyrc` sets five things and leaves the rest to Klassy's
+defaults (title-bar height, button order, shadows, title alignment), so an upstream update has
+little to break: window corners rounded like the top-bar pills (14 px); plain icon buttons, not
+colored dots, with a teal hover and a red hover on close; solid title bars, so KWin doesn't blur
+behind every window; a thin window outline. Key names: from Klassy's source, at task 4.1.
+Alternative: no `klassyrc` (Klassy as released; looks close to Breeze).
+
 ## Risks / Trade-offs
 
 - [A new Plasma version breaks Klassy or Panel Colorizer] → A style or decoration that doesn't

@@ -3,19 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look`, continue at task 3.1, `desktop-kde/Varanus.colors`
-> and its contrast test (`openspec/changes/add-kde-look/`, 9 of 24 tasks done).
-> In progress: task group 2 is done (2026-12-15): `klassy/`, `plasma-panel-colorizer/` and
-> `beautyline-icon-theme/` build locally with no package-check errors; their metas are in
-> `obs/packages/` but not applied, no `.obs/workflows.yml` steps yet (task 6.1). Notes for later:
-> Panel Colorizer also Requires `glib2-tools` (gdbus fallback); BeautyLine drops 23 symlinks into the
-> author's home (build rejects them, D9) and has an rpmlintrc for a false branding error. Not in
-> git, needed later: `build-out/vm/look/layout.js` (working layout script, base for 4.1),
-> `build-out/sweet-kde/` (Sweet at `e8865ce`, with `colors.py` to list its colors, for 3.2). The VM
-> disk in `build-out/vm/look/` is powered off, with Klassy, Panel Colorizer and a trial theme as the
-> default; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).
-> osc in the tools container asked for a password this session (no keyring): read upstream
-> sources from git instead, or set up osc auth before OBS writes.
+> Next (2026-12-15): `/opsx:apply add-kde-look`, continue at task 4.1, the `varanus-desktop-kde-look`
+> subpackage (`openspec/changes/add-kde-look/`, 11 of 24 tasks done).
+> In progress: groups 2 and 3 are done (2026-12-15). `desktop-kde/Varanus.colors` passes
+> `tests/varanus-desktop-kde/contrast-test.py` (130 pairs, lowest 4.74:1). `plasma-theme/`
+> (`varanus-plasma-theme`) recolors Sweet at build time from `colormap` and builds locally.
+> The five metas are in `obs/packages/` but not applied, no `.obs/workflows.yml` steps yet (6.1).
+> For 4.1: start from `build-out/vm/look/layout.js` (not in git). It lacks the Brave and Discord
+> pins (order: `brave-browser`, `steam`, `net.lutris.Lutris`, `com.discordapp.Discord`,
+> `org.kde.konsole`, `org.kde.dolphin`) and the kimpanel language list (copy it from Plasma's
+> `layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js`). The trial theme is
+> in `build-out/vm/look/lnf/`; its `defaults` must name `ColorScheme=Varanus`, icons `BeautyLine`
+> and Plasma theme `Varanus`. Open, ask the user: what `klassyrc` holds (the trial used Klassy's
+> defaults; design.md doesn't say), and the preview image (needs a VM screenshot of the final
+> look, maybe a placeholder until 5.3). Unverified: with Sweet's `colors` file left out, panel
+> text should follow the system scheme; check in the VM (task 5). Notes: Panel Colorizer also
+> Requires `glib2-tools`; BeautyLine drops 23 symlinks (D9). The VM disk in `build-out/vm/look/`
+> is powered off; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).
 > Read the tasks, design and note, not upstream sources in full. `add-desktop-kde` is
 > archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
 > `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off

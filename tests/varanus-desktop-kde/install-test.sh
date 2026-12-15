@@ -98,6 +98,18 @@ check "the theme's Id matches its directory" grep -q "\"Id\": \"$lnf\"" "$lnf_di
 check "the theme has a layout script" test -s "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "the theme has a preview" test -s "$lnf_dir/contents/previews/preview.png"
 check "Klassy's vendor settings" grep -qx 'WindowCornerRadius=14' /usr/etc/xdg/klassy/klassyrc
+# Spec desktop-kde-look "Plain desktop" and "Konsole in the Varanus colors".
+check "the theme picks the plain desktop" \
+  grep -qx 'Containment=org.kde.desktopcontainment' "$lnf_dir/contents/defaults"
+check "Konsole's vendor default profile is Varanus" \
+  grep -qx 'DefaultProfile=Varanus.profile' /usr/etc/xdg/konsolerc
+check "the Varanus profile uses the Varanus colors" \
+  grep -qx 'ColorScheme=Varanus' /usr/share/konsole/Varanus.profile
+check "the Varanus Konsole color scheme" test -s /usr/share/konsole/Varanus.colorscheme
+check "the layout's launcher icon is installed" \
+  test -s /usr/share/icons/hicolor/scalable/apps/varanus-launcher.svg
+check "and the layout names it" grep -q '"icon", "varanus-launcher"' \
+  "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js"
 # Every name in the theme's defaults must be on disk, or Plasma falls back without a word.
 # A key this table doesn't know fails, so a new one gets a check too.
 group=
@@ -114,6 +126,10 @@ while IFS= read -r line; do
     # The decoration's theme name: Klassy has one theme, inside its plugin.
     '[kwinrc][org.kde.kdecoration2]/theme') f=/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.${v,,}.so ;;
     '[ksplashrc][KSplash]/Theme') f=/usr/share/plasma/look-and-feel/$v ;;
+    # The desktop containment, a compiled or a QML-only Plasma applet.
+    '[Desktop][org.kde.plasma.desktop]/Containment')
+      f=$(compgen -G "/usr/lib64/qt6/plugins/plasma/applets/$v.so" ||
+        compgen -G "/usr/share/plasma/plasmoids/$v") ;;
     *) f= ;;
   esac
   check "theme default $group $key=$v is on disk${f:+ ($f)}" test -n "$f" -a -e "$f"
@@ -127,12 +143,17 @@ check "the CPU, GPU and memory sensors are installed" bash -c \
   'for s in cpu gpu memory; do test -e /usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_$s.so || exit 1; done'
 check "Panel Colorizer's C++ plugin is installed" \
   test -e /usr/lib64/qt6/qml/org/kde/plasma/panelcolorizer/libpanelcolorizerplugin.so
-# Spec desktop-kde-look "A removed theme part doesn't break the desktop": removing a part
-# takes the look and the meta-package with it, and nothing else. Dry run here, for real below.
+# Spec desktop-kde-look "A removed theme part doesn't break the desktop": removing Klassy
+# takes only the meta-package with it, as for a default app; removing another part takes the
+# look and the meta-package, and nothing else. Dry runs here, for real below.
 rm_plan=$(zypper -n rm -D klassy 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
   sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
-check "zypper rm klassy would remove only the look and the meta-package (got: $rm_plan)" \
-  test "$rm_plan" = "klassy varanus-desktop-kde varanus-desktop-kde-look "
+check "zypper rm klassy would remove only the meta-package (got: $rm_plan)" \
+  test "$rm_plan" = "klassy varanus-desktop-kde "
+rm_plan=$(zypper -n rm -D beautyline-icon-theme 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 |
+  tr -s ' \n' '\n' | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
+check "zypper rm beautyline-icon-theme would remove only the look and the meta-package (got: $rm_plan)" \
+  test "$rm_plan" = "beautyline-icon-theme varanus-desktop-kde varanus-desktop-kde-look "
 # Panel Colorizer only Recommends Spectacle (design.md D8 of add-kde-look): removing the
 # default app takes the meta-package, as for any default app, but not the widget or the look.
 rm_plan=$(zypper -n rm -D spectacle 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
@@ -161,14 +182,23 @@ check "and doesn't bring kate back" not grep -qw kate <<<"$dup"
 check "the look stays after removing kate" quiet rpm -q varanus-desktop-kde-look
 check "and the vendor theme with it" test -s /usr/etc/xdg/kdeglobals
 
-# Now remove Klassy for real: the look's defaults go, every default app stays.
+# Now remove Klassy for real (the meta-package went with Kate): the look stays.
 before=$(pkgs)
 zypper -n -q rm klassy >/dev/null || { echo "FAIL: remove klassy"; fail=1; }
 gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
-check "removing klassy removes only Klassy and the look (got: $gone)" \
-  test "$gone" = "klassy varanus-desktop-kde-look "
+check "removing klassy removes only Klassy (got: $gone)" test "$gone" = "klassy "
+check "the look and its vendor theme stay" \
+  test -s /usr/etc/xdg/kdeglobals -a -d "$lnf_dir" -a -s /usr/etc/xdg/konsolerc
+
+# Then BeautyLine: the look's defaults go, every default app stays.
+before=$(pkgs)
+zypper -n -q rm beautyline-icon-theme >/dev/null || { echo "FAIL: remove beautyline-icon-theme"; fail=1; }
+gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
+check "removing beautyline-icon-theme removes only it and the look (got: $gone)" \
+  test "$gone" = "beautyline-icon-theme varanus-desktop-kde-look "
 check "and the vendor theme files with it" \
-  not test -e /usr/etc/xdg/kdeglobals -o -e /usr/etc/xdg/klassy/klassyrc -o -e "$lnf_dir"
+  not test -e /usr/etc/xdg/kdeglobals -o -e /usr/etc/xdg/klassy/klassyrc -o -e "$lnf_dir" \
+  -o -e /usr/etc/xdg/konsolerc
 for p in "${apps[@]}"; do
   [[ $p = kate ]] && continue  # removed above on purpose
   check "still installed: $p" quiet rpm -q "$p"

@@ -19,24 +19,27 @@ launcher.currentConfigGroup = ["General"];
 // size of the tray icons: Kickoff's button icon fills the panel height.
 launcher.writeConfig("icon", "varanus-launcher");
 // A fixed-size spacer ends a pill (see islands).
+const gaps = [];
 const gap = () => {
     const spacer = bar.addWidget("org.kde.plasma.panelspacer");
     spacer.currentConfigGroup = ["General"];
     spacer.writeConfig("expanding", false);
     spacer.writeConfig("length", 6);
+    gaps.push(spacer);
 };
 gap();
 // Open apps only, no pins (those are in the dock); a click focuses the app.
 const open = bar.addWidget("org.kde.plasma.icontasks");
 open.currentConfigGroup = ["General"];
 open.writeConfig("launchers", []);
-bar.addWidget("org.kde.plasma.panelspacer");
+const leftWidgets = 2; // launcher, open apps
+const toClock = bar.addWidget("org.kde.plasma.panelspacer");
 const clock = bar.addWidget("org.kde.plasma.digitalclock");
 // A fixed size below the automatic one leaves room above and below the two lines.
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("autoFontAndSize", false);
 clock.writeConfig("fontSize", 8);
-bar.addWidget("org.kde.plasma.panelspacer");
+const fromClock = bar.addWidget("org.kde.plasma.panelspacer");
 
 const monitor = bar.addWidget("org.kde.plasma.systemmonitor");
 monitor.currentConfigGroup = ["Appearance"];
@@ -61,8 +64,10 @@ const inputMethodLanguages = ["as", "bn", "bo", "brx", "doi", "gu", "hi", "ja", 
     "ks", "lep", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "si", "ta", "te",
     "th", "ur", "vi", "zh_CN", "zh_TW"];
 gap();
+let rightWidgets = 2; // system monitor, tray
 if (inputMethodLanguages.indexOf(languageId) !== -1) {
     bar.addWidget("org.kde.plasma.kimpanel");
+    rightWidgets += 1;
 }
 bar.addWidget("org.kde.plasma.systemtray");
 
@@ -89,7 +94,9 @@ const pill = (left, right) => {
     const border = { enabled: true, customSides: false, width: 1, color: teal,
         custom: { widths: sides(0, 0), margin: { enabled: false, side: sides(0, 0) },
             radius: { enabled: false, corner: corners(0) } } };
-    const shadow = { enabled: false, size: 5, xOffset: 0, yOffset: 0 };
+    // Off, but Panel Colorizer reads its color.
+    const shadow = { enabled: false, color: Object.assign({}, teal, { custom: "#000000" }),
+        size: 5, xOffset: 0, yOffset: 0 };
     return {
         enabled: true, blurBehind: false, backgroundClipping: false, opacity: 1, spacing: 0,
         backgroundColor: { enabled: true, sourceType: 1, systemColor: "backgroundColor",
@@ -103,11 +110,37 @@ const pill = (left, right) => {
         fontConfig: { enabled: false, font: {} }
     };
 };
+const side = 12; // inner side padding of every pill
 // Floating dialogs stay off: they trigger a plasmashell crash loop (Panel Colorizer issue #603).
 colorizer.writeConfig("globalSettings", JSON.stringify({
-    widgets: { normal: pill(12, 12) },
+    widgets: { normal: pill(side, side) },
     nativePanel: { background: { enabled: false, opacity: 1, shadow: false },
         floatingDialogs: false, floatingDialogsAllowOverride: false }
+}));
+// Centering the clock. Plasma sizes the two expanding spacers from the widgets' widths and leaves
+// out the pills' side margins, which pushed the clock 20 px left of center. Each expanding spacer
+// gets a negative margin as wide as the margins it leaves out: those of the pills on its outer
+// side and half of the clock's. The spacers need Panel Colorizer settings for that, so they are
+// no longer skipped; the fixed gaps stay without a pill.
+colorizer.writeConfig("blacklistSpacers", false);
+colorizer.writeConfig("blacklistIslandSeparator", false);
+const spacerPill = (enabled, outerWidgets) => {
+    const half = -side * (2 * outerWidgets + 1) / 2;
+    const config = pill(half, half);
+    config.enabled = enabled;
+    config.backgroundColor.enabled = false;
+    config.border.enabled = false;
+    config.margin.side.top = 0;
+    config.margin.side.bottom = 0;
+    return { disabledFallback: false, normal: config };
+};
+const override = (preset, widgets) =>
+    widgets.map(w => ({ id: w.id, name: w.type, presets: [preset] }));
+colorizer.writeConfig("configurationOverrides", JSON.stringify({
+    overrides: { gap: spacerPill(false, 0), toClock: spacerPill(true, leftWidgets),
+        fromClock: spacerPill(true, rightWidgets) },
+    associations: override("gap", gaps).concat(override("toClock", [toClock]),
+        override("fromClock", [fromClock]))
 }));
 // Dock: centered, sized to its icons, out of the way of windows.
 const dock = new Panel;

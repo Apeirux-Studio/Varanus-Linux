@@ -3,44 +3,43 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 18 of 28 tasks
-> done, 4/4 artifacts). Task 5.3 is done: the user approved the look (top bar `pill-v4`, open-apps
-> pill with icons only). 1) Task 5.4 first part: center the clock again. In `pill-v4` it is 20 px
-> left of center (pill x 580-659 on a 1280 screen). The two expanding spacers don't account for
-> Panel Colorizer's Layout margins; the old layout used per-widget `configurationOverrides`
-> margins to keep it within 7 px. 2) Tasks 4.5 (move the Klassy Requires from the look subpackage
-> to `varanus-desktop-kde`; Konsole files, launcher icon and `hicolor-icon-theme` are already in
-> the working-tree spec), 4.6 (install test), 3.3 (contrast test for Konsole), then rebuild
-> `desktop-kde`, update `tests/installer/look-check.sh` and rerun 4.2 and 5.1 (task 5.4).
-> 3) Then 6.1 (user OK: OBS push of the four packages).
+> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 20 of 28 tasks
+> done, 4/4 artifacts). 1) Task 3.3: extend `tests/varanus-desktop-kde/contrast-test.py` to
+> `desktop-kde/Varanus.colorscheme`. 2) Rest of task 5.4: reset the look VM overlay (below),
+> install the rebuilt `build-out/desktop-kde/*.rpm` (0.2.0, built 2026-12-15 with this session's
+> layout), update `tests/installer/look-check.sh` (top bar order with open apps, pills not
+> floating, the clock pill's center within 2 px of the screen's, desktop containment, Konsole's
+> default profile; `build-out/vm/look/pills.py PNG` measures pill x ranges from row 18 and can
+> move into it), then rerun 5.1 and the "Remove Klassy" scenario of 5.2. 3) Then 6.1 (user OK:
+> OBS push of the four packages).
+> Ask the user (seen 2026-12-15, older than this session): with no app open, the open-apps pill
+> is an empty pill; with the input method widget (CJK and other languages) the tray pill has a
+> blank space on its left (the empty widget's margins).
+> Done 2026-12-15: clock centered (5.4 first part; design.md D4, desktop-look.md "Pills": negative
+> margins on the expanding spacers through Panel Colorizer overrides, 1 px off with 1 or 3 apps,
+> 2 px for a Japanese user). 4.5: Klassy is required by `varanus-desktop-kde`, not the look;
+> `BuildRequires: hicolor-icon-theme` and an rpmlint filter. 4.6: install test, 119 PASS in a
+> container (`build-out/install-test-4.6.log`).
 > In progress: uncommitted 0.2.0 packaging. The working tree's `desktop-kde` spec, `.changes` and
-> rpmlintrc are 0.2.0 plus this session's additions (Konsole files, launcher icon); a copy of that
-> diff against 91730d1 is in `build-out/desktop-kde-0.2.0-wip.patch`. Never commit them before
-> the four packages are published (commit 91730d1 pushed 0.2.0 too early; `main` builds 0.1.0). To
-> get 0.2.0 back after a reset: `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec
-> desktop-kde/varanus-desktop-kde.changes desktop-kde/varanus-desktop-kde-rpmlintrc`, then
-> `git apply` the patch's remaining hunks, then `git restore --staged desktop-kde/`.
-> Done 2026-12-15 (5.3, verified by hand in the look VM): plain desktop
-> (`[Desktop][org.kde.plasma.desktop] Containment=org.kde.desktopcontainment` in the theme's
-> `defaults`); Konsole `Varanus.colorscheme`/`Varanus.profile` with `/usr/etc/xdg/konsolerc`;
-> Klassy fallback (decisions.md "Desktop look", changed 2026-12-15: only the klassy RPM removed,
-> look stays, Breeze title bars); top bar not floating, 36 px, 32 px pills, radius 11, one 1 px
-> border (`borderSecondary` off), widget spacing 0, 6 px spacers, own padded launcher icon
-> `desktop-kde/varanus-launcher.svg` (Kickoff's icon fills the panel height). design.md D4 and D11.
-> Review shots: `build-out/vm/look/review/` (`pill-v4*`, `plain-desktop`, `konsole`,
-> `klassy-removed-look-stays`). The research note doesn't have 5.3's findings yet (task 7.2).
+> rpmlintrc are 0.2.0 plus tasks 4.5 and 5.3 (Klassy Requires moved, Konsole files, launcher
+> icon); a copy of that diff against 91730d1 is in `build-out/desktop-kde-0.2.0-wip.patch`
+> (refreshed 2026-12-15). Never commit them before the four packages are published (commit
+> 91730d1 pushed 0.2.0 too early; `main` builds 0.1.0). To get 0.2.0 back after a reset:
+> `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec desktop-kde/varanus-desktop-kde.changes
+> desktop-kde/varanus-desktop-kde-rpmlintrc`, then `git apply` the patch's remaining hunks, then
+> `git restore --staged desktop-kde/`.
 > Look VM, `build-out/vm/look/` (powered off): `disk.qcow2` is an overlay on `base.qcow2`, a copy of
 > the 2026-12-15 `SECUREBOOT=0` install (kernel-cachyos, the five local packages, user gamer).
-> The overlay adds test users, the Konsole files, the launcher icon, the containment key, the
-> latest layout script and klassy reinstalled with `rpm -i --nodeps`; reset it before 5.4's
-> reruns: `qemu-img create -f qcow2 -b "$PWD/build-out/vm/look/base.qcow2" -F qcow2
+> The overlay has test users and hand-installed files; reset it before 5.4's reruns:
+> `qemu-img create -f qcow2 -b "$PWD/build-out/vm/look/base.qcow2" -F qcow2
 > build-out/vm/look/disk.qcow2`. Never back it with an `agama-run*` disk. Source `env.sh` and
 > `login.sh` there (`up`, `wait_ssh`, `loginas USER`, `state USER`, `png NAME`). `variant.sh NAME
 > X X` installs the repo's layout script, logs in a new user NAME, and crops the bar to
-> `shots/NAME-bar.png` (its BAR/VMARGIN arguments no longer apply). Gotchas: HMP `mouse_move` doesn't
-> move KWin's pointer (`up` adds a USB tablet; `click X Y` uses QMP); the dock needs about one
-> second of sliding along the bottom edge. Read the tasks, design and note, not upstream sources
-> in full. ISO Build15.2 passes the VM test with Secure Boot on and off.
+> `shots/NAME-bar.png`. Gotchas: HMP `mouse_move` doesn't move KWin's pointer (`up` adds a USB
+> tablet; `click X Y` uses QMP); the dock needs about one second of sliding along the bottom edge;
+> Qt 6's `qml` tool on the host is `/usr/lib/qt6/bin/qml` and needs `QT_FORCE_STDERR_LOGGING=1`.
+> Read the tasks, design and note, not upstream sources in full. ISO Build15.2 passes the VM test
+> with Secure Boot on and off.
 > (user action) On hardware: Wi-Fi passwords with KWallet off (docs/research/kwallet.md).
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS

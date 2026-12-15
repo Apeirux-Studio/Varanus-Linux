@@ -120,6 +120,20 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 - Plasma's spacers ignore the margins Panel Colorizer adds, so margins push the clock off center:
   21 px at 1280 wide with 8 px on every pill, 0 with none. With margins on the launcher and system
   monitor only, it is 6.5 px at 1280 and 2.5 px at 1920, and the pills have enough padding.
+- Why, and the fix (2026-12-15, task 5.4). The spacer (plasma-workspace 6.8
+  `applets/panelspacer/main.qml`) sums the widgets' `Layout.preferredWidth` on each side and
+  leaves out their `Layout.leftMargin`/`rightMargin`, which is how Panel Colorizer adds a pill's
+  margin (8.3.0 `CustomBackground.qml`). The row is too wide by all the margins, and the layout
+  shrinks both spacers by their size, the left one more. A negative margin on each expanding
+  spacer, as wide as the margins it leaves out (the pills on its outer side, half the clock's),
+  removes the overflow. Qt accepts negative Layout margins: an offscreen QML model of the bar went
+  from 25.5 px to 0.5 px off center. Panel Colorizer applies settings to spacers only with
+  `blacklistSpacers=false` and `blacklistIslandSeparator=false`; the fixed spacers then get an
+  override with the pill switched off, and islands still work. In the VM (1280 wide, 12 px pill
+  margins) the clock pill is 1 px left of center with one or three open apps, and 2 px with the
+  input method widget (Japanese user). An override replaces the whole config, so it also needs
+  the shadow colors: without them Panel Colorizer logs `TypeError: Cannot read property
+  'sourceType' of undefined`. Not covered: the user moving or adding widgets later.
 - Per-widget settings go in the widget's `configurationOverrides`, by widget id and name. An
   override replaces the whole widget config, so it needs every key.
 - System monitor: `[SensorLabels]` sets the names. Short names got cut off ("RA..."); a label of

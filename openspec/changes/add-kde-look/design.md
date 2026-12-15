@@ -71,7 +71,10 @@ KWallet's file stays in `/etc/xdg` (decisions.md "KWallet off by default").
   clock (fixed 8 pt), spacer, one
   `org.kde.plasma.systemmonitor` widget with `cpu/all/usage`, `gpu/all/usage` and
   `memory/physical/usedPercent`, fixed spacer, system tray, Panel Colorizer. Two expanding
-  spacers are meant to center the clock; at task 5.3 it was 20 px left of center (to fix, task 5.4).
+  spacers center the clock. Plasma sizes them without the pills' side margins, so each gets a
+  negative margin through Panel Colorizer: the margins of the pills on its outer side and half
+  the clock's (task 5.4). Panel Colorizer's settings reach spacers only when its two spacer
+  blacklists are off; the fixed spacers then get an override that switches the pill off.
   The input method widget is added for the same languages as in Plasma's default panel.
 - Bottom: fit to content, centered, floating, `dodgewindows`, `org.kde.plasma.icontasks`.
 - Panel Colorizer's preset goes into the widget's own config: one pill per widget, colors from

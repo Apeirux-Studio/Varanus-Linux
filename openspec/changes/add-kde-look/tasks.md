@@ -35,8 +35,8 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 - [x] 4.3 `tools/tw-pkg plan` on the new RPMs; give each Recommends a Requires or a baseline skip with a reason; verify a second run has nothing untriaged
 - [x] 4.4 Review by the `package-reviewer` agent, for all five packages (user OK to run the agent); fix what it finds; verify `tools/check`
 
-- [ ] 4.5 Task 5.3 results in the look package (design.md D2, D4, D11): move the Klassy Requires from the look to `varanus-desktop-kde`, the look requires `hicolor-icon-theme`; Konsole files, launcher icon and the containment key (already in the working tree); verify `tools/check desktop-kde/` and `tools/local-build desktop-kde`, and `rpm -qp --requires` on both
-- [ ] 4.6 Update `install-test.sh`: `zypper rm klassy` removes only the meta-package and keeps the look; `zypper rm beautyline-icon-theme` removes the look and the meta-package and no default app; Konsole files, launcher icon and the containment line in place; verify it passes in a container
+- [x] 4.5 Task 5.3 results in the look package (design.md D2, D4, D11): move the Klassy Requires from the look to `varanus-desktop-kde`, the look requires `hicolor-icon-theme`; Konsole files, launcher icon and the containment key (already in the working tree); verify `tools/check desktop-kde/` and `tools/local-build desktop-kde`, and `rpm -qp --requires` on both
+- [x] 4.6 Update `install-test.sh`: `zypper rm klassy` removes only the meta-package and keeps the look; `zypper rm beautyline-icon-theme` removes the look and the meta-package and no default app; Konsole files, launcher icon and the containment line in place; verify it passes in a container
 
 ## 5. VM test
 

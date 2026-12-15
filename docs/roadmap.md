@@ -3,15 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-14): `/opsx:apply add-kde-look`, continue at task 2.1, the `klassy/` package
-> (`openspec/changes/add-kde-look/`, planning done, 6 of 24 tasks done).
-> In progress: task group 1 (VM trial) is done: every part works on Plasma 6.8.4, and the vendor
-> default works from `/usr/etc/xdg/kdeglobals` (docs/research/desktop-look.md "VM trial of the
-> parts"). Groups 2 and 3 are packaging and need no VM. Not in git, needed later:
-> `build-out/vm/look/layout.js` (working layout script, base for 4.1), `build-out/sweet-kde/`
-> (Sweet at `e8865ce`, with `colors.py` to list its colors, for 3.2). The VM disk in
-> `build-out/vm/look/` is powered off, with Klassy, Panel Colorizer and a trial theme as the
+> Next (2026-12-15): `/opsx:apply add-kde-look`, continue at task 3.1, `desktop-kde/Varanus.colors`
+> and its contrast test (`openspec/changes/add-kde-look/`, 9 of 24 tasks done).
+> In progress: task group 2 is done (2026-12-15): `klassy/`, `plasma-panel-colorizer/` and
+> `beautyline-icon-theme/` build locally with no package-check errors; their metas are in
+> `obs/packages/` but not applied, no `.obs/workflows.yml` steps yet (task 6.1). Notes for later:
+> Panel Colorizer also Requires `glib2-tools` (gdbus fallback); BeautyLine drops 23 symlinks into the
+> author's home (build rejects them, D9) and has an rpmlintrc for a false branding error. Not in
+> git, needed later: `build-out/vm/look/layout.js` (working layout script, base for 4.1),
+> `build-out/sweet-kde/` (Sweet at `e8865ce`, with `colors.py` to list its colors, for 3.2). The VM
+> disk in `build-out/vm/look/` is powered off, with Klassy, Panel Colorizer and a trial theme as the
 > default; source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`).
+> osc in the tools container asked for a password this session (no keyring): read upstream
+> sources from git instead, or set up osc auth before OBS writes.
 > Read the tasks, design and note, not upstream sources in full. `add-desktop-kde` is
 > archived; its behavior is in `openspec/specs/` (`desktop-kde`, `installer-software`,
 > `location-service`). ISO Build15.2 passes the VM test with Secure Boot on and off

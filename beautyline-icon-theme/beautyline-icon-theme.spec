@@ -1,0 +1,63 @@
+#
+# spec file for package beautyline-icon-theme
+#
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus OS contributors
+# SPDX-License-Identifier: MIT
+#
+# The MIT license above covers this spec file. The License: tag below
+# describes the packaged software.
+#
+
+Name:           beautyline-icon-theme
+Version:        3.0.5
+Release:        0
+Summary:        BeautyLine icon theme
+License:        GPL-3.0-only
+URL:            https://gitlab.com/garuda-linux/themes-and-settings/artwork/beautyline
+# Created by the _service (obs_scm, then buildtime tar + recompress) from the
+# %%{version} tag.
+Source0:        %{name}-%{version}.tar.zst
+Source99:       %{name}-rpmlintrc
+BuildRequires:  fdupes
+# index.theme: "Inherits=hicolor,Adwaita,breeze". Icons BeautyLine lacks come from
+# these themes, in that order, so they must be installed (Recommends are off).
+Requires:       adwaita-icon-theme
+Requires:       hicolor-icon-theme
+Requires:       kf6-breeze-icons
+BuildArch:      noarch
+
+%description
+BeautyLine is a colorful icon theme for apps, folders, file types and
+devices, maintained by Garuda Linux. It is installed as released: the
+artwork and the theme name are unchanged.
+
+%prep
+%autosetup -p1
+
+%build
+
+%install
+# Upstream's tree is the theme itself; leave out the repo files.
+install -d %{buildroot}%{_datadir}/icons/BeautyLine
+cp -a actions apps devices filenames mimetypes places preferences status index.theme \
+  %{buildroot}%{_datadir}/icons/BeautyLine/
+# 23 symlinks in 3.0.5 point into the author's home directory
+# (/home/troupal/Images/...). The build's symlink check rejects them, and an
+# icon lookup would fail on them anyway (design.md D9 of add-kde-look).
+find %{buildroot}%{_datadir}/icons/BeautyLine -xtype l -print -delete
+# Upstream marks 226 SVG files executable; they are data. Modes only, the
+# artwork is unchanged.
+find %{buildroot}%{_datadir}/icons/BeautyLine -type f -exec chmod 0644 {} +
+# Many icons are copies of each other (2 MB): link them.
+%fdupes -s %{buildroot}%{_datadir}/icons/BeautyLine
+
+%check
+grep -qx 'Name=BeautyLine' %{buildroot}%{_datadir}/icons/BeautyLine/index.theme
+grep -qx 'Inherits=hicolor,Adwaita,breeze' %{buildroot}%{_datadir}/icons/BeautyLine/index.theme
+
+%files
+%license COPYING
+%doc AUTHORS README.md
+%{_datadir}/icons/BeautyLine/
+
+%changelog

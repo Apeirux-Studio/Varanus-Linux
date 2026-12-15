@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync and
+     stores the pinned upstream tag as an obscpio archive. The buildtime "tar" and
+     "recompress" services turn it into beautyline-icon-theme-<version>.tar.zst inside
+     the build root, where workers have no network. tools/local-build runs obs_scm itself.
+     Bump: change "revision" and the spec's Version together. -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://gitlab.com/garuda-linux/themes-and-settings/artwork/beautyline.git</param>
+    <param name="scm">git</param>
+    <param name="revision">3.0.5</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+    <param name="filename">beautyline-icon-theme</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+</services>

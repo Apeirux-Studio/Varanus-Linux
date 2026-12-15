@@ -24,6 +24,9 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
 | `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps |
+| `klassy/` | `klassy` Plasma app style and window decoration, without its Qt 5 style |
+| `plasma-panel-colorizer/` | `plasma-panel-colorizer` Plasma widget that styles panels (the top bar's pills), with its C++ plugin |
+| `beautyline-icon-theme/` | `beautyline-icon-theme` icon theme, artwork unmodified (noarch) |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |

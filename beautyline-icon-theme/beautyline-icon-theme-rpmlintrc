@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# The branding check treats every Requires ending in "-theme" as a branding package
+# (its regex matches "adwaita-icon-theme" and "hicolor-icon-theme"). These are plain
+# icon themes that BeautyLine inherits from; any version of them works.
+addFilter("branding-requires-unversioned (adwaita|hicolor)-icon-theme")

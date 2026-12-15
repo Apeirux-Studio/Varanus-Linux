@@ -17,9 +17,9 @@ screenshots in docs/research/desktop-look.md.
 Each: scaffold with /new-package, pinned `_service`, `obs/packages/<name>.meta.xml`, README layout
 row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -qlp` and `--requires`.
 
-- [ ] 2.1 `klassy/` (`BUILD_QT5=OFF`, CPU check, the source without upstream's screenshots)
-- [ ] 2.2 `plasma-panel-colorizer/` (C++ plugin on, CPU check, Requires spectacle, python313-dbus-python and python313-gobject or their version-neutral names)
-- [ ] 2.3 `beautyline-icon-theme/` (noarch, tag 3.0.5, artwork unchanged); also verify `Inherits` and that `index.theme` keeps the upstream name
+- [x] 2.1 `klassy/` (`BUILD_QT5=OFF`, CPU check, the source without upstream's screenshots)
+- [x] 2.2 `plasma-panel-colorizer/` (C++ plugin on, CPU check, Requires spectacle, python313-dbus-python and python313-gobject or their version-neutral names)
+- [x] 2.3 `beautyline-icon-theme/` (noarch, tag 3.0.5, artwork unchanged); also verify `Inherits` and that `index.theme` keeps the upstream name
 
 ## 3. Varanus colors and panel theme
 

@@ -1,0 +1,5 @@
+-------------------------------------------------------------------
+Tue Dec 15 11:38:33 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package klassy 6.7.3: Qt 6 app style and KWin window
+  decoration, without the Qt 5 style (BUILD_QT5=OFF)

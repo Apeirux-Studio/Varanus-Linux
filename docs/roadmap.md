@@ -12,9 +12,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > default profile; `build-out/vm/look/pills.py PNG` measures pill x ranges from row 18 and can
 > move into it), then rerun 5.1 and the "Remove Klassy" scenario of 5.2. 3) Then 6.1 (user OK:
 > OBS push of the four packages).
-> Ask the user (seen 2026-12-15, older than this session): with no app open, the open-apps pill
-> is an empty pill; with the input method widget (CJK and other languages) the tray pill has a
-> blank space on its left (the empty widget's margins).
+> Part of 5.4, user 2026-12-15 "both should be" fixed: with no app open, the open-apps pill is
+> an empty pill; with the input method widget (CJK and other languages) the tray pill has a
+> blank space on its left (the idle widget's 12 px margins). Unverified ideas: a kimpanel
+> override with side margins 0 (then the centering counts it as 0 widgets, `rightWidgets`);
+> for the open apps, look for a Panel Colorizer setting that hides an empty widget's pill.
+> Show the user the result before the 5.1 rerun.
 > Done 2026-12-15: clock centered (5.4 first part; design.md D4, desktop-look.md "Pills": negative
 > margins on the expanding spacers through Panel Colorizer overrides, 1 px off with 1 or 3 apps,
 > 2 px for a Japanese user). 4.5: Klassy is required by `varanus-desktop-kde`, not the look;

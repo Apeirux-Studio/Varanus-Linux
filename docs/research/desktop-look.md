@@ -134,6 +134,24 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
   input method widget (Japanese user). An override replaces the whole config, so it also needs
   the shadow colors: without them Panel Colorizer logs `TypeError: Cannot read property
   'sourceType' of undefined`. Not covered: the user moving or adding widgets later.
+- Empty pills (2026-12-15, task 5.4). A widget with nothing to show still gets a pill, and Panel
+  Colorizer 8.3.0 has no setting against it: its overrides only switch on busy, needs attention,
+  hovered and expanded (`utils.js` `getItemCfg`), and it draws a pill around any width, its
+  border only from 2 px. Plasma's panel gives an applet whose minimum width is 0 a cell as wide
+  as the panel is thick (plasma-desktop 6.8.4 `containments/panel/main.qml`,
+  `findPositive(applet.Layout.minimumWidth, availHeight)`), and only hidden status removes the
+  cell (`AppletContainer.qml`).
+  - Open apps with none open: the task manager keeps `Kirigami.Units.gridUnit`, 18 px, "for edit
+    mode" (`applets/taskmanager/qml/main.qml`, `shouldShrinkToZero`). With the pill's side
+    margins at 0 the empty pill was still 17 px wide in the VM. The user keeps the empty pill.
+  - The input method widget (kimpanel): 0 px wide with no status icons and never hidden, so idle
+    it took a 32 px cell plus its 24 px of margins at the tray pill's left. Margins of 12/0 on
+    it and 0/12 on the tray left the 32 px. Varanus installs no input method, so it was always
+    idle; the layout leaves it out (user, 2026-12-15). In the VM a Japanese user (`plasma-localerc`
+    `LANG=ja_JP.UTF-8`, `LANGUAGE=ja`) got a tray pill like everyone else's, and after
+    installing `fcitx5` and `fcitx5-mozc` (5.1.23) and choosing Fcitx 5 as the virtual keyboard
+    (kwinrc `[Wayland] InputMethod`), fcitx5 put its own keyboard icon in the tray
+    (StatusNotifierItem owned by fcitx5). Clock pill 2 px left of center for both users.
 - Per-widget settings go in the widget's `configurationOverrides`, by widget id and name. An
   override replaces the whole widget config, so it needs every key.
 - System monitor: `[SensorLabels]` sets the names. Short names got cut off ("RA..."); a label of
@@ -264,6 +282,14 @@ disk above (kernel-cachyos, the five local packages). Helpers: `env.sh` and `log
 | Flatpak app | `flatpak install flathub org.kde.kcalc` (runtime `org.kde.Platform` 6.11), run in a Varanus session | starts; maps the runtime's `plugins/styles/breeze6.so`, so Breeze widgets in the Varanus colors, Klassy title bar from KWin; no core dump (`flatpak-kcalc.png`) |
 | Remove Klassy | `zypper -n rm klassy`; log in again | removes exactly `klassy`, `varanus-desktop-kde`, `varanus-desktop-kde-look` (package lists before and after); vendor `kdeglobals` and `klassyrc` gone; Plasma starts with Breeze style, title bars, colors and icons, no Klassy in `kwin_wayland`, no core dump; the user's two panels stay (`no-klassy.png`) |
 
+- Remove Klassy again (task 5.4, 2026-12-15), with the 0.2.0 RPMs where `varanus-desktop-kde`
+  requires Klassy, not the look (task 4.5), on a reset overlay and a new user `rk`:
+  `zypper -n rm klassy` removes exactly `klassy` and `varanus-desktop-kde` (package lists before
+  and after); all 87 other requirements of the meta-package are still installed; the look's
+  files stay. Logged in again: the settings still name Klassy (theme defaults), but neither
+  `kwin_wayland` nor Konsole maps it, so title bars and style are Breeze; Varanus colors, panel
+  theme, BeautyLine, both bars, the plain desktop and Konsole's Varanus profile stay; no core
+  dump (`build-out/vm/look/shots/no-klassy-5.4.png`).
 - With BeautyLine gone, the Brave stub's pin is blank: its `Icon=brave-browser` exists in
   BeautyLine only. The real Brave RPM ships its own icon (not checked here).
 - Klassy: each user's `~/.config/klassy/klassyrc` holds only `[Global] LookAndFeelSet=...`, not
@@ -280,3 +306,8 @@ disk above (kernel-cachyos, the five local packages). Helpers: `env.sh` and `log
    is 4.74:1 (red negative text on checked buttons). A copy with white text on the teal selection fails
    (2.97:1 and 2.59:1), and so does a copy with a key left out. Steel `#6a8599` is 3.88:1 on surface, so
    inactive text uses `#8aa3b5`.
+   Done 2026-12-15 (task 3.3): the same script checks Konsole's `desktop-kde/Varanus.colorscheme`
+   (with no argument it checks both files): the foreground, intense foreground and the normal and
+   intense colors on the background, 17 pairs, black (`Color0`) and the faint colors exempt. The lowest
+   is 4.83:1 (bright black, `Color0Intense`, kept in the check because shells use it as gray text). A
+   copy with a dark red `Color1` (`128,0,0`) fails at 1.71:1, and so does a copy with a key left out.

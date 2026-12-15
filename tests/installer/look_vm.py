@@ -3,7 +3,14 @@
 # Helpers for the desktop look checks of tests/installer/look-check.sh (openspec add-kde-look).
 #   look_vm.py panels < plasma-org.kde.plasma.desktop-appletsrc
 #       one line per panel: "<edge>: <widget> <widget> ...", in the panel's order, then
-#       "launchers: <desktop file> ..." for each task manager with pins
+#       "launchers: <desktop file> ..." for each task manager with a launchers key (none for
+#       "launchers: "); and "desktop: <plugin>" for each desktop (a containment with an activity)
+#   look_vm.py pills <file.ppm>
+#       the top bar's pills: "row <y>", the first row from the top with a teal line of 10 px or
+#       more (the pills' top border), then "pill <x0> <x1>" for each such line on it, and
+#       "center <px>" for the one across the screen's middle: how far its middle is from the
+#       screen's (negative: left). The line leaves out the rounded corners, so its middle is
+#       the pill's middle.
 #   look_vm.py colors <file.ppm> <half-width> <height>
 #       how many colors the box at the bottom center has (2*half-width by height pixels)
 #   look_vm.py pointer <qmp.sock> <width> <height> <x0> <y0> <x1> <y1> <seconds>
@@ -28,6 +35,8 @@ def panels(text):
             k, v = line.split("=", 1)
             groups[cur][k] = v
     for g, keys in sorted(groups.items()):
+        if len(g) == 2 and g[0] == "Containments" and keys.get("activityId"):
+            print(f"desktop: {keys.get('plugin', '?')}")
         if len(g) != 2 or g[0] != "Containments" or keys.get("plugin") != "org.kde.panel":
             continue
         order = groups.get(g + ("General",), {}).get("AppletOrder", "")
@@ -41,12 +50,40 @@ def panels(text):
                 print(f"launchers: {' '.join(pins)}")
 
 
-def colors(path, half_width, height):
+def ppm(path):
     data = open(path, "rb").read()
     magic, w, h, _maxval, px = data.split(maxsplit=4)
     if magic != b"P6":
         sys.exit(f"{path}: not a binary PPM")
-    w, h = int(w), int(h)
+    return int(w), int(h), px
+
+
+def pills(path):
+    w, _h, px = ppm(path)
+    for y in range(40):
+        row = px[y * w * 3:(y + 1) * w * 3]
+        # Panel Colorizer's border, palette teal #12a4bc, and its antialiased shades.
+        teal = [row[3 * x] < 80 and row[3 * x + 1] > 120 and row[3 * x + 2] > 140 for x in range(w)]
+        runs, start = [], None
+        for x in range(w + 1):
+            if x < w and teal[x]:
+                start = x if start is None else start
+            elif start is not None:
+                if x - start >= 10:
+                    runs.append((start, x - 1))
+                start = None
+        if runs:
+            print(f"row {y}")
+            for a, b in runs:
+                print(f"pill {a} {b}")
+            for a, b in runs:
+                if a <= w / 2 <= b:
+                    print(f"center {(a + b) / 2 - (w - 1) / 2:.1f}")
+            return
+
+
+def colors(path, half_width, height):
+    w, h, px = ppm(path)
     seen = set()
     for y in range(h - height, h):
         row = y * w * 3
@@ -85,6 +122,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["panels"]:
         panels(sys.stdin.read())
+    elif a[:1] == ["pills"] and len(a) == 2:
+        pills(a[1])
     elif a[:1] == ["colors"] and len(a) == 4:
         colors(a[1], int(a[2]), int(a[3]))
     elif a[:1] == ["pointer"] and len(a) == 9:

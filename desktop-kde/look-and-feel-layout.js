@@ -58,17 +58,11 @@ monitor.writeConfig("cpu/all/usage", label("CPU"));
 monitor.writeConfig("gpu/all/usage", label("GPU"));
 monitor.writeConfig("memory/physical/usedPercent", label("RAM"));
 
-// The input method widget, for the languages Plasma's default panel adds it for
-// (plasma-desktop 6.8.4, layout-templates/org.kde.plasma.desktop.defaultPanel).
-const inputMethodLanguages = ["as", "bn", "bo", "brx", "doi", "gu", "hi", "ja", "kn", "ko", "kok",
-    "ks", "lep", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "si", "ta", "te",
-    "th", "ur", "vi", "zh_CN", "zh_TW"];
 gap();
-let rightWidgets = 2; // system monitor, tray
-if (inputMethodLanguages.indexOf(languageId) !== -1) {
-    bar.addWidget("org.kde.plasma.kimpanel");
-    rightWidgets += 1;
-}
+// No input method widget, unlike Plasma's default panel for some languages: Varanus installs no
+// input method, and idle the widget is an empty 32 px cell in the tray's pill. An input method
+// a user installs shows its own icon in the tray.
+const rightWidgets = 2; // system monitor, tray
 bar.addWidget("org.kde.plasma.systemtray");
 
 // Panel Colorizer draws the pills. Its preset lives in the widget's own config.

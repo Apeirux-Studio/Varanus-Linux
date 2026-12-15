@@ -3,21 +3,24 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 20 of 28 tasks
-> done, 4/4 artifacts). 1) Task 3.3: extend `tests/varanus-desktop-kde/contrast-test.py` to
-> `desktop-kde/Varanus.colorscheme`. 2) Rest of task 5.4: reset the look VM overlay (below),
-> install the rebuilt `build-out/desktop-kde/*.rpm` (0.2.0, built 2026-12-15 with this session's
-> layout), update `tests/installer/look-check.sh` (top bar order with open apps, pills not
-> floating, the clock pill's center within 2 px of the screen's, desktop containment, Konsole's
-> default profile; `build-out/vm/look/pills.py PNG` measures pill x ranges from row 18 and can
-> move into it), then rerun 5.1 and the "Remove Klassy" scenario of 5.2. 3) Then 6.1 (user OK:
-> OBS push of the four packages).
-> Part of 5.4, user 2026-12-15 "both should be" fixed: with no app open, the open-apps pill is
-> an empty pill; with the input method widget (CJK and other languages) the tray pill has a
-> blank space on its left (the idle widget's 12 px margins). Unverified ideas: a kimpanel
-> override with side margins 0 (then the centering counts it as 0 widgets, `rightWidgets`);
-> for the open apps, look for a Panel Colorizer setting that hides an empty widget's pill.
-> Show the user the result before the 5.1 rerun.
+> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 21 of 28 tasks
+> done, 4/4 artifacts). 1) Rest of task 5.4: rerun 5.1 with the updated
+> `tests/installer/look-check.sh` (its new checks have not run in a full install yet), the
+> command in desktop-look.md "VM test of the look": Secure Boot on (both kernels), then
+> `SECUREBOOT=0`, one after the other, with the rebuilt `build-out/desktop-kde/*.rpm` (0.2.0,
+> built 2026-12-15, layout without the input method widget). Record the results in that
+> section and tick 5.4. 2) Then 6.1 (user OK: OBS push of the four packages).
+> Done 2026-12-15: the "Remove Klassy" rerun of 5.4 (desktop-look.md "Scenarios by hand"):
+> removes only `klassy` and the meta-package, Breeze title bars and style, the rest of the look
+> stays. The look VM's overlay now has Klassy removed and a user `rk`: reset it before using it.
+> Done 2026-12-15: task 3.3 (`contrast-test.py` checks `Varanus.colorscheme` too, 17 pairs,
+> lowest 4.83:1). 5.4's empty pills (user decisions, design.md D4, desktop-look.md "Empty
+> pills"): the input method widget is left out of the layout (always idle on Varanus, Plasma
+> gives an idle one a 32 px cell; fcitx5 shows its own tray icon, checked in the VM); the empty
+> open-apps pill stays (Plasma keeps 18 px, Panel Colorizer can't hide it). `look-check.sh` now
+> checks the full top-bar order, the open apps without pins, the plain desktop, five pills at
+> the top edge (`look_vm.py pills`), the clock pill within 3 px of center (measures 2 to 2.5 px
+> left) and Konsole's Varanus profile; not yet run in a full VM test.
 > Done 2026-12-15: clock centered (5.4 first part; design.md D4, desktop-look.md "Pills": negative
 > margins on the expanding spacers through Panel Colorizer overrides, 1 px off with 1 or 3 apps,
 > 2 px for a Japanese user). 4.5: Klassy is required by `varanus-desktop-kde`, not the look;

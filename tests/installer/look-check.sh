@@ -1,14 +1,11 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: MIT
 # The desktop look in a logged-in Plasma session (openspec add-kde-look, task 5.1). Sourced by
-# tests/installer/agama-vm-test.sh, which provides g, as_user, ok, bad, shot, mon, W, USERNAME
-# and LOCALE, a QMP socket at $W/qmp.sock and a USB controller with id xhci.
+# tests/installer/agama-vm-test.sh, which provides g, as_user, ok, bad, shot, mon, W, USERNAME,
+# a QMP socket at $W/qmp.sock, a USB controller with id xhci, and the screenshot $W/<name>-plasma.ppm
+# taken after the login with no app open.
 # look_check <name>: $1 names the boot in messages and screenshots.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
-
-# The input method widget comes before the tray in these languages (desktop-kde's
-# look-and-feel-layout.js, from plasma-desktop's default panel).
-LOOK_IM_LANGS=" as bn bo brx doi gu hi ja kn ko kok ks lep mai ml mni mr ne or pa sa sat sd si ta te th ur vi zh_CN zh_TW "
 
 # look_kwin_script <name> <file>: run a KWin script in the user's session; its print() lines
 # go to the journal.
@@ -19,7 +16,7 @@ look_kwin_script() {
 }
 
 look_check() {
-  local n=$1 out want top lang sw sh geo x y w h
+  local n=$1 out want top sw sh geo x y w h row clock
   local py=tests/installer/look_vm.py
 
   # The theme's settings as the session reads them: ~/.config/kdedefaults (written from the
@@ -38,19 +35,41 @@ EOF
   out=$(g "grep -c '/org.kde.klassy.so\$' /proc/\$(pgrep -x kwin_wayland)/maps")
   [ "${out:-0}" -gt 0 ] && ok "$n: kwin_wayland has Klassy's decoration loaded" || bad "$n: Klassy's decoration isn't loaded in kwin_wayland"
 
-  # Spec "Top bar" and "Bottom dock": the widgets in each panel's order.
+  # Spec "Top bar" and "Bottom dock": the widgets in each panel's order. Fixed spacers end the
+  # pills; the two around the clock center it (desktop-kde's look-and-feel-layout.js).
   out=$(g "cat /home/$USERNAME/.config/plasma-org.kde.plasma.desktop-appletsrc" | python3 -I "$py" panels)
   echo "    panels: $(tr '\n' ';' <<<"$out")"
-  top="org.kde.plasma.kickoff org.kde.plasma.panelspacer org.kde.plasma.digitalclock org.kde.plasma.panelspacer org.kde.plasma.systemmonitor"
-  lang=${LOCALE%%.*}
-  [[ $LOOK_IM_LANGS == *" ${lang%%_*} "* || $LOOK_IM_LANGS == *" $lang "* ]] && top+=" org.kde.plasma.kimpanel"
-  top+=" org.kde.plasma.systemtray luisbocanegra.panel.colorizer"
-  grep -qx "top: $top" <<<"$out" && ok "$n: top bar: launcher, clock between two spacers, system monitor, tray, Panel Colorizer" \
+  top="org.kde.plasma.kickoff org.kde.plasma.panelspacer org.kde.plasma.icontasks org.kde.plasma.panelspacer"
+  top+=" org.kde.plasma.digitalclock org.kde.plasma.panelspacer org.kde.plasma.systemmonitor"
+  top+=" org.kde.plasma.panelspacer org.kde.plasma.systemtray luisbocanegra.panel.colorizer"
+  grep -qx "top: $top" <<<"$out" && ok "$n: top bar: launcher, open apps, clock between two spacers, system monitor, tray, Panel Colorizer" \
     || bad "$n: top bar isn't $top"
+  grep -A1 '^top: ' <<<"$out" | grep -qx 'launchers: ' && ok "$n: the top bar's open apps have no pins" \
+    || bad "$n: the top bar's task manager has pins or no launchers key"
+  # Design D11: a plain desktop, not the folder view.
+  grep -qx "desktop: org.kde.desktopcontainment" <<<"$out" && ! grep '^desktop: ' <<<"$out" | grep -qvx "desktop: org.kde.desktopcontainment" \
+    && ok "$n: the desktop is the plain desktop (org.kde.desktopcontainment)" \
+    || bad "$n: desktops: $(grep '^desktop: ' <<<"$out" | tr '\n' ' ')"
   grep -qx "bottom: org.kde.plasma.icontasks" <<<"$out" && ok "$n: bottom dock with the task manager" \
     || bad "$n: no bottom dock with only the task manager"
   [ "$(grep -cE '^(top|bottom|left|right):' <<<"$out")" = 2 ] && ok "$n: exactly two panels" \
     || bad "$n: $(grep -cE '^(top|bottom|left|right):' <<<"$out") panels"
+
+  # Spec "Top bar": five pills on the screenshot with no app open (the empty open-apps pill
+  # included), their top border 2 px below the screen edge (a floating bar leaves a wider gap),
+  # and the clock's pill in the center. It measures 2 to 2.5 px left of center at 1280 wide;
+  # the half pixel follows the width of the clock's text.
+  out=$(python3 -I "$py" pills "$W/$n-plasma.ppm")
+  echo "    pills: $(tr '\n' ';' <<<"$out")"
+  row=$(sed -n 's/^row //p' <<<"$out")
+  [ "${row:-99}" -le 3 ] && ok "$n: the pills sit at the top edge, not floating (top border at y=$row)" \
+    || bad "$n: the pills' top border is at y=${row:-none}, not 2 (floating bar?)"
+  [ "$(grep -c '^pill ' <<<"$out")" = 5 ] && ok "$n: five pills: launcher, open apps, clock, system monitor, tray" \
+    || bad "$n: $(grep -c '^pill ' <<<"$out") pills on the top bar, not 5"
+  clock=$(sed -n 's/^center //p' <<<"$out")
+  awk -v c="${clock:-99}" 'BEGIN {exit !(c >= -3 && c <= 3)}' \
+    && ok "$n: the clock's pill is centered ($clock px from the screen's center)" \
+    || bad "$n: the clock's pill is ${clock:-not found} px from the screen's center (more than 3)"
 
   # Spec "Pinned apps": the six in order, those installed at the first login only.
   # shellcheck disable=SC2016  # expanded in the guest
@@ -92,6 +111,10 @@ EOF
   fi
   out=$(g "grep -c '/klassy6.so\$' /proc/\$(pgrep -u $USERNAME -x konsole | head -1)/maps")
   [ "${out:-0}" -gt 0 ] && ok "$n: Konsole draws with the Klassy style" || bad "$n: Konsole doesn't have klassy6.so loaded"
+  # Design D11: Konsole's session uses the Varanus profile (/usr/etc/xdg/konsolerc).
+  out=$(as_user busctl --user call "org.kde.konsole-$(g "pgrep -u $USERNAME -x konsole | head -1")" \
+    /Sessions/1 org.kde.konsole.Session profile 2>&1)
+  [ "$out" = 's "Varanus"' ] && ok "$n: Konsole runs the Varanus profile" || bad "$n: Konsole's profile: $out"
 
   # The dock's box at the bottom center: Konsole's flat background when hidden, the icons
   # when shown (1 against 1660 colors in a trial at 1280x800).

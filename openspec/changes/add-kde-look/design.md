@@ -75,7 +75,12 @@ KWallet's file stays in `/etc/xdg` (decisions.md "KWallet off by default").
   negative margin through Panel Colorizer: the margins of the pills on its outer side and half
   the clock's (task 5.4). Panel Colorizer's settings reach spacers only when its two spacer
   blacklists are off; the fixed spacers then get an override that switches the pill off.
-  The input method widget is added for the same languages as in Plasma's default panel.
+  No input method widget, unlike Plasma's default panel for CJK and other languages (user,
+  2026-12-15, task 5.4): Varanus installs no input method, so it is always idle, and Plasma
+  gives an idle one a 32 px cell, a blank space in the tray's pill. An input method the user
+  installs, such as fcitx5, shows its own tray icon. With no app open the open-apps pill stays
+  as an empty 18 px pill (user, 2026-12-15): Plasma's task manager keeps that width when empty,
+  and Panel Colorizer 8.3.0 has no setting for it.
 - Bottom: fit to content, centered, floating, `dodgewindows`, `org.kde.plasma.icontasks`.
 - Panel Colorizer's preset goes into the widget's own config: one pill per widget, colors from
   the color scheme, native panel background hidden, `enableDBusService=false` (no Python process

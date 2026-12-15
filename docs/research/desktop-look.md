@@ -133,7 +133,15 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
   (`tabbar.svg`, with `#5433ff`, `#20bdff`, `#a5fecb`). Surfaces: `#161925`, `#101013`, `#12141e`,
   `#1c1c21`, `#25252c`. Many others are margin hints, Inkscape page colors or stylesheet
   defaults that Plasma replaces. Full list: `python3 -I build-out/sweet-kde/colors.py
-  build-out/sweet-kde` (not in git); the recolor script's map will hold it.
+  build-out/sweet-kde` (not in git).
+- Recolor (2026-12-15, `plasma-theme/`): `colormap` lists 116 colors; grays (channels within 16)
+  stay by rule. Most pure primaries (`#ff00ff`, `#00ff00`, `#0000ff`) are in Plasma `hint-*`
+  elements or have zero opacity; a few are in unnamed sketch elements of `background.svgz`. Blue
+  and violet ones are mapped anyway, so the build's check can be "no blue left". The built RPM has
+  none of Sweet's blues (the source has 358 `#0072ff` in `widgets/` alone), and a build with one
+  map line removed fails with "unknown color". Sweet's `colors` file is left out so the panel
+  text follows the system color scheme: from KDE's Plasma theme docs, not yet seen in the VM
+  (task 5).
 - The trial's layout script, the base for task 4.1, is `build-out/vm/look/layout.js` (not in git).
   Its launcher icon is `applications-all-symbolic`, from Breeze.
 - After a live theme switch the dock had a white hairline until the next login. Not a theme bug.
@@ -161,4 +169,7 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 3. Done 2026-12-14: Klassy 6.7.3 works on Plasma 6.8.4 (VM trial above).
 4. Done 2026-12-14: Panel Colorizer with the pill preset (VM trial above).
 5. Done 2026-12-14: the vendor `kdeglobals` (VM trial above).
-6. Contrast of the Varanus color file, at least 4.5:1 for text.
+6. Done 2026-12-15: contrast of `desktop-kde/Varanus.colors`. `python3 -I tests/varanus-desktop-kde/contrast-test.py` checks 130 text and background pairs; the lowest
+   is 4.74:1 (red negative text on checked buttons). A copy with white text on the teal selection fails
+   (2.97:1 and 2.59:1), and so does a copy with a key left out. Steel `#6a8599` is 3.88:1 on surface, so
+   inactive text uses `#8aa3b5`.

@@ -23,8 +23,8 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 
 ## 3. Varanus colors and panel theme
 
-- [ ] 3.1 Write `desktop-kde/Varanus.colors` from the palette (docs/roadmap.md item 1) and `tests/varanus-desktop-kde/contrast-test.py`, which computes every text and background pair of the spec's "Readable text"; verify the test passes, and fails on a copy with white text on teal
-- [ ] 3.2 `plasma-theme/`: package `varanus-plasma-theme` with the recolor script (design.md D6), `metadata.json`, credits and the CC BY-SA 4.0 text; verify `tools/local-build plasma-theme`, that no Sweet blue is left in the built SVGs, and that an unknown color fails the build
+- [x] 3.1 Write `desktop-kde/Varanus.colors` from the palette (docs/roadmap.md item 1) and `tests/varanus-desktop-kde/contrast-test.py`, which computes every text and background pair of the spec's "Readable text"; verify the test passes, and fails on a copy with white text on teal
+- [x] 3.2 `plasma-theme/`: package `varanus-plasma-theme` with the recolor script (design.md D6), `metadata.json`, credits and the CC BY-SA 4.0 text; verify `tools/local-build plasma-theme`, that no Sweet blue is left in the built SVGs, and that an unknown color fails the build
 
 ## 4. The look package
 

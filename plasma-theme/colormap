@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+# Sweet Ambar Blue (e8865ce) colors to the Varanus palette, read by recolor.py.
+# Format: "palette <name> #rrggbb" defines a target; "#rrggbb <name>" or "#rrggbb keep" maps
+# one source color (6-digit, lowercase; 3-digit and rgb() source colors are matched to it).
+# Text after two spaces and "# " is a remark: where Sweet uses the color (file:element).
+# Grays (channels within 16 of each other) need no line: they stay. Any other color with
+# no line fails the build. A blue or violet can't be "keep".
+# Palette: docs/roadmap.md item 1. Derived shades: view, window, raised, teal-light,
+# amber-light (the first two as in Varanus.colors).
+palette navy         #060b12
+palette view         #0b131c
+palette window       #111c28
+palette surface      #1a2836
+palette raised       #2a3c4f
+palette deep-teal    #0b7285
+palette teal         #12a4bc
+palette teal-light   #7fd6e6
+palette amber        #ec9a1e
+palette amber-light  #f5c06e
+palette light        #dae4ec
+
+# Sweet's surfaces (slightly blue grays) and its light text gray: navy and surface shades,
+# the same as in desktop-kde/Varanus.colors.
+#e3f4d7  light        # widgets/tooltip
+#e3f3f4  light        # widgets/tasks
+#c3c7d1  light        # widgets/configuration-icons, widgets/timer, icons/osd ...
+#0c0e15  navy         # widgets/actionbutton
+#00000f  navy         # widgets/background, widgets/tooltip, widgets/translucentbackground ...
+#303651  raised       # widgets/action-overlays
+#25252c  surface      # widgets/tasks
+#12141e  view         # widgets/listitem
+#101013  view         # dialogs/background, widgets/panel-background, widgets/background
+#161925  window       # widgets/tooltip, widgets/background
+#181b28  window       # widgets/actionbutton
+#171926  window       # widgets/tooltip
+#1c1c21  window       # widgets/tasks
+
+# Blues and cyans, Sweet's accent: teal, by lightness (0.7 and up light, under 0.42 deep).
+# Also Plasma hint rectangles and Inkscape page colors, so no blue is left anywhere.
+#17b58e  teal         # widgets/checkmarks
+#1abc9c  deep-teal    # widgets/background, widgets/translucentbackground, widgets/tooltip (hints only)
+#008080  deep-teal    # icons/user
+#1b77a0  deep-teal    # widgets/tabbar
+#0050be  deep-teal    # widgets/tasks
+#000080  deep-teal    # widgets/frame (hints only)
+#00ffc2  teal         # icons/view
+#38f9d7  teal         # icons/system
+#00ffff  teal         # widgets/action-overlays, widgets/arrows, icons/audio ...
+#29d7f5  teal         # widgets/actionbutton
+#1ccfff  teal         # icons/computer
+#38c2e9  teal         # widgets/actionbutton
+#00c4ff  teal         # widgets/busywidget
+#12bcfa  teal         # widgets/glowbar
+#20bdff  teal         # widgets/tabbar
+#3daee6  teal         # widgets/lineedit, icons/list, icons/notification ...
+#3daee9  teal         # widgets/busywidget, widgets/button, widgets/configuration-icons ...
+#43ace8  teal         # widgets/actionbutton
+#31a7f2  teal         # widgets/actionbutton
+#61c0fc  teal         # widgets/tasks, widgets/viewitem
+#009bff  teal         # icons/media, icons/system, icons/user
+#2dacff  teal         # icons/media, icons/system, icons/user
+#3498db  teal         # widgets/slider, icons/network, widgets/glowbar
+#2980b9  teal         # widgets/glowbar
+#3aa2e6  teal         # widgets/viewitem
+#1e92ff  teal         # icons/list, icons/notification, icons/preferences ...
+#1489ff  teal         # icons/applications, icons/audio, icons/battery ...
+#1a86f2  teal         # widgets/tasks
+#2b74c7  teal         # icons/applications, icons/audio, icons/battery ...
+#268aff  teal         # widgets/tasks, icons/input, icons/window ...
+#2a8dfc  teal         # widgets/actionbutton
+#0072ff  teal         # widgets/tasks, widgets/pager, widgets/viewitem ...
+#5c74ff  teal         # icons/system
+#2020ff  teal         # icons/bookmarks
+#0000ff  teal         # widgets/timer, icons/media, icons/slc ...
+#5433ff  amber        # widgets/tabbar
+#bdfff7  teal-light   # widgets/tasks
+#98ffff  teal-light   # icons/system
+#cfffff  teal-light   # icons/system
+#69e3ff  teal-light   # icons/view
+#93cee9  teal-light   # widgets/busywidget, widgets/button, widgets/configuration-icons ...
+#b0dffd  teal-light   # widgets/tasks
+#a1a1ff  teal-light   # icons/applications
+
+# Greens (task progress, the green end of the tab gradient, hints): teal, by lightness.
+#4f8100  deep-teal    # widgets/glowbar (hints only)
+#4e9a06  deep-teal    # widgets/button (hints only)
+#008000  deep-teal    # widgets/background, widgets/tooltip, widgets/translucentbackground ...
+#023812  deep-teal    # widgets/containment-controls (hints only)
+#00c694  teal         # widgets/tasks, icons/battery
+#11ff00  teal         # icons/computer, icons/preferences
+#00ff00  teal         # widgets/tasks, widgets/action-overlays, dialogs/background
+#20ff20  teal         # icons/osd
+#43e97b  teal         # icons/system
+#00e27d  teal         # widgets/tasks
+#00ffa9  teal         # icons/system
+#a5fecb  teal-light   # widgets/tabbar
+
+# Violets and pinks (the purple end of the tab gradient, icon gradients, hints): amber.
+#5800e2  amber        # icons/system, widgets/tabbar
+#7200ff  amber        # icons/start
+#8500f7  amber        # widgets/bar_meter_horizontal (hints only)
+#995dc6  amber        # icons/user
+#9a06ff  amber        # widgets/button (hints only)
+#ff00ff  amber        # icons/network, icons/osd, widgets/tasks
+#800080  amber        # widgets/panel-background (hints only)
+#f237ef  amber        # icons/bookmarks
+#ff00e6  amber        # icons/system, widgets/tabbar
+#f074b3  amber        # icons/system
+#a22f66  amber        # widgets/tabbar
+#fa0075  amber        # icons/system
+#bd93f9  teal-light   # widgets/tasks
+#ffdfff  amber-light  # icons/system
+#ffebff  amber-light  # icons/system
+#ffdeff  amber-light  # icons/system
+#ff8fc3  amber-light  # icons/applications
+
+# Reds, oranges and yellows: kept. Errors, warnings and icon details; none is Sweet's blue.
+#ff0000  keep         # widgets/slider, icons/network, widgets/background ...
+#d35f5f  keep         # icons/audio
+#fc5252  keep         # icons/bookmarks
+#800000  keep         # icons/network, icons/preferences, icons/video
+#c90303  keep         # widgets/busywidget (hints only)
+#550000  keep         # widgets/busywidget
+#d40000  keep         # widgets/containment-controls
+#650707  keep         # widgets/tasks
+#916f6f  keep         # widgets/tasks
+#b40000  keep         # widgets/timer
+#e10000  keep         # widgets/timer
+#ff9966  keep         # icons/system
+#ff6600  keep         # dialogs/background, widgets/panel-background (hints only)
+#ff8b10  keep         # icons/network
+#ffcc00  keep         # icons/user
+#ffe031  keep         # icons/system
+#ffff00  keep         # icons/network
+#808000  keep         # icons/osd, icons/amarok, icons/configure ...
+#ffffc1  keep         # icons/applications
+#ffff92  keep         # icons/system
+#ffffd9  keep         # icons/system
+#ffff96  keep         # icons/view
+#f2ff89  keep         # icons/computer
+#ffa6bc  keep         # icons/system
+#ff92ac  keep         # icons/system
+#ff2851  amber        # widgets/tasks, icons/media
+#ff4d62  keep         # widgets/tasks, widgets/timer, icons/osd ...
+#da4453  keep         # icons/document, icons/edit, icons/touchpad ...
+#ffa3a6  keep         # icons/computer
+#ee4a50  keep         # icons/system, widgets/configuration-icons
+#ff5e62  keep         # icons/system
+

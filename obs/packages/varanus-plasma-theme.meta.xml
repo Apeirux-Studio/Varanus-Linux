@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after plasma-theme/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-plasma-theme.meta.xml home:johnny_swingdice:Varanus:Core varanus-plasma-theme -->
+<package name="varanus-plasma-theme" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-plasma-theme</title>
+  <description>Varanus OS panel theme: Sweet Ambar Blue recolored at build time. Built from plasma-theme/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=plasma-theme#main</scmsync>
+</package>

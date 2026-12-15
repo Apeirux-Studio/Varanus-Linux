@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# libplasma6-desktoptheme holds Plasma's default theme (SVG files, no library), so
+# the "lib" prefix check doesn't apply. The theme falls back to it for any element
+# it lacks.
+addFilter("explicit-lib-dependency libplasma6-desktoptheme")

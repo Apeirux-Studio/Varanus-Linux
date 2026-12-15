@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            { "Name": "Varanus OS contributors" },
+            { "Name": "Eliver Lara (Sweet)" },
+            { "Name": "mcder3 (Helium)" }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Varanus OS colors on Sweet Ambar Blue by Eliver Lara, changed (see CREDITS.md)",
+        "Id": "Varanus",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Varanus",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Nwyfre/Varanus-Linux"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

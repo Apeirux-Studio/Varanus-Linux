@@ -1,0 +1,24 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync and
+     stores the pinned upstream commit as an obscpio archive. The buildtime "tar" and
+     "recompress" services turn it into varanus-plasma-theme-<version>.tar.zst inside
+     the build root, where workers have no network. tools/local-build runs obs_scm itself.
+     Upstream has no tags on this branch: the version is Sweet's metadata version, the
+     commit date and the commit. Bump: change "revision", then run the build: the spec's
+     Version must match, and recolor.py fails on any color colormap lacks.
+     preview/ (a screenshot in Sweet's blue) and the README's image links are left out. -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/EliverLara/Sweet-kde.git</param>
+    <param name="scm">git</param>
+    <param name="revision">e8865ce93de520f9b1caf5a965fb2d68fed05370</param>
+    <param name="versionformat">1.0.0+git%cd.%h</param>
+    <param name="filename">varanus-plasma-theme</param>
+    <param name="exclude">preview</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+</services>

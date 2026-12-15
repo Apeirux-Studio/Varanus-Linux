@@ -16,6 +16,8 @@
 #   - Desktop (openspec specs/desktop-kde): log in at the SDDM screen with sendkey, then check
 #     the Plasma session, KWallet off, the default apps and mounting a hot-plugged USB disk.
 #     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
+#   - Look (openspec add-kde-look, tests/installer/look-check.sh): theme, panels, pins, a
+#     maximized window and the dock, in the same session; no core dumps.
 # Inputs: build-out/installer/varanus-installer-*.noarch.rpm, build-out/vm/agama/agama.iso (agama-installer.x86_64-openSUSE.iso, see the research
 # note), build-out/vm/ovmf/ (as tests/lib/vm.sh). Needs network (packages come from
 # download.opensuse.org; our OBS repos can be as slow as 40 KB/s). Takes 20 min to 2 h.
@@ -66,6 +68,8 @@ MIRROR_PORT=${MIRROR_PORT:-8089}
 [ "$MIRROR" = 1 ] && REPO_URL="http://10.0.2.2:$MIRROR_PORT/{p}/"   # QEMU user net: host loopback
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
+# shellcheck source=tests/installer/look-check.sh
+. tests/installer/look-check.sh
 [ -f "$ISO" ] || { echo "missing $ISO"; exit 1; }
 # Our own ISO (images/, built on OBS) already carries varanus-installer and loads the profile
 # at boot; the stock Agama ISO gets the RPM over ssh.
@@ -87,7 +91,8 @@ qemu_up() {   # $@: extra drives
     -drive file="$W/disk.qcow2",if=virtio "$@" \
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
     -display none -vga std -serial file:"$W/serial.log" \
-    -monitor unix:"$W/mon.sock",server,nowait -daemonize -pidfile "$W/qemu.pid"
+    -monitor unix:"$W/mon.sock",server,nowait -qmp unix:"$W/qmp.sock",server,nowait \
+    -daemonize -pidfile "$W/qemu.pid"
 }
 # shellcheck disable=SC2329  # run by the EXIT trap
 cleanup() { stop_vm; [ -n "${srv:-}" ] && kill "$srv" 2>/dev/null; }
@@ -156,6 +161,7 @@ desktop_check() {
   [[ $out != b\ * ]] && ! g "pgrep -u $USERNAME 'kwalletd|ksecretd'" >/dev/null 2>&1 \
     && ! g "ls /home/$USERNAME/.local/share/kwalletd/*.kwl" >/dev/null 2>&1 \
     && ok "$n: KWallet off, no wallet after the login" || bad "$n: KWallet is on: $out"
+  look_check "$n"
 
   # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
   usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on
@@ -171,7 +177,8 @@ desktop_check() {
     bad "$n: the test USB disk didn't show up in the guest"
   fi
   g "journalctl -b --no-pager" > "$W/$n-journal.log" 2>&1
-  echo "    core dumps: $(g "coredumpctl list --no-legend --no-pager 2>/dev/null" | awk '{print $(NF-1)}' | sort | uniq -c | tr '\n' ' ')"
+  out=$(g "coredumpctl list --no-legend --no-pager -S @\$(awk '/^btime/ {print \$2}' /proc/stat) 2>/dev/null" | awk '{print $(NF-1)}' | sort | uniq -c | tr '\n' ' ')
+  [ -z "${out// }" ] && ok "$n: no core dumps in this boot" || bad "$n: core dumps in this boot: $out"
 }
 # Every default app starts and is still running some seconds later.
 apps_check() {

@@ -171,10 +171,42 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 - Install test (task 4.2): `tests/varanus-desktop-kde/install-test.sh` checks the look's files, that
   every name in the theme's `defaults` and every widget in its layout script is on disk, that
   `zypper rm klassy` takes only the look and the meta-package, and that removing Kate keeps the
-  look. All look checks pass. On 2026-12-15 the run failed elsewhere: Tumbleweed's `repo-oss`
-  `repomd.xml` names an `appdata-icons` file that is 404 on cdn.opensuse.org and
-  download.opensuse.org, so every refresh after the desktop install fails (the locale, GStreamer
-  and `dup` checks). A plain container's refresh skips that file. Rerun once Tumbleweed fixes it.
+  look. A later run (2026-12-15) adds that `zypper rm -D spectacle` plans only Spectacle and the
+  meta-package. 100 checks pass, among them all look checks. 7 fail, all for one reason outside
+  Varanus: Tumbleweed's `repo-oss` `repomd.xml` (revision 1797174418) names an `appdata-icons`
+  file, and MirrorCache sends that file to a mirror that lacks it (mirror.siena.edu, 404 from
+  both cdn.opensuse.org and download.opensuse.org). After the desktop install the repo is the
+  `openSUSE:repo-oss` service repo on cdn.opensuse.org, which gets a single redirect and fails
+  every refresh (the three `locale()` checks, GStreamer, `dup`). A plain container's repo uses
+  a metalink, falls back to a mirror with the file (ftp.fau.de: 200), and refreshes cleanly, even
+  with `libzypp-plugin-appdata` installed and keys imported again. Rerun once that mirror syncs.
+- Package review (task 4.4, `package-reviewer`, all five packages): fixes applied and rebuilt
+  2026-12-15. Every package builds with no rpmlint warning except Klassy's upstream
+  `gzipped-svg-icon` (and `unstripped-binary-or-object`, which only local builds report).
+  Panel Colorizer's 14 translations carry `%lang` through `%find_lang` and stay in the main
+  package (a `-lang` subpackage is only Supplemented, which Varanus ignores). Icon caches: since
+  hicolor-icon-theme moved `%icon_theme_cache_post` to a file trigger, gtk3-tools' trigger on
+  `/usr/share/icons` writes `icon-theme.cache` for every theme with an `index.theme`, and on
+  removal skips themes that are gone. BeautyLine and Klassy's two icon themes therefore own
+  their cache as `%ghost` (`%icon_theme_cache_create_ghost`), as Adwaita and Breeze do.
+
+## VM test of the look (task 5.1, 2026-12-15)
+`tests/installer/look-check.sh` (sourced by `tests/installer/agama-vm-test.sh`, helper
+`tests/installer/look_vm.py`). Developed in the look VM with our local RPMs and a new user; all its
+checks pass there. A full install run is still to do.
+
+| What | How it is read |
+|---|---|
+| Theme in use | `kreadconfig6` in the user's systemd manager, whose `XDG_CONFIG_DIRS` starts with `~/.config/kdedefaults`; `org.kde.klassy.so` mapped in `kwin_wayland`, `klassy6.so` in Konsole |
+| Panels and pins | `AppletOrder`, `location` and `launchers` in `plasma-org.kde.plasma.desktop-appletsrc` |
+| Maximized window | a KWin script over D-Bus (`/Scripting` `loadScript`, then `run`) maximizes Konsole; a second one `print()`s its geometry to the journal: 1280x764 at 0,36 on 1280x800 |
+| Dock hides and comes back | distinct colors in the dock's box (320x56 at the bottom center) of the screenshot: 1 when hidden, 1660 when shown |
+
+- Pointer: QEMU's HMP `mouse_move` and the guest's vmmouse (the active absolute mouse with
+  `-vga std` on q35) don't move KWin's pointer. A hot-plugged `usb-tablet` moved with QMP
+  `input-send-event` does. The dock comes back after about one second of sliding along the
+  bottom edge; separate short moves only show the edge glow.
+- Tumbleweed's `uptime` has no `-s`; the core dump check uses `/proc/stat` `btime` as `-S @<epoch>`.
 
 ## To verify before shipping (unverified)
 

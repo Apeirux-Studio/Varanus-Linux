@@ -133,6 +133,12 @@ rm_plan=$(zypper -n rm -D klassy 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 |
   sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
 check "zypper rm klassy would remove only the look and the meta-package (got: $rm_plan)" \
   test "$rm_plan" = "klassy varanus-desktop-kde varanus-desktop-kde-look "
+# Panel Colorizer only Recommends Spectacle (design.md D8 of add-kde-look): removing the
+# default app takes the meta-package, as for any default app, but not the widget or the look.
+rm_plan=$(zypper -n rm -D spectacle 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
+  sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
+check "zypper rm spectacle would remove only Spectacle and the meta-package (got: $rm_plan)" \
+  test "$rm_plan" = "spectacle varanus-desktop-kde "
 
 # GStreamer elements for VP9 and Opus; the inspect tool isn't part of the desktop.
 zypper -n -q in --no-recommends gstreamer-utils >/dev/null || { echo "FAIL: install gstreamer-utils"; fail=1; }

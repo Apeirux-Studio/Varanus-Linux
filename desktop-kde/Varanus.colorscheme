@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Varanus OS Konsole colors, from the Varanus palette (desktop-kde/Varanus.colors).
+# The foreground and the normal and intense colors reach 4.5:1 on the background
+# (black Color0 and the faint colors are exempt):
+#   python3 -I tests/varanus-desktop-kde/contrast-test.py desktop-kde/Varanus.colorscheme
 
 [Background]
 Color=11,19,28

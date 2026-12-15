@@ -1,14 +1,19 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: MIT
-"""Check that every text color of a KDE color scheme reaches 4.5:1 against its background.
+"""Check that every text color of a KDE or Konsole color scheme reaches 4.5:1 on its background.
 
-usage: python3 -I tests/varanus-desktop-kde/contrast-test.py [desktop-kde/Varanus.colors]
+usage: python3 -I tests/varanus-desktop-kde/contrast-test.py [FILE.colors|FILE.colorscheme ...]
+With no file, checks desktop-kde/Varanus.colors and desktop-kde/Varanus.colorscheme.
 Spec: openspec "desktop-kde-look", requirement "Readable text". Contrast is WCAG 2's ratio.
-Pairs: in each [Colors:*] set, every Foreground* key on BackgroundNormal and on
+A .colors file (KDE): in each [Colors:*] set, every Foreground* key on BackgroundNormal and on
 BackgroundAlternate; in [WM], the active and the inactive title text on their backgrounds.
 Disabled controls are exempt, so [ColorEffects:Disabled] is not checked. The inactive-window
 effect must be off: with it on, Plasma changes the colors of inactive windows, which this
-test can't see. A missing set or key fails, so nothing passes by being left out.
+test can't see.
+A .colorscheme file (Konsole): [Foreground], [ForegroundIntense], and the normal and intense
+colors [Color0Intense] to [Color7Intense] on [Background]. [Color0], black, is meant as a
+background; the faint colors are dim on purpose. Both are exempt.
+A missing set or key fails, so nothing passes by being left out.
 """
 import pathlib
 import sys
@@ -20,6 +25,9 @@ FOREGROUNDS = ["Normal", "Inactive", "Active", "Link", "Visited", "Negative", "N
                "Positive"]
 BACKGROUNDS = ["Normal", "Alternate"]
 WM = [("activeForeground", "activeBackground"), ("inactiveForeground", "inactiveBackground")]
+KONSOLE = (["Foreground", "ForegroundIntense", "Color0Intense"]
+           + [f"Color{i}{v}" for i in range(1, 8) for v in ("", "Intense")])
+DEFAULTS = ["desktop-kde/Varanus.colors", "desktop-kde/Varanus.colorscheme"]
 
 
 def parse(path):
@@ -59,10 +67,27 @@ def contrast(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else "desktop-kde/Varanus.colors"
+def pairs_of(path, scheme, errors):
+    """The (section, foreground key, background section, background key) pairs to check."""
+    if path.endswith(".colorscheme"):
+        return [(fg, "Color", "Background", "Color") for fg in KONSOLE]
+    pairs = []
+    for s in SETS:
+        section = "Colors:" + s
+        for bg in BACKGROUNDS:
+            for fg in FOREGROUNDS:
+                pairs.append((section, "Foreground" + fg, section, "Background" + bg))
+    pairs += [("WM", fg, "WM", bg) for fg, bg in WM]
+    if scheme.get("ColorEffects:Inactive", {}).get("Enable", "false").lower() != "false":
+        errors.append("[ColorEffects:Inactive] Enable must be false")
+    return pairs
+
+
+def check(path):
+    """Print one line per pair; return the number of failures."""
+    print(f"== {path}")
     scheme = parse(path)
-    pairs, errors = [], []
+    errors = []
 
     def get(section, key):
         value = scheme.get(section, {}).get(key)
@@ -75,30 +100,31 @@ def main():
             errors.append(f"[{section}] {key}: {e}")
             return None
 
-    for s in SETS:
-        section = "Colors:" + s
-        for bg in BACKGROUNDS:
-            for fg in FOREGROUNDS:
-                pairs.append((section, "Foreground" + fg, "Background" + bg))
-    pairs += [("WM", fg, bg) for fg, bg in WM]
-
-    if scheme.get("ColorEffects:Inactive", {}).get("Enable", "false").lower() != "false":
-        errors.append("[ColorEffects:Inactive] Enable must be false")
-
+    pairs = pairs_of(path, scheme, errors)
     fails = 0
-    for section, fg_key, bg_key in pairs:
-        fg, bg = get(section, fg_key), get(section, bg_key)
+    for fg_section, fg_key, bg_section, bg_key in pairs:
+        fg, bg = get(fg_section, fg_key), get(bg_section, bg_key)
         if fg is None or bg is None:
             continue
         ratio = contrast(fg, bg)
         ok = ratio >= MIN
         fails += not ok
-        print(f"{'PASS' if ok else 'FAIL'}: [{section}] {fg_key} on {bg_key}: {ratio:.2f}:1")
+        print(f"{'PASS' if ok else 'FAIL'}: [{fg_section}] {fg_key} on [{bg_section}] {bg_key}: "
+              f"{ratio:.2f}:1")
     for e in errors:
         print(f"FAIL: {e}")
     total = fails + len(errors)
-    print(f"{len(pairs)} pairs, {total} failures (minimum {MIN}:1)")
-    return 1 if total else 0
+    print(f"{path}: {len(pairs)} pairs, {total} failures (minimum {MIN}:1)")
+    return total
+
+
+def main():
+    paths = sys.argv[1:] or DEFAULTS
+    for path in paths:
+        if not path.endswith((".colors", ".colorscheme")):
+            print(f"FAIL: {path}: not a .colors or .colorscheme file")
+            return 2
+    return 1 if sum(check(p) for p in paths) else 0
 
 
 if __name__ == "__main__":

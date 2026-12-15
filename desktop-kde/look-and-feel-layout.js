@@ -3,20 +3,39 @@
 // Plasma runs it once, for a user without panels (openspec add-kde-look, design.md D4 and D5).
 const px = n => 2 * Math.ceil(gridUnit * n / 2);
 
-// Top bar: launcher, clock in the center, system monitor, tray. Two spacers center the clock.
+// Top bar: launcher and open apps, clock in the center, system monitor, tray. Two spacers
+// center the clock.
 const bar = new Panel;
 bar.location = "top";
-bar.height = px(2);
+bar.height = px(2); // 36 at the default font size: 32 px pills, 2 px above and below
 bar.lengthMode = "fill";
-bar.floating = true;
+// Not floating: the pills sit near the screen edge, with no floating gap around the bar.
+bar.floating = false;
 bar.hiding = "none";
 
 const launcher = bar.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
-// A neutral icon from Breeze: BeautyLine's start-here icons are other distros' logos.
-launcher.writeConfig("icon", "applications-all-symbolic");
+// Our own icon, not BeautyLine's start-here (other distros' logos). Its empty edge keeps it the
+// size of the tray icons: Kickoff's button icon fills the panel height.
+launcher.writeConfig("icon", "varanus-launcher");
+// A fixed-size spacer ends a pill (see islands).
+const gap = () => {
+    const spacer = bar.addWidget("org.kde.plasma.panelspacer");
+    spacer.currentConfigGroup = ["General"];
+    spacer.writeConfig("expanding", false);
+    spacer.writeConfig("length", 6);
+};
+gap();
+// Open apps only, no pins (those are in the dock); a click focuses the app.
+const open = bar.addWidget("org.kde.plasma.icontasks");
+open.currentConfigGroup = ["General"];
+open.writeConfig("launchers", []);
 bar.addWidget("org.kde.plasma.panelspacer");
-bar.addWidget("org.kde.plasma.digitalclock");
+const clock = bar.addWidget("org.kde.plasma.digitalclock");
+// A fixed size below the automatic one leaves room above and below the two lines.
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("autoFontAndSize", false);
+clock.writeConfig("fontSize", 8);
 bar.addWidget("org.kde.plasma.panelspacer");
 
 const monitor = bar.addWidget("org.kde.plasma.systemmonitor");
@@ -41,6 +60,7 @@ monitor.writeConfig("memory/physical/usedPercent", label("RAM"));
 const inputMethodLanguages = ["as", "bn", "bo", "brx", "doi", "gu", "hi", "ja", "kn", "ko", "kok",
     "ks", "lep", "mai", "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "si", "ta", "te",
     "th", "ur", "vi", "zh_CN", "zh_TW"];
+gap();
 if (inputMethodLanguages.indexOf(languageId) !== -1) {
     bar.addWidget("org.kde.plasma.kimpanel");
 }
@@ -52,35 +72,43 @@ colorizer.currentConfigGroup = ["General"];
 colorizer.writeConfig("hideWidget", true);
 // The D-Bus service starts a Python process in every session; the preset doesn't need it.
 colorizer.writeConfig("enableDBusService", false);
+// Islands: neighboring widgets share one pill, up to the next spacer.
+colorizer.writeConfig("islandsEnabled", true);
+// Palette teal (docs/roadmap.md item 1) for the border and the text: 5.04:1 on the pill.
+const teal = {
+    enabled: true, sourceType: 0, custom: "#12a4bc", alpha: 1, systemColor: "highlightColor",
+    systemColorSet: "View", list: [], followColor: 0, lightnessValue: 0.5, saturationValue: 0.5,
+    saturationEnabled: false, lightnessEnabled: false,
+    animation: { enabled: false, interval: 3000, smoothing: 800 }
+};
+const sides = (h, v) => ({ left: h, right: h, top: v, bottom: v });
+const corners = r => ({ topLeft: r, topRight: r, bottomRight: r, bottomLeft: r });
 // An override replaces the whole widget config, so a pill lists every key.
-const pill = margin => {
-    const border = { enabled: false, customSides: false, width: 0 };
+const pill = (left, right) => {
+    const v = 2; // above and below the pill
+    const border = { enabled: true, customSides: false, width: 1, color: teal,
+        custom: { widths: sides(0, 0), margin: { enabled: false, side: sides(0, 0) },
+            radius: { enabled: false, corner: corners(0) } } };
     const shadow = { enabled: false, size: 5, xOffset: 0, yOffset: 0 };
     return {
-        enabled: true, blurBehind: false, backgroundClipping: false, opacity: 1, spacing: 8,
+        enabled: true, blurBehind: false, backgroundClipping: false, opacity: 1, spacing: 0,
         backgroundColor: { enabled: true, sourceType: 1, systemColor: "backgroundColor",
             systemColorSet: "Window", alpha: 1 },
-        foregroundColor: { enabled: false },
-        radius: { enabled: true, corner: { topLeft: 14, topRight: 14, bottomRight: 14, bottomLeft: 14 } },
-        margin: { enabled: true, side: { left: margin, right: margin, top: 0, bottom: 0 } },
-        border: border, borderSecondary: border,
+        foregroundColor: teal,
+        radius: { enabled: true, corner: corners(11) },
+        margin: { enabled: true, side: { left: left, right: right, top: v, bottom: v } },
+        // One 1 px border: the secondary one would draw a second line inside it.
+        border: border, borderSecondary: Object.assign({}, border, { enabled: false }),
         shadow: { background: shadow, foreground: shadow },
         fontConfig: { enabled: false, font: {} }
     };
 };
 // Floating dialogs stay off: they trigger a plasmashell crash loop (Panel Colorizer issue #603).
 colorizer.writeConfig("globalSettings", JSON.stringify({
-    widgets: { normal: pill(0) },
+    widgets: { normal: pill(12, 12) },
     nativePanel: { background: { enabled: false, opacity: 1, shadow: false },
         floatingDialogs: false, floatingDialogsAllowOverride: false }
 }));
-// Margins push the centered clock aside, so only the launcher and the system monitor get them,
-// one on each side of the clock.
-colorizer.writeConfig("configurationOverrides", JSON.stringify({
-    overrides: { padded: { disabledFallback: true, normal: pill(8) } },
-    associations: [launcher, monitor].map(w => ({ id: w.id, name: w.type, presets: ["padded"] }))
-}));
-
 // Dock: centered, sized to its icons, out of the way of windows.
 const dock = new Panel;
 dock.location = "bottom";

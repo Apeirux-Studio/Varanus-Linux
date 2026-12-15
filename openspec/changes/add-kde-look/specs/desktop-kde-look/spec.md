@@ -29,15 +29,20 @@ Verified by: not yet (container and VM tests, tasks 4 and 5).
 - **THEN** the app starts in a style from its own runtime
 
 ### Requirement: Top bar
-A new user's desktop SHALL have a bar at the top screen edge, made of floating pills: the app
-launcher on the left, the clock in the center, and on the right the system monitor pill and the
-system tray. It SHALL NOT have a virtual desktop switcher.
+A new user's desktop SHALL have a bar along the top screen edge, made of pills: the app launcher
+and the open apps on the left, the clock in the center, and on the right the system monitor pill
+and the system tray. Each SHALL be on its own pill, and the launcher's icon SHALL be no larger
+than the tray icons. It SHALL NOT have a virtual desktop switcher.
 Verified by: not yet (VM test, task 5).
 
 #### Scenario: Layout
 - **WHEN** a new user logs in for the first time
-- **THEN** the top bar shows the launcher, clock, system monitor and tray in that order, each on its own pill
+- **THEN** the top bar shows the launcher, open apps, clock, system monitor and tray in that order, each on its own pill
 - **AND** the clock is in the center of the screen
+
+#### Scenario: Open apps
+- **WHEN** the user opens an app
+- **THEN** its icon shows in the open-apps pill, and a click on it brings the window to the front
 
 #### Scenario: Maximized window
 - **WHEN** the user maximizes a window
@@ -82,9 +87,33 @@ Verified by: not yet (VM test, task 5).
 - **WHEN** all six apps are installed at a user's first login
 - **THEN** the dock pins all six in the order above
 
+### Requirement: Plain desktop
+A new user's desktop SHALL show the wallpaper with no icons, also when `~/Desktop` has files. A
+right click on it SHALL still open the desktop menu.
+Verified by: not yet (VM test, task 5; seen by hand with a new user, 2026-12-15).
+
+#### Scenario: First login
+- **WHEN** a new user logs in for the first time
+- **THEN** the desktop shows no icons, and a right click opens the desktop menu
+
+### Requirement: Konsole in the Varanus colors
+Konsole SHALL start with the Varanus profile and its Varanus color scheme for a user who hasn't
+picked a default profile. A user's own default profile SHALL win. The look SHALL NOT require Konsole.
+Verified by: not yet (container and VM tests, tasks 4 and 5; seen by hand with a new user, 2026-12-15).
+
+#### Scenario: New user
+- **WHEN** a user who hasn't set a default profile opens Konsole
+- **THEN** it uses the Varanus colors
+
+#### Scenario: Own default profile
+- **WHEN** the user sets another default profile in Konsole and opens a new window
+- **THEN** Konsole uses that profile
+
 ### Requirement: Readable text
 Text in the Varanus colors SHALL have a contrast of at least 4.5:1 against its background, in
 apps, title bars and panels, and inactive text and selected text too. Disabled controls are exempt.
+In Konsole, the foreground and the normal and intense colors SHALL reach 4.5:1 on the background,
+except black, which is meant as a background; faint colors are dim on purpose and exempt.
 Verified by: not yet (contrast test, task 3.1).
 
 #### Scenario: Color pairs
@@ -106,20 +135,28 @@ Verified by: not yet (VM test, task 5).
 
 #### Scenario: User from before this change
 - **WHEN** a user who already has panels gets the look through an update
-- **THEN** their panels stay as they were
+- **THEN** their panels and desktop stay as they were
 
 #### Scenario: Back to Varanus
 - **WHEN** the user picks Varanus in System Settings, with its desktop layout
 - **THEN** the Varanus theme, top bar and dock are back
 
 ### Requirement: A removed theme part doesn't break the desktop
-A user SHALL be able to remove a part of the look. That SHALL remove the look's defaults and
-`varanus-desktop-kde`, and no default app. The next login SHALL still start a usable Plasma session.
-Verified by: not yet (container and VM tests, tasks 4 and 5).
+A user SHALL be able to remove a part of the look. Removing Klassy SHALL remove only
+`varanus-desktop-kde`: the rest of the look stays, and only the app style and title bars fall
+back to Breeze. Removing another part (Panel Colorizer, BeautyLine, the panel theme) SHALL remove
+the look's defaults and `varanus-desktop-kde`. Neither SHALL remove a default app, and the next
+login SHALL still start a usable Plasma session.
+Verified by: not yet (container and VM tests, tasks 4 and 5; Klassy seen by hand, 2026-12-15).
 
 #### Scenario: Remove Klassy
 - **WHEN** the user runs `zypper rm klassy` and logs in again
-- **THEN** Plasma starts with Breeze title bars and app style, and every default app is still installed
+- **THEN** Plasma starts with Breeze title bars and app style, and the Varanus colors, icons, panel theme, bars and Konsole colors
+- **AND** every default app is still installed
+
+#### Scenario: Remove another part
+- **WHEN** the user runs `zypper rm beautyline-icon-theme` and logs in again
+- **THEN** Plasma starts with Breeze, and every default app is still installed
 
 #### Scenario: Remove a default app
 - **WHEN** the user runs `zypper rm kate`

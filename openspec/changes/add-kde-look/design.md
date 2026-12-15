@@ -16,6 +16,10 @@ Tumbleweed behavior this design relies on (Plasma 6.8.4, read 2026-12-14 unless 
 | The task manager doesn't filter out pins of missing apps; they get a blank page icon | Seen in the VM (task 1.4) |
 | plasma6-systemmonitor requires ksystemstats6, which has the CPU, GPU and memory sensors | Read from the RPMs |
 | Desktop files: `steam`, `net.lutris.Lutris`, `org.kde.konsole`, `org.kde.dolphin`; Discord on Flathub: `com.discordapp.Discord` | Read from the RPMs and Flathub. Brave's is `brave-browser`, read from its RPM |
+| A global theme's `defaults` can pick the desktop containment: `[Desktop][org.kde.plasma.desktop] Containment=`, read before the shell's `org.kde.plasma.folder`, for new desktops only | Read in plasma-workspace 6.8 `ShellCorona::defaultContainmentPlugin`, seen with a new user (task 5.3) |
+| Konsole reads `konsolerc` from `/usr/etc/xdg` and profiles and color schemes from `/usr/share/konsole` | Seen with a new user (task 5.3) |
+| With Klassy missing, KWin uses Breeze title bars ("Could not locate decoration plugin") and apps the Breeze style | Seen with only the klassy RPM removed (task 5.3) |
+| Kickoff's panel icon fills the panel height; tray icons are 22 px (`scaleIconsToFit` rounds down to 16 in a thin bar); a Panel Colorizer vertical margin shrinks the widget and its pill alike | Read in plasma-desktop and plasma-workspace 6.8 QML and Panel Colorizer's `CustomBackground.qml`, seen in the VM (task 5.3) |
 | Klassy 6.7.3 and Panel Colorizer 8.3.0 build on Tumbleweed | Their authors' OBS projects succeed, and both run on 6.8.4 (tasks 1.1 and 1.2) |
 
 ## Goals / Non-Goals
@@ -39,9 +43,12 @@ Alternatives: a new `:Desktop` subproject (one more repo on every system, for fo
 `:Gaming` (wrong layer).
 
 ### D2. The look is a subpackage of `desktop-kde/`: `varanus-desktop-kde-look`
-It holds the global theme, `Varanus.colors`, the layout script, `kdeglobals` and `klassyrc`, and
-requires the four packages. So the defaults and the parts they name come and go together:
-removing Klassy removes the defaults, and Plasma goes back to Breeze (task 1.3).
+It holds the global theme, `Varanus.colors`, the layout script, the launcher icon, `kdeglobals`,
+`klassyrc` and the Konsole files (D11). It requires Panel Colorizer, BeautyLine and the panel
+theme, so those and the defaults come and go together: removing one removes the defaults, and
+Plasma goes back to Breeze (task 1.3). Klassy is required by the meta-package instead, like a
+default app (user, 2026-12-15; decisions.md "Desktop look"): removing it keeps the look, and KWin
+and Qt fall back to Breeze for title bars and style by themselves (task 5.3).
 Removing a default app removes only the meta-package, so the look stays.
 The global theme's Id is `io.github.nwyfre.varanus.desktop`: reverse DNS of the GitHub account,
 since there is no Varanus domain (user, 2026-12-15). Users' configs name it, so it stays.
@@ -57,19 +64,25 @@ Task 1.3 confirmed that the session reads it.
 KWallet's file stays in `/etc/xdg` (decisions.md "KWallet off by default").
 
 ### D4. The layout script sets up both bars
-- Top: full width, floating, always visible. Launcher, spacer, clock, spacer, one
+- Top (user, 2026-12-15, task 5.3): full width, not floating, always visible, 36 px at the default
+  font size; the pills are 32 px with 2 px above and below, radius 11, a 1 px teal border, teal
+  text, 12 px inner side padding, 6 px apart (fixed spacers, Panel Colorizer islands, widget
+  spacing 0). Launcher, spacer, `org.kde.plasma.icontasks` with no pins (open apps), spacer,
+  clock (fixed 8 pt), spacer, one
   `org.kde.plasma.systemmonitor` widget with `cpu/all/usage`, `gpu/all/usage` and
-  `memory/physical/usedPercent`, system tray, Panel Colorizer. Two spacers center the clock.
+  `memory/physical/usedPercent`, fixed spacer, system tray, Panel Colorizer. Two expanding
+  spacers are meant to center the clock; at task 5.3 it was 20 px left of center (to fix, task 5.4).
   The input method widget is added for the same languages as in Plasma's default panel.
 - Bottom: fit to content, centered, floating, `dodgewindows`, `org.kde.plasma.icontasks`.
 - Panel Colorizer's preset goes into the widget's own config: one pill per widget, colors from
   the color scheme, native panel background hidden, `enableDBusService=false` (no Python process
-  per session) and both floating-dialog options off (issue #603). Only the launcher and the system
-  monitor get a side margin, through `configurationOverrides`: margins shift the clock, and this way
-  it stays within 7 px of the center at 1280 wide (2.5 px at 1920).
+  per session) and both floating-dialog options off (issue #603). Every pill has the same 12 px
+  side margin; only the first of Panel Colorizer's two borders is on (both drew a 2 px line).
 - The system monitor's labels are CPU, GPU and RAM, with a spare alternative so they aren't cut off.
-- The launcher icon is a neutral one named explicitly, because BeautyLine's `start-here*` icons may be
-  other distros' logos. The branding change replaces it.
+- The launcher icon is our own `varanus-launcher.svg` (four squares, MIT) in hicolor, because
+  BeautyLine's `start-here*` icons may be other distros' logos. It has an empty edge: Kickoff's
+  icon fills the panel height and has no size setting, and the edge keeps it the size of the tray
+  icons. The branding change may replace it with a logo drawn the same way.
 
 ### D5. Pins are filtered with `applicationExists()`
 The script runs at a user's first login and writes only the pins whose app exists. A fixed list
@@ -108,10 +121,22 @@ colored dots, with a teal hover and a red hover on close; solid title bars, so K
 behind every window; a thin window outline. Key names: from Klassy's source, at task 4.1.
 Alternative: no `klassyrc` (Klassy as released; looks close to Breeze).
 
+### D11. A plain desktop, and Konsole in the Varanus colors (user, 2026-12-15)
+The theme's `defaults` set `[Desktop][org.kde.plasma.desktop] Containment=org.kde.desktopcontainment`.
+Plasma reads it before the shell's folder view, only when it creates a desktop, so existing users
+keep theirs. Konsole: `/usr/share/konsole/Varanus.colorscheme` and `Varanus.profile`, and
+`/usr/etc/xdg/konsolerc` with `DefaultProfile=Varanus.profile`; a user's `~/.config/konsolerc`
+wins. The look owns `/usr/share/konsole` and doesn't require Konsole, a default app. Colors from
+`Varanus.colors`: background `#0b131c` (View), foreground `#dae4ec`; red, green, yellow, magenta
+and cyan from Negative, Positive, amber, Visited and teal; faint is 35 % toward the background.
+Alternatives: a folder view on an empty `~/Desktop` (icons come back with the first file there);
+Konsole's Breeze scheme (doesn't match).
+
 ## Risks / Trade-offs
 
 - [A new Plasma version breaks Klassy or Panel Colorizer] → A style or decoration that doesn't
-  load should fall back to Breeze (inferred; task 1.3 tried only Klassy and the defaults both gone). OBS rebuilds
+  load falls back to Breeze (seen for a missing Klassy, task 5.3; a Klassy that fails to load
+  against a new Plasma is still inferred). OBS rebuilds
   both against each snapshot, so a build break shows there first. Then pin an upstream commit or patch.
 - [Panel Colorizer crash loop (#603)] → Both options that trigger it stay off; the VM test
   looks for `plasmashell` core dumps.

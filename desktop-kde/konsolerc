@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS: Konsole starts with the Varanus profile. A user's ~/.config/konsolerc wins.
+[Desktop Entry]
+DefaultProfile=Varanus.profile

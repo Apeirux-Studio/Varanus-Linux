@@ -3,51 +3,44 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 17 of 24 tasks
-> done, 4/4 artifacts). 1) Task 5.3 continues with the user's answers (2026-12-15): (a) desktop
-> with no icons at all: Plasma's "Desktop" containment `org.kde.desktopcontainment` instead of the
-> shell default `org.kde.plasma.folder` (find how a global theme or layout script sets it; verify
-> in the look VM); (b) Klassy stays installed and the default; only if a user uninstalls it, the look SHALL keep the Varanus colors, icons and panel theme, with
-> only the style and title bars falling back to Breeze: record with /decide, then /opsx:update
-> add-kde-look (spec "A removed theme part doesn't break the desktop", design, the look's
-> Requires); (c) host name: at the next kernel build (roadmap item 5); (d) Konsole gets a Varanus
-> color scheme and profile as the default. Show the user `build-out/vm/look/review/pill-v2.png`
-> with these for approval.
-> 2) Once approved: update `tests/installer/look-check.sh` for the new top bar (launcher and
-> `icontasks` in one island, fixed spacer between monitor and tray), the "Top bar" requirement in
-> `specs/desktop-kde-look/spec.md` and design.md D4, rebuild `desktop-kde`, rerun 4.2 and 5.1.
+> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 18 of 28 tasks
+> done, 4/4 artifacts). Task 5.3 is done: the user approved the look (top bar `pill-v4`, open-apps
+> pill with icons only). 1) Task 5.4 first part: center the clock again. In `pill-v4` it is 20 px
+> left of center (pill x 580-659 on a 1280 screen). The two expanding spacers don't account for
+> Panel Colorizer's Layout margins; the old layout used per-widget `configurationOverrides`
+> margins to keep it within 7 px. 2) Tasks 4.5 (move the Klassy Requires from the look subpackage
+> to `varanus-desktop-kde`; Konsole files, launcher icon and `hicolor-icon-theme` are already in
+> the working-tree spec), 4.6 (install test), 3.3 (contrast test for Konsole), then rebuild
+> `desktop-kde`, update `tests/installer/look-check.sh` and rerun 4.2 and 5.1 (task 5.4).
 > 3) Then 6.1 (user OK: OBS push of the four packages).
-> In progress: the user's 5.3 feedback (2026-12-15) is prototyped, uncommitted, in
-> `desktop-kde/look-and-feel-layout.js`: bar 32 px (`px(16 / 9)`), pills 12 px side padding,
-> 1 px teal `#12a4bc` border and teal text (5.04:1 on the pill; navy text would be 1.32:1),
-> Panel Colorizer islands (`islandsEnabled`) so the launcher and an `icontasks` with no launchers
-> (open apps; a click focuses) share the left pill, clock at a fixed 8 pt (`Appearance`
-> `autoFontAndSize=false`, `fontSize=8`) for room above and below. Panel Colorizer's vertical
-> margin shrinks the pill instead of padding it; don't use it. Tested by copying the script over
-> the installed one in the look VM and logging in new users t1, t2 (`pill-v1*`, `pill-v2*` in
-> `build-out/vm/look/shots/`). Flatpak/Snap installs are OK for look or function tests only (user,
-> 2026-12-15).
-> Done 2026-12-15: 4.2 (107/0 in a container), 5.1 (full install runs: Secure Boot on 89/0 on
-> both kernels, `SECUREBOOT=0` 68/0), 5.2 (all scenarios pass); results in
-> docs/research/desktop-look.md "VM test of the look" and "Scenarios by hand".
-> Note: `main` builds `varanus-desktop-kde` 0.1.0 again: commit 91730d1 pushed 0.2.0 before its four
-> parts were on OBS, and a follow-up commit restored the 0.1.0 spec, `.changes` and rpmlintrc
-> (user, 2026-12-15). The look's other files stay in `desktop-kde/`. For local work and 6.1, bring
-> 0.2.0 back with `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec
-> desktop-kde/varanus-desktop-kde.changes desktop-kde/varanus-desktop-kde-rpmlintrc` (then
-> `git restore --staged desktop-kde/`); never commit it before the four packages are published.
-> The working tree has it now, and `build-out/` has all five packages rebuilt with it.
+> In progress: uncommitted 0.2.0 packaging. The working tree's `desktop-kde` spec, `.changes` and
+> rpmlintrc are 0.2.0 plus this session's additions (Konsole files, launcher icon); a copy of that
+> diff against 91730d1 is in `build-out/desktop-kde-0.2.0-wip.patch`. Never commit them before
+> the four packages are published (commit 91730d1 pushed 0.2.0 too early; `main` builds 0.1.0). To
+> get 0.2.0 back after a reset: `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec
+> desktop-kde/varanus-desktop-kde.changes desktop-kde/varanus-desktop-kde-rpmlintrc`, then
+> `git apply` the patch's remaining hunks, then `git restore --staged desktop-kde/`.
+> Done 2026-12-15 (5.3, verified by hand in the look VM): plain desktop
+> (`[Desktop][org.kde.plasma.desktop] Containment=org.kde.desktopcontainment` in the theme's
+> `defaults`); Konsole `Varanus.colorscheme`/`Varanus.profile` with `/usr/etc/xdg/konsolerc`;
+> Klassy fallback (decisions.md "Desktop look", changed 2026-12-15: only the klassy RPM removed,
+> look stays, Breeze title bars); top bar not floating, 36 px, 32 px pills, radius 11, one 1 px
+> border (`borderSecondary` off), widget spacing 0, 6 px spacers, own padded launcher icon
+> `desktop-kde/varanus-launcher.svg` (Kickoff's icon fills the panel height). design.md D4 and D11.
+> Review shots: `build-out/vm/look/review/` (`pill-v4*`, `plain-desktop`, `konsole`,
+> `klassy-removed-look-stays`). The research note doesn't have 5.3's findings yet (task 7.2).
 > Look VM, `build-out/vm/look/` (powered off): `disk.qcow2` is an overlay on `base.qcow2`, a copy of
-> the 2026-12-15 `SECUREBOOT=0` install (kernel-cachyos, the five local packages, user gamer;
-> the overlay was reset after 5.2 and now adds users t1, t2 and the prototype layout script). For a clean VM: `qemu-img create -f qcow2 -b
-> "$PWD/build-out/vm/look/base.qcow2" -F qcow2 build-out/vm/look/disk.qcow2`. Never back it with
-> an `agama-run*` disk: the next test run overwrites it (that lost the earlier look VM on
-> 2026-12-15). Source `env.sh` and `login.sh` there (`up`, `wait_ssh`, `loginas USER`, `state
-> USER`, `png NAME`; add new user names to `loginas`'s list). Gotchas: HMP `mouse_move` and the guest's vmmouse don't move KWin's pointer
-> (`up` adds a USB tablet; move it over QMP); the dock needs about one second of sliding along the
-> bottom edge. Read the tasks, design and note, not upstream sources in full. `add-desktop-kde`
-> is archived; its behavior is in `openspec/specs/`. ISO Build15.2 passes the VM test with Secure
-> Boot on and off (docs/research/desktop-kde.md "Our ISO").
+> the 2026-12-15 `SECUREBOOT=0` install (kernel-cachyos, the five local packages, user gamer).
+> The overlay adds test users, the Konsole files, the launcher icon, the containment key, the
+> latest layout script and klassy reinstalled with `rpm -i --nodeps`; reset it before 5.4's
+> reruns: `qemu-img create -f qcow2 -b "$PWD/build-out/vm/look/base.qcow2" -F qcow2
+> build-out/vm/look/disk.qcow2`. Never back it with an `agama-run*` disk. Source `env.sh` and
+> `login.sh` there (`up`, `wait_ssh`, `loginas USER`, `state USER`, `png NAME`). `variant.sh NAME
+> X X` installs the repo's layout script, logs in a new user NAME, and crops the bar to
+> `shots/NAME-bar.png` (its BAR/VMARGIN arguments no longer apply). Gotchas: HMP `mouse_move` doesn't
+> move KWin's pointer (`up` adds a USB tablet; `click X Y` uses QMP); the dock needs about one
+> second of sliding along the bottom edge. Read the tasks, design and note, not upstream sources
+> in full. ISO Build15.2 passes the VM test with Secure Boot on and off.
 > (user action) On hardware: Wi-Fi passwords with KWallet off (docs/research/kwallet.md).
 > ISO rebuilds: after a varanus-installer update, request it (`tools/tw osc rebuild
 > home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`, OBS

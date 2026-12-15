@@ -832,8 +832,18 @@ its own OpenSpec change after `add-desktop-kde`.
   commit. The default theme is named by a vendor file, `/usr/etc/xdg/kdeglobals`; Plasma reads it,
   so nothing goes in `/etc/xdg`. Users who never picked a global theme get the new colors, style
   and icons at their next login and keep their panels.
+- Desktop and terminal (user, 2026-12-15): a plain desktop with no icons
+  (`org.kde.desktopcontainment`, not the folder view), and Konsole with a Varanus profile and
+  color scheme as its default.
 Alternatives considered: Kvantum with Sweet's artwork (see-through windows, but a second theme
 engine to recolor and keep in step); Darkly; Sweet's own colors.
+Changed 2026-12-15 (user): Klassy stays installed and the default, but a user who removes it
+keeps the rest of the look (colors, icons, panel theme, bars, Konsole scheme); only the app style
+and title bars fall back to Breeze. So the look subpackage no longer requires Klassy; the
+`varanus-desktop-kde` metapackage does, like a default app. Before, removing any part removed the
+whole look. Plasma falls back by itself: tried in a VM on Plasma 6.8.4 with only the klassy RPM
+removed (KWin logs "Could not locate decoration plugin" and uses Breeze). Panel Colorizer,
+BeautyLine and the panel theme stay required by the look.
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

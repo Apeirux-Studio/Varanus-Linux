@@ -22,3 +22,8 @@ theme=Klassy
 
 [ksplashrc][KSplash]
 Theme=org.kde.breeze.desktop
+
+# A plain desktop with no icons, in place of the shell's folder view. Plasma reads this for
+# new desktops only (plasma-workspace 6.8, ShellCorona::defaultContainmentPlugin).
+[Desktop][org.kde.plasma.desktop]
+Containment=org.kde.desktopcontainment

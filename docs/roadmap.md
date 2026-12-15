@@ -4,14 +4,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 17 of 24 tasks
-> done, 4/4 artifacts). 1) Task 5.3 continues: show the user `build-out/vm/look/review/pill-v2.png`
-> and get their answers to three questions asked 2026-12-15: (a) desktop with no icons at all
-> (Plasma's "Desktop" containment `org.kde.desktopcontainment` instead of the shell default
-> `org.kde.plasma.folder`) or only no Home/Trash links (plasma6-workspace's `kio_desktop` copies
-> `/usr/share/kio_desktop/DesktopLinks/*` into an empty `~/Desktop` at first login); (b) removing
-> Klassy keeps the colors, icons and panel theme (spec and design change) or keeps today's
-> "Breeze fallback"; (c) host name fix (roadmap item 5) now or at the next kernel build.
-> Konsole keeps Breeze's terminal background (no Konsole profile): also for the user.
+> done, 4/4 artifacts). 1) Task 5.3 continues with the user's answers (2026-12-15): (a) desktop
+> with no icons at all: Plasma's "Desktop" containment `org.kde.desktopcontainment` instead of the
+> shell default `org.kde.plasma.folder` (find how a global theme or layout script sets it; verify
+> in the look VM); (b) Klassy stays installed and the default; only if a user uninstalls it, the look SHALL keep the Varanus colors, icons and panel theme, with
+> only the style and title bars falling back to Breeze: record with /decide, then /opsx:update
+> add-kde-look (spec "A removed theme part doesn't break the desktop", design, the look's
+> Requires); (c) host name: at the next kernel build (roadmap item 5); (d) Konsole gets a Varanus
+> color scheme and profile as the default. Show the user `build-out/vm/look/review/pill-v2.png`
+> with these for approval.
 > 2) Once approved: update `tests/installer/look-check.sh` for the new top bar (launcher and
 > `icontasks` in one island, fixed spacer between monitor and tray), the "Top bar" requirement in
 > `specs/desktop-kde-look/spec.md` and design.md D4, rebuild `desktop-kde`, rerun 4.2 and 5.1.

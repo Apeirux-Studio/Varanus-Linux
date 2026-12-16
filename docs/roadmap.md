@@ -4,8 +4,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > Next (2026-12-16): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 23 of 28 tasks
-> done, 4/4 artifacts). Next: 6.3 (`tools/recommends-drift`), then 7.1 to 7.3 (docs); 6.2 needs
-> hardware (user), or mark it "not yet" in the spec.
+> done, 4/4 artifacts). 1) (user action) osc asked for the OBS password on 2026-12-16 (saved
+> login no longer accepted): run `tools/tw osc whois` in your own terminal and log in again.
+> 2) Check that `varanus-base` 0.6.4 (pushed in 5985436) built in `:Core`, then rerun
+> `tools/recommends-drift`: it should report review=0 stale=0; tick 6.3. 3) Tasks 7.1 to 7.3
+> (docs); 6.2 needs hardware (user action), or mark it "not yet" in the spec.
+> In progress: 6.3. The drift run on snapshot 20261214 had one item, `tuned-bash-completion`
+> (Supplements tuned and bash-completion). Fixed as for openconnect: varanus-base 0.6.4
+> `Requires: (tuned-bash-completion if tuned)` plus a baseline line; a throwaway container
+> with that RPM and `--no-recommends tuned` got the completion. OBS result not yet seen.
 > Done 2026-12-16: task 6.1. Klassy, Panel Colorizer, BeautyLine and the panel theme published in
 > `:Core` (metas applied, workflow steps added), `varanus-desktop-kde` 0.2.0-2.1 published from
 > 8dc258e; a VM install from the published repos only passes 100 checks, 0 fail (desktop-look.md

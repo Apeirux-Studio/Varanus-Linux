@@ -33,6 +33,9 @@
 #   served on the host; same signed metadata, so the GPG check is unchanged.
 #   LOCAL_RPMS="build-out/base ..." (with MIRROR=1): also serve those dirs' binary RPMs as an
 #   unsigned repo at priority 90, to test package changes not yet on OBS.
+#   TW_MIRROR=https://ftp.fau.de/opensuse: take Tumbleweed's oss, non-oss and update repos
+#   from that mirror instead of download.opensuse.org, whose MirrorCache redirects can land on
+#   a slow mirror (0.4 MB/s against 27 MB/s, 2026-12-16). Test only; not with our ISO.
 #   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
 #   that zypp's requested locales on the installed system follow it.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
@@ -54,6 +57,7 @@ MIRROR=${MIRROR:-0}
 LOCAL_RPMS=${LOCAL_RPMS:-}
 LOCALE=${LOCALE:-}
 KEYMAP=${KEYMAP:-}
+TW_MIRROR=${TW_MIRROR:-}; TW_MIRROR=${TW_MIRROR%/}
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 USERNAME=gamer
@@ -65,6 +69,8 @@ MOKPW=$USERPW
 REPO_URL='https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/{p}/x86_64_v3/'
 MIRROR_PORT=${MIRROR_PORT:-8089}
 [ -n "$LOCAL_RPMS" ] && [ "$MIRROR" != 1 ] && { echo "LOCAL_RPMS needs MIRROR=1"; exit 1; }
+case "$(basename "$(realpath "$ISO")")" in varanus-installer*)
+  [ -n "$TW_MIRROR" ] && { echo "TW_MIRROR works only with the stock Agama ISO"; exit 1; } ;; esac
 [ "$MIRROR" = 1 ] && REPO_URL="http://10.0.2.2:$MIRROR_PORT/{p}/"   # QEMU user net: host loopback
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
@@ -299,6 +305,12 @@ EOF
       || { bad "rpm -i varanus-installer: $(tail -3 "$W/rpm-install.log")"; exit 1; }
     [ "$(g "systemctl is-enabled varanus-installer-profile.service")" = enabled ] \
       && ok "profile unit enabled by the preset" || bad "profile unit not enabled"
+    if [ -n "$TW_MIRROR" ]; then
+      # Agama reads products.d when it restarts below.
+      g "sed -i 's#https://download.opensuse.org/\(tumbleweed\|update/tumbleweed\)/#$TW_MIRROR/\1/#' /usr/share/agama/products.d/varanus.yaml"
+      n=$(g "grep -c '$TW_MIRROR/' /usr/share/agama/products.d/varanus.yaml")
+      [ "$n" = 3 ] && ok "product repos point at $TW_MIRROR" || bad "product repos on $TW_MIRROR: $n of 3"
+    fi
     # Started right after the web server, as at boot: load-profile has to wait for it.
     g "systemctl restart agama.service agama-web-server.service && systemctl start varanus-installer-profile.service" \
       > "$W/load-profile.log" 2>&1 \

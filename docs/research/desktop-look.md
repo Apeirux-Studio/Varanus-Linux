@@ -274,6 +274,17 @@ tray, the empty open-apps pill holds Konsole once it opens, navy Konsole backgro
 reused the variable that held the panel read. Its logged panel line showed the right four pins;
 the check now reads the dock's own `launchers` line.
 
+From the published repos (task 6.1, 2026-12-16): the four packages and `varanus-desktop-kde`
+0.2.0 built on OBS (`:Core`, `x86_64_v3`; rpmlint clean except Klassy's upstream
+`gzipped-svg-icon`), `tests/installer/mirror-repos.py`, then `MIRROR=1
+tests/installer/agama-vm-test.sh` with no `LOCAL_RPMS`: Secure Boot on, kernel-default 7.3.8-1
+then kernel-cachyos 7.3.8-1 (OBS rebuild 7.3.8.1-1.6), 100 pass, 0 fail. The same checks as the
+5.4 rerun, less the one for unsigned local packages. The mirror's log shows `klassy-6.7.3-1.1`,
+`plasma-panel-colorizer-8.3.0-1.1`, `beautyline-icon-theme-3.0.5-1.1`,
+`varanus-plasma-theme-...-1.1` and `varanus-desktop-kde{,-look,-settings}-0.2.0-2.1` fetched
+from it. Log: `build-out/vm/look-61-repos.out`. The install took 98 minutes, slow Tumbleweed
+mirrors (docs/research/mirrors.md).
+
 | What | How it is read |
 |---|---|
 | Theme in use | `kreadconfig6` in the user's systemd manager, whose `XDG_CONFIG_DIRS` starts with `~/.config/kdedefaults`; `org.kde.klassy.so` mapped in `kwin_wayland`, `klassy6.so` in Konsole |

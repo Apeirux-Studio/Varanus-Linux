@@ -3,9 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 22 of 28 tasks
-> done, 4/4 artifacts). Next: 6.1 (user OK: OBS push of the four packages, then `desktop-kde/`
-> 0.2.0 from the working tree).
+> Next (2026-12-16): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 23 of 28 tasks
+> done, 4/4 artifacts). Next: 6.3 (`tools/recommends-drift`), then 7.1 to 7.3 (docs); 6.2 needs
+> hardware (user), or mark it "not yet" in the spec.
+> Done 2026-12-16: task 6.1. Klassy, Panel Colorizer, BeautyLine and the panel theme published in
+> `:Core` (metas applied, workflow steps added), `varanus-desktop-kde` 0.2.0-2.1 published from
+> 8dc258e; a VM install from the published repos only passes 100 checks, 0 fail (desktop-look.md
+> "VM test of the look"). VM installs are slow (98 min) because MirrorCache picks slow mirrors:
+> use `TW_MIRROR=https://ftp.fau.de/opensuse` (item 6, docs/research/mirrors.md).
 > Done 2026-12-15: task 5.4. Full VM reruns of 5.1 with the extended `look-check.sh` and the
 > 0.2.0 RPMs: Secure Boot on (both kernels) 101 pass, `SECUREBOOT=0` 74 pass, 0 fail
 > (desktop-look.md "VM test of the look"). A test bug in the pin check (pill output reused its
@@ -26,14 +31,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > 2 px for a Japanese user). 4.5: Klassy is required by `varanus-desktop-kde`, not the look;
 > `BuildRequires: hicolor-icon-theme` and an rpmlint filter. 4.6: install test, 119 PASS in a
 > container (`build-out/install-test-4.6.log`).
-> In progress: uncommitted 0.2.0 packaging. The working tree's `desktop-kde` spec, `.changes` and
-> rpmlintrc are 0.2.0 plus tasks 4.5 and 5.3 (Klassy Requires moved, Konsole files, launcher
-> icon); a copy of that diff against 91730d1 is in `build-out/desktop-kde-0.2.0-wip.patch`
-> (refreshed 2026-12-15). Never commit them before the four packages are published (commit
-> 91730d1 pushed 0.2.0 too early; `main` builds 0.1.0). To get 0.2.0 back after a reset:
-> `git checkout 91730d1 -- desktop-kde/varanus-desktop-kde.spec desktop-kde/varanus-desktop-kde.changes
-> desktop-kde/varanus-desktop-kde-rpmlintrc`, then `git apply` the patch's remaining hunks, then
-> `git restore --staged desktop-kde/`.
 > Look VM, `build-out/vm/look/` (powered off): `disk.qcow2` is an overlay on `base.qcow2`, a copy of
 > the 2026-12-15 `SECUREBOOT=0` install (kernel-cachyos, the five local packages, user gamer).
 > The overlay has test users and hand-installed files; reset it before 5.4's reruns:
@@ -100,6 +97,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    kernel-default (found 2026-12-15, docs/research/desktop-look.md "VM test of the look").
    Override it in `kernel-cachyos/config.varanus` at the next kernel build; check
    kernel-default's value first.
+6. Download speed: MirrorCache sent this machine to mirrors about 65 times slower than
+   `ftp.fau.de` (2026-12-16, docs/research/mirrors.md). For Varanus users: /experiment whether a
+   `download.min_download_speed` drop-in under `/usr/etc/zypp/zypp.conf.d/` makes zypper move to
+   another mirror; look at `mirrorsorcerer` (in Tumbleweed), `rankmirror-ng` and openSUSE's work on
+   regional MirrorCache servers; then /decide. Tools that rewrite `/etc/zypp/repos.d/` clash with
+   vendor config. VM tests can use `TW_MIRROR=` meanwhile.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)

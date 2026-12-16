@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Wed Dec 16 15:55:49 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.4:
+  * Require tuned-bash-completion with tuned: it only Supplements
+    tuned and bash-completion, so with Supplements off a user who
+    installs tuned got no completion for it
+
+-------------------------------------------------------------------
 Mon Dec 14 12:55:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.3:

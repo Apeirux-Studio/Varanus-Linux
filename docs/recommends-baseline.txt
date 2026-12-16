@@ -116,4 +116,5 @@ phonon-vlc-lang installed through locale() for the user's languages
 # Required by varanus-base as "(X if Y)", where Y isn't in the Varanus install. Stale
 # (delete it) once Y is installed and X comes with it.
 openconnect-bash-completion varanus-base requires it if openconnect
+tuned-bash-completion varanus-base requires it if tuned
 container-selinux varanus-base requires it if podman or docker

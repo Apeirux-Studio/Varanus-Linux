@@ -21,10 +21,11 @@ Behavior this design relies on:
 | `brave-keyring`'s `%post` imports `/etc/pki/rpm-gpg/RPM-GPG-KEY-brave*` into rpm in the background; Brave's key changes come as package updates | Read in the installed scriptlets 2026-12-16 |
 | `/etc/cron.daily/brave-browser` exits at once (no repo edits); `/usr/lib/sysctl.d/53-brave.conf` has only a comment | Read 2026-12-16 |
 | The visible desktop file is `brave-browser.desktop` (`Icon=brave-browser`, handles `x-scheme-handler/http(s)`); `com.brave.Browser.desktop` is `NoDisplay` | Read 2026-12-16 |
-| `plasma6-browser-integration` ships native messaging hosts for Chromium, Chrome, Edge and the Firefox family, none for Brave | Read from the RPM file list (`tools/tw-pkg files`) 2026-12-16 |
+| `plasma6-browser-integration` ships native messaging hosts for Chromium, Chrome, Edge and the Firefox family, none under Brave's name | Read from the RPM file list (`tools/tw-pkg files`) 2026-12-16 |
+| Brave reads system-wide native messaging hosts from Google Chrome's `/etc/opt/chrome/native-messaging-hosts`, not Chromium's; it finds Plasma's file there, which allows the Web Store's Plasma Integration | Seen 2026-12-16 (task 1.2, `tests/brave/native-messaging-test.sh`); set in Brave's `app/brave_main_delegate.cc` |
 | Agama writes an extra repo's `.repo` file on the target, including or leaving out `gpgkey` | Not verified: task 4.1 reads it from a VM install |
-| Where Brave reads system-wide native messaging hosts | Not verified: task 1.2 |
-| Which app opens `https://` links for a new user on Varanus | Not verified: task 1.3 |
+| For a new user, Plasma's opener (`xdg-open`, KDE apps) opens `https` links in Brave with nothing set: Plasma's `kde-mimeapps.list` names Falkon, which isn't installed, so it is skipped | Seen 2026-12-16 in the look VM (task 1.3, `tests/brave/links-in-vm.sh`) |
+| `desktop-file-utils` is not installed on Varanus (only GNOME, MATE and Xfce patterns recommend it), so there is no `mimeinfo.cache` and GLib (`gio open`, GTK apps) opens nothing; with it installed, its file trigger builds the cache and GLib picks `brave-browser.desktop` | Seen 2026-12-16, same VM run |
 
 ## Goals / Non-Goals
 
@@ -66,21 +67,35 @@ of the URL is kept if Agama accepts it; otherwise `x86_64` is fixed (Varanus is 
 (newer, so a switch to them doesn't break installs from an older ISO). After the install,
 `brave-keyring` keeps the keys current.
 
-**D4. Default browser.** If task 1.3 finds Brave the only handler of `https` links on Varanus,
-nothing is set. If another app wins, `varanus-desktop-kde-settings` sets Brave in a vendor
-`mimeapps.list`, which a user's own `~/.config/mimeapps.list` overrides.
+**D4. Default browser: nothing to set.** Task 1.3 found Brave the only handler of `https`
+links, and Plasma's opener picks it with no setting. Varanus ships no `mimeapps.list`, so a
+browser the user picks in System Settings wins as on any Plasma system. If a later default app
+claims `https`, a vendor `mimeapps.list` in `varanus-desktop-kde-settings` is the fix.
 
-**D5. Plasma integration.** `varanus-desktop-kde` (which already requires
-`plasma6-browser-integration`) adds a symlink to Plasma's host file
-`org.kde.plasma.browser_integration.json` in the system directory Brave reads (task 1.2). A
-symlink follows Plasma's file when it changes. Alternative: a file in each user's Brave profile
-(writes to home, against the vendor-default rule).
+**D5. Plasma integration: nothing to ship.** Brave reads system-wide native messaging hosts
+from Google Chrome's directory, `/etc/opt/chrome/native-messaging-hosts` (task 1.2), and
+`plasma6-browser-integration`, which `varanus-desktop-kde` already requires, ships
+`org.kde.plasma.browser_integration.json` there. Varanus adds no file. The desktop install test
+checks that the file is there and allows the Web Store's Plasma Integration, so a Plasma update
+that drops Chrome's directory shows up as a test failure. Alternatives: a Varanus symlink in
+Brave's directory (planned before task 1.2; it would duplicate Plasma's file); a file in each
+user's Brave profile (writes to home, against the vendor-default rule).
 
 **D6. Tests and tools.** `tools/recommends-drift-solve` adds Brave's repo, since the product now
 names `brave-browser`. The VM test's local mirror (`tests/installer/mirror-repos.py`) leaves
 Brave out: its repo holds 485 package versions, and the VM uses Brave's server directly. If that
 proves slow, the mirror copies the metadata and only the newest `brave-browser` and
 `brave-keyring`.
+
+**D7. GLib's app index.** `varanus-base` gets `Requires: (desktop-file-utils if
+libgio-2_0-0)`, next to `(gsettings-backend-dconf if libgio-2_0-0)`: wherever GLib is
+installed, `desktop-file-utils`' file trigger keeps `mimeinfo.cache` current, so GTK apps
+(and anything that asks GLib) find Brave and every other app by file type. It is in
+`varanus-base`, not `varanus-desktop-kde`, because the gap is desktop-agnostic. The drift tool
+can't report it (nothing Varanus installs recommends `desktop-file-utils`), so a base install
+test checks the cache. Alternatives: a vendor `mimeapps.list` naming Brave (fixes only links,
+not other file types, and GLib still lists no registered apps); `update-desktop-database` in a
+Varanus scriptlet (duplicates the trigger `desktop-file-utils` already ships).
 
 ## Risks / Trade-offs
 
@@ -98,6 +113,8 @@ proves slow, the mirror copies the metadata and only the newest `brave-browser` 
 
 ## Migration Plan
 
-New installs only. Deploy: `varanus-installer` and `varanus-desktop-kde` version bumps pushed to
-`:Core`, then an ISO rebuild in `:Images`. Rollback: revert both packages and rebuild the ISO;
+Brave: new installs only. `desktop-file-utils` (D7) reaches installed systems too, with the
+`varanus-base` update. Deploy: `varanus-installer` and `varanus-base` version bumps pushed to
+`:Core`, then an ISO rebuild in `:Images`. Rollback: revert the bumped packages and rebuild
+the ISO;
 systems already installed keep Brave and its repo, which the user can remove.

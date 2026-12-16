@@ -41,3 +41,63 @@ Varanus does. The test runs the two commands Brave's Linux page gives for openSU
 Sources: https://brave.com/linux/; Brave's repo metadata
 (`https://brave-browser-rpm-release.s3.brave.com/x86_64/repodata/`); the installed packages'
 scriptlets and files.
+
+## Where Brave finds native messaging hosts (task 1.2)
+
+Run it yourself (needs network):
+`docker run --rm -v "$PWD/tests/brave:/t:ro" opensuse/tumbleweed bash /t/native-messaging-test.sh`
+
+Setup: `brave-browser` 1.101.66 from Brave's repo and `plasma6-browser-integration` 6.8.4 in a
+plain Tumbleweed container. A test extension calls
+`chrome.runtime.connectNative("org.kde.plasma.browser_integration")` in headless Brave, under
+`strace`, with Brave's verbose log on. Result on 2026-12-16: 10 pass, 0 fail.
+
+| What | Result |
+|---|---|
+| System directory Brave reads | `/etc/opt/chrome/native-messaging-hosts` (Google Chrome's), not Chromium's `/etc/chromium/native-messaging-hosts`: strace shows no access to the Chromium one |
+| Brave's log | `Found manifest for native messaging host org.kde.plasma.browser_integration at /etc/opt/chrome/native-messaging-hosts/org.kde.plasma.browser_integration.json` |
+| Plasma's file there | shipped by `plasma6-browser-integration`; `path` `/usr/bin/plasma-browser-integration-host` (installed); `allowed_origins` has `cimiefiiaegbelhefglklhhakcgmhkai` (Plasma Integration in the Chrome Web Store) and `dnnckbejblnejeabhcmhklcaljjpdjeh` |
+| The test extension | refused ("Access to the specified native messaging host is forbidden"): its ID isn't in `allowed_origins`, so Brave found and read the file first |
+| Per-user directory | `~/.config/google-chrome/NativeMessagingHosts` (same source; not tested) |
+
+Source: Brave's `app/brave_main_delegate.cc` (brave-core `master`, read 2026-12-16) overrides
+Chromium's `DIR_NATIVE_MESSAGING` with `/etc/opt/chrome/native-messaging-hosts` and
+`DIR_USER_NATIVE_MESSAGING` with Chrome's user data directory, "because that's where native
+apps will create them". Brave's binary also holds `/etc/chromium/native-messaging-hosts`
+(Chromium's default, overridden at start).
+
+- Plasma's own package already puts the host file where Brave reads it. Varanus needs no file
+  of its own for Plasma's browser integration (design.md D5 of `add-brave` assumed one).
+- Not yet seen end to end: the real extension connecting and Plasma's media controls showing a
+  video (task 4.3).
+
+## Which app opens web links (task 1.3)
+
+Run it yourself: in a Varanus KDE VM with a user logged in to Plasma, as root,
+`bash links-in-vm.sh USER` (`tests/brave/links-in-vm.sh`; installs Brave with Brave's two
+commands if missing). Setup on 2026-12-16: the look VM (`build-out/vm/look/`, overlay reset; the
+2026-12-15 `SECUREBOOT=0` install, Tumbleweed 20261214, Plasma 6.8.4, `varanus-desktop-kde`
+0.2.0), `brave-browser` 1.101.66, a new user `br` with no settings of their own. Result: 7 pass,
+0 fail.
+
+| What | Result |
+|---|---|
+| Apps handling `https` before Brave | none |
+| After Brave | `brave-browser.desktop` and `com.brave.Browser.desktop` (`NoDisplay`) |
+| Plasma's `/usr/share/applications/kde-mimeapps.list` (`plasma6-desktop`) | `x-scheme-handler/http(s)=org.kde.falkon.desktop`; Falkon isn't installed |
+| `BrowserApplication` in kdeglobals, `~/.config/mimeapps.list` | not set, none |
+| `xdg-open https://example.org` (Plasma: `kde-open`, as Konsole and KDE apps do) | Brave opens the page (screenshot `build-out/vm/look/shots/br-xdg-open.png`) |
+| `desktop-file-utils` installed | no: Recommends off, and nothing Varanus installs requires it |
+| `/usr/share/applications/mimeinfo.cache` | missing (only `desktop-file-utils`'s file trigger runs `update-desktop-database`) |
+| `gio mime x-scheme-handler/https` without the cache | "No default applications"; `gio mime text/html` lists no registered app at all |
+| `gio open https://example.org` without the cache (GLib's opener, as GTK apps use) | exits 0, opens nothing: no Brave, no dialog |
+| After `zypper install desktop-file-utils` (0.29) | its file trigger builds the cache; GLib's default for `https` and `text/html` is `brave-browser.desktop`; `gio open` opens Brave |
+| `xdg-mime query default x-scheme-handler/https` | awk error from xdg-utils' KDE branch (two desktop files match), then `com.brave.Browser.desktop`; doesn't affect `xdg-open` |
+
+- Through Plasma's opener Brave is the default with nothing set: Plasma skips the Falkon entry,
+  since Falkon isn't installed. No vendor `mimeapps.list` is needed for KDE apps.
+- Through GLib, no app opens links (or any file type GLib resolves by registered apps) while
+  `desktop-file-utils` is missing. On stock Tumbleweed only `patterns-gnome-gnome_basis`,
+  `patterns-mate-mate_basis` and `patterns-xfce-xfce_basis(_wayland)` recommend it
+  (`tools/tw-pkg rdeps desktop-file-utils`, 2026-12-16). Not tested: Flatpak apps (the OpenURI
+  portal) and Electron apps.

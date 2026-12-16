@@ -44,12 +44,18 @@ Verified by: not yet (VM install test, task 4).
 - **THEN** zypper reports that the `brave-browser` repo already exists, and `zypper install brave-browser` says it is installed
 
 ### Requirement: Brave opens links
-For a user who hasn't picked a default browser, web links opened from other apps SHALL open in
-Brave. A browser the user picks SHALL win.
-Verified by: not yet (VM test, task 4).
+For a user who hasn't picked a default browser, web links opened from other apps, KDE or GTK,
+SHALL open in Brave. A browser the user picks SHALL win.
+Verified by: not yet (VM test, task 4). Seen before the change in the look VM with Brave
+installed by hand: `xdg-open` opens Brave, `gio open` opens nothing until `desktop-file-utils`
+is installed (`tests/brave/links-in-vm.sh`, docs/research/brave.md).
 
-#### Scenario: Link from an app
-- **WHEN** a new user opens an `https://` link from another app, such as Konsole or `xdg-open`
+#### Scenario: Link from a KDE app
+- **WHEN** a new user opens an `https://` link from a KDE app, such as Konsole, or with `xdg-open`
+- **THEN** the link opens in Brave
+
+#### Scenario: Link from a GTK app
+- **WHEN** a new user opens an `https://` link through GLib, as GTK apps do (`gio open`)
 - **THEN** the link opens in Brave
 
 #### Scenario: User's own default

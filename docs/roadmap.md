@@ -3,11 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 1 of 21 tasks,
-> 4/4 artifacts). 1) Task 1.2: find the system directory Brave reads native messaging hosts
-> from (Brave's source or binary). 2) Task 1.3: in the look VM (reset the overlay first),
-> install `brave-browser` and see which app opens `https` links for a new user. 3) Task 1.4,
-> /decide: Brave from the product's package list and the image profile, not a Requires.
+> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 3 of 22 tasks,
+> 4/4 artifacts). 1) Task 1.4, /decide: Brave from the product's package list and the image
+> profile, not a Requires (design.md D1); also log D7 (`desktop-file-utils` in `varanus-base`).
+> 2) Task 2.1 to 2.4: installer profile and product file (`varanus-installer` 0.2.6), drift
+> tool, VM test checks, `varanus-base` 0.6.5 with `Requires: (desktop-file-utils if libgio-2_0-0)`.
+> 3) Tasks 3.2, 3.3: desktop install test checks. `varanus-desktop-kde` no longer changes.
+> Done 2026-12-16: tasks 1.2 and 1.3, plan updated (docs/research/brave.md). Brave reads Chrome's
+> `/etc/opt/chrome/native-messaging-hosts`, where Plasma's package already ships its host file:
+> nothing to ship (D5). Plasma's opener picks Brave with nothing set (D4). New gap found: with
+> Recommends off `desktop-file-utils` is missing, so no `mimeinfo.cache` and `gio open` (GTK
+> apps) opens nothing; fix is D7, in `varanus-base`. Tests: `tests/brave/native-messaging-test.sh`,
+> `links-in-vm.sh`. The look VM is powered on or may be off: its overlay has Brave and user `br`;
+> reset it before other use.
 > Done 2026-12-16: `add-brave` proposed after the user gave Brave's own openSUSE commands
 > (`zypper addrepo .../brave-browser.repo`, `zypper install brave-browser`) as the method; the
 > installed repo must match that file. Task 1.1: `tests/brave/install-test.sh` 31 pass

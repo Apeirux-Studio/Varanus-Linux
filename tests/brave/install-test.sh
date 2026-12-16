@@ -7,6 +7,7 @@
 set -uo pipefail
 fail=0
 check() { local d=$1; shift; if "$@"; then echo "PASS: $d"; else echo "FAIL: $d"; fail=1; fi; }
+# shellcheck disable=SC2329  # called through check
 not() { ! "$@"; }
 REPO_FILE=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
 KEY_URL=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc

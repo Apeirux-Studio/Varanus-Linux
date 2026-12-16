@@ -49,11 +49,11 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 ## 6. Ship
 
 - [x] 6.1 (user OK) Push the four package directories, apply their metas, wait for `x86_64_v3` builds to publish, then add the `.obs/workflows.yml` steps and push `desktop-kde/`; verify all five are published in `:Core` and a fresh `MIRROR=1` VM run passes from the repos only
-- [ ] 6.2 (hardware) GPU use in the pill on AMD, Intel or NVIDIA, blur, and on a hybrid laptop whether the second GPU still sleeps with the pill on; verify the result is in the research note, or mark it "not yet" in the spec
-- [ ] 6.3 `tools/recommends-drift` after publishing; verify nothing untriaged and nothing stale
+- [x] 6.2 (hardware) GPU use in the pill on AMD, Intel or NVIDIA, blur, and on a hybrid laptop whether the second GPU still sleeps with the pill on; verify the result is in the research note, or mark it "not yet" in the spec. Marked "not yet" (user, 2026-12-16): no hardware run; spec and research note "Ship" list the open checks
+- [x] 6.3 `tools/recommends-drift` after publishing; verify nothing untriaged and nothing stale
 
 ## 7. Docs
 
-- [ ] 7.1 Fill each "Verified by:" in `specs/desktop-kde-look/spec.md`; verify `openspec validate add-kde-look --strict`
-- [ ] 7.2 docs/research/desktop-look.md: results of tasks 1, 5 and 6, the GitHub source of the Sweet theme, and the rest of its "To verify" list; verify `tools/check docs/`
-- [ ] 7.3 docs/system-config.md: add the look as shipped, and note under Brave and Discord that they need to be installed before the first login or add their own dock pin; docs/roadmap.md: tick the look, keep branding open; verify `tools/check docs/`
+- [x] 7.1 Fill each "Verified by:" in `specs/desktop-kde-look/spec.md`; verify `openspec validate add-kde-look --strict`
+- [x] 7.2 docs/research/desktop-look.md: results of tasks 1, 5 and 6, the GitHub source of the Sweet theme, and the rest of its "To verify" list; verify `tools/check docs/`
+- [x] 7.3 docs/system-config.md: add the look as shipped, and note under Brave and Discord that they need to be installed before the first login or add their own dock pin; docs/roadmap.md: tick the look, keep branding open; verify `tools/check docs/`

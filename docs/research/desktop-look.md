@@ -70,7 +70,9 @@ Helium. A recolored, credited derivative can ship under CC BY-SA 4.0.
   `ae18a0029f22f0a1925708bf467c2b3949360c483328b4cf44dcd0d6bf922a7c`) has expiring download
   links, so `#!RemoteAsset` can't use it. Source to use instead (checked 2026-12-14):
   `EliverLara/Sweet-kde` on GitHub, branch `Ambar-Blue`, commit `e8865ce` (2025-04-25), same
-  license; not compared file by file with the tarball. Most SVGs hardcode colors (`#0072ff`, `#161925`, `#101013`), so editing
+  license; not compared file by file with the tarball. Shipped from it: `plasma-theme/_service`
+  pins the full commit `e8865ce93de520f9b1caf5a965fb2d68fed05370` (version
+  `1.0.0+git20250425.e8865ce`), fetched by `obs_scm` on OBS. Most SVGs hardcode colors (`#0072ff`, `#161925`, `#101013`), so editing
   the `colors` file isn't enough: the SVGs need a color map too. KF6 still reads
   `metadata.desktop`, with a warning; ship a `metadata.json`.
 - BeautyLine 3.0.5 (tag, 2026-07-18): 3174 files, 23 dangling symlinks, no `myrlyn` icon.
@@ -327,7 +329,19 @@ disk above (kernel-cachyos, the five local packages). Helpers: `env.sh` and `log
 - Klassy: each user's `~/.config/klassy/klassyrc` holds only `[Global] LookAndFeelSet=...`, not
   a copy of the vendor values. Whether saving Klassy's settings dialog copies them is not tested.
 
-## To verify before shipping (unverified)
+## Ship (task group 6, 2026-12-16)
+- 6.1, from the published repos: see "VM test of the look" above (100 pass, 0 fail).
+- 6.3, Recommends after publishing: `tools/recommends-drift` on snapshot 20261214 printed
+  `review=0 stale=0` (digest `d8156bae0c4243d3`), with `varanus-base` 0.6.4 built in `:Core`
+  (`x86_64_v3`, `varanus-base-0.6.4-1.1`). Its one item from the first run,
+  `tuned-bash-completion`, is now required (`Requires: (tuned-bash-completion if tuned)`).
+- 6.2, on hardware: not yet. Open: GPU use in the system monitor pill on AMD, Intel and NVIDIA;
+  blur behind popups (the VM showed none, "Sweet's SVGs" above); whether a hybrid laptop's
+  second GPU still sleeps with the pill on. The spec marks the GPU scenario "not yet".
+
+## To verify before shipping
+All six were done before shipping; hardware checks are under "Ship" above.
+
 
 1. Done 2026-12-14: Helium's license (above).
 2. Done 2026-12-14: the Sweet panel theme works on Plasma 6.8 (VM trial above).

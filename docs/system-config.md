@@ -50,7 +50,9 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
 - Controllers: steam-devices and game-devices-udev (ours, `:Gaming`, without the Stadia
   flashing rules), both required by varanus-gaming (docs/research/game-devices-udev.md);
   xpadneo/xone KMPs built for kernel-cachyos (KMP-only, Tumbleweed userspace; decisions.md "KMPs for kernel-cachyos")
-- Flatpak with Flathub preconfigured. From Flathub: OBS Studio, Discord
+- Flatpak with Flathub preconfigured. From Flathub: OBS Studio, Discord. The dock pins Discord
+  only if it is installed before the user's first login (openspec `desktop-kde-look`, "Pinned
+  apps"); installed later, it adds no pin of its own
 - [x] Recommends audit (2026-12-09, docs/research/gaming-recommends.md): varanus-gaming
   0.4.0 adds ca-certificates-steamtricks, the AppIndicator typelib (Lutris) and vkSumi
   (GOverlay); varanus-base 0.5.0 adds libinput-udev. GTK/WebKit desktop Recommends (gvfs,
@@ -70,12 +72,20 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   docs/research/desktop-kde.md
 - [x] Defaults in `varanus-desktop-kde-settings`: KWallet off (decisions.md "KWallet off by
   default"), the Breeze theme on the SDDM login screen
+- [x] The Varanus look, default for a user who hasn't picked a theme (`varanus-desktop-kde`
+  0.2.0, `:Core`, 2026-12-16; decisions.md "Desktop look"): Klassy style and title bars, the
+  Varanus colors, the Varanus panel theme (Sweet Ambar Blue recolored), BeautyLine icons, a top
+  bar of Panel Colorizer pills, a bottom dock, Konsole's Varanus profile. Behavior: openspec
+  `desktop-kde-look`; evidence: docs/research/desktop-look.md. Login screen, splash and wallpaper
+  come with branding
 - [ ] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system
   default before implementing
 - [ ] Browser: Brave from Brave's RPM repo (decisions.md "Browser"). Check that
-  plasma6-browser-integration's native messaging host is found by Brave
+  plasma6-browser-integration's native messaging host is found by Brave. The dock pins Brave
+  only if it is installed before the user's first login (openspec `desktop-kde-look`, "Pinned
+  apps"); installed later, it adds no pin of its own
 
 ## First-boot helper (standalone, not KDE-specific)
 - Opt-in: Packman (codecs), NVIDIA repo + driver. Neither can be built or bundled on public OBS

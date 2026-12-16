@@ -3,16 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 23 of 28 tasks
-> done, 4/4 artifacts). 1) (user action) osc asked for the OBS password on 2026-12-16 (saved
-> login no longer accepted): run `tools/tw osc whois` in your own terminal and log in again.
-> 2) Check that `varanus-base` 0.6.4 (pushed in 5985436) built in `:Core`, then rerun
-> `tools/recommends-drift`: it should report review=0 stale=0; tick 6.3. 3) Tasks 7.1 to 7.3
-> (docs); 6.2 needs hardware (user action), or mark it "not yet" in the spec.
-> In progress: 6.3. The drift run on snapshot 20261214 had one item, `tuned-bash-completion`
-> (Supplements tuned and bash-completion). Fixed as for openconnect: varanus-base 0.6.4
-> `Requires: (tuned-bash-completion if tuned)` plus a baseline line; a throwaway container
-> with that RPM and `--no-recommends tuned` got the completion. OBS result not yet seen.
+> Next (2026-12-16): pick the next desktop change (item 0: Brave and its repo, the Baloo
+> default, fontconfig, or branding), or items 5 (kernel-cachyos host name) and 6 (mirrors).
+> Done 2026-12-16: the look shipped and `add-kde-look` is archived
+> (`openspec/changes/archive/2026-12-16-add-kde-look/`, 28 of 28 tasks); its spec is now
+> `openspec/specs/desktop-kde-look/spec.md`. 6.3: `varanus-base` 0.6.4 built in `:Core`, then
+> `tools/recommends-drift` on snapshot 20261214 gave review=0 stale=0. 6.2 (hardware) marked
+> "not yet" (user): GPU load in the pill, blur, hybrid-laptop GPU sleep (desktop-look.md "Ship").
 > Done 2026-12-16: task 6.1. Klassy, Panel Colorizer, BeautyLine and the panel theme published in
 > `:Core` (metas applied, workflow steps added), `varanus-desktop-kde` 0.2.0-2.1 published from
 > 8dc258e; a VM install from the published repos only passes 100 checks, 0 fail (desktop-look.md
@@ -59,8 +56,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 0. Desktop: `varanus-desktop-kde` shipped 2026-12-14. Brave, the Baloo default, fontconfig
    and branding each come in a later change.
    Desktop look (decided 2026-12-14 after an explore session; decisions.md "Desktop look",
-   evidence in docs/research/desktop-look.md): OpenSpec change `openspec/changes/add-kde-look/`,
-   proposed and started 2026-12-14. Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
+   evidence in docs/research/desktop-look.md): spec `openspec/specs/desktop-kde-look/spec.md`
+   (change `add-kde-look`, proposed 2026-12-14, shipped and archived 2026-12-16 with
+   `varanus-desktop-kde` 0.2.0; hardware checks, task 6.2, still open). Klassy (style and title bars), Varanus palette, Sweet Ambar Blue panel
    theme recolored, Panel Colorizer pills on top, plain Plasma bottom dock, BeautyLine icons,
    KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
    Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is
@@ -372,8 +370,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 5: Images + release
 - [x] varanus-desktop-kde 0.1.0 on OBS and installed by the ISO (2026-12-14, Build15.2;
       docs/research/desktop-kde.md)
-- [ ] Follow-up changes, each through OpenSpec: the desktop look, Brave and its repo, the Baloo
-      default, fontconfig tweaks, branding (login screen, splash, wallpaper, GRUB theme)
+- [x] The desktop look (`openspec/specs/desktop-kde-look/spec.md`): `varanus-desktop-kde` 0.2.0 and its four
+      packages published in `:Core`, VM install from the published repos 100 pass (2026-12-16;
+      docs/research/desktop-look.md). Hardware checks (task 6.2) still open
+- [ ] Follow-up changes, each through OpenSpec: Brave and its repo, the Baloo default,
+      fontconfig tweaks, branding (login screen, splash, wallpaper, GRUB theme)
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

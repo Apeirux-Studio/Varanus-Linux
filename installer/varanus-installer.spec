@@ -81,9 +81,12 @@ install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/varanus-installer-profile.s
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_presetdir}/80-varanus-installer.preset
 install -Dpm 0755 %{SOURCE7} %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
 install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/varanus-installer-cpu-check.service
-# The same drop-in for both: skip the unit when cpu-check flagged the CPU.
+# The same drop-in for both: skip the unit when cpu-check flagged the CPU. One file,
+# and a symlink to it (systemd reads drop-ins through symlinks; rpmlint files-duplicate).
 install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/gdm.service.d/50-varanus-cpu-check.conf
-install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
+mkdir -p %{buildroot}%{_unitdir}/agama-autoinstall.service.d
+ln -s ../gdm.service.d/50-varanus-cpu-check.conf \
+  %{buildroot}%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
 
 %check
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh

@@ -4,9 +4,11 @@
 # reaches the web UI (decisions.md "Installer"; docs/research/installer.md "The ISO's KIWI
 # description and profile loading"). Only loads it: nothing is installed until the user
 # says so. A profile given with inst.auto= (or on an OEMDRV disk) loads after this one (the
-# unit runs before agama-autoinstall.service) and so takes precedence: any `scripts` key in
-# it replaces ours, so such a profile has to repeat the varanus-post entry (research note
-# "A user's profile replaces our scripts").
+# unit runs before agama-autoinstall.service) and so takes precedence. A later load replaces
+# list values: a `scripts` key in it replaces ours, so such a profile has to repeat the
+# varanus-post entry (research note "A user's profile replaces our scripts"), and a
+# `software.extraRepositories` key replaces our repos, Brave's included, so it has to repeat
+# the ones it wants (installer.md, the finding after the boot-only runs).
 #   /usr/share/varanus-installer/profile.json: product, onlyRequired, our repos and Brave's,
 #   storage, and the post script by file:// URL (/usr/libexec/varanus-installer/varanus-post.sh)
 # The profile is JSON, which can't carry comments; the reasons for its settings are in

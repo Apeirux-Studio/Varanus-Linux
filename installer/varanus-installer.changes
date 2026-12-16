@@ -11,6 +11,8 @@ Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
   * Post script: remove the Varanus pattern packages after the
     install, keeping their apps as installed by the user; if
     Brave wasn't picked, remove Brave's repository and keys.
+  * Ship the CPU check drop-in once; agama-autoinstall's copy is
+    now a symlink to gdm's.
 
 -------------------------------------------------------------------
 Mon Dec 14 13:32:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>

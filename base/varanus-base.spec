@@ -335,6 +335,8 @@ Varanus ignores Recommends and installs no patterns:
   hardware video decoding and encoding
 - Desktop essentials Tumbleweed only recommends: audio device profiles, power
   profiles, hybrid GPU switching, TPM2 support, log rotation, man pages
+- desktop-file-utils wherever GLib is installed: it keeps the index of
+  which app opens which file type, so GTK apps can open links and files
 - The x86-64-v3 optimized builds of installed libraries
 
 %prep

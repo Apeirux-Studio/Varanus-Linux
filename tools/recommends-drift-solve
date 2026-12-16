@@ -7,7 +7,8 @@
 #   <out>/stock.res    stock Tumbleweed, Recommends on, with reasons
 #   <out>/varanus.res  Varanus, Recommends off (solver.onlyRequires)
 #   <out>/snapshot     the Tumbleweed snapshot (openSUSE-release version) both were solved on
-# The package sets come from tools/recommends-drift as STOCK=... and VARANUS=... (env).
+# The package sets come from tools/recommends-drift as STOCK=... and VARANUS=... (env);
+# LOCAL=N says /local/0 .. /local/N-1 hold local RPM builds to solve with (--local).
 #
 #   recommends-drift-solve OUTDIR
 set -euo pipefail
@@ -34,6 +35,10 @@ done
 # checks which of its packages each solve takes.
 # shellcheck disable=SC2016  # a literal $basearch, for zypp to expand
 $Z -n -q ar -G 'https://brave-browser-rpm-release.s3.brave.com/$basearch' brave-browser >/dev/null
+# Local builds (tools/recommends-drift --local) win over the OBS packages: priority 80.
+for ((i = 0; i < ${LOCAL:-0}; i++)); do
+  $Z -n -q ar -G -p 80 -t plaindir "dir:/local/$i" "local-$i" >/dev/null
+done
 $Z -n -q --gpg-auto-import-keys ref >/dev/null
 
 # solve NAME RECOMMENDS-FLAG ITEMS...: zypper writes the solver testcase without

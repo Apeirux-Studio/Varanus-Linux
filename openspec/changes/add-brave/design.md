@@ -29,11 +29,11 @@ Behavior this design relies on:
 | Agama imports `/usr/lib/rpm/gnupg/keys/gpg-*` only when `agama-web-server` starts, before any repo is added; never later | Seen 2026-12-16 (`strings agama-web-server`, installer journal; docs/research/installer-app-selection.md) |
 | `gpgFingerprints` only answers libzypp's "trust this key?" for a key libzypp already holds (normally from `repomd.xml.key`); Brave, LibreWolf and Vivaldi serve none | Seen 2026-12-16, same note |
 | The live ISO's key files are named `gpg-pubkey-<short id>-<created, hex>.asc`, one key each | Seen 2026-12-16 (`debugfs ls` of the Agama ISO's root) |
-| A key file holding several keys imports all of them | Not verified: task 3.5 |
+| A key file holding several keys imports all of them | Seen 2026-12-16 (task 3.5, docs/research/installer-app-selection.md): Brave's 3-key file imported all 3 |
 | Agama's software page lists only `user_patterns`, under each pattern's category, sorted by order; `selected: true` preselects (Tumbleweed's product does this for `selinux`) | Read 2026-12-16 from the web UI's source map (docs/research/installer-app-selection.md) |
-| libsolv makes pattern solvables from any package that provides `pattern()`, so a pattern RPM in an OBS repo shows up as a pattern | Inferred from how openSUSE's `patterns-*` packages work; that Agama lists one from an extra repo: task 3.5 |
-| An extra repo that can't be read blocks the install, even if nothing from it is selected | Inferred (Agama loads all repos together); task 3.5 |
-| Agama's `RepositoryConfig` has 8 fields; `alias`, `url`, `productDir`, `enabled`, `allowUnsigned`, `gpgFingerprints` are readable in the binary, `name` is not seen | Seen 2026-12-16 (`strings`); whether `name` is accepted: task 3.5 |
+| libzypp makes a pattern solvable from any package that provides `pattern()`, so a pattern RPM in an OBS repo shows up as a pattern | Seen 2026-12-16 (task 2.7): the drift solve installed `pattern:varanus_brave` from a plaindir repo holding only `patterns-varanus-brave`; that Agama lists one from an extra repo: task 3.5 |
+| An extra repo that can't be read blocks the install, even if nothing from it is selected | Seen 2026-12-16 (task 3.5): Brave unchecked, Brave's server refused: "Could not read the repositories", Install off, pattern list hidden; "Try again" recovers once it is back |
+| Agama accepts the profile's `name` field | Seen 2026-12-16 (task 3.5): in Agama's state; its own zypp root's `.repo` file has no `name`, `gpgcheck` or `gpgkey` (the target's: task 4.1) |
 | For a new user, Plasma's opener (`xdg-open`, KDE apps) opens `https` links in Brave with nothing set: Plasma's `kde-mimeapps.list` names Falkon, which isn't installed, so it is skipped | Seen 2026-12-16 in the look VM (task 1.3, `tests/brave/links-in-vm.sh`) |
 | `desktop-file-utils` is not installed on Varanus (only GNOME, MATE and Xfce patterns recommend it), so there is no `mimeinfo.cache` and GLib (`gio open`, GTK apps) opens nothing; with it installed, its file trigger builds the cache and GLib picks `brave-browser.desktop` | Seen 2026-12-16, same VM run |
 

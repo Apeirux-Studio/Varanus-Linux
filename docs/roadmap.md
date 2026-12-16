@@ -3,23 +3,39 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16, third session): `add-brave` (`openspec/changes/add-brave/`, 13 of 32
-> tasks; artifacts revised this session, `openspec validate` passes). Brave is **not
-> mandatory** (user, 2026-12-16): it is a Varanus pattern (`varanus_brave`, category Internet)
-> offered in Agama's software step with `selected: true`; the post script removes the pattern
-> afterwards (design.md D1, D9). Vendor keys ship on the ISO in `varanus-installer`, pinned by
-> fingerprint, with a weekly rotation check (D3, D8; new spec `vendor-repos`). The user chose
-> three changes: this one; later `add-app-selection` (more categories and apps on the same
-> mechanism) and dock pins by role, both still to `/opsx:propose`.
-> 1) `/opsx:apply add-brave` from task 2.7 (drift tool solves with preselected
-> `user_patterns` and the local `patterns/` repo), then 3.4 (first review's fixes), then 3.5,
-> the Agama VM /experiment: key file import, a three-key file, the profile's `name` field, the
-> Brave pattern listed and preselected from an extra repo, and whether Brave's server being
-> down blocks an install with Brave unchecked (inferred yes; if so, **ask the user** how to
-> proceed before 4.1).
-> 2) Unverified in the new post script step 6, checked by 4.1 and 4.1b: whether Agama marks
-> pattern-pulled packages in `AutoInstalled`; whether `rpm -e gpg-pubkey-*` removes Brave's
-> keys with Tumbleweed's rpm keystore.
+> Next (2026-12-16, fourth session): `add-brave` (`openspec/changes/add-brave/`, 15 of 32
+> tasks, 3.5 partly done). Brave is **not mandatory** (user, 2026-12-16): a Varanus pattern
+> (`varanus_brave`, category Internet) preselected in Agama's software step; the post script
+> removes the pattern afterwards (design.md D1, D9). Vendor keys ship on the ISO in
+> `varanus-installer`, pinned by fingerprint, weekly rotation check (D3, D8; spec `vendor-repos`).
+> Later changes the user chose: `add-app-selection` and dock pins by role, both to `/opsx:propose`.
+> 1) **Ask the user first** (task 3.5 found it, 2026-12-16): with Brave's server down, the
+> install is blocked even with Brave unchecked ("Could not read the repositories", Install off,
+> the pattern list hidden; "Try again" recovers once Brave is back). Options in design.md
+> "Risks": accept it, or load Brave's repo only when Brave is picked (if Agama allows it).
+> Update design.md Risks with the choice before 4.1.
+> 2) Finish 3.5: whether "Try again" imports a key file added after the web server started.
+> Gotcha: without the key, the repo load waits on an `unknownGpg` question (default No) and
+> `varanus-installer-profile.service` times out; answer it through the API, since
+> `agama questions answers FILE` only applies to new questions. Then turn the hand run into a
+> script (`tests/installer/`), tick 3.5, and go on with 3.6 (key files, `%check`), 3.7, 3.8.
+> 3) Found in 3.5, for D2 and 4.1: Agama keeps the profile's `name`, but the `.repo` file in its
+> zypp root has no `name`, `gpgcheck` or `gpgkey`; check the target's file in 4.1. Agama's
+> required-space figure leaves Brave out (about 480 MB low; inferred: no disk-usage data in
+> Brave's repo). Agama 25's software page shows an empty "Desktops" card for our product.
+> Still unverified, checked by 4.1 and 4.1b: whether Agama marks pattern-pulled packages in
+> `AutoInstalled`; whether `rpm -e gpg-pubkey-*` removes Brave's keys with Tumbleweed's rpm keystore.
+> In progress: tasks 2.7 and 3.4 done 2026-12-16 (fourth session). 2.7: `tools/recommends-drift`
+> solves the preselected `user_patterns` too and takes `--local DIR` (local builds as a plaindir
+> repo, priority 80); `--local build-out/patterns --local build-out/base` on 20261215: review=0
+> stale=0, `pattern:varanus_brave` made from the plain RPM. The weekly CI drift run will fail
+> until `patterns-varanus` is published in `:Core` (task 5.1): push both together. 3.4:
+> base `%description` names desktop-file-utils, `load-profile` comment on `extraRepositories`,
+> the agama-autoinstall CPU drop-in is a symlink (rpmlint clean; installer test 32 pass).
+> 3.5 results so far: docs/research/installer-app-selection.md "Task 3.5"; screenshots and the
+> VM's files in `build-out/vm/keys-exp/` (VM stopped; helpers were in the session scratchpad,
+> boot steps as in `tests/installer/agama-vm-test.sh`, kiosk clicks need a hot-plugged
+> `qemu-xhci` + `usb-tablet` and QMP `input-send-event` as `build-out/vm/look/env.sh` `click`).
 > 3) Later: candidates for `add-app-selection` repos (user picks 2026-12-16): `games`,
 > `games:tools`, `Emulators:Wine`, `M17N:fonts`, and the OpenH264 packages from the repo
 > already enabled (docs/research/installer-app-selection.md). LibreWolf's URL (`repo.` vs

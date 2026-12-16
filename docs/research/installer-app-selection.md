@@ -90,3 +90,30 @@ User picks (2026-12-16), candidates for `add-app-selection`, each added only whe
 it is chosen: `games` and `games:tools`, `Emulators:Wine`, `M17N:fonts`, and the OpenH264
 packages from the repo already enabled. Not yet checked: which of their packages Tumbleweed
 lacks, and the vendor-change risk of the OBS devel repos.
+
+## Task 3.5: Agama VM run (2026-12-16)
+
+Stock Agama ISO (`agama-25+727.31ebf67f3`, `build-out/vm/agama/agama.iso`), Secure Boot on,
+`varanus-installer` 0.2.6 (local build) installed over ssh as `tests/installer/agama-vm-test.sh`
+does, Brave's published `brave-core.asc` (3 keys in one file) copied to
+`/usr/lib/rpm/gnupg/keys/gpg-pubkey-brave-core.asc`, then `systemctl restart agama.service
+agama-web-server.service` and the profile unit. Pattern repo: `build-out/patterns` with
+`createrepo_c`, served from the host and added with `allowUnsigned`. Run by hand
+(scratch helpers, not yet a script); state read from `/api/issues`, `/api/system`,
+`/api/proposal`, `agama config show`, the web server's journal and kiosk screenshots
+(`build-out/vm/keys-exp/*.png`). Brave "down": `10.0.2.2 brave-browser-rpm-release.s3.brave.com`
+in the live system's `/etc/hosts` (connection refused) and Agama's Brave cache removed.
+
+| Question | Result |
+|---|---|
+| One file holding Brave's 3 keys | All 3 imported at web-server start, into libzypp's trusted keyring and the rpm db of Agama's zypp root (`rpm --root /run/agama/zypp -qa 'gpg-pubkey*'`) |
+| Brave's repo with the keys on the ISO | Loads with no question: "Key is trusted: [0686B78420038257…]", 487 solvables. `$basearch` in the URL is expanded to `x86_64` |
+| Brave's repo with no key file | Agama asks "The file repomd.xml from brave-browser is digitally signed with the following unknown GnuPG key: 0686B78420038257. Use it anyway?" (default No); `load-profile` waits on it until its unit times out |
+| Profile `name` field | Accepted: Agama's state has `name: "Brave Browser"`. But the `.repo` file it writes in its own zypp root has only `enabled`, `autorefresh` and `baseurl` (no `name`, `gpgcheck`, `gpgkey`). The target's file: task 4.1 |
+| Pattern from an extra repo | Listed (`/api/system`: `varanus_brave`, category Internet, `preselected: true`). Software page: card "Additional patterns, 1 of 1 selected"; "Change patterns" shows heading "Internet", Brave checked with its description (screenshots `sw1.png`, `sw2.png`) |
+| Unchecking Brave | Works: config `patterns: {remove: [varanus_brave]}`, page "None selected" (`sw4.png`) |
+| Required space shown | 5.87 GiB with or without Brave (about 4 MB apart). Inferred: Brave's repo has no disk-usage data (Tumbleweed's `susedata` has it), so only Brave's Tumbleweed dependencies are counted; about 480 MB low |
+| Brave's server down, Brave unchecked | **Install blocked**: issue "Could not read the repositories … [brave-browser] Failed to retrieve new repository metadata", Install button off, and the software page hides the pattern list ("Software selection is not available") with "Try again" (`blocked1.png`, `blocked2.png`) |
+| "Try again" after the server is back | Recovers: no issues, the unchecked choice is kept (`retry1.png`); no key import during it |
+| "Try again" imports a key file added after start | Not settled: the pending unknown-key question blocked the run (stopped for the session handoff) |
+| Desktops card | Agama 25's software page also shows "Desktops: No desktops available" for our product |

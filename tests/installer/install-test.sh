@@ -22,9 +22,17 @@ echo "PASS: installed $(rpm -q varanus-installer)"
 check "product file in Agama's products.d" test -f /usr/share/agama/products.d/varanus.yaml
 check "product id Varanus" grep -qx 'id: Varanus' /usr/share/agama/products.d/varanus.yaml
 check "product name Varanus OS" grep -qx 'name: Varanus OS' /usr/share/agama/products.d/varanus.yaml
-for p in varanus-base varanus-desktop-kde varanus-gaming brave-browser; do
+for p in varanus-base varanus-desktop-kde varanus-gaming; do
   check "product installs $p" grep -qx "    - $p" /usr/share/agama/products.d/varanus.yaml
 done
+# Brave is a choice, checked by default, not a mandatory package (decisions.md "Brave install").
+check "product doesn't force brave-browser" \
+  sh -c "! grep -qx '    - brave-browser' /usr/share/agama/products.d/varanus.yaml"
+check "product offers varanus_brave preselected" \
+  grep -Pzq '  user_patterns:\n(    #[^\n]*\n)*    - name: varanus_brave\n      selected: true\n' /usr/share/agama/products.d/varanus.yaml
+check "post script removes Varanus patterns and an unpicked Brave's repo" \
+  sh -c "grep -qF \"'patterns-varanus-*'\" /usr/libexec/varanus-installer/varanus-post.sh \
+         && grep -qF 'RESULT brave not installed' /usr/libexec/varanus-installer/varanus-post.sh"
 check "product uses the Non-Oss repo (steam, wine-mono)" \
   grep -q 'tumbleweed/repo/non-oss/' /usr/share/agama/products.d/varanus.yaml
 check "agama-cli pulled (agama command)" quiet command -v agama

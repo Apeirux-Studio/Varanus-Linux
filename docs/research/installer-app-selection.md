@@ -62,18 +62,31 @@ Read from the web UI's source map (`/usr/share/agama/web_ui/index.js.map`,
 
 ## openSUSE's list of extra repos
 
-The wiki page https://en.opensuse.org/Additional_package_repositories (pasted by the user on
-2026-12-16, because automated fetches get 403) lists these, with Tumbleweed URLs:
-- Packman (Essentials, Multimedia, Extra, Games): codecs. The page warns of update breakage
-  and suggests adding only Essentials. This is the first-boot helper's job (decisions.md
-  "Codecs and NVIDIA").
-- VideoLAN `https://download.videolan.org/SuSE/Tumbleweed/`. Don't mix it with Packman.
-- NVIDIA (SDB:NVIDIA). Tumbleweed ships it as `openSUSE-repos-Tumbleweed-NVIDIA`.
-- Google `https://www.google.com/linuxrepositories/` (Chrome is out for Varanus).
-- OBS: `games/openSUSE_Tumbleweed`, `games:tools/openSUSE_Tumbleweed`,
-  `Emulators:Wine/openSUSE_Tumbleweed`, `mozilla/openSUSE_Tumbleweed` (the page calls it less
-  relevant now), plus Apache, server:http, server:database and science.
-- The page's stance: third-party repos aren't supported and are a likely source of update
-  trouble. For new software it recommends Flatpak or distrobox over extra repos, and it warns
-  against OBS home repos.
-Brave and LibreWolf aren't on it (`opi` covers them).
+Read 2026-12-16 as wikitext through the MediaWiki API, which works where page fetches get 403:
+`curl -A curl/8 'https://en.opensuse.org/api.php?action=parse&page=PAGE&prop=wikitext&format=json&formatversion=2&redirects=1'`
+for `Additional_package_repositories`, `Package_repositories` and `OpenH264`.
+
+| Repo (Tumbleweed URL) | Wiki says | On Varanus today |
+|---|---|---|
+| OSS, Non-OSS, Update | Official | Enabled: `openSUSE-repos-Tumbleweed`'s `openSUSE` service (docs/research/installer.md) |
+| OpenH264 `http://codecs.opensuse.org/openh264/openSUSE_Tumbleweed` | Cisco-hosted, signed by openSUSE; install `libopenh264-8`, `mozilla-openh264` | Repo enabled by the same service; packages not installed (Recommends off; inferred, not checked) |
+| Packman (Essentials, Multimedia, Extra, Games) | Frequent update trouble; add Essentials only | First-boot opt-in (decisions.md "Codecs and NVIDIA") |
+| VideoLAN `https://download.videolan.org/SuSE/Tumbleweed/` | Don't mix with Packman | Not used |
+| NVIDIA | See SDB:NVIDIA | Opt-in via `varanus-nvidia` |
+| Google `https://www.google.com/linuxrepositories/` | Chrome, Earth | Out (Chrome) |
+| AMD fglrx | Obsolete, no longer built | Out |
+| OBS `games`, `games:tools`, `Emulators:Wine`, `M17N:fonts` | Build Service, "use at your own risk" | Not used |
+| OBS `mozilla` | Less relevant now (Tumbleweed is current) | Not used |
+| OBS Apache, `Apache:Modules`, `server:php:*`, `server:http`, `server:database`, `science`; ownCloud | Server and science software | Out of scope |
+| KDE, GNOME, LXDE, Xfce repos | Semi-official, own wiki pages | Not used |
+
+The wiki's stance: third-party repos aren't supported and are a likely source of update
+trouble; for new software it recommends Flatpak or distrobox, and it warns against OBS home
+repos. `Package_repositories` adds that Agama's Tumbleweed installs manage repos through
+`openSUSE-repos`, whose files in `/etc/zypp/repos.d` must not be edited by hand.
+Brave and LibreWolf aren't on the list (`opi` covers them).
+
+User picks (2026-12-16), candidates for `add-app-selection`, each added only when an app from
+it is chosen: `games` and `games:tools`, `Emulators:Wine`, `M17N:fonts`, and the OpenH264
+packages from the repo already enabled. Not yet checked: which of their packages Tumbleweed
+lacks, and the vendor-change risk of the OBS devel repos.

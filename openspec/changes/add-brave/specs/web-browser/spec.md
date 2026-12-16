@@ -2,31 +2,51 @@
 
 ## Purpose
 
-The web browser a Varanus install comes with: Brave from Brave's own repo, kept up to date
-with the system, opening links and working with the desktop, and removable like any default.
+The web browser the Varanus installer offers by default: Brave from Brave's own repo, checked
+but optional, kept up to date with the system, opening links and working with the desktop, and
+removable like any default.
 
 ## ADDED Requirements
 
-### Requirement: The KDE ISO installs Brave
-An install from the KDE edition's ISO SHALL put `brave-browser` on the target system, from
-Brave's repo, with Secure Boot on or off. On a CPU below x86-64-v3 the installer refuses as
-before (spec `cpu-requirement`), so nothing is installed.
+### Requirement: The installer offers Brave, checked by default
+The KDE edition's installer SHALL offer Brave as a choice in its software step, under
+Internet, checked by default. If it stays checked, the install SHALL put `brave-browser` on the
+target system from Brave's repo, with Secure Boot on or off. If the user unchecks it, the
+install SHALL leave nothing of Brave's on the target: no package, no repo, no key. Either way
+the installed system SHALL have no Varanus pattern installed. On a CPU below x86-64-v3 the
+installer refuses as before (spec `cpu-requirement`), so nothing is installed.
 Verified by: not yet (VM install tests, tasks 4 and 5).
 
 #### Scenario: Default install
 - **WHEN** the user installs from the KDE ISO with the defaults
 - **THEN** `brave-browser` is installed, from Brave's repo
 
+#### Scenario: Brave in the software step
+- **WHEN** the user opens the installer's software step
+- **THEN** Brave is listed under Internet, checked, with a short description
+
+#### Scenario: User unchecks Brave
+- **WHEN** the user unchecks Brave and installs
+- **THEN** no Brave package is installed, the installed system has no `brave-browser` repo and no Brave key, and no browser is installed by Varanus
+
+#### Scenario: No pattern left behind
+- **WHEN** the install finishes, with Brave checked or not
+- **THEN** no Varanus pattern package is installed, and `zypper packages --unneeded` doesn't list Brave
+
 #### Scenario: Secure Boot off
 - **WHEN** the user installs with Secure Boot off
 - **THEN** `brave-browser` is installed the same way
 
+#### Scenario: Network set up in the installer
+- **WHEN** the machine has no network at boot and the user connects (for example to Wi-Fi) in the installer
+- **THEN** Brave's repo loads with no key error, and `brave-browser` is installed
+
 #### Scenario: First login
-- **WHEN** the installed user logs in for the first time
+- **WHEN** the installed user logs in for the first time after a default install
 - **THEN** the dock pins Brave first, with Brave's icon
 
 ### Requirement: Brave updates with the system
-The installed system SHALL keep Brave's repo, enabled and signature-checked, as Brave's own
+When Brave was installed, the installed system SHALL keep Brave's repo, enabled and signature-checked, as Brave's own
 `zypper addrepo` instructions create it: alias `brave-browser`, Brave's URL and key URL. Brave's
 signing key SHALL be trusted from the install on, so refreshes and updates run with no key prompt.
 Verified by: not yet (VM install test, task 4).

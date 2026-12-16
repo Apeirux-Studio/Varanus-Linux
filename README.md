@@ -39,7 +39,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `ananicy-rules-cachyos/` | CachyOS rules for ananicy-cpp (`:Gaming`) |
 | `bottles/` | `Bottles` Wine prefix manager, imported from games:tools (`:Gaming`) |
 | `game-devices-udev/` | `game-devices-udev` controller udev rules, without the Stadia flashing rules (`:Gaming`) |
-| `patterns/` | `patterns-varanus`: opt-in patterns for existing Tumbleweed users |
+| `patterns/` | `patterns-varanus`: software patterns, the optional apps in the installer's software step (removed after the install); Tumbleweed users may keep them (`:Core`) |
 | `branding/` | Release and branding packages |
 | `images/` | Installer ISO: `_link` to Factory's `agama-installer` plus our kiwi file, pushed with `tools/push-images` |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |

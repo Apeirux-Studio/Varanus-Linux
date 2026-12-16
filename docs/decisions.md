@@ -347,6 +347,10 @@ removing Brave would take the meta); Brave's two commands in the post script (ou
 solver, a 120 MB download with no progress shown, a failure easy to miss); a package that ships
 the `.repo` file (the open `varanus-repos` question in "Browser", left open).
 Plan and evidence: `openspec/changes/add-brave/design.md` D1 to D3, docs/research/brave.md.
+Revisited 2026-12-16 (user): Brave is not mandatory. It becomes a choice in the installer's
+software step, checked by default, through a Varanus pattern removed after the install
+(`add-brave` design.md D1, D9). Reason: Varanus pushes no browser on anyone. The full entry,
+and the matching change to "Patterns and recommends", come with `add-brave` task 3.8.
 
 ### GLib app index: varanus-base requires desktop-file-utils where GLib is installed (2026-12-16)
 `varanus-base` gets `Requires: (desktop-file-utils if libgio-2_0-0)`, next to

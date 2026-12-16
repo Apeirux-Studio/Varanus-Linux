@@ -9,6 +9,8 @@
 #      and tell the user about the MokManager screen (an Agama question, in the background)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
+#   6. remove the Varanus patterns the user picked in the software step, keeping their apps,
+#      and remove Brave's repo and keys when Brave wasn't picked
 # The password is never printed: the log only says whether it was readable.
 exec >/var/log/varanus-post.log 2>&1
 echo "== varanus-post $(date -Is)"
@@ -106,4 +108,48 @@ echo "-- selinux: $(grep -h '^GRUB_CMDLINE_LINUX_DEFAULT' /mnt/etc/default/grub)
 echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.autorelabel; do [ -e "$f" ] && printf '%s ' "$f"; done)"
 chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
+
+# 6. Varanus patterns (decisions.md "Brave install", "Patterns and recommends"): the choices
+# in the software step are patterns-varanus-* packages. Remove them, so the installed system
+# has no patterns. What a pattern pulls in is marked auto-installed, and once the pattern is
+# gone zypper would list it as unneeded (docs/research/unpattern.md). So first take the
+# packages each pattern requires out of AutoInstalled: they count as installed by the user,
+# as with `zypper in brave-browser`, and their own dependencies stay required by them.
+auto=/mnt/var/lib/zypp/AutoInstalled
+mapfile -t pats < <(chroot /mnt rpm -qa --qf '%{NAME}\n' 'patterns-varanus-*' | sort)
+echo "-- patterns: ${pats[*]:-none}"
+if [ "${#pats[@]}" -gt 0 ]; then
+  mapfile -t apps < <(
+    for p in "${pats[@]}"; do
+      chroot /mnt rpm -q --requires "$p" | awk '$1 !~ /^rpmlib\(/ {print $1}' |
+        while read -r cap; do chroot /mnt rpm -q --whatprovides "$cap" --qf '%{NAME}\n'; done
+    done | grep -v '^no package provides' | sort -u)
+  echo "-- patterns: apps: ${apps[*]:-none}"
+  if [ -f "$auto" ] && [ "${#apps[@]}" -gt 0 ]; then
+    grep -vxF -f <(printf '%s\n' "${apps[@]}") "$auto" >"$auto.varanus" || true
+    cat "$auto.varanus" >"$auto" && rm -f "$auto.varanus" \
+      && echo "RESULT pattern apps marked user-installed: ${apps[*]}" || echo "RESULT AutoInstalled edit FAIL"
+  fi
+  chroot /mnt rpm -e "${pats[@]}" \
+    && echo "RESULT varanus pattern packages removed" || echo "RESULT varanus pattern removal FAIL"
+fi
+
+# 6b. Brave unchecked: the image profile adds Brave's repo for every install, so the solver
+# can offer Brave. If the user didn't keep Brave, take its repo, caches and keys off the
+# target: nothing of Brave's stays on a system that didn't choose it.
+if chroot /mnt rpm -q brave-browser >/dev/null 2>&1; then
+  echo "RESULT brave installed: repo kept"
+else
+  for f in /mnt/etc/zypp/repos.d/*.repo; do
+    grep -qx '\[brave-browser\]' "$f" 2>/dev/null && rm -f "$f" && echo "-- brave: removed $f"
+  done
+  rm -rf /mnt/var/cache/zypp/raw/brave-browser /mnt/var/cache/zypp/solv/brave-browser \
+    /mnt/var/cache/zypp/packages/brave-browser
+  # Brave's keys (design.md D3), by short id, if libzypp put them into the target's rpm database.
+  for k in $(chroot /mnt rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' 2>/dev/null |
+             grep -E '^gpg-pubkey-(20038257|6a73cd96|e4b0dca0)-'); do
+    chroot /mnt rpm -e "$k" && echo "-- brave: removed key $k"
+  done
+  echo "RESULT brave not installed: repo files left $(grep -lx '\[brave-browser\]' /mnt/etc/zypp/repos.d/*.repo 2>/dev/null | wc -l)"
+fi
 exit 0

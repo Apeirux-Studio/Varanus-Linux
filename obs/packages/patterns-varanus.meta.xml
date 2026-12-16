@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after patterns/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/patterns-varanus.meta.xml home:johnny_swingdice:Varanus:Core patterns-varanus -->
+<package name="patterns-varanus" project="home:johnny_swingdice:Varanus:Core">
+  <title>patterns-varanus</title>
+  <description>Varanus OS software patterns: the optional apps offered in the installer's software step, removed again after the install. Built from patterns/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=patterns#main</scmsync>
+</package>

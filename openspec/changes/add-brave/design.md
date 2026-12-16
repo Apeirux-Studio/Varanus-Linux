@@ -3,7 +3,8 @@
 ## Context
 
 Motivation: proposal.md "Why". Requirements: `specs/web-browser`. Choice of Brave and its repo:
-decisions.md "Browser".
+decisions.md "Browser". D1 and D7 are recorded as decisions.md "Brave install" and "GLib app
+index" (2026-12-16).
 
 Today the three Varanus repos reach the installed system through the image profile
 (`installer/profile.json`, `software.extraRepositories` with `gpgFingerprints`), and the

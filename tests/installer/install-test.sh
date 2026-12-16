@@ -22,7 +22,7 @@ echo "PASS: installed $(rpm -q varanus-installer)"
 check "product file in Agama's products.d" test -f /usr/share/agama/products.d/varanus.yaml
 check "product id Varanus" grep -qx 'id: Varanus' /usr/share/agama/products.d/varanus.yaml
 check "product name Varanus OS" grep -qx 'name: Varanus OS' /usr/share/agama/products.d/varanus.yaml
-for p in varanus-base varanus-desktop-kde varanus-gaming; do
+for p in varanus-base varanus-desktop-kde varanus-gaming brave-browser; do
   check "product installs $p" grep -qx "    - $p" /usr/share/agama/products.d/varanus.yaml
 done
 check "product uses the Non-Oss repo (steam, wine-mono)" \
@@ -48,10 +48,23 @@ EOF
 chmod 755 /tmp/stub/agama
 check "load-profile runs" quiet env PATH="/tmp/stub:$PATH" /usr/libexec/varanus-installer/load-profile
 post=/usr/libexec/varanus-installer/varanus-post.sh
-check "loaded profile: product Varanus, onlyRequired, 3 signed repos" quiet jq -e '
+check "loaded profile: product Varanus, onlyRequired, 3 signed Varanus repos" quiet jq -e '
   .product.id == "Varanus" and .software.onlyRequired
-  and ([.software.extraRepositories[] | select(.gpgFingerprints | length == 1)] | length) == 3' \
+  and ([.software.extraRepositories[] | select((.alias | startswith("varanus-"))
+       and .gpgFingerprints == ["0D985E0046888A1368D57B7092F2ED99017F0948"])] | length) == 3' \
   /tmp/loaded.json
+# Brave's repo as Brave's own `zypper addrepo` writes it, trusting the three keys in
+# brave-core.asc (openspec/changes/add-brave/design.md D3).
+# shellcheck disable=SC2016  # a literal $basearch
+check "loaded profile: Brave's repo, name, URL and 3 key fingerprints" quiet jq -e '
+  [.software.extraRepositories[] | select(.alias == "brave-browser")] == [{
+    "alias": "brave-browser", "name": "Brave Browser",
+    "url": "https://brave-browser-rpm-release.s3.brave.com/$basearch",
+    "gpgFingerprints": ["DBF1A116C220B8C7164F98230686B78420038257",
+                        "47D32A74E9A9E013A4B4926C68D513D36A73CD96",
+                        "B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0"]}]' \
+  /tmp/loaded.json
+check "loaded profile: 4 repos in all" quiet jq -e '.software.extraRepositories | length == 4' /tmp/loaded.json
 check "loaded profile: / with compress=zstd:1" \
   quiet jq -e '[.storage.drives[0].partitions[] | select(.filesystem.path == "/")][0].filesystem.mountOptions == ["compress=zstd:1"]' \
   /tmp/loaded.json

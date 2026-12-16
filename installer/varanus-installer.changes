@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.6:
+  * Install the Brave browser (brave-browser) from Brave's own
+    repository. The image profile adds the repository as Brave's
+    instructions do (alias brave-browser) and trusts the three
+    keys Brave publishes, so the installed system gets Brave's
+    updates with no key prompt. No Varanus package requires
+    Brave, so a user can remove it.
+
+-------------------------------------------------------------------
 Mon Dec 14 13:32:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.5:

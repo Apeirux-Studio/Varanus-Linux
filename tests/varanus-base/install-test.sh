@@ -77,5 +77,12 @@ zypper -n -q in -y libQt6Core6 libqt6keychain1 >/dev/null || { echo "FAIL: insta
 for p in qt6-translations qtkeychain-qt6-lang; do
   check "$p installed with its Qt library" installed "$p"
 done
+# GLib's app index (decisions.md "GLib app index"): with a GLib app installed,
+# desktop-file-utils comes too and its file trigger lists the app in mimeinfo.cache, where
+# GLib (gio open, GTK apps) looks up which app opens a file type or link.
+zypper -n -q in -y mousepad >/dev/null || { echo "FAIL: install mousepad"; fail=1; }
+check "desktop-file-utils installed with GLib" installed desktop-file-utils
+check "mimeinfo.cache lists mousepad for text/plain" \
+  grep -Eq '^text/plain=(.*;)?org\.xfce\.mousepad\.desktop;' /usr/share/applications/mimeinfo.cache
 check "rpm -V clean" rpm -V varanus-base
 exit $fail

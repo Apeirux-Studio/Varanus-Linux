@@ -7,6 +7,7 @@
 # beautyline-icon-theme, plasma-theme):
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
+# Needs network: Brave comes from Brave's own repo (brave-browser-rpm-release.s3.brave.com).
 # There is no boot here: the SDDM login, the Plasma session and mounting a drive are
 # checked on the installed system (tests/installer/agama-vm-test.sh).
 set -uo pipefail
@@ -82,6 +83,16 @@ check "Myrlyn's root wrapper has sudo" bash -c 'test -x /usr/bin/myrlyn-sudo && 
 check "xdg-open for links from apps and games (varanus-base)" quiet command -v xdg-open
 check "pkexec for GameMode (varanus-base)" quiet command -v pkexec
 check "location sources off (varanus-settings)" test -s /etc/geoclue/conf.d/20-varanus-location.conf
+# Plasma's browser integration reaches Brave with no Varanus file (openspec add-brave design.md
+# D5): Brave reads Google Chrome's system directory, where Plasma's own package puts its host
+# (docs/research/brave.md). A Plasma update that drops it fails here.
+nmh=/etc/opt/chrome/native-messaging-hosts/org.kde.plasma.browser_integration.json
+check "Plasma's native messaging host in Chrome's directory ($(rpm -qf "$nmh" 2>&1))" \
+  quiet rpm -qf "$nmh"
+check "it allows the Web Store's Plasma Integration extension" \
+  grep -q '"chrome-extension://cimiefiiaegbelhefglklhhakcgmhkai/"' "$nmh"
+host=$(sed -n 's/.*"path" *: *"\([^"]*\)".*/\1/p' "$nmh")
+check "and names a host binary that exists (${host:-none})" test -n "$host" -a -x "$host"
 # A translation package without locale() is lost in every language with Recommends off, so
 # the ones that docs/recommends-baseline.txt skips must provide it.
 for p in konsole-part-lang phonon4qt5-lang phonon-vlc-lang; do
@@ -166,6 +177,23 @@ zypper -n -q in --no-recommends gstreamer-utils >/dev/null || { echo "FAIL: inst
 for e in vp9dec opusdec matroskademux; do
   check "GStreamer element $e" quiet gst-inspect-1.0 "$e"
 done
+
+# Spec web-browser "Brave is removable" (openspec add-brave): Brave installed the way the ISO
+# does, from Brave's repo; removing it takes only Brave and no Varanus package, and a dup
+# doesn't bring it back (nothing of ours requires it, decisions.md "Brave install").
+zypper -n -q ar 'https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo' >/dev/null
+zypper -n -q --gpg-auto-import-keys ref brave-browser >/dev/null
+zypper -n -q in --no-recommends brave-browser >/dev/null || { echo "FAIL: install brave-browser"; fail=1; }
+check "brave-browser installed from Brave's repo" quiet rpm -q brave-browser
+varanus=$(pkgs | grep '^varanus-')
+before=$(pkgs)
+zypper -n -q rm brave-browser >/dev/null || { echo "FAIL: remove brave-browser"; fail=1; }
+gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
+check "removing brave-browser removes only Brave (got: $gone)" test "$gone" = "brave-browser "
+check "every Varanus package stays ($(wc -l <<<"$varanus"))" test "$varanus" = "$(pkgs | grep '^varanus-')"
+dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
+check "a dry-run dup after that solves" test "$rc" = 0
+check "and doesn't bring brave-browser back" not grep -qw brave-browser <<<"$dup"
 
 # Spec "A removed default app stays removed". kate-plugins is part of Kate.
 before=$(pkgs)

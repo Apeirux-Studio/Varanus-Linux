@@ -96,6 +96,9 @@ commands if missing). Setup on 2026-12-16: the look VM (`build-out/vm/look/`, ov
 
 - Through Plasma's opener Brave is the default with nothing set: Plasma skips the Falkon entry,
   since Falkon isn't installed. No vendor `mimeapps.list` is needed for KDE apps.
+  So Varanus sets nothing for the default browser and `varanus-desktop-kde` is unchanged
+  (add-brave design.md D4); a browser the user picks in System Settings wins, as on any Plasma
+  system.
 - Through GLib, no app opens links (or any file type GLib resolves by registered apps) while
   `desktop-file-utils` is missing. On stock Tumbleweed only `patterns-gnome-gnome_basis`,
   `patterns-mate-mate_basis` and `patterns-xfce-xfce_basis(_wayland)` recommend it

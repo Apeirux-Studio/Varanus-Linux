@@ -331,6 +331,36 @@ can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
 Alternatives considered: Firefox from Tumbleweed (stock KDE's default); Brave from Flathub;
 LibreWolf (not for now: no Tumbleweed package, Firefox-sized to rebuild on OBS).
 
+### Brave install: the product's package list and the image profile, not a Requires (2026-12-16)
+Brave's repo goes into the image profile's `extraRepositories` (alias `brave-browser`, with
+the fingerprints of Brave's keys), and `brave-browser` into the product file's
+`mandatory_packages`. No Varanus meta-package requires Brave. This applies to any default app
+from a third-party repo. Default apps from Tumbleweed or our own repos (Klassy, VLC) stay
+Requires of the desktop meta-package ("Desktop look", "Desktop Recommends"). Opt-in metas
+installed together with their vendor's repo, such as `varanus-nvidia` ("KMP install"), may
+still require that repo's packages.
+Reason: the installer's solver handles Brave with everything else and fails visibly. The
+meta-packages still install without a third-party repo. Removing Brave removes nothing else.
+Alternatives considered: `Requires: brave-browser` in `varanus-desktop-kde` (the meta would
+need Brave's repo to install at all, the container tests and drift tool would need it too, and
+removing Brave would take the meta); Brave's two commands in the post script (outside the
+solver, a 120 MB download with no progress shown, a failure easy to miss); a package that ships
+the `.repo` file (the open `varanus-repos` question in "Browser", left open).
+Plan and evidence: `openspec/changes/add-brave/design.md` D1 to D3, docs/research/brave.md.
+
+### GLib app index: varanus-base requires desktop-file-utils where GLib is installed (2026-12-16)
+`varanus-base` gets `Requires: (desktop-file-utils if libgio-2_0-0)`, next to
+`(gsettings-backend-dconf if libgio-2_0-0)`. Its file trigger keeps
+`/usr/share/applications/mimeinfo.cache` current.
+Reason: with Recommends off it was missing (only the GNOME, MATE and Xfce patterns recommend
+it), so there was no `mimeinfo.cache`, and GLib (`gio open`, GTK apps) opened no link or file.
+Seen in the look VM 2026-12-16 (`tests/brave/links-in-vm.sh`, docs/research/brave.md). It is in
+`varanus-base` because the gap is desktop-agnostic. The drift tool can't report it, since
+nothing Varanus installs recommends it, so a base install test checks the cache.
+Alternatives considered: a vendor `mimeapps.list` naming Brave (fixes only links, GLib still
+lists no apps by file type); `update-desktop-database` in a Varanus scriptlet (duplicates the
+trigger `desktop-file-utils` already ships).
+
 ### Keep Tumbleweed's safety defaults
 SELinux, firewalld, Btrfs + snapper, and CPU mitigations stay on. Add zstd Btrfs
 compression. Skip TLP, which conflicts with power-profiles-daemon.

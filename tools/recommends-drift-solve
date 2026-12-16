@@ -29,6 +29,11 @@ for sub in Core Gaming Kernel; do
   # Metadata only, nothing is installed: no gpgcheck needed for a dry run.
   $Z -n -q ar -G -p 90 "$OBS/$sub/x86_64_v3/" "varanus-$sub" >/dev/null
 done
+# The product installs brave-browser from Brave's repo, added as in the image profile
+# (installer/profile.json): same alias and URL, default priority. tools/recommends-drift
+# checks which of its packages each solve takes.
+# shellcheck disable=SC2016  # a literal $basearch, for zypp to expand
+$Z -n -q ar -G 'https://brave-browser-rpm-release.s3.brave.com/$basearch' brave-browser >/dev/null
 $Z -n -q --gpg-auto-import-keys ref >/dev/null
 
 # solve NAME RECOMMENDS-FLAG ITEMS...: zypper writes the solver testcase without

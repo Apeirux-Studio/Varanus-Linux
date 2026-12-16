@@ -26,6 +26,9 @@ software:
   user_patterns: []
   mandatory_packages:
     - NetworkManager
+    # The default browser, from Brave's own repo (the image profile adds it). Not a Requires
+    # of any Varanus package, so a user can remove it (decisions.md "Brave install").
+    - brave-browser
     - kernel-cachyos
     - kernel-default
     - lact

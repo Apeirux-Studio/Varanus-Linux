@@ -243,7 +243,9 @@ if mirror == "1" or local:
     # New aliases: Agama keeps a repo it already added when only the URL of its alias changes
     # (seen 2026-12-14: the OBS repos stayed in use, not the mirror).
     prefix = "mirror-" if mirror == "1" else ""
-    repos = [dict(r, alias=prefix + r["alias"], url=url.format(p=names[r["alias"]])) for r in repos]
+    # Brave's repo isn't mirrored: the VM uses Brave's server (openspec add-brave design.md D6).
+    repos = [dict(r, alias=prefix + r["alias"], url=url.format(p=names[r["alias"]]))
+             if r["alias"] in names else r for r in repos]
     if local:
         repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
     cfg["software"] = {"extraRepositories": repos}
@@ -327,12 +329,14 @@ c = json.loads(sys.argv[1])
 sw, sc = c.get("software", {}), c.get("scripts", {})
 checks = {"product Varanus": c.get("product", {}).get("id") == "Varanus",
           "onlyRequired": sw.get("onlyRequired") is True,
-          "3 repos": len(sw.get("extraRepositories", [])) == 3,
+          "4 repos": len(sw.get("extraRepositories", [])) == 4,
+          "Brave repo with 3 keys": [len(r.get("gpgFingerprints", [])) for r in sw.get("extraRepositories", [])
+                                   if r.get("alias") == "brave-browser"] == [3],
           "post script by URL": [(s["name"], s.get("url")) for s in sc.get("post", [])]
                                == [("varanus-post", "file:///usr/libexec/varanus-installer/varanus-post.sh")],
           "storage": "storage" in c}
 print(", ".join(k for k, v in checks.items() if not v))' "$c")
-  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos, post script by URL, storage" \
+  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 4 repos (Brave's with 3 keys), post script by URL, storage" \
     || bad "profile in Agama after the unit lacks: $missing (full: $W/config-after-profile.json)"
   if [ "$PACKAGED" = 1 ]; then
     grep -q 'Configuration loaded from label://OEMDRV/autoinst.json' "$W/load-profile.log" \
@@ -481,6 +485,33 @@ inr=$(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^
 echo "  zypper inr --dry-run would add Recommends: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
 g "test -f /usr/etc/zypp/zypp.conf.d/50-varanus.conf" && ok "varanus-settings onlyRequires drop-in present" || bad "no 50-varanus.conf"
 g "zypper -n --no-refresh lr -u" | grep -ci varanus | xargs -I{} echo "  varanus repos in the target: {}"
+# Brave (openspec add-brave, specs/web-browser): from Brave's repo, which matches what Brave's
+# own `zypper addrepo` writes (tests/brave/install-test.sh), with its key trusted.
+grep -q '^i' <<<"$(g "LC_ALL=C zypper -n --no-refresh se -s -i -r brave-browser --match-exact brave-browser")" \
+  && ok "$(g "rpm -q brave-browser") installed from the brave-browser repo" \
+  || bad "brave-browser not installed from the brave-browser repo: $(g "rpm -q brave-browser" 2>&1)"
+brave=$(g "grep -lx '\[brave-browser\]' /etc/zypp/repos.d/*.repo | head -1")
+brave_repo=$(g "cat '$brave'" 2>/dev/null)
+echo "  Brave's repo file ($brave):"; printf '%s\n' "$brave_repo" | sed 's/^/    /'
+missing=""
+# shellcheck disable=SC2016  # a literal $basearch, as Brave's repo file has it
+for want in 'enabled=1' 'gpgcheck=1' 'name=Brave Browser' \
+    'baseurl=https://brave-browser-rpm-release.s3.brave.com/$basearch' \
+    'gpgkey=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc'; do
+  grep -qxF "$want" <<<"$brave_repo" || missing="$missing [$want]"
+done
+[ -n "$brave_repo" ] && [ -z "$missing" ] && ok "Brave's repo file as Brave writes it (alias, name, URL, gpgcheck, gpgkey)" \
+  || bad "Brave's repo file lacks:${missing:- the whole file}"
+# Before any refresh that could import it: rpm has the key that signs Brave's repo (rpm 4 names
+# gpg-pubkey by the key's last 8 hex digits, rpm 6 by the whole fingerprint), and brave-keyring
+# added its own (docs/research/brave.md).
+keys=$(g "rpm -q gpg-pubkey --qf '%{VERSION} %{SUMMARY}\n'")
+echo "  Brave keys in rpm: $(grep -ci brave <<<"$keys")"
+grep -qi '20038257 ' <<<"$keys" && ok "Brave's signing key (...2003 8257) in rpm after the first boot" \
+  || bad "Brave's signing key not in rpm: $(tr '\n' ';' <<<"$keys")"
+out=$(g "LC_ALL=C zypper -n refresh -f -r brave-browser 2>&1"); rc=$?
+[ "$rc" = 0 ] && ! grep -qi 'signing key' <<<"$out" && ok "zypper -n refresh of Brave's repo: exit 0, no key prompt" \
+  || bad "Brave's repo refresh (exit $rc): $(tail -3 <<<"$out" | tr '\n' ' ')"
 opts=$(g "findmnt -no OPTIONS /")
 [[ $opts == *compress=zstd:1* ]] && ok "/ mounted with compress=zstd:1" || bad "/ options: $opts"
 g "grep -E ' / ' /etc/fstab" | sed 's/^/    fstab: /'

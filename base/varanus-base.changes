@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Wed Dec 16 18:48:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.5:
+  * Require desktop-file-utils where GLib is installed: without it
+    the desktop file index (mimeinfo.cache) was never built, so GTK
+    apps and gio open found no app for any link or file type
+  * Require the x86-64-v3 build of libboost_thread1_93_0 instead of
+    1_92_0, which Tumbleweed replaced
+
+-------------------------------------------------------------------
 Wed Dec 16 15:55:49 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.4:

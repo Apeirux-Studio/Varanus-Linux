@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.6.4
+Version:        0.6.5
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -82,6 +82,10 @@ Source0:        LICENSE
 #   POSIX man pages.
 # - xdg-utils: Wine (winebrowser), Lutris and many other programs open links with
 #   xdg-open, but almost nothing requires it (docs/research/desktop-kde.md).
+# - desktop-file-utils wherever GLib is: its file trigger builds
+#   /usr/share/applications/mimeinfo.cache, without which GLib (gio open, every GTK app)
+#   finds no app for any link or file type. Only the GNOME, MATE and Xfce patterns
+#   recommend it (decisions.md "GLib app index", docs/research/brave.md).
 # - Translations (docs/research/lang-onlyrequires.md): onlyRequires still installs each
 #   -lang package that provides locale(<pkg>:<lang>) for the requested languages, but
 #   qt6-translations (Qt's own dialogs and buttons) and qtkeychain-qt6-lang provide no
@@ -99,6 +103,7 @@ Requires:       (NetworkManager-tui if NetworkManager)
 Requires:       (btrfsprogs-bash-completion if btrfsprogs)
 Requires:       (container-selinux if (podman or docker))
 Requires:       (cpupower-bash-completion if cpupower)
+Requires:       (desktop-file-utils if libgio-2_0-0)
 Requires:       (firewalld-bash-completion if firewalld)
 Requires:       (fwupd-bash-completion if fwupd)
 Requires:       (grub2-snapper-plugin if grub2-x86_64-efi)
@@ -109,7 +114,7 @@ Requires:       (libIex-3_5-34-x86-64-v3 if libIex-3_5-34)
 Requires:       (libIlmThread-3_5-34-x86-64-v3 if libIlmThread-3_5-34)
 Requires:       (libOpenEXR-3_5-34-x86-64-v3 if libOpenEXR-3_5-34)
 Requires:       (libOpenEXRCore-3_5-34-x86-64-v3 if libOpenEXRCore-3_5-34)
-Requires:       (libboost_thread1_92_0-x86-64-v3 if libboost_thread1_92_0)
+Requires:       (libboost_thread1_93_0-x86-64-v3 if libboost_thread1_93_0)
 Requires:       (libbrotlicommon1-x86-64-v3 if libbrotlicommon1)
 Requires:       (libbrotlidec1-x86-64-v3 if libbrotlidec1)
 Requires:       (libbrotlienc1-x86-64-v3 if libbrotlienc1)

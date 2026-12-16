@@ -19,6 +19,8 @@ doesn't install are listed for information: they need a decision once their reco
 is required. A baseline entry that matches nothing to decide is stale (dropped, renamed,
 or now installed by Varanus).
 Hardware Supplements (modalias) depend on the machine that solves: a CI runner has no GPU.
+The run fails when a third-party repo the product installs from (Brave's) supplies a package
+not on its allow-list (THIRD_PARTY).
 
 Baseline lines: "<package or fnmatch glob> <reason>"; "#" starts a comment.
 Prints key=value lines: snapshot= review=<count> stale=<count> digest=<hash of both lists>.
@@ -49,6 +51,11 @@ STOCK = (f"pattern:enhanced_base pattern:selinux pattern:kde os-prober NetworkMa
 # as a stand-in for a package that isn't on OBS yet.
 VARANUS_EXTRA = ""
 HWCAPS = "-x86-64-v3"  # glibc-hwcaps library variants: <lib>-x86-64-v3
+# Third-party repos the product installs from (installer/profile.json), by alias, and the
+# only packages either solve may take from each. A trusted repo can ship any package name,
+# even one that replaces a Tumbleweed package; any other name fails the run
+# (openspec/changes/add-brave/design.md "Risks").
+THIRD_PARTY = {"brave-browser": {"brave-browser", "brave-keyring", "brave-origin"}}
 
 
 def die(msg):
@@ -84,18 +91,32 @@ def name(solvable):
 
 
 def parse(path):
+    """Installed names, weak reasons, and {repo alias: names} for the THIRD_PARTY repos."""
     installed, reasons = set(), defaultdict(list)  # reasons[pkg] = [(kind, dep, by)]
+    third = defaultdict(set)
     for line in Path(path).read_text().splitlines():
         f = line.split()
         if f[:1] == ["+install"]:
             installed.add(name(f[1]))
+            repo = f[1].rpartition("@")[2]
+            if repo in THIRD_PARTY:
+                third[repo].add(name(f[1]))
         elif f[:1] == ["+reason"] and f[2] in ("recommended", "supplemented"):
             # @SYSTEM: a hardware Supplements (modalias) matched the machine solving.
             by = "this machine's hardware" if f[-1] == "@SYSTEM" else name(f[-1])
             reasons[name(f[1])].append((f[2], " ".join(f[3:-1]), by))
     # pattern:/product: solvables are mirrored by their patterns-*/-release packages.
     installed = {p for p in installed if not p.startswith(("pattern:", "product:"))}
-    return installed, reasons
+    return installed, reasons, third
+
+
+def check_third_party(solves):
+    """Fail on a package a THIRD_PARTY repo isn't allowed to supply."""
+    bad = [f"{who}: {p} from {repo}" for who, third in solves.items()
+           for repo, pkgs in sorted(third.items()) for p in sorted(pkgs - THIRD_PARTY[repo])]
+    if bad:
+        die("a third-party repo supplies a package not on its allow-list (THIRD_PARTY):\n  "
+            + "\n  ".join(bad))
 
 
 def load_baseline(path):
@@ -137,8 +158,9 @@ def main():
         out = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix="recommends-drift."))
         out.mkdir(parents=True, exist_ok=True)
         solve(out.resolve())
-    stock, weak = parse(out / "stock.res")
-    varanus, _ = parse(out / "varanus.res")
+    stock, weak, stock_third = parse(out / "stock.res")
+    varanus, _, varanus_third = parse(out / "varanus.res")
+    check_third_party({"stock": stock_third, "varanus": varanus_third})
     snapshot = (out / "snapshot").read_text().strip() or "unknown"
     baseline = load_baseline(a.baseline)
 

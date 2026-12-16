@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.5
+Version:        0.2.6
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -49,11 +49,14 @@ is meant for the ISO only, not for installed systems.
 
 - The Varanus product (varanus.yaml in Agama's products.d): SELinux as the
   only pattern, an explicit package list headed by varanus-base and both
-  kernels, classic GRUB, and Tumbleweed's btrfs snapshot layout.
+  kernels, the Brave browser, classic GRUB, and Tumbleweed's btrfs snapshot
+  layout.
 - An image profile, loaded at boot by varanus-installer-profile.service before
   the user reaches the web UI: the Varanus product, onlyRequired (no
   Recommends, as on Varanus), the Varanus repositories with their signing key
-  fingerprint, and / mounted with compress=zstd:1 (Agama ignores a product's
+  fingerprint, Brave's repository as Brave's own instructions add it (alias
+  brave-browser) with the fingerprints of the three keys Brave publishes, and
+  / mounted with compress=zstd:1 (Agama ignores a product's
   mount options). It only loads the settings; nothing is installed until the
   user starts the installation.
 - A post-install script: adds the first user to the gamemode and lact groups,
@@ -91,7 +94,9 @@ bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
 # profile that sets any scripts replaces ours, and then needs only this one entry to keep
 # it (docs/research/installer.md "A user's profile replaces our scripts").
 jq -e '.product.id == "Varanus" and .software.onlyRequired
-       and (.software.extraRepositories | length) == 3
+       and (.software.extraRepositories | length) == 4
+       and ([.software.extraRepositories[] | select(.alias == "brave-browser")
+             | .gpgFingerprints | length] == [3])
        and .scripts.post == [{"name": "varanus-post", "chroot": false,
          "url": "file://%{_libexecdir}/varanus-installer/varanus-post.sh"}]' \
   %{SOURCE2} >/dev/null

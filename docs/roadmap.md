@@ -3,12 +3,24 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 3 of 22 tasks,
-> 4/4 artifacts). 1) Task 1.4, /decide: Brave from the product's package list and the image
-> profile, not a Requires (design.md D1); also log D7 (`desktop-file-utils` in `varanus-base`).
-> 2) Task 2.1 to 2.4: installer profile and product file (`varanus-installer` 0.2.6), drift
-> tool, VM test checks, `varanus-base` 0.6.5 with `Requires: (desktop-file-utils if libgio-2_0-0)`.
-> 3) Tasks 3.2, 3.3: desktop install test checks. `varanus-desktop-kde` no longer changes.
+> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 11 of 22 tasks,
+> 4/4 artifacts). 1) Task 3.4: `package-reviewer` on `installer/` and `base/`, apply fixes.
+> 2) Task 4.1: full VM install with the local RPMs (`MIRROR=1 LOCAL_RPMS="build-out/installer
+> build-out/base" TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`), Secure
+> Boot on; first real run of the new Brave checks. Agama's `RepositoryConfig` has no `gpgkey`
+> field (schema in `agama-openapi-nightly`), so expect D2: the post script may have to add
+> `gpgkey=` to the repo file. Reset the look VM overlay before 4.2. 3) (user OK) task 5.1 push.
+> In progress: tasks 1.4 and 2.1 to 3.3 done 2026-12-16, not yet pushed to OBS: decisions.md
+> "Brave install" and "GLib app index", rule in `.claude/rules/rpm-packaging.md`;
+> `varanus-installer` 0.2.6 (Brave's repo with `$basearch` URL and 3 fingerprints, `brave-browser`
+> in the product; install test 30 pass); `varanus-base` 0.6.5 (`desktop-file-utils if
+> libgio-2_0-0`, and `libboost_thread1_92_0` -> `1_93_0`, a Tumbleweed rename the drift run found;
+> base test 47 pass); `tools/recommends-drift` fails on any Brave-repo package but
+> `brave-browser`/`brave-keyring`/`brave-origin` (stricter list checked to fail); drift on 20261215
+> with 0.6.5's Requires as stand-ins: review=0 stale=0. Desktop test 126 pass with the native
+> messaging and Brave removal checks (`build-out/install-test-desktop-kde-brave-3.3.log`).
+> `build-out/secureboot` had a stale 0.3.1 RPM (the abandoned 2026-12-12 trigger try,
+> installer.md); rebuilt 0.3.0 from git.
 > Done 2026-12-16: tasks 1.2 and 1.3, plan updated (docs/research/brave.md). Brave reads Chrome's
 > `/etc/opt/chrome/native-messaging-hosts`, where Plasma's package already ships its host file:
 > nothing to ship (D5). Plasma's opener picks Brave with nothing set (D4). New gap found: with

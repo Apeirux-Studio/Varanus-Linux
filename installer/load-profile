@@ -7,8 +7,8 @@
 # unit runs before agama-autoinstall.service) and so takes precedence: any `scripts` key in
 # it replaces ours, so such a profile has to repeat the varanus-post entry (research note
 # "A user's profile replaces our scripts").
-#   /usr/share/varanus-installer/profile.json: product, onlyRequired, our repos, storage,
-#   and the post script by file:// URL (/usr/libexec/varanus-installer/varanus-post.sh)
+#   /usr/share/varanus-installer/profile.json: product, onlyRequired, our repos and Brave's,
+#   storage, and the post script by file:// URL (/usr/libexec/varanus-installer/varanus-post.sh)
 # The profile is JSON, which can't carry comments; the reasons for its settings are in
 # varanus-installer.spec.
 set -euo pipefail

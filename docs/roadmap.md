@@ -3,13 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 21 of 28 tasks
-> done, 4/4 artifacts). 1) Rest of task 5.4: rerun 5.1 with the updated
-> `tests/installer/look-check.sh` (its new checks have not run in a full install yet), the
-> command in desktop-look.md "VM test of the look": Secure Boot on (both kernels), then
-> `SECUREBOOT=0`, one after the other, with the rebuilt `build-out/desktop-kde/*.rpm` (0.2.0,
-> built 2026-12-15, layout without the input method widget). Record the results in that
-> section and tick 5.4. 2) Then 6.1 (user OK: OBS push of the four packages).
+> Next (2026-12-15): `/opsx:apply add-kde-look` (`openspec/changes/add-kde-look/`, 22 of 28 tasks
+> done, 4/4 artifacts). Next: 6.1 (user OK: OBS push of the four packages, then `desktop-kde/`
+> 0.2.0 from the working tree).
+> Done 2026-12-15: task 5.4. Full VM reruns of 5.1 with the extended `look-check.sh` and the
+> 0.2.0 RPMs: Secure Boot on (both kernels) 101 pass, `SECUREBOOT=0` 74 pass, 0 fail
+> (desktop-look.md "VM test of the look"). A test bug in the pin check (pill output reused its
+> variable) was found and fixed on the way.
 > Done 2026-12-15: the "Remove Klassy" rerun of 5.4 (desktop-look.md "Scenarios by hand"):
 > removes only `klassy` and the meta-package, Breeze title bars and style, the rest of the look
 > stays. The look VM's overlay now has Klassy removed and a user `rk`: reset it before using it.

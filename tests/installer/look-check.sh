@@ -37,23 +37,23 @@ EOF
 
   # Spec "Top bar" and "Bottom dock": the widgets in each panel's order. Fixed spacers end the
   # pills; the two around the clock center it (desktop-kde's look-and-feel-layout.js).
-  out=$(g "cat /home/$USERNAME/.config/plasma-org.kde.plasma.desktop-appletsrc" | python3 -I "$py" panels)
-  echo "    panels: $(tr '\n' ';' <<<"$out")"
+  panels=$(g "cat /home/$USERNAME/.config/plasma-org.kde.plasma.desktop-appletsrc" | python3 -I "$py" panels)
+  echo "    panels: $(tr '\n' ';' <<<"$panels")"
   top="org.kde.plasma.kickoff org.kde.plasma.panelspacer org.kde.plasma.icontasks org.kde.plasma.panelspacer"
   top+=" org.kde.plasma.digitalclock org.kde.plasma.panelspacer org.kde.plasma.systemmonitor"
   top+=" org.kde.plasma.panelspacer org.kde.plasma.systemtray luisbocanegra.panel.colorizer"
-  grep -qx "top: $top" <<<"$out" && ok "$n: top bar: launcher, open apps, clock between two spacers, system monitor, tray, Panel Colorizer" \
+  grep -qx "top: $top" <<<"$panels" && ok "$n: top bar: launcher, open apps, clock between two spacers, system monitor, tray, Panel Colorizer" \
     || bad "$n: top bar isn't $top"
-  grep -A1 '^top: ' <<<"$out" | grep -qx 'launchers: ' && ok "$n: the top bar's open apps have no pins" \
+  grep -A1 '^top: ' <<<"$panels" | grep -qx 'launchers: ' && ok "$n: the top bar's open apps have no pins" \
     || bad "$n: the top bar's task manager has pins or no launchers key"
   # Design D11: a plain desktop, not the folder view.
-  grep -qx "desktop: org.kde.desktopcontainment" <<<"$out" && ! grep '^desktop: ' <<<"$out" | grep -qvx "desktop: org.kde.desktopcontainment" \
+  grep -qx "desktop: org.kde.desktopcontainment" <<<"$panels" && ! grep '^desktop: ' <<<"$panels" | grep -qvx "desktop: org.kde.desktopcontainment" \
     && ok "$n: the desktop is the plain desktop (org.kde.desktopcontainment)" \
-    || bad "$n: desktops: $(grep '^desktop: ' <<<"$out" | tr '\n' ' ')"
-  grep -qx "bottom: org.kde.plasma.icontasks" <<<"$out" && ok "$n: bottom dock with the task manager" \
+    || bad "$n: desktops: $(grep '^desktop: ' <<<"$panels" | tr '\n' ' ')"
+  grep -qx "bottom: org.kde.plasma.icontasks" <<<"$panels" && ok "$n: bottom dock with the task manager" \
     || bad "$n: no bottom dock with only the task manager"
-  [ "$(grep -cE '^(top|bottom|left|right):' <<<"$out")" = 2 ] && ok "$n: exactly two panels" \
-    || bad "$n: $(grep -cE '^(top|bottom|left|right):' <<<"$out") panels"
+  [ "$(grep -cE '^(top|bottom|left|right):' <<<"$panels")" = 2 ] && ok "$n: exactly two panels" \
+    || bad "$n: $(grep -cE '^(top|bottom|left|right):' <<<"$panels") panels"
 
   # Spec "Top bar": five pills on the screenshot with no app open (the empty open-apps pill
   # included), their top border 2 px below the screen edge (a floating bar leaves a wider gap),
@@ -76,8 +76,9 @@ EOF
   want=$(g 'for a in brave-browser steam net.lutris.Lutris com.discordapp.Discord org.kde.konsole org.kde.dolphin; do
               for d in /usr/share/applications /var/lib/flatpak/exports/share/applications; do
                 [ -e $d/$a.desktop ] && { printf "%s " $a.desktop; break; }; done; done')
-  grep -qx "launchers: ${want% }" <<<"$out" && ok "$n: dock pins the installed apps in order: ${want% }" \
-    || bad "$n: dock pins $(sed -n 's/^launchers: //p' <<<"$out") (want ${want% })"
+  pins=$(grep -A1 '^bottom: ' <<<"$panels" | sed -n 's/^launchers: //p')
+  [ "$pins" = "${want% }" ] && ok "$n: dock pins the installed apps in order: ${want% }" \
+    || bad "$n: dock pins ${pins:-nothing} (want ${want% })"
 
   # Spec "Maximized window" (top bar and dock) and "Bring it back". A USB tablet gives an
   # absolute pointer that QMP can move; the guest's PS/2 and vmmouse pointers don't move

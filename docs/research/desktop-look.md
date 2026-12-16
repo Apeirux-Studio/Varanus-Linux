@@ -253,6 +253,27 @@ default shows: `kernel-cachyos/config.cachyos` has `CONFIG_DEFAULT_HOSTNAME="cac
 same install's journal says `localhost` under kernel-default. Not a look issue; a fix belongs in
 `kernel-cachyos/config.varanus` (docs/roadmap.md).
 
+Rerun for task 5.4, 2026-12-15, the same command, with the 0.2.0 `desktop-kde` RPMs (clock
+centered, no input method widget, Konsole profile, plain desktop) and the extended
+`look-check.sh`:
+
+| Run | Boots checked | Result |
+|---|---|---|
+| Secure Boot on | kernel-default 7.3.8-1, then kernel-cachyos 7.3.8-1 | 101 pass, 0 fail |
+| `SECUREBOOT=0` | kernel-cachyos 7.3.8-1 | 74 pass, 0 fail |
+
+On each boot, besides the checks above: the top bar in full order (launcher, open apps, clock
+between two spacers, system monitor, tray, Panel Colorizer); no pins in the top bar's open apps;
+only the plain desktop (`org.kde.desktopcontainment`); five pills with their top border at
+y=2; the clock's pill 2.0 px left of center; Konsole on the Varanus profile; the dock pins
+`steam`, Lutris, Konsole, Dolphin; the dock back with 1284 colors. The screenshots
+(`build-out/vm/agama-run{,-nosb}/`) match across the three boots: no input method cell in the
+tray, the empty open-apps pill holds Konsole once it opens, navy Konsole background. Logs:
+`build-out/vm/look-54-sb2.out`, `look-54-nosb.out`. A first Secure Boot run
+(`look-54-sb.out`) failed only the pin check on both boots, a test bug: the pill measurement
+reused the variable that held the panel read. Its logged panel line showed the right four pins;
+the check now reads the dock's own `launchers` line.
+
 | What | How it is read |
 |---|---|
 | Theme in use | `kreadconfig6` in the user's systemd manager, whose `XDG_CONFIG_DIRS` starts with `~/.config/kdedefaults`; `org.kde.klassy.so` mapped in `kwin_wayland`, `klassy6.so` in Konsole |

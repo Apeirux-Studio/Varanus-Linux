@@ -44,7 +44,7 @@ row; verify `tools/check <dir>`, `tools/local-build <dir>` and a look at `rpm -q
 - [x] 5.2 By hand in that VM: the scenarios of "The user's choices win", "Remove Klassy", a Qt Flatpak app, and all six pins with stub desktop files for Brave and Discord; verify each is in the research note
 - [x] 5.3 Show the user the screenshots (title-bar buttons, pills, dock, colors) and adjust until approved (user OK)
 
-- [ ] 5.4 Center the clock again (20 px left of center in pill-v4); then update `tests/installer/look-check.sh` (top bar order with open apps, pills not floating, the desktop containment, Konsole's default profile) and rerun 5.1 and the "Remove Klassy" scenario of 5.2 with the new expectation; verify the results are in the research note
+- [x] 5.4 Center the clock again (20 px left of center in pill-v4); then update `tests/installer/look-check.sh` (top bar order with open apps, pills not floating, the desktop containment, Konsole's default profile) and rerun 5.1 and the "Remove Klassy" scenario of 5.2 with the new expectation; verify the results are in the research note
 
 ## 6. Ship
 

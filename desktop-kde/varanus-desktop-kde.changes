@@ -1,4 +1,21 @@
 -------------------------------------------------------------------
+Tue Dec 15 13:30:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0
+- New subpackage varanus-desktop-kde-look, required by
+  varanus-desktop-kde: the Varanus global theme as the default for
+  users who haven't picked one (/usr/etc/xdg/kdeglobals). Klassy
+  style and title bars (/usr/etc/xdg/klassy/klassyrc), the Varanus
+  color scheme and panel theme, BeautyLine icons, a Varanus Konsole
+  profile and color scheme (/usr/etc/xdg/konsolerc), a launcher icon,
+  a plain desktop with no icons, and a new user's panels: a top bar
+  of pills (no input method widget: an input method shows its own
+  tray icon) and a dock with pins for the installed apps among
+  Brave, Steam, Lutris, Discord, Konsole and Dolphin
+- Require Klassy here, not in the look: removing it keeps the look,
+  with Breeze title bars and app style
+
+-------------------------------------------------------------------
 Mon Dec 14 12:55:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package varanus-desktop-kde 0.1.0: the KDE Plasma desktop

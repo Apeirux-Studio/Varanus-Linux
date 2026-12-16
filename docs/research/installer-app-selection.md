@@ -1,0 +1,79 @@
+# Installer app selection and vendor repo keys (tested 2026-12-16)
+
+Context: the `add-brave` review (task 3.4) found that the installer can't trust Brave's key.
+Then an explore session looked at letting the user pick apps in the installer. Nothing is
+decided yet: see docs/roadmap.md "Next up".
+
+## How Agama trusts repo keys
+
+Agama build on `build-out/vm/agama/agama.iso` (squashfs created 2026-11-19). The live root
+is `build-out/vm/agama/extract/sq/LiveOS/rootfs.img` (ext4). Read it with
+`debugfs -R 'dump /usr/bin/agama-web-server OUT' rootfs.img`, then `strings`.
+
+| Finding | How it was seen |
+|---|---|
+| `ZyppServer::import_gpg_keys` imports `/usr/lib/rpm/gnupg/keys/gpg-*` ("Importing GPG key: ...") | `strings agama-web-server` |
+| It runs only when `agama-web-server` starts (12:19:00, and 13:19:07 after the test's restart), before the repos are added (13:19:12). There is no import later, and none during the install. | `build-out/vm/agama-run/installer-journal.log`, run of 2026-12-16 |
+| `gpgFingerprints` only answers libzypp's "trust this key?" question. That question comes up only for a key libzypp already holds, which normally comes from `repomd.xml.key`. | `strings`: "The key {0} ({1}) with fingerprint {2} is unknown. Do you want to trust this key?", and a separate `unknownGpg` case |
+| `RepositoryConfig` has 8 fields (`alias`, `url`, `productDir`, `enabled`, `allowUnsigned`, `gpgFingerprints` and two more). None of them is `gpgkey`. | `strings` |
+
+Consequence: a repo with no `repomd.xml.key` can't be verified during the install unless
+its key is already in `/usr/lib/rpm/gnupg/keys/` when the web server starts. A key fetched
+once the network is up (for example after the user sets up Wi-Fi in Agama) arrives too
+late. Not tested: whether the software page's "Try again" re-imports keys.
+
+## Vendor repos
+
+`curl` on 2026-12-16; keys read with `gpg --show-keys`, signer with `gpg --list-packets` on
+`repomd.xml.asc`.
+
+| Repo | `repomd.xml.key` | Signing key | Expires | Packages |
+|---|---|---|---|---|
+| Brave `https://brave-browser-rpm-release.s3.brave.com/x86_64/` | 404 | `DBF1A116...20038257` (2 newer keys in `brave-core.asc`) | 2032-12-24, 2035-03-15, 2035-07-27 | 3 names |
+| Vivaldi `https://repo.vivaldi.com/archive/rpm/x86_64/` | 404 | `8D1FA52A...16BD9233` ("KEY11") | **2027-02-07** | not checked |
+| LibreWolf `https://repo.librewolf.net` | 404 | subkey `4DD4BBEC...3D0E1C63` of `662E3CDD...2B12EF16` | never | `librewolf` only (x86_64, aarch64); no Recommends, Supplements or Suggests |
+
+LibreWolf's `librewolf.repo` sets `priority=10`. Its documented commands (`rpm --import
+https://repo.librewolf.net/pubkey.gpg`, `zypper ar -ef https://repo.librewolf.net librewolf`)
+set no priority and no `gpgkey`. Tumbleweed doesn't package LibreWolf (`tools/tw-pkg search
+librewolf`).
+
+`opi` 5.17.0 (Tumbleweed Oss) has plugins for brave, librewolf, vivaldi, chrome and packman
+(`tools/tw-pkg files opi`). Its plugins, read from github.com/openSUSE/opi master:
+- `brave.py`: URL `.../x86_64/`, `gpgkey=.../brave-core.asc`, name "Brave Browser". It empties
+  `/etc/default/brave-browser` "to prevent post install script from messing with our repos".
+- `librewolf.py`: URL `https://rpm.librewolf.net`, not `repo.librewolf.net`.
+- How it trusts keys: it imports the key from the `gpgkey` URL after asking the user. No
+  fingerprint is pinned.
+
+## Agama's pattern selection page
+
+Read from the web UI's source map (`/usr/share/agama/web_ui/index.js.map`,
+`src/components/software/patterns-form/Form.tsx`, `src/utils/software.ts`,
+`SoftwareIssueActions.tsx`) and from `strings agama-web-server`.
+
+| Feature | Agama behavior |
+|---|---|
+| Grouping | Under category headings (each pattern's `category`), sorted by `order`, with a search box. Each pattern shows its summary and description. |
+| Preselection | In the product file: `user_patterns: - name: X` with `selected: true` (Tumbleweed's product does this for `selinux`) |
+| Mandatory patterns and packages | Not listed. The page shows only `user_patterns`. |
+| Repos can't be read | The install is blocked. The page offers "Try again" (probes software again) and "Go to network settings". |
+| An extra repo that is down | Blocks the install whether or not anything from it is selected (inferred: the repo is loaded with all the others) |
+
+## openSUSE's list of extra repos
+
+The wiki page https://en.opensuse.org/Additional_package_repositories (pasted by the user on
+2026-12-16, because automated fetches get 403) lists these, with Tumbleweed URLs:
+- Packman (Essentials, Multimedia, Extra, Games): codecs. The page warns of update breakage
+  and suggests adding only Essentials. This is the first-boot helper's job (decisions.md
+  "Codecs and NVIDIA").
+- VideoLAN `https://download.videolan.org/SuSE/Tumbleweed/`. Don't mix it with Packman.
+- NVIDIA (SDB:NVIDIA). Tumbleweed ships it as `openSUSE-repos-Tumbleweed-NVIDIA`.
+- Google `https://www.google.com/linuxrepositories/` (Chrome is out for Varanus).
+- OBS: `games/openSUSE_Tumbleweed`, `games:tools/openSUSE_Tumbleweed`,
+  `Emulators:Wine/openSUSE_Tumbleweed`, `mozilla/openSUSE_Tumbleweed` (the page calls it less
+  relevant now), plus Apache, server:http, server:database and science.
+- The page's stance: third-party repos aren't supported and are a likely source of update
+  trouble. For new software it recommends Flatpak or distrobox over extra repos, and it warns
+  against OBS home repos.
+Brave and LibreWolf aren't on it (`opi` covers them).

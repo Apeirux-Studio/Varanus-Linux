@@ -3,13 +3,49 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 11 of 22 tasks,
-> 4/4 artifacts). 1) Task 3.4: `package-reviewer` on `installer/` and `base/`, apply fixes.
-> 2) Task 4.1: full VM install with the local RPMs (`MIRROR=1 LOCAL_RPMS="build-out/installer
-> build-out/base" TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`), Secure
-> Boot on; first real run of the new Brave checks. Agama's `RepositoryConfig` has no `gpgkey`
-> field (schema in `agama-openapi-nightly`), so expect D2: the post script may have to add
-> `gpgkey=` to the repo file. Reset the look VM overlay before 4.2. 3) (user OK) task 5.1 push.
+> Next (2026-12-16, second session): `add-brave` (`openspec/changes/add-brave/`, 11 of 22
+> tasks) is **paused at task 3.4**: 0.2.6 can't work as built. Agama trusts only keys in the
+> live ISO's `/usr/lib/rpm/gnupg/keys/`, read when its web server starts; Brave serves no
+> `repomd.xml.key`, so `gpgFingerprints` alone can't load Brave's repo
+> (docs/research/installer-app-selection.md). 1) Ask the user the open question: three changes
+> (a: `add-brave` rescoped to the GTK fix plus a general vendor-repo setup, with keys shipped
+> on the ISO, pinned, a scheduled rotation check, and Brave still mandatory; b:
+> `add-app-selection`; c: dock pins by role) or one change. Then `/opsx:update add-brave` and
+> `/opsx:propose` for the rest. 2) /decide: patterns as installer choices only ("Patterns and
+> recommends"), D1 of "Brave install", and the key trust model (working default: pin).
+> 3) Draft the app lists per category from Tumbleweed, OBS (`games`, `games:tools`,
+> `Emulators:Wine`) and `opi`'s plugins; openSUSE's extra-repo list is summarized in
+> docs/research/installer-app-selection.md.
+> Explore session 2026-12-16 (user, in chat; nothing decided by /decide yet):
+> - A package selection step in the installer, with categories (System, Networking, Internet,
+>   Media, Gaming...). Brave is preselected under Internet; a user can add browsers, uncheck
+>   Brave, or pick none. Mandatory packages stay hidden (user: fine). On a failure, the user
+>   stays on that screen to retry or pick something else.
+> - Built from Varanus pattern RPMs that use Requires, offered as Agama `user_patterns`
+>   (`selected: true` preselects). After the install, the post script removes the pattern
+>   packages and clears the auto-installed mark on their contents
+>   (docs/research/unpattern.md), so the installed system still has no patterns. User: "may be
+>   a good option". Recommends being off already stops removed packages from coming back.
+> - Vendor-repo apps: Brave, and LibreWolf (user gave its commands: `rpm --import
+>   https://repo.librewolf.net/pubkey.gpg`, `zypper ar -ef https://repo.librewolf.net
+>   librewolf`). Vivaldi is out: its key expires 2027-02-07. Chrome is out: Chromium covers it.
+>   The other choices come from Tumbleweed or OBS. Drafting the lists is a task: Claude drafts
+>   candidates per category, and the user picks.
+> - Dock pins by role, not by app: Browser, Game library, Game launcher, Voice chat, Terminal,
+>   File manager. Each role pins whichever app fills it, if one is installed. This changes
+>   `desktop-kde-look` "Pinned apps". Idea, not checked on Plasma 6.8: Plasma's
+>   `defaultApplication("browser"|"filemanager"|"terminal")` for three of the roles.
+> - Open, for a VM test: whether "Try again" re-imports keys; if Brave's server is down, the
+>   user can retry but not switch to another app; LibreWolf's URL (`repo.` vs `rpm.librewolf.net`,
+>   used by opi).
+> - Reviews of task 3.4: `base/` 0.6.5 is fine, with two nits (`desktop-file-utils if
+>   libgio-2_0-0` is always true today, since `fwupd` pulls in GLib; `%description` doesn't
+>   mention it). `installer/` 0.2.6: the key blocker; Agama's acceptance of the `name` field is
+>   unchecked; the `%check` only counts fingerprints; `load-profile`'s comment should say that a
+>   user's profile also replaces our repos; rpmlint `files-duplicate` on the two
+>   `50-varanus-cpu-check.conf`.
+> - The look VM was left running (overlay with Brave and user `br`): stop it and reset it
+>   before use.
 > In progress: tasks 1.4 and 2.1 to 3.3 done 2026-12-16, not yet pushed to OBS: decisions.md
 > "Brave install" and "GLib app index", rule in `.claude/rules/rpm-packaging.md`;
 > `varanus-installer` 0.2.6 (Brave's repo with `$basearch` URL and 3 fingerprints, `brave-browser`

@@ -3,8 +3,16 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16): pick the next desktop change (item 0: Brave and its repo, the Baloo
-> default, fontconfig, or branding), or items 5 (kernel-cachyos host name) and 6 (mirrors).
+> Next (2026-12-16): `/opsx:apply add-brave` (`openspec/changes/add-brave/`, 1 of 21 tasks,
+> 4/4 artifacts). 1) Task 1.2: find the system directory Brave reads native messaging hosts
+> from (Brave's source or binary). 2) Task 1.3: in the look VM (reset the overlay first),
+> install `brave-browser` and see which app opens `https` links for a new user. 3) Task 1.4,
+> /decide: Brave from the product's package list and the image profile, not a Requires.
+> Done 2026-12-16: `add-brave` proposed after the user gave Brave's own openSUSE commands
+> (`zypper addrepo .../brave-browser.repo`, `zypper install brave-browser`) as the method; the
+> installed repo must match that file. Task 1.1: `tests/brave/install-test.sh` 31 pass
+> (docs/research/brave.md): works with Recommends off; a non-interactive first refresh refuses
+> Brave's key, so the image profile must pin its fingerprints (design.md D3).
 > Done 2026-12-16: the look shipped and `add-kde-look` is archived
 > (`openspec/changes/archive/2026-12-16-add-kde-look/`, 28 of 28 tasks); its spec is now
 > `openspec/specs/desktop-kde-look/spec.md`. 6.3: `varanus-base` 0.6.4 built in `:Core`, then
@@ -373,8 +381,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] The desktop look (`openspec/specs/desktop-kde-look/spec.md`): `varanus-desktop-kde` 0.2.0 and its four
       packages published in `:Core`, VM install from the published repos 100 pass (2026-12-16;
       docs/research/desktop-look.md). Hardware checks (task 6.2) still open
-- [ ] Follow-up changes, each through OpenSpec: Brave and its repo, the Baloo default,
-      fontconfig tweaks, branding (login screen, splash, wallpaper, GRUB theme)
+- [ ] Brave and its repo (`openspec/changes/add-brave/`, in progress since 2026-12-16)
+- [ ] Follow-up changes, each through OpenSpec: the Baloo default, fontconfig tweaks,
+      branding (login screen, splash, wallpaper, GRUB theme)
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

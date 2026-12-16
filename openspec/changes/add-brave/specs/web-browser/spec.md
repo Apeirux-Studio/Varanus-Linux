@@ -1,0 +1,92 @@
+# Spec Delta
+
+## Purpose
+
+The web browser a Varanus install comes with: Brave from Brave's own repo, kept up to date
+with the system, opening links and working with the desktop, and removable like any default.
+
+## ADDED Requirements
+
+### Requirement: The KDE ISO installs Brave
+An install from the KDE edition's ISO SHALL put `brave-browser` on the target system, from
+Brave's repo, with Secure Boot on or off. On a CPU below x86-64-v3 the installer refuses as
+before (spec `cpu-requirement`), so nothing is installed.
+Verified by: not yet (VM install tests, tasks 4 and 5).
+
+#### Scenario: Default install
+- **WHEN** the user installs from the KDE ISO with the defaults
+- **THEN** `brave-browser` is installed, from Brave's repo
+
+#### Scenario: Secure Boot off
+- **WHEN** the user installs with Secure Boot off
+- **THEN** `brave-browser` is installed the same way
+
+#### Scenario: First login
+- **WHEN** the installed user logs in for the first time
+- **THEN** the dock pins Brave first, with Brave's icon
+
+### Requirement: Brave updates with the system
+The installed system SHALL keep Brave's repo, enabled and signature-checked, as Brave's own
+`zypper addrepo` instructions create it: alias `brave-browser`, Brave's URL and key URL. Brave's
+signing key SHALL be trusted from the install on, so refreshes and updates run with no key prompt.
+Verified by: not yet (VM install test, task 4).
+
+#### Scenario: Refresh without a prompt
+- **WHEN** root runs `zypper -n refresh` on the installed system
+- **THEN** Brave's repo refreshes with no key question and no error
+
+#### Scenario: New Brave release
+- **WHEN** Brave publishes a newer `brave-browser`
+- **THEN** `zypper dup` or `zypper up` installs it from Brave's repo
+
+#### Scenario: Brave's own instructions
+- **WHEN** a user follows Brave's openSUSE instructions on an installed system
+- **THEN** zypper reports that the `brave-browser` repo already exists, and `zypper install brave-browser` says it is installed
+
+### Requirement: Brave opens links
+For a user who hasn't picked a default browser, web links opened from other apps SHALL open in
+Brave. A browser the user picks SHALL win.
+Verified by: not yet (VM test, task 4).
+
+#### Scenario: Link from an app
+- **WHEN** a new user opens an `https://` link from another app, such as Konsole or `xdg-open`
+- **THEN** the link opens in Brave
+
+#### Scenario: User's own default
+- **WHEN** the user installs another browser and sets it as default in System Settings
+- **THEN** links open in that browser
+
+### Requirement: Brave starts reliably
+Brave SHALL start in a new user's Plasma session, also with software rendering as in a VM, and
+SHALL start again after it was closed or the session ended, without a profile-lock error.
+Verified by: not yet (VM test, task 4).
+
+#### Scenario: First start
+- **WHEN** a new user opens Brave from the dock
+- **THEN** a Brave window opens and Brave doesn't crash
+
+#### Scenario: Start again
+- **WHEN** the user closes Brave, or logs out and in again, and opens Brave
+- **THEN** a Brave window opens with no "profile in use" error
+
+### Requirement: Plasma integration reaches Brave
+Plasma's browser integration SHALL work with Brave once the user adds the Plasma Integration
+extension to Brave: Brave SHALL find Plasma's native messaging host with no setup by the user.
+Verified by: not yet (VM test, task 4).
+
+#### Scenario: Extension added
+- **WHEN** the user adds the Plasma Integration extension in Brave
+- **THEN** the extension connects to Plasma, and a video playing in Brave shows in Plasma's media controls
+
+### Requirement: Brave is removable
+A user SHALL be able to remove Brave. Removing `brave-browser` SHALL NOT remove any Varanus
+package or other default app, and later updates SHALL NOT install it again.
+Verified by: not yet (container test, task 3.3).
+
+#### Scenario: Remove Brave
+- **WHEN** root runs `zypper rm brave-browser`
+- **THEN** only Brave's own packages are removed, and every Varanus package stays installed
+
+#### Scenario: Update after removal
+- **WHEN** root runs `zypper dup` after removing Brave
+- **THEN** Brave is not installed again

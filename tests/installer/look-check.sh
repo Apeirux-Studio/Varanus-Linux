@@ -1,10 +1,12 @@
 # shellcheck shell=bash
 # SPDX-License-Identifier: MIT
 # The desktop look in a logged-in Plasma session (openspec add-kde-look, task 5.1). Sourced by
-# tests/installer/agama-vm-test.sh, which provides g, as_user, ok, bad, shot, mon, W, USERNAME,
-# a QMP socket at $W/qmp.sock, a USB controller with id xhci, and the screenshot $W/<name>-plasma.ppm
-# taken after the login with no app open.
-# look_check <name>: $1 names the boot in messages and screenshots.
+# tests/installer/agama-vm-test.sh, which provides g, as_user, ok, bad, shot, mon, keys, typetext,
+# wait_for, greeter_up, plasma_up, W, USERNAME, USERPW, a QMP socket at $W/qmp.sock, a USB
+# controller with id xhci, and the screenshot $W/<name>-plasma.ppm taken after the login with no
+# app open.
+# look_check <name>: $1 names the boot in messages and screenshots. With Brave installed it ends
+# with look_brave (openspec add-brave task 4.2), which logs the user out and in again.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 
 # look_kwin_script <name> <file>: run a KWin script in the user's session; its print() lines
@@ -135,4 +137,133 @@ EOF
   echo "  CHECK the screenshots $W/$n-plasma.ppm, $n-maximized.ppm and $n-dock-back.ppm: pills, clock in the center, dock"
   python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" $((sw / 2)) $((sh / 2)) $((sw / 2)) $((sh / 2)) 0.2
   g "systemctl --user -M $USERNAME@ stop test-look-konsole" </dev/null >/dev/null 2>&1
+  [[ " $want " == *" brave-browser.desktop "* ]] && look_brave "$n" "$pins" "$sw" "$sh"
+}
+
+# Brave's windows in the user's session, one "class | caption" line each, from a KWin script.
+look_brave_windows() {
+  local tag=varanus-brave-$RANDOM$RANDOM
+  g "cat > /var/tmp/$tag.js; chmod 644 /var/tmp/$tag.js" <<EOF
+for (const w of workspace.windowList())
+    if (/brave/i.test(w.resourceClass) || /brave/i.test(w.desktopFileName))
+        print("$tag " + w.resourceClass + " | " + w.caption);
+EOF
+  look_kwin_script "$tag" "/var/tmp/$tag.js" >/dev/null 2>&1; sleep 1
+  as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$tag" >/dev/null 2>&1
+  g "journalctl -b --no-pager -o cat --since=-120s; rm -f /var/tmp/$tag.js" | sed -n "s/^\(js: \)\{0,1\}$tag //p"
+}
+# look_brave_has <pattern>: a Brave window whose line matches; the lines stay in $brave_wins.
+look_brave_has() { brave_wins=$(look_brave_windows); grep -q -- "$1" <<<"$brave_wins"; }
+look_brave_running() { g "pgrep -u $USERNAME -f '^/opt/brave.com/brave/brave'" >/dev/null 2>&1; }
+# Close every Brave window as its title bar's X does, and wait up to 20 s for Brave to end. With
+# more than one tab Brave asks "Close all tabs?" first and keeps running.
+look_brave_close() {
+  local tag=varanus-brave-close-$RANDOM$RANDOM _
+  g "cat > /var/tmp/$tag.js; chmod 644 /var/tmp/$tag.js" <<'EOF'
+for (const w of workspace.windowList())
+    if (/brave/i.test(w.resourceClass) || /brave/i.test(w.desktopFileName)) w.closeWindow();
+EOF
+  look_kwin_script "$tag" "/var/tmp/$tag.js" >/dev/null 2>&1
+  as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$tag" >/dev/null 2>&1
+  g "rm -f /var/tmp/$tag.js"
+  for _ in $(seq 20); do look_brave_running || return 0; sleep 1; done; return 1
+}
+# Between checks: end Brave (closed, else SIGTERM to its main process, which Brave takes as a
+# clean exit) and drop its saved session. Brave reopens the last session's tabs by default
+# (seen 2026-12-17), so each check then starts with one window of one tab.
+look_brave_stop() {
+  local _
+  if ! look_brave_close; then
+    g "pkill -TERM -o -u $USERNAME -f '^/opt/brave.com/brave/brave'"
+    for _ in $(seq 20); do look_brave_running || break; sleep 1; done
+  fi
+  look_brave_running && bad "$n: Brave still runs after SIGTERM"
+  g "rm -rf /home/$USERNAME/.config/BraveSoftware/Brave-Browser/Default/Sessions"
+}
+# Brave's profile lock, ~/.config/BraveSoftware/Brave-Browser/SingletonLock: "<host>-<pid>".
+look_brave_lock() { g "readlink /home/$USERNAME/.config/BraveSoftware/Brave-Browser/SingletonLock" 2>/dev/null; }
+# How Brave's last run ended, from its profile: Normal, or Crashed (or still running).
+look_brave_exit() {
+  g "sed -n 's/.*\"exit_type\":\"\([A-Za-z]*\)\".*/\1/p' /home/$USERNAME/.config/BraveSoftware/Brave-Browser/Default/Preferences"
+}
+# Click the dock's first icon and wait for a Brave window. The icons are 62 px apart around the
+# screen's center, about 37 px above the bottom edge (measured 2026-12-17 at 1280x800). Push at
+# the bottom edge first, in case the dock is hidden. Uses look_brave's locals.
+look_brave_dock() {
+  python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" "$dx" $((sh - 100)) "$dx" $((sh - 1)) 0.3
+  python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" "$dx" $((sh - 1)) $((dx + 60)) $((sh - 1)) 1
+  sleep 1; python3 -I "$py" click "$W/qmp.sock" "$sw" "$sh" "$dx" "$dy"
+  wait_for 60 look_brave_has .
+}
+
+# look_brave <name> <dock pins> <screen width> <height>: openspec add-brave task 4.2 (links open
+# in Brave; Brave from the dock opens, closes, opens again, and again after a new login).
+look_brave() {
+  local n=$1 pins=$2 sw=$3 sh=$4 py=tests/installer/look_vm.py url=https://example.org
+  local brave_wins host lock dx dy out
+  dx=$((sw / 2 - ($(wc -w <<<"$pins") - 1) * 31)); dy=$((sh - 37))
+  host=$(g hostname)
+  echo "    Brave: host name $host; profile lock at the start: $(look_brave_lock || echo none)"
+  [[ $pins == brave-browser.desktop\ * ]] && ok "$n: Brave is first in the dock" || bad "$n: dock pins: $pins"
+  if look_brave_has .; then
+    echo "    Brave windows at the start (restored by the session): $(tr '\n' ';' <<<"$brave_wins")"
+    grep -qi 'in use' <<<"$brave_wins" && bad "$n: Brave says its profile is in use: $brave_wins"
+  fi
+  look_brave_stop
+
+  # KDE's opener (xdg-open) and GLib's (gio open, as GTK apps do). gio starts Brave as its own
+  # child, so its unit stays (-r) and Brave isn't stopped with it.
+  as_user xdg-open "$url" >/dev/null 2>&1
+  wait_for 60 look_brave_has 'Example Domain' && ok "$n: xdg-open $url opens a Brave window" \
+    || bad "$n: xdg-open $url: Brave windows: ${brave_wins:-none}"
+  shot "$n-brave-xdg-open"
+  look_brave_stop
+  g "systemctl --user -M $USERNAME@ stop test-brave-gio; systemctl --user -M $USERNAME@ reset-failed test-brave-gio
+     systemd-run --user -M $USERNAME@ -q -r --unit=test-brave-gio -- gio open $url" </dev/null >/dev/null 2>&1
+  wait_for 60 look_brave_has 'Example Domain' && ok "$n: gio open $url opens a Brave window" \
+    || bad "$n: gio open $url: Brave windows: ${brave_wins:-none}"
+  look_brave_stop
+  g "systemctl --user -M $USERNAME@ stop test-brave-gio" </dev/null >/dev/null 2>&1
+
+  # The dock, with Brave not running: one window of one tab, so closing it ends Brave.
+  look_brave_dock && ok "$n: Brave from the dock opens a window ($(head -1 <<<"$brave_wins"))" \
+    || bad "$n: no Brave window after a click on the dock's first icon"
+  shot "$n-brave-dock"
+  look_brave_close && ok "$n: Brave ends when its window closes" \
+    || { bad "$n: Brave still runs 20 s after its window closed"; look_brave_stop; }
+  look_brave_dock && ok "$n: Brave from the dock opens a window again" \
+    || bad "$n: no Brave window the second time from the dock"
+
+  # Log out with Brave open, as people do, and in again: Brave ends cleanly (or it offers to
+  # restore "pages" at its next start), and no "profile in use".
+  echo "    Brave's profile lock before the logout: $(look_brave_lock || echo none)"
+  as_user busctl --user --timeout=10 call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null 2>&1
+  sleep 10
+  if wait_for 120 greeter_up; then
+    out=$(look_brave_exit)
+    [ "$out" = Normal ] && ok "$n: Brave ended cleanly at the logout" \
+      || bad "$n: Brave's exit at the logout: ${out:-unknown}; still running: $(look_brave_running && echo yes || echo no)"
+    sleep 10; typetext "$USERPW"; sleep 1; keys ret
+  fi
+  if ! wait_for 180 plasma_up; then
+    bad "$n: no Plasma session after logging out and in again"; shot "$n-relogin"; return
+  fi
+  sleep 20
+  if look_brave_has .; then
+    echo "    Brave windows after the new login (restored by the session): $(tr '\n' ';' <<<"$brave_wins")"
+    grep -qi 'in use' <<<"$brave_wins" && bad "$n: Brave says its profile is in use: $brave_wins"
+  fi
+  look_brave_stop
+  look_brave_dock && ! grep -qi 'in use' <<<"$brave_wins" \
+    && ok "$n: after a new login Brave from the dock opens a window ($(head -1 <<<"$brave_wins"))" \
+    || bad "$n: after a new login: Brave windows: ${brave_wins:-none}"
+  lock=$(look_brave_lock)
+  [[ $lock == "$host"-* ]] && g "kill -0 ${lock##*-}" 2>/dev/null \
+    && ok "$n: Brave's profile lock names this host and a running Brave ($lock)" \
+    || bad "$n: Brave's profile lock: ${lock:-none} (host $host)"
+  out=$(g "journalctl -b --no-pager -o cat _UID=\$(id -u $USERNAME)" | grep -i 'profile.*in use\|in use by another' | head -3)
+  [ -z "$out" ] && ok "$n: no \"profile in use\" in the user's journal" || bad "$n: $out"
+  shot "$n-brave-relogin"
+  echo "  CHECK the screenshots $W/$n-brave-xdg-open.ppm, $n-brave-dock.ppm and $n-brave-relogin.ppm: Brave windows"
+  look_brave_stop
 }

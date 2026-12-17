@@ -419,12 +419,12 @@ case $BRAVE in
   unreachable)
     grep -q '^RESULT vendor brave-browser install FAIL: repo and keys kept' "$W/post.log" \
       && ok "post: Brave failed, repo and keys kept" || bad "post: no Brave failure line"
-    # Unverified (2026-12-17): whether Agama shows this dialog over the MOK one or after it.
+    # Agama shows one question at a time, oldest first: with Secure Boot on the MOK notice
+    # (asked earlier, step 3b) is on top, and Brave's comes after its OK (seen 2026-12-17).
+    # Its screenshot and answer follow the MOK block below.
     g "agama questions list" > "$W/questions-vendor.json" 2>&1
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
-      || bad "no Brave notice (see $W/questions-vendor.json)"
-    shot vendor-notice
-    echo "  CHECK the screenshot $W/vendor-notice.ppm" ;;
+      || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
 grep -q '^RESULT processes left in the target: none' "$W/post.log" || echo "  post: processes were left in the target and stopped"
 if [ "$SB" = 1 ]; then
@@ -446,6 +446,15 @@ else
     && ok "MOK import skipped, nothing pending" || bad "MOK request queued with Secure Boot off"
   grep -q varanusMokNotice <<<"$(g "agama questions list" 2>&1)" && bad "MokManager notice shown with Secure Boot off" \
     || ok "no MokManager notice"
+fi
+if [ "$BRAVE" = unreachable ]; then
+  # Brave's notice is now the one on screen; OK has the focus, as in the MOK notice.
+  shot vendor-notice
+  echo "  CHECK the screenshot $W/vendor-notice.ppm: Brave's notice over Agama's page"
+  keys ret; sleep 5
+  grep -q varanusVendorNotice <<<"$(g "agama questions list" 2>&1)" \
+    && bad "Brave notice still pending after OK" || ok "Brave notice gone after OK"
+  echo "  post: Brave notice answer: $(g "cat /var/log/varanus-vendor-notice.log" 2>&1 | tr -d '\n ')"
 fi
 g "journalctl -b --no-pager" > "$W/installer-journal.log" 2>&1
 g "tar czf - /var/log/agama* 2>/dev/null" > "$W/agama-logs.tgz" 2>/dev/null

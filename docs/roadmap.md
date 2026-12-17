@@ -3,27 +3,49 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, seventh session): `add-brave` (`openspec/changes/add-brave/`, planning
-> done, 24 of 36 tasks; `/opsx:apply` from task 4.1). Design (2026-12-16/17, user): Brave's repo
-> is not in `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no
-> Requires; the post script installs Brave after the install from the vendor folder; a failure
-> never blocks Varanus (decisions.md "Brave install", "Vendor repos"). Marker stays in `:Core`.
-> 1) VM tests, about 98 min each, Secure Boot on: `MIRROR=1 TW_MIRROR=https://ftp.fau.de/opensuse
-> LOCAL_RPMS="build-out/installer build-out/base build-out/patterns" [BRAVE=off|unreachable]
-> tests/installer/agama-vm-test.sh` for 4.1 (default `BRAVE=on`), 4.1b (`off`), 4.1c
-> (`unreachable`). The `BRAVE` modes were added 2026-12-17 and are not yet run: fix what the
-> first runs find. Unknown: in 4.1c with Secure Boot on, how Agama stacks the Brave notice and
-> the MOK notice (the MOK step presses Enter once). Then 4.2, 4.3 and the ship tasks (5.x).
-> 2) Unverified, checked by 4.1: `zypper --root /mnt` on the live ISO sees the target's
-> Tumbleweed repos (the `openSUSE-repos-Tumbleweed` service; the container test used a plain
-> `repo-oss`); Agama's own zypp lock during post scripts (a live-system lock didn't block
-> `--root` in a container); `brave-keyring`'s updater ends or is stopped before unmount (step 6a
-> now stops leftovers after 120 s). Agama's required-space figure leaves Brave out (about 480 MB
-> low); empty "Desktops" card (Agama 25).
-> 3) Not fixed from the 3.9 review (minor): if the key import or repo add fails, the notice
+> Next (2026-12-17, eighth session): `add-brave` (`openspec/changes/add-brave/`, 27 of 36
+> tasks; `/opsx:apply` from task 4.2). Design (2026-12-16/17, user): Brave's repo is not in
+> `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no Requires;
+> the post script installs Brave after the install from the vendor folder; a failure never
+> blocks Varanus (decisions.md "Brave install", "Vendor repos"). Marker stays in `:Core`.
+> 1) Finish 4.2. The Secure Boot run failed one check: boot2 "core dumps in this boot":
+> `xdg-desktop-portal-kde` 4 times and `ksecretd` once, SIGABRT, all at 15:44:28
+> (`build-out/vm/agama-run/boot2-journal.log`; run log `build-out/vm/agama-vm-test-4.2-sb.log`).
+> Probably at the test's own logout (`look_brave` logs out with Brave open); boot1's logout had
+> none. Check the crash time against the logout and the abort messages, then decide: a Plasma
+> bug at logout (record it, count core dumps only from before the logout, or report upstream)
+> or a test problem; rerun with Secure Boot on (`SECUREBOOT=0` run: 90 pass, 0 fail,
+> `build-out/vm/agama-vm-test-4.2-nosb.log`). Command, about 60 min, no `TW_MIRROR` now:
+> `MIRROR=1 LOCAL_RPMS="build-out/installer build-out/base build-out/patterns"
+> tests/installer/agama-vm-test.sh` (two at once: own `PORT`, `MIRROR_PORT`). Write the 4.2
+> findings into docs/research/brave.md (see In progress), then 4.3 and the ship tasks (5.x).
+> 2) Not fixed from the 3.9 review (minor): if the key import or repo add fails, the notice
 > still names only `sudo zypper install brave-browser`; `pattern-icon() = brave-browser` may not
 > be in Agama's icon set; the source RPM lacks `vendor-repos/` (obs-build deletes the
-> `.obscpio`; accepted, spec comment).
+> `.obscpio`; accepted, spec comment). Agama's required-space figure leaves Brave out (about
+> 480 MB low); empty "Desktops" card (Agama 25). Fonts: example.org in Brave shows boxes for
+> Arabic and CJK text (missing fonts; for the fontconfig change).
+> In progress: task 4.2, 2026-12-17 (seventh session). `look_vm.py click`; `look-check.sh`
+> `look_brave` (run by `look_check` when Brave is pinned): Brave first in the dock, `xdg-open`
+> and `gio open` open an example.org window, dock click opens, closing ends Brave, opens again,
+> logout with Brave open ends Brave cleanly (`exit_type` Normal), after the new login the dock
+> opens it, the profile lock names this host, no "profile in use" (also across boot1
+> `localhost.localdomain` to boot2 `cachyos`). Found while writing it: Brave reopens the last
+> session's tabs by default, even after a clean exit, and with more than one tab closing the
+> window asks "Close all tabs?" and Brave keeps running, so the test clears
+> `Default/Sessions` between steps; Plasma restores Brave's window at the next login. Not yet
+> in brave.md. A quick loop for such checks: boot a qcow2 overlay of
+> `build-out/vm/agama-run/disk.qcow2` with that run's `vars.bin` and `key*`, `eval` the
+> functions of `agama-vm-test.sh` (qemu_up, and wait_long_ssh up to the RESUME block) and run
+> `desktop_check` (the helper was in the session scratchpad, not kept).
+> Done 2026-12-17 (seventh session): tasks 4.1, 4.1b, 4.1c (107, 105, 110 pass, 0 fail;
+> docs/research/brave.md "Full VM installs"). Settled: `zypper --root /mnt` on the live ISO sees
+> the target's repos, Agama's lock doesn't block step 6a, no `brave-keyring` process is left.
+> Agama shows questions one at a time, oldest first: the MOK notice, then Brave's. The test now
+> screenshots and answers Brave's notice after the MOK one (not yet run: next `BRAVE=unreachable`
+> run). Mirrors: the user turned IPv6 off on the host; U.S. mirrors went from 0.4 to about 3.5
+> MB/s a connection (docs/research/mirrors.md, `tests/mirrors/speed-test.sh`); VM installs
+> through MirrorCache take 13 to 23 min, so the tests no longer use `TW_MIRROR`.
 > In progress: tasks 3.7, 3.8, 3.9 and 5.5 done 2026-12-17 (sixth session), not pushed to OBS.
 > 3.7: `tools/vendor-keys-check` and `vendor-keys.yml` (weekly, keeps one "Vendor keys" issue);
 > `tests/installer/vendor-keys-test.sh` 7 pass. 5.5: pushed, manual run 50049903395 passed.
@@ -106,7 +128,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `:Core` (metas applied, workflow steps added), `varanus-desktop-kde` 0.2.0-2.1 published from
 > 8dc258e; a VM install from the published repos only passes 100 checks, 0 fail (desktop-look.md
 > "VM test of the look"). VM installs are slow (98 min) because MirrorCache picks slow mirrors:
-> use `TW_MIRROR=https://ftp.fau.de/opensuse` (item 6, docs/research/mirrors.md).
+> was worked around with `TW_MIRROR=`; not needed since 2026-12-17 (item 6, docs/research/mirrors.md).
 > Done 2026-12-15: task 5.4. Full VM reruns of 5.1 with the extended `look-check.sh` and the
 > 0.2.0 RPMs: Secure Boot on (both kernels) 101 pass, `SECUREBOOT=0` 74 pass, 0 fail
 > (desktop-look.md "VM test of the look"). A test bug in the pin check (pill output reused its
@@ -199,7 +221,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    `download.min_download_speed` drop-in under `/usr/etc/zypp/zypp.conf.d/` makes zypper move to
    another mirror; look at `mirrorsorcerer` (in Tumbleweed), `rankmirror-ng` and openSUSE's work on
    regional MirrorCache servers; then /decide. Tools that rewrite `/etc/zypp/repos.d/` clash with
-   vendor config. VM tests can use `TW_MIRROR=` meanwhile.
+   vendor config. 2026-12-17: with IPv6 off on the host (user) the U.S. mirrors give about 3.5
+   MB/s a connection (from 0.4), still about 3 MB/s a connection against 17 to 25 MB/s from two
+   European mirrors; more connections add up (`tests/mirrors/speed-test.sh`). Also /experiment
+   whether zypp/curl can be told to prefer IPv4 through a vendor drop-in. VM tests now run
+   without `TW_MIRROR`.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)

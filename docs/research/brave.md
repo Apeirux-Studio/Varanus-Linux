@@ -137,3 +137,29 @@ Tumbleweed repos (the `openSUSE-repos-Tumbleweed` service; this test's target ha
 updater in a full install (here no process was left in the target).
 Also seen: obs-build deletes each `.obscpio` after unpacking it (`/usr/lib/build/build`), so
 `varanus-installer`'s source RPM lacks `vendor-repos/` (the spec says so).
+
+## Full VM installs (tasks 4.1, 4.1b, 4.1c, 2026-12-17)
+
+Run (local RPMs current as of 2026-12-17, Secure Boot on, Tumbleweed from MirrorCache, the
+host on IPv4 only, docs/research/mirrors.md):
+`MIRROR=1 LOCAL_RPMS="build-out/installer build-out/base build-out/patterns" BRAVE=on|off|unreachable
+tests/installer/agama-vm-test.sh` (three at once, each with its own `PORT` and `MIRROR_PORT`).
+Logs: `build-out/vm/agama-vm-test-brave-{on,off,unreachable}.log`, files in
+`build-out/vm/agama-run{,-brave-off,-brave-unreachable}/`.
+
+| Mode | Install step | Checks | Brave-specific results |
+|---|---|---|---|
+| `on` (4.1) | 23 min | 107 pass, 0 fail | Agama loaded 3 Varanus repos and no Brave repo; step 6a: keys imported, repo added, `zypper exit 0`, Brave installed; no process left in the target; `brave-browser-1.101.66-1` from the `brave-browser` repo; repo file as Brave's command writes it; key `20038257` in rpm (6 Brave keys after `brave-keyring`'s updater, as in task 1.1); `zypper -n refresh` with no key prompt; no pattern package; Brave not unneeded; dock pins Brave first |
+| `off` (4.1b) | 22 min | 105 pass, 0 fail | no Brave package, repo or key; no pattern package; dock pins Steam, Lutris, Konsole, Dolphin |
+| `unreachable` (4.1c) | 21 min | 110 pass, 0 fail | `zypper exit 104`, repo and keys kept, no Brave; after the first boot `zypper -n install brave-browser` exit 0 with no key prompt; then the same repo and key checks as `on` pass |
+
+Settled by these runs (open after task 3.9):
+- `zypper --root /mnt` on the live ISO sees the target's Tumbleweed repos (the
+  `openSUSE-repos-Tumbleweed` service): Brave's Tumbleweed dependencies were found.
+- Agama's own zypp lock doesn't block step 6a.
+- `brave-keyring`'s background updater had ended before unmount ("processes left in the
+  target: none").
+- Two notices with Secure Boot on: Agama shows one question at a time, oldest first. The MOK
+  notice (step 3b) shows first; after its OK, Brave's notice shows
+  (`build-out/vm/agama-run-brave-unreachable/mok-notice-ok.ppm`). The test now takes Brave's
+  screenshot and answers it after the MOK notice; that changed check has not run yet.

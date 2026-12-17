@@ -15,6 +15,8 @@
 #       how many colors the box at the bottom center has (2*half-width by height pixels)
 #   look_vm.py pointer <qmp.sock> <width> <height> <x0> <y0> <x1> <y1> <seconds>
 #       moves the absolute pointer (a USB tablet) from x0,y0 to x1,y1 in pixels, smoothly
+#   look_vm.py click <qmp.sock> <width> <height> <x> <y>
+#       moves the absolute pointer to x,y and clicks the left button there
 import json
 import re
 import socket
@@ -93,7 +95,7 @@ def colors(path, half_width, height):
     print(len(seen))
 
 
-def pointer(sock, w, h, x0, y0, x1, y1, secs):
+def qmp(sock):
     s = socket.socket(socket.AF_UNIX)
     s.connect(sock)
     f = s.makefile("rw")
@@ -108,6 +110,11 @@ def pointer(sock, w, h, x0, y0, x1, y1, secs):
 
     f.readline()
     cmd(execute="qmp_capabilities")
+    return cmd
+
+
+def pointer(sock, w, h, x0, y0, x1, y1, secs):
+    cmd = qmp(sock)
     steps = max(1, int(secs * 100))
     for i in range(steps + 1):
         x = x0 + (x1 - x0) * i // steps
@@ -116,6 +123,15 @@ def pointer(sock, w, h, x0, y0, x1, y1, secs):
             {"type": "abs", "data": {"axis": "x", "value": x * 32767 // (w - 1)}},
             {"type": "abs", "data": {"axis": "y", "value": y * 32767 // (h - 1)}}]})
         time.sleep(secs / steps)
+
+
+def click(sock, w, h, x, y):
+    pointer(sock, w, h, x, y, x, y, 0.2)
+    cmd = qmp(sock)
+    for down in (True, False):
+        cmd(execute="input-send-event", arguments={"events": [
+            {"type": "btn", "data": {"down": down, "button": "left"}}]})
+        time.sleep(0.1)
 
 
 if __name__ == "__main__":
@@ -128,5 +144,7 @@ if __name__ == "__main__":
         colors(a[1], int(a[2]), int(a[3]))
     elif a[:1] == ["pointer"] and len(a) == 9:
         pointer(a[1], *map(int, a[2:8]), float(a[8]))
+    elif a[:1] == ["click"] and len(a) == 6:
+        click(a[1], *map(int, a[2:6]))
     else:
         sys.exit("usage: see the header of tests/installer/look_vm.py")

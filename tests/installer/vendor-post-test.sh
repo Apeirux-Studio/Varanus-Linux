@@ -6,10 +6,15 @@
 # failures. Three modes, each on a fresh copy of the target:
 #   picked       patterns-varanus-brave installed: Brave installed from Brave's repo, the repo
 #                file as Brave's own `zypper addrepo` writes it, keys in rpm, no pattern left,
-#                nothing left running in the target, no notice;
+#                nothing left running in the target, no notice; then on that target Brave's
+#                own two commands find the repo and Brave already there, and an older Brave
+#                is brought back up to the newest by `zypper dup`;
 #   unpicked     no pattern, a Brave repo file and keys planted: both removed;
 #   unreachable  picked, Brave's server refused (/etc/hosts): the install goes on, repo and
-#                keys kept, no Brave, the notice names the command, no pattern left.
+#                keys kept, no Brave, the notice names the command, no pattern left;
+#   wrongkey     picked, with the vendor folder's keys swapped for a new key that isn't
+#                Brave's (as if Brave signed with a key Varanus doesn't pin): no Brave, no
+#                Brave key trusted, the notice names the command.
 # Run from the repo root after tools/local-build installer and tools/local-build patterns:
 #   docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/vendor-post-test.sh
@@ -87,6 +92,32 @@ check "picked: no notice asked" test ! -e "$q"
 check "picked: zypper refresh of Brave's repo in the target, no key prompt" \
   zypper --root /mnt -n refresh brave-browser
 
+# Spec web-browser "Brave's own instructions": Brave's two openSUSE commands, run again.
+echo "   Brave's own commands on the installed target"
+out=$(zypper --root /mnt -n addrepo "https://$BRAVE_HOST/brave-browser.repo" 2>&1); rc=$?
+echo "     addrepo: exit $rc: $(grep -i 'exists' <<<"$out")"
+check "picked: Brave's addrepo fails (exit $rc)" test "$rc" -ne 0
+check "picked: and says the repo already exists" grep -qi 'already exists' <<<"$out"
+check "picked: and leaves the repo file as it was" test "$(cat "$repo")" = "$want_repo"
+out=$(zypper --root /mnt -n install --no-recommends brave-browser 2>&1); rc=$?
+echo "     install: exit $rc: $(grep -i 'already' <<<"$out")"
+check "picked: Brave's install exits 0 (exit $rc)" test "$rc" -eq 0
+check "picked: and says brave-browser is already installed" grep -qi 'already installed' <<<"$out"
+
+# Spec web-browser "New Brave release": stand in an older Brave from Brave's repo for the
+# installed one, then update the way Tumbleweed does.
+newest=$(chroot /mnt rpm -q --qf '%{VERSION}-%{RELEASE}' brave-browser)
+older=$(zypper --root /mnt -n -x search -s --match-exact brave-browser 2>/dev/null |
+  grep -oP 'edition="\K[^"]+' | sort -uV | grep -vxF "$newest" | tail -1)
+echo "   update from an older Brave: $older -> $newest"
+zypper --root /mnt -n -q install --oldpackage --no-recommends "brave-browser-$older" >/dev/null 2>&1
+check "picked: older Brave $older installed" test "$(chroot /mnt rpm -q --qf '%{VERSION}-%{RELEASE}' brave-browser)" = "$older"
+zypper --root /mnt -n -q dup --no-recommends >/dev/null 2>&1; rc=$?
+check "picked: zypper dup exits 0 (exit $rc)" test "$rc" -eq 0
+check "picked: and brings Brave $newest from Brave's repo" \
+  test "$(chroot /mnt rpm -q --qf '%{VERSION}-%{RELEASE}' brave-browser)" = "$newest"
+check "picked: target clean after the updates" target_clean
+
 echo "== mode unpicked (a Brave repo and keys planted)"
 fresh_target
 cp /usr/share/varanus-installer/vendor-repos/brave-browser/brave-browser.repo "$repo"
@@ -115,6 +146,30 @@ check "unreachable: notice names the command" grep -qF 'sudo zypper install brav
 check "unreachable: notice class varanusVendorNotice" grep -qF '"varanusVendorNotice"' "$q"
 check "unreachable: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
 check "unreachable: nothing running in the target, nothing mounted" target_clean
+
+# Spec vendor-repos "Repo signed by an unknown key": the pins (package %check) keep keys/ and
+# fingerprints equal, so a key Brave adds later is in neither; a new key stands in for keys/.
+echo "== mode wrongkey (keys/ holds a key that isn't Brave's)"
+fresh_target
+pattern
+vk=/usr/share/varanus-installer/vendor-repos/brave-browser/keys
+export GNUPGHOME=/tmp/gnupg-wrongkey
+mkdir -m 0700 "$GNUPGHOME"
+gpg -q --batch --passphrase '' --quick-gen-key 'Not Brave <not-brave@example.invalid>' ed25519 sign never 2>/dev/null
+mv "$vk" /tmp/brave-keys && mkdir "$vk"
+gpg -q --batch --armor --export not-brave@example.invalid >"$vk/not-brave.asc"
+run_post
+rm -rf "$vk" && mv /tmp/brave-keys "$vk"
+echo "   zypper on Brave's repo:"; grep -iE 'signature|unknown.*key|gpg' "$log" | head -5 | sed 's/^/     /'
+check "wrongkey: post log says the key was imported" has "-- vendor brave-browser: keys imported"
+check "wrongkey: zypper failed" sh -c "grep -E -- '-- vendor brave-browser: zypper exit [1-9]' $log"
+check "wrongkey: post log says install failed, repo and keys kept" has "RESULT vendor brave-browser install FAIL: repo and keys kept"
+check "wrongkey: no brave-browser" sh -c '! chroot /mnt rpm -q brave-browser'
+check "wrongkey: no Brave key trusted" sh -c "! chroot /mnt rpm -q gpg-pubkey --qf '%{VERSION}\n' | grep -Eqix '20038257|6a73cd96|e4b0dca0'"
+sleep 1
+check "wrongkey: notice names the command" grep -qF 'sudo zypper install brave-browser' "$q"
+check "wrongkey: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
+check "wrongkey: nothing running in the target, nothing mounted" target_clean
 
 echo "vendor-post-test: $pass pass, $fail fail"
 [ "$fail" -eq 0 ]

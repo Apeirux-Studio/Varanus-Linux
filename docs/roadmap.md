@@ -3,25 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, eighth session): `add-brave` (`openspec/changes/add-brave/`, 29 of 36
-> tasks; `/opsx:apply` from task 5.1). Design (2026-12-16/17, user): Brave's repo is not in
-> `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no Requires;
-> the post script installs Brave after the install from the vendor folder; a failure never
-> blocks Varanus (decisions.md "Brave install", "Vendor repos"). Marker stays in `:Core`.
-> 1) Ship tasks. 5.1 (user OK, OBS write): create the `patterns` package in `:Core` (scmsync, as
-> the others), push `installer/`, `base/`, `patterns/`; check `varanus-installer` 0.2.6,
-> `varanus-base` 0.6.5 and `patterns-varanus` build and publish (`x86_64_v3`). Then 5.2 (user OK):
-> rebuild the ISO (`tools/tw osc rebuild home:johnny_swingdice:Varanus:Images
-> agama-installer:Varanus_KDE x86_64_v3 x86_64`) and run the VM test from the published repos
-> (`MIRROR=1`, no `LOCAL_RPMS`), Secure Boot on and `SECUREBOOT=0`; 5.4 `tools/recommends-drift`
-> after publishing; 5.3 is hardware (user action: Brave on a real GPU). The test's Brave notice
-> answer after the MOK one has still not run: do a `BRAVE=unreachable` run.
-> 2) Not fixed from the 3.9 review (minor): if the key import or repo add fails, the notice
-> still names only `sudo zypper install brave-browser`; `pattern-icon() = brave-browser` may not
-> be in Agama's icon set; the source RPM lacks `vendor-repos/` (obs-build deletes the
-> `.obscpio`; accepted, spec comment). Agama's required-space figure leaves Brave out (about
-> 480 MB low); empty "Desktops" card (Agama 25). Fonts: example.org in Brave shows boxes for
-> Arabic and CJK text (missing fonts; for the fontconfig change).
+> Next (2026-12-17, ninth session): `add-brave` (`openspec/changes/add-brave/`, 34 of 36
+> tasks; shipped, `/opsx:apply` has 5.3 and 6.2 left). Design (user, 2026-12-16/17): Brave's repo
+> is not in `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no
+> Requires; the post script installs Brave after the install from the vendor folder; a failure
+> never blocks Varanus (decisions.md "Brave install", "Vendor repos").
+> 1) (user action) 5.3: Brave on a real GPU (starts, plays a video, starts after a reboot, no
+> shader cache crash); then write it into docs/research/brave.md (also finishes 6.2) and
+> `/opsx:archive add-brave`. Spec scenarios still "not yet": network set up only inside the
+> installer, a user-picked default browser, a real new Brave release.
+> 2) Not fixed from the 3.9 review (minor, each needs a new `varanus-installer`): if the key
+> import or repo add fails, the notice still names only `sudo zypper install brave-browser`;
+> `pattern-icon() = brave-browser` may not be in Agama's icon set; the source RPM lacks
+> `vendor-repos/` (accepted). Agama's required-space figure leaves Brave out (about 480 MB low);
+> empty "Desktops" card (Agama 25). Fonts: example.org in Brave shows boxes for Arabic and CJK
+> (for the fontconfig change). Open: which program re-activates the portal at logout
+> (`busctl monitor`).
+> Done 2026-12-17 (ninth session): 5.1, 5.2, 5.4, 6.1, 6.3, committed. `patterns-varanus` created
+> on OBS (webhook had already synced installer 0.2.6-5.1 and base 0.6.5-2.1), workflow step added;
+> drift review=0 stale=0; ISO Build15.3 (`build-out/vm/varanus-iso/15.3/`) VM tests from the
+> published repos: Secure Boot 131 pass, `SECUREBOOT=0` 94, `BRAVE=unreachable` 135, 0 fail (MOK
+> then Brave notice both answered). `vendor-post-test.sh` 40 pass (Brave's own commands, dup from
+> an older Brave, unpinned key). Details: docs/research/brave.md.
 > Done 2026-12-17 (eighth session): tasks 4.2 and 4.3, nothing pushed to OBS. 4.2: Secure Boot
 > run 127 pass, 0 fail, `SECUREBOOT=0` run 90 pass, 0 fail. The first Secure Boot run's core
 > dumps (`xdg-desktop-portal-kde`, `ksecretd`) are a Plasma logout race: a Qt service
@@ -485,7 +488,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] The desktop look (`openspec/specs/desktop-kde-look/spec.md`): `varanus-desktop-kde` 0.2.0 and its four
       packages published in `:Core`, VM install from the published repos 100 pass (2026-12-16;
       docs/research/desktop-look.md). Hardware checks (task 6.2) still open
-- [ ] Brave and its repo (`openspec/changes/add-brave/`, in progress since 2026-12-16)
+- [x] Brave and its repo (`openspec/changes/add-brave/`): `varanus-installer` 0.2.6,
+      `varanus-base` 0.6.5 and `patterns-varanus` published in `:Core`, ISO Build15.3 VM test
+      from the published repos 131 pass (2026-12-17; docs/research/brave.md). Hardware check
+      (task 5.3) still open
 - [ ] Follow-up changes, each through OpenSpec: the Baloo default, fontconfig tweaks,
       branding (login screen, splash, wallpaper, GRUB theme)
 - [ ] Release package

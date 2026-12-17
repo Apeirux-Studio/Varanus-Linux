@@ -338,6 +338,10 @@ LibreWolf (not for now: no Tumbleweed package, Firefox-sized to rebuild on OBS).
 Changed 2026-12-16: Brave is preselected in the installer, not preinstalled, and the user can
 uncheck it; its repo is added by the post script, not the image profile or a package, so the
 `varanus-repos` question no longer covers it ("Brave install", "Vendor repos").
+Shipped 2026-12-17 (openspec `add-brave`): `varanus-installer` 0.2.6, `varanus-base` 0.6.5 and
+`patterns-varanus` 0.1.0 in `:Core`, ISO Build15.3. The two user reports above: profile lock
+not reproduced in the VM tests; the shader-cache crash needs a real GPU (task 5.3), not yet
+(docs/research/brave.md "Reported Tumbleweed issues").
 
 ### Brave install: a preselected installer choice, installed by the post script after the install (2026-12-16)
 Brave is a choice in Agama's software step, under Internet, checked by default. The choice is

@@ -116,7 +116,8 @@ Run (after `tools/local-build installer` and `tools/local-build patterns`):
 `docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro"
 opensuse/tumbleweed bash /t/vendor-post-test.sh`. It runs `varanus-post.sh` with a stub
 `agama` against a 37-package Tumbleweed target at `/mnt` (from `ftp.fau.de`), in three modes.
-Result 2026-12-17: 23 pass, 0 fail (`build-out/vendor-post-test.log`).
+Result 2026-12-17: 23 pass, 0 fail (`build-out/vendor-post-test.log`); 40 pass, 0 fail with
+the checks added in task 6.1 ("Scenarios added for the specs" below).
 
 | What | Result |
 |---|---|
@@ -277,3 +278,63 @@ Test video: `ffmpeg -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=f
 Brave also registers its own MPRIS player without the extension (Chromium's built-in media
 session). That Plasma's media controls then show Brave's own player is inferred; it wasn't
 checked with the extension absent.
+
+## Ship to OBS (tasks 5.1, 5.4, 2026-12-17)
+
+**5.1.** The GitHub webhook had already synced `installer/` and `base/` to `:Core` (source
+commits `8843118` and `87a8a7e`), so only the new package needed creating:
+`tools/tw osc meta pkg -F obs/packages/patterns-varanus.meta.xml
+home:johnny_swingdice:Varanus:Core patterns-varanus`, then its `trigger_services` step in
+`.obs/workflows.yml`. Results in `:Core` (`x86_64_v3`), all built and published, 13 of 13
+packages green:
+
+| Package | Binary | Note |
+|---|---|---|
+| `varanus-installer` | `0.2.6-5.1` | OBS shows `vendor-repos.obscpio` among the sources, and the RPM lists `/usr/share/varanus-installer/vendor-repos/brave-browser/` with the `.repo`, the 3 keys, `fingerprints`, `packages` and `pattern`: obs-scm-bridge packs a subfolder the way `tools/local-build` does (task 3.6) |
+| `varanus-base` | `0.6.5-2.1` | |
+| `patterns-varanus` | `patterns-varanus-brave-0.1.0-1.1` | rpmlint 0 errors, 0 warnings |
+
+**5.4.** `tools/recommends-drift` with no `--local`, on snapshot 20261215: review=0 stale=0.
+The Varanus solve (`--keep`) installs `pattern:varanus_brave` and
+`patterns-varanus-brave` from `varanus-Core`, `varanus-base-0.6.5-2.1` from `varanus-Core`,
+and `brave-browser-1.101.66` and `brave-keyring-1.19` from `brave-browser`.
+
+**5.2.** ISO Build15.3 (rebuild requested 2026-12-17; `varanus-installer` 0.2.6-5.1, agama
+25+727), downloaded to `build-out/vm/varanus-iso/15.3/` (sha256 OK). VM test from that ISO
+with the published repos only (`MIRROR=1`, no `LOCAL_RPMS`):
+
+| Run | Result | Output |
+|---|---|---|
+| Secure Boot on | 131 pass, 0 fail, 1 NOTE (the logout portal dump, task 4.2) | `build-out/vm/agama-test-iso-15.3.out` |
+| `SECUREBOOT=0` | 94 pass, 0 fail | `build-out/vm/agama-test-iso-15.3-nosb.out` |
+
+Both: the post script installed `brave-browser-1.101.66` from Brave's repo, with Brave's
+repo file as Brave writes it and a non-interactive refresh with no key prompt.
+
+**`BRAVE=unreachable` from Build15.3** (Secure Boot on, `MIRROR=1`): 135 pass, 0 fail
+(`build-out/vm/agama-test-iso-15.3-brave-unreachable.out`). This is the first run where the test
+answers Brave's notice after the MOK one: Agama showed the MOK notice, then after OK Brave's
+notice ("Varanus is installed, but an app you picked could not be downloaded from its
+publisher: Brave web browser. ... sudo zypper install brave-browser"), and both answers came
+back `{"action":"ok"}` (screenshots `mok-notice.ppm`, `vendor-notice.ppm` in
+`build-out/vm/agama-run-brave-unreachable/`, checked by eye). Repo and keys were kept; after
+the first boot `zypper -n install brave-browser` worked with no key prompt.
+
+## Scenarios added for the specs (task 6.1, 2026-12-17)
+
+Three spec scenarios had no test. `tests/installer/vendor-post-test.sh` now covers them (same
+run command as "Post script in a container", with the local 0.2.6 and pattern RPMs; 40 pass,
+0 fail, `build-out/vendor-post-test.log`):
+
+| Scenario | What the test does | Result |
+|---|---|---|
+| web-browser "Brave's own instructions" | on the picked target, Brave's two commands: `zypper addrepo https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo`, then `zypper install brave-browser` | addrepo exit 4, "Repository named 'brave-browser' already exists. Please use another alias.", repo file unchanged; install exit 0, "'brave-browser' is already installed." |
+| web-browser "New Brave release" | install the next older Brave from Brave's repo (`--oldpackage`), then `zypper -n dup --no-recommends` | 1.101.63-1 back to 1.101.66-1 from Brave's repo, dup exit 0. Stands in for a real new release, which needs a release after an install |
+| vendor-repos "Repo signed by an unknown key" | mode `wrongkey`: `keys/` swapped for a new ed25519 key (`gpg --quick-gen-key`), so Brave's repo is signed by a key the target doesn't trust, as if Brave signed with a key Varanus doesn't pin | keys imported, repo added, `zypper exit 104` (zypper offers Brave's `gpgkey=` key and `-n` declines it); no Brave, none of Brave's 3 keys in rpm, the notice names `sudo zypper install brave-browser`, no pattern left |
+
+## Reported Tumbleweed issues (decisions.md "Browser", 2026-12-17)
+
+| Report (users, before this change) | Result |
+|---|---|
+| Profile-lock errors from a stale `~/.config/BraveSoftware/Brave-Browser/SingletonLock` | Not reproduced. In every VM run since task 4.2 (Secure Boot on and off, Build15.3 included), Brave starts again after its window is closed and after a logout and login, with no "profile in use", also when the host name changes between boots ("Dock, links and logout"). A crash or power loss with Brave open was not tried |
+| Crashes tied to the GPU shader cache (workaround `--disable-gpu-shader-disk-cache`) | Not testable in the VM: QEMU's display has no GPU, so Brave renders in software and no core dump came from Brave in any run. On a real GPU: task 5.3, not yet (user action) |

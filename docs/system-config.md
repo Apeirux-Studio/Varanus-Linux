@@ -82,8 +82,9 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system
   default before implementing
-- [ ] Browser: Brave from Brave's RPM repo (decisions.md "Browser"). Check that
-  plasma6-browser-integration's native messaging host is found by Brave. The dock pins Brave
+- [x] Browser: Brave from Brave's RPM repo (decisions.md "Browser"; openspec `add-brave`, ISO
+  Build15.3, 2026-12-17). Brave finds plasma6-browser-integration's native messaging host with
+  nothing shipped (docs/research/brave.md task 1.2). The dock pins Brave
   only if it is installed before the user's first login (openspec `desktop-kde-look`, "Pinned
   apps"); installed later, it adds no pin of its own
 

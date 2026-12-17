@@ -46,14 +46,14 @@ Redesign (user, 2026-12-16, after task 3.5): Agama loads no vendor repo, and the
 
 ## 5. Ship
 
-- [ ] 5.1 (user OK) Create the `patterns` package in `:Core` (scmsync, as the others) and push `installer/`, `base/` and `patterns/`; verify `varanus-installer` 0.2.6, `varanus-base` 0.6.5 and `patterns` built and published in `:Core` (`x86_64_v3`)
-- [ ] 5.2 (user OK) Rebuild the ISO in `home:johnny_swingdice:Varanus:Images`; verify the VM test from the new ISO with the published repos (`MIRROR=1`, no `LOCAL_RPMS`) passes with Secure Boot on and with `SECUREBOOT=0`
+- [x] 5.1 (user OK) Create the `patterns` package in `:Core` (scmsync, as the others) and push `installer/`, `base/` and `patterns/`; verify `varanus-installer` 0.2.6, `varanus-base` 0.6.5 and `patterns` built and published in `:Core` (`x86_64_v3`)
+- [x] 5.2 (user OK) Rebuild the ISO in `home:johnny_swingdice:Varanus:Images`; verify the VM test from the new ISO with the published repos (`MIRROR=1`, no `LOCAL_RPMS`) passes with Secure Boot on and with `SECUREBOOT=0`
 - [ ] 5.3 (hardware) Brave on a real GPU: starts, plays a video, starts again after a reboot, no shader cache crash; verify the result is in the research note, or mark it "not yet" in the spec
-- [ ] 5.4 `tools/recommends-drift` after publishing; verify nothing untriaged and nothing stale
+- [x] 5.4 `tools/recommends-drift` after publishing; verify nothing untriaged and nothing stale
 - [x] 5.5 (user OK) Push the vendor-keys workflow; verify its first scheduled or manual run on GitHub passes
 
 ## 6. Docs
 
-- [ ] 6.1 Fill each "Verified by:" in `specs/web-browser/spec.md` and `specs/vendor-repos/spec.md`; verify `openspec validate add-brave --strict`
+- [x] 6.1 Fill each "Verified by:" in `specs/web-browser/spec.md` and `specs/vendor-repos/spec.md`; verify `openspec validate add-brave --strict`
 - [ ] 6.2 `docs/research/brave.md`: results of tasks 1, 4 and 5, and the reported Tumbleweed issues (decisions.md "Browser") as reproduced or not; verify `tools/check docs/`
-- [ ] 6.3 `docs/system-config.md`: tick the Brave item; decisions.md "Browser": what shipped; `docs/roadmap.md`: tick Brave; verify `tools/check docs/`
+- [x] 6.3 `docs/system-config.md`: tick the Brave item; decisions.md "Browser": what shipped; `docs/roadmap.md`: tick Brave; verify `tools/check docs/`

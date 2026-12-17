@@ -16,7 +16,11 @@ and SHALL install those apps after the system's own packages. If a vendor repo c
 or its apps can't be installed, the install SHALL still finish, the vendor's repo and keys
 SHALL stay on the target, and the installer SHALL tell the user which app is missing and the
 command that installs it.
-Verified by: not yet (VM install tests, tasks 4.1, 4.1b and 4.1c).
+Verified by: `tests/installer/agama-vm-test.sh` `BRAVE=on|off|unreachable` (tasks 4.1 to
+4.1c, and from ISO Build15.3 with the published repos, 2026-12-17) and
+`tests/installer/vendor-post-test.sh` (40 pass; docs/research/brave.md). "Never contacts the
+vendor's server" when not picked is inferred, not traced: Agama's profile has no vendor repo
+(checked in every run) and the post script's unpicked path reads only local files.
 
 #### Scenario: Vendor app not picked
 - **WHEN** the user installs without picking any of a vendor's apps
@@ -31,7 +35,9 @@ Before an installed system first reads a vendor repo, the installer SHALL import
 keys into the installed system from files on the ISO, so the repo is used with no key question
 and no key fetched from the network, whether the network is up at boot or only after the user
 sets it up in the installer.
-Verified by: not yet (VM install test, task 4.1).
+Verified by: `tests/installer/agama-vm-test.sh` (task 4.1 and Build15.3, 2026-12-17: keys
+imported from the ISO, Brave installed with no key question, key `20038257` in rpm). Not yet:
+"Network set up later" (every VM run has a wired network at boot).
 
 #### Scenario: Network at boot
 - **WHEN** the installer starts with a wired network and the user picked a vendor's app
@@ -46,7 +52,9 @@ The installer SHALL trust a vendor repo's signature only when it is made with a 
 fingerprint Varanus pins for that repo. The keys the ISO carries and the pinned fingerprints
 SHALL be the same set, or the installer package SHALL fail to build.
 Verified by: `tools/local-build installer` (`%check`) and `tests/installer/install-test.sh`, task 3.6
-(2026-12-17; a copy with one key file removed fails `%check`).
+(2026-12-17; a copy with one key file removed fails `%check`); "Repo signed by an unknown key":
+`tests/installer/vendor-post-test.sh` mode `wrongkey` (2026-12-17, docs/research/brave.md
+"Scenarios added for the specs").
 
 #### Scenario: Key files and pins differ
 - **WHEN** the installer package is built with a vendor key file whose fingerprint isn't pinned, or a pinned fingerprint with no key file

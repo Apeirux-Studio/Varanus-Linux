@@ -17,7 +17,13 @@ the installed system SHALL have no Varanus pattern installed. Brave's server SHA
 needed to install Varanus: if it can't be reached, an install with Brave checked SHALL finish
 without Brave, keep Brave's repo, and tell the user how to install Brave later. On a CPU below
 x86-64-v3 the installer refuses as before (spec `cpu-requirement`), so nothing is installed.
-Verified by: not yet (VM install tests, tasks 4 and 5).
+Verified by: `tests/installer/agama-vm-test.sh` from ISO Build15.3 with the published repos
+(2026-12-17, docs/research/brave.md "Ship to OBS"): Secure Boot on 131 pass, `SECUREBOOT=0` 94
+pass, `BRAVE=unreachable` 135 pass, 0 fail each; `BRAVE=off` 105 pass (task 4.1b). Software
+step: task 3.5 screenshots (docs/research/installer-app-selection.md). Not yet: "Network set
+up in the installer" (every VM run has a wired network at boot); "Brave's server down, Brave
+unchecked" was not run: inferred from the profile having no Brave repo (checked in every run)
+and the post script's unpicked path reading only local files.
 
 #### Scenario: Default install
 - **WHEN** the user installs from the KDE ISO with the defaults
@@ -59,7 +65,10 @@ Verified by: not yet (VM install tests, tasks 4 and 5).
 When Brave was installed, the installed system SHALL keep Brave's repo, enabled and signature-checked, as Brave's own
 `zypper addrepo` instructions create it: alias `brave-browser`, Brave's URL and key URL. Brave's
 signing key SHALL be trusted from the install on, so refreshes and updates run with no key prompt.
-Verified by: not yet (VM install test, task 4).
+Verified by: `tests/installer/agama-vm-test.sh` (repo file, key and `zypper -n refresh` checks,
+Build15.3, 2026-12-17) and `tests/installer/vendor-post-test.sh` (Brave's own commands, and
+`zypper dup` from an older Brave to the newest, 2026-12-17; docs/research/brave.md "Scenarios
+added for the specs"). A real new Brave release after an install is not yet seen.
 
 #### Scenario: Refresh without a prompt
 - **WHEN** root runs `zypper -n refresh` on the installed system
@@ -76,9 +85,10 @@ Verified by: not yet (VM install test, task 4).
 ### Requirement: Brave opens links
 For a user who hasn't picked a default browser, web links opened from other apps, KDE or GTK,
 SHALL open in Brave. A browser the user picks SHALL win.
-Verified by: not yet (VM test, task 4). Seen before the change in the look VM with Brave
-installed by hand: `xdg-open` opens Brave, `gio open` opens nothing until `desktop-file-utils`
-is installed (`tests/brave/links-in-vm.sh`, docs/research/brave.md).
+Verified by: `tests/installer/agama-vm-test.sh` (`look_brave`: `xdg-open` and `gio open` each
+open Brave, Secure Boot on and off, task 4.2, 2026-12-17; docs/research/brave.md "Dock, links
+and logout"). Not yet: "User's own default" (a browser picked in System Settings), which is
+Plasma's own behavior; Varanus sets no default browser.
 
 #### Scenario: Link from a KDE app
 - **WHEN** a new user opens an `https://` link from a KDE app, such as Konsole, or with `xdg-open`
@@ -95,7 +105,10 @@ is installed (`tests/brave/links-in-vm.sh`, docs/research/brave.md).
 ### Requirement: Brave starts reliably
 Brave SHALL start in a new user's Plasma session, also with software rendering as in a VM, and
 SHALL start again after it was closed or the session ended, without a profile-lock error.
-Verified by: not yet (VM test, task 4).
+Verified by: `tests/installer/agama-vm-test.sh` (`look_brave`: dock start, close and start
+again, logout and login with no "profile in use", no core dumps but the logout NOTE; software
+rendering in the VM; task 4.2 and Build15.3, 2026-12-17; docs/research/brave.md "Dock, links and
+logout"). On a real GPU: task 5.3, not yet.
 
 #### Scenario: First start
 - **WHEN** a new user opens Brave from the dock
@@ -108,7 +121,9 @@ Verified by: not yet (VM test, task 4).
 ### Requirement: Plasma integration reaches Brave
 Plasma's browser integration SHALL work with Brave once the user adds the Plasma Integration
 extension to Brave: Brave SHALL find Plasma's native messaging host with no setup by the user.
-Verified by: not yet (VM test, task 4).
+Verified by: by hand in the task 4.2 VM (task 4.3, 2026-12-17; docs/research/brave.md "Plasma
+Integration and media controls"): extension 2.2.1 from the Chrome Web Store, a playing video
+in Plasma's Media Player, pause from there pauses Brave.
 
 #### Scenario: Extension added
 - **WHEN** the user adds the Plasma Integration extension in Brave
@@ -117,7 +132,8 @@ Verified by: not yet (VM test, task 4).
 ### Requirement: Brave is removable
 A user SHALL be able to remove Brave. Removing `brave-browser` SHALL NOT remove any Varanus
 package or other default app, and later updates SHALL NOT install it again.
-Verified by: not yet (container test, task 3.3).
+Verified by: `tests/varanus-desktop-kde/install-test.sh` (task 3.3, 2026-12-16: `zypper rm
+brave-browser` removes only Brave; a dry-run `zypper dup` after that doesn't bring it back).
 
 #### Scenario: Remove Brave
 - **WHEN** root runs `zypper rm brave-browser`

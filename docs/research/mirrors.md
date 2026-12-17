@@ -19,7 +19,33 @@ the host, twice, 15 to 30 s each:
 
 So the host's line is not the limit; the mirrors MirrorCache picked were, by about 65 times.
 Earlier VM installs took 19 to 75 minutes (`build-out/vm/look-5*.out`, "install took").
-One location and one day: not a ranking of mirrors in general.
+One location and one day: not a ranking of mirrors in general. Whether the host used IPv6
+that day was not recorded.
+
+## Measured 2026-12-17, IPv4 only
+The user turned IPv6 off on the host (no global IPv6 address, no IPv6 default route) after
+seeing a Tumbleweed ISO download run much faster without it (the user's own test, before and
+after). Then, on an idle line: `tests/mirrors/speed-test.sh` (the current DVD ISO,
+Snapshot20261215, 20 s per try, two tries; log `build-out/mirror-speed-20261217-*.log`).
+
+| Mirror | Connect time | Speed, one connection |
+|---|---|---|
+| `download.opensuse.org` (redirected to `mirror.umd.edu`) | | 2.4 to 2.9 MB/s |
+| `cdn.opensuse.org` (redirected to `mirror.umd.edu`) | | 3.4 to 3.8 MB/s |
+| `mirror.umd.edu/opensuse` (US) | 52 ms | 3.4 to 3.5 MB/s |
+| `mirror.siena.edu/opensuse` (US) | | 2.7 to 3.5 MB/s |
+| `mirror.us.leaseweb.net/opensuse` (US) | 27 ms | 3.4 to 3.9 MB/s |
+| `mirrors.nxthost.com/opensuse` | 129 ms | 19 to 23 MB/s |
+| `ftp.fau.de/opensuse` (Germany) | 102 ms | 17 to 25 MB/s |
+
+- The same U.S. mirrors are about 9 times faster than on 2026-12-16 (0.4 MB/s). That IPv6
+  was the cause is inferred from the user's test and the change, not measured side by side
+  here.
+- The U.S. mirrors are nearer but still 5 to 7 times slower per connection than the two
+  European ones. Speed grows with connections: three parallel range requests to
+  `mirror.umd.edu` gave 2.9 + 3.0 + 3.1 = 9.0 MB/s, to `mirror.us.leaseweb.net` 9.1 MB/s. So
+  something on those routes or servers limits each connection to about 3 MB/s.
+- MirrorCache still sends this host to `mirror.umd.edu` first.
 
 ## Tools (looked up 2026-12-16, not tried)
 - zypper has no command that ranks mirrors. Mirror choice is server-side: `download.opensuse.org`
@@ -38,7 +64,9 @@ One location and one day: not a ranking of mirrors in general.
 
 ## In the VM test
 `TW_MIRROR=<mirror base URL>` (`tests/installer/agama-vm-test.sh`) points the product's oss,
-non-oss and update repos at one mirror, for test runs only.
+non-oss and update repos at one mirror, for test runs only. From 2026-12-17 the add-brave
+runs (tasks 4.1, 4.1b, 4.1c) leave it unset and download through MirrorCache, as a user's
+install does.
 
 ## Sources
 - https://github.com/Firstyear/mirrorsorcerer

@@ -25,7 +25,8 @@ paths:
 - `system-config.md` is a draft list. Verify each item against current Tumbleweed
   (does the package/setting already exist? is it already default?) before implementing.
 - No patterns on installed systems (one exception: the glibc hwcaps trigger, decisions.md
-  "Patterns and recommends"). `patterns/` is only an opt-in for existing
-  Tumbleweed users; installed systems use explicit package lists and `varanus-base`.
+  "Patterns and recommends"). `patterns/` builds the installer's marker patterns
+  (`patterns-varanus-*`, offered in `user_patterns`, removed by the post script after the
+  install); installed systems use explicit package lists and `varanus-base`.
 - Branding: never "openSUSE" in product names, logos or os-release `NAME`; "based on
   openSUSE Tumbleweed" is fine in descriptions. Artwork is `CC-BY-SA-4.0`.

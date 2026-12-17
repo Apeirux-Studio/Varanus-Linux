@@ -30,9 +30,11 @@ paths:
   package truly needs must be `Requires:`. `Recommends:` only serves people using our
   packages on stock Tumbleweed. Note why when promoting a Recommends to Requires.
 - A meta-package every install gets (`varanus-base`, `varanus-desktop-*`, `varanus-gaming`)
-  never requires a package from a third-party repo. A default app from one (Brave) goes into
-  the installer's product file and image profile (decisions.md "Brave install"). Opt-in metas
-  installed with their vendor's repo, like `varanus-nvidia`, are the exception.
+  never requires a package from a third-party repo. A default app from one (Brave) is an
+  installer choice: a marker pattern in `patterns/` plus a vendor folder in
+  `installer/vendor-repos/`, installed by the post script (decisions.md "Brave install",
+  "Vendor repos"). Opt-in metas installed with their vendor's repo, like `varanus-nvidia`, are
+  the exception.
 - Config-only packages are `BuildArch: noarch`. 32-bit variants come from `baselibs.conf`.
 - A package with code compiled for x86-64-v3 (anything not noarch built in an `x86_64_v3`
   repository) is built as RPM arch `x86_64_v3` and carries `%ifarch %{x86_64}`

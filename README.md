@@ -46,7 +46,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `docs/` | Design notes and decisions |
 | `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `push-images` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `vendor-keys-check`, `push-images` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

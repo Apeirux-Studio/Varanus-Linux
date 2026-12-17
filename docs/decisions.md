@@ -285,6 +285,11 @@ Decisions:
   onlyRequires (hardware Supplements), and its only job is to bring in the v3 glibc
   libraries. The installer selects the `selinux` pattern so Agama writes `security=selinux`,
   then removes the pattern packages (see "Installer").
+  Changed 2026-12-16: Varanus patterns (`patterns-varanus-*`, from `patterns/` in `:Core`)
+  exist only as choices in the installer's software step. After the install the post script
+  removes every one that was installed and clears the auto-installed mark on what they pulled
+  in, as `varanus-unpattern` does, so the apps stay as if the user had installed them
+  ("Brave install"; `add-brave` design.md D9).
 - `varanus-settings` ships `/usr/etc/zypp/zypp.conf.d/50-varanus.conf` with
   `solver.onlyRequires = true`. Users override it in `/etc/zypp/zypp.conf.d/`.
   Tumbleweed's `zypp-no-recommends` (microos-tools) ships the same setting as
@@ -330,27 +335,75 @@ can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
   cache on Tumbleweed (workaround `--disable-gpu-shader-disk-cache`). Test before shipping.
 Alternatives considered: Firefox from Tumbleweed (stock KDE's default); Brave from Flathub;
 LibreWolf (not for now: no Tumbleweed package, Firefox-sized to rebuild on OBS).
+Changed 2026-12-16: Brave is preselected in the installer, not preinstalled, and the user can
+uncheck it; its repo is added by the post script, not the image profile or a package, so the
+`varanus-repos` question no longer covers it ("Brave install", "Vendor repos").
 
-### Brave install: the product's package list and the image profile, not a Requires (2026-12-16)
-Brave's repo goes into the image profile's `extraRepositories` (alias `brave-browser`, with
-the fingerprints of Brave's keys), and `brave-browser` into the product file's
-`mandatory_packages`. No Varanus meta-package requires Brave. This applies to any default app
-from a third-party repo. Default apps from Tumbleweed or our own repos (Klassy, VLC) stay
-Requires of the desktop meta-package ("Desktop look", "Desktop Recommends"). Opt-in metas
-installed together with their vendor's repo, such as `varanus-nvidia` ("KMP install"), may
-still require that repo's packages.
-Reason: the installer's solver handles Brave with everything else and fails visibly. The
-meta-packages still install without a third-party repo. Removing Brave removes nothing else.
-Alternatives considered: `Requires: brave-browser` in `varanus-desktop-kde` (the meta would
-need Brave's repo to install at all, the container tests and drift tool would need it too, and
-removing Brave would take the meta); Brave's two commands in the post script (outside the
-solver, a 120 MB download with no progress shown, a failure easy to miss); a package that ships
-the `.repo` file (the open `varanus-repos` question in "Browser", left open).
-Plan and evidence: `openspec/changes/add-brave/design.md` D1 to D3, docs/research/brave.md.
-Revisited 2026-12-16 (user): Brave is not mandatory. It becomes a choice in the installer's
-software step, checked by default, through a Varanus pattern removed after the install
-(`add-brave` design.md D1, D9). Reason: Varanus pushes no browser on anyone. The full entry,
-and the matching change to "Patterns and recommends", come with `add-brave` task 3.8.
+### Brave install: a preselected installer choice, installed by the post script after the install (2026-12-16)
+Brave is a choice in Agama's software step, under Internet, checked by default. The choice is
+a Varanus marker pattern, `varanus_brave` (`patterns-varanus-brave` from `patterns/` in
+`:Core`), listed in the product file's `user_patterns` with `selected: true`. The marker
+requires nothing. Brave's repo is in neither the image profile nor the product file, so Agama
+never loads it. When the marker was installed, the post script (`chroot: false`, in the live
+system) imports Brave's keys from the ISO into the target, copies Brave's own
+`brave-browser.repo` there, and runs `zypper --root /mnt -n --no-recommends install
+brave-browser`. Unchecked, it adds no Brave repo or key. Either way it then removes the marker
+("Patterns and recommends"). How the repo and keys are handled: "Vendor repos".
+No Varanus meta-package requires Brave. This applies to any default app from a third-party
+repo. Default apps from Tumbleweed or our own repos (Klassy, VLC) stay Requires of the desktop
+meta-package ("Desktop look", "Desktop Recommends"). Opt-in metas installed together with their
+vendor's repo, such as `varanus-nvidia` ("KMP install"), may still require that repo's packages.
+Reason (user, 2026-12-16): Varanus pushes no browser on anyone, and no vendor's server may stop
+Varanus from installing. Task 3.5 found that Agama can't start an install while any extra repo
+is unreadable, even one nothing is picked from (docs/research/installer-app-selection.md).
+Alternatives considered: Brave's repo in the image profile with the marker requiring
+`brave-browser` (the solver handles Brave and shows progress, but Brave's server would gate
+every install); `brave-browser` in the product's `mandatory_packages` (built first as
+`varanus-installer` 0.2.6; the user can't say no); `Requires: brave-browser` in
+`varanus-desktop-kde` (the meta would need Brave's repo to install at all, and removing Brave
+would take the meta); a package that ships the `.repo` file (it can't exist before the
+install's own solve; the open `varanus-repos` question in "Browser"); a first-boot picker only
+(no browser at first login); the marker in a pattern repo on the ISO only, so installed systems
+never list it (user, 2026-12-16: keep it in `:Core`; its description says how to install Brave).
+Costs accepted: Brave's 120 MB download shows no progress bar, and Agama's required-space
+figure leaves Brave out (about 480 MB).
+Changed 2026-12-16: first recorded as "the product's package list and the image profile, not a
+Requires" (Brave mandatory, its repo an Agama repo). Replaced by the above after the user made
+Brave optional and task 3.5 found the blocking repo.
+Plan and evidence: `openspec/changes/add-brave/design.md` D1, D9, D10; docs/research/brave.md.
+
+### Vendor repos: added after the install only when picked, keys on the ISO pinned by fingerprint (2026-12-16)
+A third-party repo for a default app the installer offers (Brave now; LibreWolf planned in
+`add-app-selection`) is a folder in `installer/vendor-repos/<alias>/`, shipped by
+`varanus-installer` (on the ISO only) under `/usr/share/varanus-installer/vendor-repos/`:
+- the vendor's own `.repo` file, byte for byte, which the post script copies to the target;
+- `keys/`, one key file per key, named by fingerprint, and `fingerprints`, the pin. The
+  package's `%check` fails unless they match. The post script imports the keys into the
+  target's rpm database before it adds the repo, so the first refresh trusts the vendor's
+  signature with no question and no key from the network. After that, the vendor's own
+  packages (`brave-keyring`) keep the keys current;
+- `pattern`, the marker pattern that picks it, and `packages`, what to install.
+The keys never go to `/usr/lib/rpm/gnupg/keys/`: the live system never trusts them, and an
+installed system gets them only when the user picked the vendor's app.
+A failure (server down, a key Varanus doesn't pin, a broken download, a solver problem) never
+blocks the install: the post script logs it, keeps the repo and keys on the target (the user
+picked the app), and shows an Agama notice in the background that names the command to install
+it after the restart.
+A weekly GitHub workflow (`vendor-keys.yml`, `tools/vendor-keys-check`) fails, and keeps one
+"Vendor keys" issue open, when a repo is signed by a key we don't ship, the vendor publishes a
+key we don't ship, a shipped key expires within 90 days, or the vendor's `.repo` file differs
+from our copy. The fix is a new key file and pin, a `varanus-installer` bump and an ISO rebuild.
+Adding a vendor is a folder, its URLs in the tool, and the drift tool's allow-list.
+Reason: a pinned key from the ISO is checked against something not served by the vendor's
+own server, and a check that runs without an ISO rebuild catches rotations before old ISOs
+break.
+Alternatives considered: `zypper --gpg-auto-import-keys` (trusts whatever key the server
+sends); fetching the key at install time (no pin, key and packages from the same server);
+`allowUnsigned` (no signature check); the keys in `/usr/lib/rpm/gnupg/keys/` for Agama (needed
+only while Agama loaded the repo); no rotation check, or a check only on each ISO build (OBS
+doesn't rebuild the ISO by itself); a first-boot service that retries a failed vendor install
+(a unit to maintain for a rare case); log only (the user may never learn why the app is missing).
+Plan: `openspec/changes/add-brave/design.md` D2, D3, D8, D10.
 
 ### GLib app index: varanus-base requires desktop-file-utils where GLib is installed (2026-12-16)
 `varanus-base` gets `Requires: (desktop-file-utils if libgio-2_0-0)`, next to
@@ -707,6 +760,9 @@ Agama turns SELinux on only when the `selinux` pattern is selected, so the produ
 it and the post script removes the two pattern packages (their contents are varanus-base
 Requires). Agama doesn't copy installation repos to the target, hence
 openSUSE-repos-Tumbleweed.
+Changed 2026-12-16: the product file also offers Varanus marker patterns in `user_patterns`
+(Brave, preselected), and the post script installs a picked vendor app and removes the markers
+("Brave install", "Vendor repos").
 Reason: Agama already does what Tumbleweed's install needs (snapper root-on-snapshot,
 SELinux, shim/GRUB, Secure Boot) and the VM test passes every installer requirement with
 stock Agama (docs/research/installer.md, run 7, 2026-12-10).

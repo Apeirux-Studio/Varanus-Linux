@@ -45,7 +45,8 @@ Verified by: not yet (VM install test, task 4.1).
 The installer SHALL trust a vendor repo's signature only when it is made with a key whose
 fingerprint Varanus pins for that repo. The keys the ISO carries and the pinned fingerprints
 SHALL be the same set, or the installer package SHALL fail to build.
-Verified by: not yet (package build check and install test, task 3.6).
+Verified by: `tools/local-build installer` (`%check`) and `tests/installer/install-test.sh`, task 3.6
+(2026-12-17; a copy with one key file removed fails `%check`).
 
 #### Scenario: Key files and pins differ
 - **WHEN** the installer package is built with a vendor key file whose fingerprint isn't pinned, or a pinned fingerprint with no key file
@@ -60,7 +61,9 @@ A scheduled check SHALL fail, at least weekly, when a vendor repo is signed by a
 doesn't ship, when the vendor publishes a key Varanus doesn't ship, when a shipped key
 expires within 90 days, or when the vendor's published `.repo` file differs from the copy
 Varanus ships.
-Verified by: not yet (task 3.7).
+Verified by: `tests/installer/vendor-keys-test.sh`, 7 pass on 2026-12-17 (passes as shipped; fails
+with the window past a key's expiry, a key file removed, a changed `.repo` line, a folder with
+no URLs); the weekly run itself: task 5.5.
 
 #### Scenario: Vendor adds a key
 - **WHEN** a vendor's published key file has a key the ISO doesn't carry

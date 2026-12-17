@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+# Catch vendor key and .repo changes before they break installs from the ISO
+# (openspec/changes/add-brave design.md D8). Weekly: tools/vendor-keys-check compares each
+# folder in installer/vendor-repos/ with what its vendor publishes: who signs the repo, the
+# vendor's key file, the vendor's .repo file, and shipped keys expiring within 90 days.
+# - A finding: open the "Vendor keys" issue, or update its body when the findings changed.
+# - Nothing left: close the issue.
+# Idempotent: with no change upstream, it does nothing. The fix for a finding: new key file
+# and pin (or .repo copy), a varanus-installer bump, an ISO rebuild.
+
+name: Vendor keys
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vendor-keys
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare shipped vendor repos with the vendors'
+        id: check
+        run: |
+          rc=0
+          tools/vendor-keys-check --report "$RUNNER_TEMP/report.md" || rc=$?
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.check.outputs.rc }}
+        run: |
+          title="Vendor keys"
+          num=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ "$RC" = 0 ]; then
+            if [ -n "$num" ]; then
+              gh issue close "$num" --comment "Every vendor repo matches what its vendor publishes."
+            fi
+            echo "Nothing to do."
+            exit 0
+          fi
+          if [ -z "$num" ]; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          elif [ "$(gh issue view "$num" --json body --jq .body)" != "$(cat "$RUNNER_TEMP/report.md")" ]; then
+            gh issue edit "$num" --body-file "$RUNNER_TEMP/report.md"
+            gh issue comment "$num" --body "The findings changed; see the issue body."
+          else
+            echo "Issue #$num is up to date."
+          fi
+          # Keep the run red while a finding is open, so it shows in the Actions list.
+          exit 1

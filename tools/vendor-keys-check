@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Check that the vendor repos Varanus ships still match what the vendors publish. Run by
+.github/workflows/vendor-keys.yml; also runnable by hand (needs gpg and network).
+
+  tools/vendor-keys-check [--dir DIR] [--days N] [--report FILE]
+
+Each folder in installer/vendor-repos/ (design of add-brave, D3) holds a vendor's .repo
+file, keys/<FINGERPRINT>.asc (one key per file) and `fingerprints` (the pin). The installer's
+post script imports those keys into a new system before it adds the repo, so the ISO must
+carry every key the vendor signs with. For each folder the check fails when:
+  - the key files and `fingerprints` disagree (also the package's %check);
+  - the repo's repomd.xml is signed by a key we don't ship, or its signature doesn't verify;
+  - the vendor's published key file has a key we don't ship (a rotation is coming);
+  - a shipped key (or one of its signing subkeys) is revoked, expired or expires within
+    --days (default 90);
+  - the vendor's published .repo file differs from our copy, byte for byte.
+A failure means: new key file and pin, a varanus-installer bump, an ISO rebuild.
+A vendor's published key and .repo URLs are in VENDORS below; a folder not listed there fails.
+Keys are compared by fingerprint, not bytes: vendors re-export keys with other line ends.
+Prints one line per finding ("FAIL vendor: ...") and per vendor ("ok vendor"); exits 1 on any
+failure. --report writes the same as Markdown (for the workflow's step summary).
+"""
+import argparse
+import datetime
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+VENDOR_DIR = REPO / "installer/vendor-repos"
+# Folder name (the repo alias) -> where the vendor publishes its key file and .repo file.
+VENDORS = {
+    "brave-browser": {
+        "keys": "https://brave-browser-rpm-release.s3.brave.com/brave-core.asc",
+        "repo": "https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo",
+    },
+}
+# $basearch for the signature check: Varanus targets x86-64 only.
+BASEARCH = "x86_64"
+TIMEOUT = 60
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "vendor-keys-check"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        return resp.read()
+
+
+def gpg(home, *args, data=None):
+    """Run gpg in a throwaway home; returns (exit code, stdout, stderr) as text."""
+    p = subprocess.run(["gpg", "--homedir", home, "--batch", "--no-tty", *args],
+                       input=data, capture_output=True, check=False)
+    return p.returncode, p.stdout.decode(errors="replace"), p.stderr.decode(errors="replace")
+
+
+def show_keys(home, data):
+    """Keys in an armored or binary key block: [{fpr, validity, expires, subs: [...]}].
+    Each sub is {fpr, validity, expires, caps}. expires is a Unix time or None."""
+    rc, out, err = gpg(home, "--with-colons", "--show-keys", data=data)
+    if rc != 0:
+        raise ValueError(err.strip() or "gpg --show-keys failed")
+    keys, cur = [], None
+    for line in out.splitlines():
+        f = line.split(":")
+        if f[0] in ("pub", "sub"):
+            rec = {"fpr": None, "validity": f[1], "expires": int(f[6]) if f[6] else None,
+                   "caps": f[11], "subs": []}
+            if f[0] == "pub":
+                cur = rec
+                keys.append(cur)
+            elif cur is not None:
+                cur["subs"].append(rec)
+            last = rec
+        elif f[0] == "fpr" and last["fpr"] is None:
+            last["fpr"] = f[9].upper()
+    return keys
+
+
+def day(ts):
+    return datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def baseurl(repo_text):
+    m = re.search(r"^baseurl\s*=\s*(\S+)", repo_text, re.M)
+    if not m:
+        return None
+    return m.group(1).replace("$basearch", BASEARCH).rstrip("/")
+
+
+def check_vendor(folder, days, now, fail):
+    alias = folder.name
+    urls = VENDORS.get(alias)
+    if urls is None:
+        fail(alias, "no published key and .repo URLs in tools/vendor-keys-check (VENDORS)")
+        return
+
+    with tempfile.TemporaryDirectory(prefix="vendor-keys-") as home:
+        # Shipped keys: one per file, named by fingerprint, equal to the pin.
+        pins = set()
+        pin_file = folder / "fingerprints"
+        if pin_file.is_file():
+            pins = {ln.strip().upper() for ln in pin_file.read_text().splitlines()
+                    if ln.strip() and not ln.startswith("#")}
+        else:
+            fail(alias, "no fingerprints file")
+        shipped = {}
+        for kf in sorted((folder / "keys").glob("*")):
+            try:
+                ks = show_keys(home, kf.read_bytes())
+            except ValueError as e:
+                fail(alias, f"keys/{kf.name} unreadable: {e}")
+                continue
+            if len(ks) != 1:
+                fail(alias, f"keys/{kf.name} holds {len(ks)} keys, not 1")
+            for k in ks:
+                if kf.stem.upper() != k["fpr"]:
+                    fail(alias, f"keys/{kf.name} holds key {k['fpr']}, not its file name")
+                shipped[k["fpr"]] = (kf, k)
+        for fpr in sorted(pins - shipped.keys()):
+            fail(alias, f"pinned key {fpr} has no key file")
+        for fpr in sorted(shipped.keys() - pins):
+            fail(alias, f"key {fpr} (keys/{shipped[fpr][0].name}) is not pinned in fingerprints")
+
+        # Expiry and revocation of every shipped key and its signing subkeys.
+        limit = now + days * 86400
+        for fpr, (_, k) in sorted(shipped.items()):
+            if k["validity"] == "r":
+                fail(alias, f"shipped key {fpr} is revoked")
+            elif k["expires"] is not None and k["expires"] <= limit:
+                state = "expired" if k["expires"] <= now else "expires"
+                fail(alias, f"shipped key {fpr} {state} {day(k['expires'])} "
+                            f"(within {days} days)")
+            for s in k["subs"]:
+                if "s" not in s["caps"] or s["validity"] in ("r", "e"):
+                    continue
+                if s["expires"] is not None and now < s["expires"] <= limit:
+                    fail(alias, f"signing subkey {s['fpr']} of shipped key {fpr} expires "
+                                f"{day(s['expires'])} (within {days} days)")
+
+        # The vendor's published .repo file, byte for byte.
+        ours = folder / f"{alias}.repo"
+        try:
+            theirs = fetch(urls["repo"])
+        except OSError as e:
+            fail(alias, f"can't fetch {urls['repo']}: {e}")
+            theirs = None
+        if not ours.is_file():
+            fail(alias, f"no {ours.name} in the folder")
+        elif theirs is not None and theirs != ours.read_bytes():
+            fail(alias, f"published {urls['repo']} differs from our {ours.name}")
+
+        # Keys the vendor publishes that we don't ship.
+        try:
+            published = show_keys(home, fetch(urls["keys"]))
+        except (OSError, ValueError) as e:
+            fail(alias, f"can't read {urls['keys']}: {e}")
+            published = []
+        for k in published:
+            if k["fpr"] not in shipped:
+                fail(alias, f"{urls['keys']} has key {k['fpr']}, which we don't ship")
+
+        # Who signs the repo: verify repomd.xml against the shipped keys only.
+        url = baseurl(ours.read_text()) if ours.is_file() else None
+        if url is None:
+            fail(alias, f"no baseurl in {ours.name}")
+            return
+        for _, (kf, _k) in sorted(shipped.items()):
+            gpg(home, "--import", str(kf))
+        try:
+            repomd = fetch(f"{url}/repodata/repomd.xml")
+            sig = fetch(f"{url}/repodata/repomd.xml.asc")
+        except OSError as e:
+            fail(alias, f"can't fetch {url}/repodata/repomd.xml(.asc): {e}")
+            return
+        md, sg = Path(home) / "repomd.xml", Path(home) / "repomd.xml.asc"
+        md.write_bytes(repomd)
+        sg.write_bytes(sig)
+        _, _, status = gpg(home, "--status-fd", "2", "--verify", str(sg), str(md))
+        signers = [ln.split()[-1].upper() for ln in status.splitlines()
+                   if ln.startswith("[GNUPG:] VALIDSIG ")]
+        unknown = [ln.split()[2] for ln in status.splitlines()
+                   if ln.startswith("[GNUPG:] NO_PUBKEY ")]
+        for kid in unknown:
+            fail(alias, f"repomd.xml is signed by key {kid}, which we don't ship")
+        bad = [ln for ln in status.splitlines()
+               if re.match(r"\[GNUPG:\] (BADSIG|EXPKEYSIG|REVKEYSIG|EXPSIG) ", ln)]
+        for ln in bad:
+            fail(alias, f"repomd.xml signature: {ln.removeprefix('[GNUPG:] ')}")
+        if not signers and not unknown and not bad:
+            fail(alias, "repomd.xml.asc holds no signature gpg could check")
+        for s in signers:
+            if s not in pins:
+                fail(alias, f"repomd.xml is signed by {s}, which is not pinned")
+        if signers:
+            print(f"info {alias}: repomd.xml signed by {', '.join(sorted(set(signers)))}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--dir", type=Path, default=VENDOR_DIR,
+                    help="vendor folders (default installer/vendor-repos)")
+    ap.add_argument("--days", type=int, default=90,
+                    help="fail on a shipped key that expires within this many days")
+    ap.add_argument("--report", type=Path, help="also write the findings as Markdown")
+    a = ap.parse_args()
+
+    folders = sorted(p for p in a.dir.iterdir() if p.is_dir()) if a.dir.is_dir() else []
+    if not folders:
+        print(f"FAIL: no vendor folders in {a.dir}")
+        return 1
+    now = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
+    failures = []
+
+    def fail(alias, msg):
+        failures.append((alias, msg))
+        print(f"FAIL {alias}: {msg}", flush=True)
+
+    for folder in folders:
+        before = len(failures)
+        check_vendor(folder, a.days, now, fail)
+        if len(failures) == before:
+            print(f"ok {folder.name}")
+
+    if a.report:
+        lines = ["## Vendor keys", ""]
+        if failures:
+            lines += [f"- **{al}**: {m}" for al, m in failures]
+            lines += ["", "Fix: update `installer/vendor-repos/<alias>/` (key file, "
+                      "`fingerprints`, `.repo` copy), bump `varanus-installer`, rebuild the ISO."]
+        else:
+            lines += [f"All {len(folders)} vendor repos match what their vendors publish; "
+                      f"no shipped key expires within {a.days} days."]
+        a.report.write_text("\n".join(lines) + "\n")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,8 +3,9 @@
 ## Context
 
 Motivation: proposal.md "Why". Requirements: `specs/web-browser`, `specs/vendor-repos`. Choice
-of Brave and its repo: decisions.md "Browser". D1 and D7 are recorded as decisions.md "Brave
-install" and "GLib app index" (2026-12-16). Rescoped 2026-12-16 (user): the installer app
+of Brave and its repo: decisions.md "Browser". Recorded in decisions.md (task 3.8,
+2026-12-17): D1 and D10 as "Brave install", D2, D3, D8 and D10 as "Vendor repos", D9 in
+"Patterns and recommends", D7 as "GLib app index". Rescoped 2026-12-16 (user): the installer app
 picker and dock pins by role are later changes; D3 and D8 make vendor repos work in general.
 Redesigned 2026-12-16 (user): task 3.5 found that Agama can't start an install while any
 extra repo is unreadable, even one nothing is picked from, so Brave's repo is no longer an

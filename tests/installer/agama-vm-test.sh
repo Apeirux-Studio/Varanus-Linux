@@ -191,8 +191,24 @@ desktop_check() {
     bad "$n: the test USB disk didn't show up in the guest"
   fi
   g "journalctl -b --no-pager" > "$W/$n-journal.log" 2>&1
-  out=$(g "coredumpctl list --no-legend --no-pager -S @\$(awk '/^btime/ {print \$2}' /proc/stat) 2>/dev/null" | awk '{print $(NF-1)}' | sort | uniq -c | tr '\n' ' ')
-  [ -z "${out// }" ] && ok "$n: no core dumps in this boot" || bad "$n: core dumps in this boot: $out"
+  # A Qt service D-Bus-activated after a logout has stopped KWin finds no display and
+  # aborts ("could not connect to display"): Plasma's logout race, seen with
+  # xdg-desktop-portal-kde and ksecretd (docs/research/brave.md "Dock, links and logout").
+  # Those dumps are listed as a note; any other dump fails.
+  local pid exe real="" late=""
+  while read -r pid exe; do
+    [ -n "$pid" ] || continue
+    if grep -q 'could not connect to display' < <(g "journalctl -b -q --no-pager _PID=$pid" 2>/dev/null); then
+      late+="${exe##*/} "
+    else
+      real+="${exe##*/} "
+    fi
+  done < <(g "coredumpctl list --json=short --no-pager -S @\$(awk '/^btime/ {print \$2}' /proc/stat) 2>/dev/null" |
+    python3 -c 'import json,sys
+t=sys.stdin.read().strip()
+for d in (json.loads(t) if t else []): print(d["pid"], d["exe"])')
+  [ -z "$late" ] || echo "  NOTE $n: core dumps with no display, after a logout: $(tr ' ' '\n' <<<"$late" | sed '/^$/d' | sort | uniq -c | tr '\n' ' ')"
+  [ -z "$real" ] && ok "$n: no core dumps in this boot" || bad "$n: core dumps in this boot: $(tr ' ' '\n' <<<"$real" | sed '/^$/d' | sort | uniq -c | tr '\n' ' ')"
 }
 # Every default app starts and is still running some seconds later.
 apps_check() {

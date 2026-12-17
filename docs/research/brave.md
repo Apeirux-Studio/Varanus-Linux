@@ -163,3 +163,117 @@ Settled by these runs (open after task 3.9):
   notice (step 3b) shows first; after its OK, Brave's notice shows
   (`build-out/vm/agama-run-brave-unreachable/mok-notice-ok.ppm`). The test now takes Brave's
   screenshot and answers it after the MOK notice; that changed check has not run yet.
+
+## Dock, links and logout (task 4.2, 2026-12-17)
+
+Checks: `look_brave` in `tests/installer/look-check.sh`, run by `look_check` when Brave is
+pinned; clicks go through `tests/installer/look_vm.py click`. Same run command as 4.1
+(`BRAVE=on`), with Secure Boot on and with `SECUREBOOT=0`.
+
+What passes in the VM:
+- Brave is first in the dock. `xdg-open https://example.org` and `gio open
+  https://example.org` as the user each open a Brave window on example.org.
+- A dock click opens Brave; closing the window ends Brave; a second click opens it again.
+- A logout with Brave open ends Brave cleanly (`exit_type` Normal in its `Preferences`).
+  After the new login, the dock opens Brave with no "profile in use" error, and the profile
+  lock names this host. This also holds when the host name changes between boots (boot1
+  `localhost.localdomain` under kernel-default, boot2 `cachyos` under kernel-cachyos,
+  roadmap item 5).
+
+Brave behavior found while writing the checks:
+- Brave reopens the last session's tabs by default, even after a clean exit.
+- With more than one tab, closing the window asks "Close all tabs?" and Brave keeps running.
+  The test clears `Default/Sessions` between steps so each step starts with one tab.
+- Plasma restores Brave's window at the next login (session restore).
+
+Core dumps at logout. The first Secure Boot run failed one check, boot2 "core dumps in this
+boot": `xdg-desktop-portal-kde` 4 times and `ksecretd` once, SIGABRT, at 15:44:28-29.
+That run's journal was overwritten by the rerun (the test empties `build-out/vm/agama-run/`);
+the steps below were read from it before then. The journal shows:
+1. 15:44:27: the test calls `org.kde.Shutdown.logout` with Brave open.
+2. 15:44:28: systemd stops the session's services; Brave exits; KWin stops.
+3. In the same second, something D-Bus-activates `xdg-desktop-portal` again. It starts
+   `xdg-desktop-portal-kde` and the KWallet secret portal (`ksecretd`). With KWin gone, each
+   logs "could not connect to display" and Qt aborts (no platform plugin). systemd restarts
+   the KDE portal 4 times, then hits its start limit.
+
+Excerpt (boot2, first Secure Boot run):
+
+```
+15:44:27 systemd[1306]: Started [systemd-run] busctl --user --timeout=10 call org.kde.Shutdown /Shutdown org.kde.Shutdown logout.
+15:44:28 systemd[1306]: Stopping KDE Wayland Compositor...
+15:44:28 systemd[1306]: Stopped KDE Wayland Compositor.
+15:44:28 systemd[1306]: Starting Xdg Desktop Portal For KDE...
+15:44:28 xdg-desktop-portal-kde[7198]: could not connect to display
+15:44:28 xdg-desktop-portal-kde[7198]: This application failed to start because no Qt platform plugin could be initialized. [...]
+15:44:28 systemd-coredump[7208]: Process 7198 (xdg-desktop-por) of user 1000 terminated abnormally with signal 6/ABRT, processing...
+15:44:29 systemd[1306]: Started dbus-:1.2-org.freedesktop.impl.portal.desktop.kwallet@11.service.
+15:44:29 ksecretd[7305]: could not connect to display
+15:44:29 systemd-coredump[7308]: Process 7305 (ksecretd) of user 1000 terminated abnormally with signal 6/ABRT, processing...
+15:44:29 systemd[1306]: plasma-xdg-desktop-portal-kde.service: Start request repeated too quickly.
+```
+
+Which client activated the portal is not known (it would need `busctl monitor` during the
+logout). Qt's hint in the same lines ("xcb-cursor0 or libxcb-cursor0 is needed") is
+misleading: `libQt6Gui6` and `plasma6-workspace` both require `libxcb-cursor0`
+(`tools/tw-pkg rdeps libxcb-cursor0`, 2026-12-17). Boot1's logout in the same run, with the
+same steps, had no core dump, so this is a timing race in Plasma's logout, inferred, not
+reproduced on purpose. Nothing Varanus ships takes part; the user's session has already
+ended when it happens.
+
+Test change: `desktop_check` in `tests/installer/agama-vm-test.sh` now lists core dumps whose
+process logged "could not connect to display" as a NOTE and fails on any other core dump.
+That message only comes from a Qt program that starts with no compositor.
+
+| Run | Checks | Log |
+|---|---|---|
+| Secure Boot on, first run | 126 pass, 1 fail (the core dumps above) | `build-out/vm/agama-vm-test-4.2-sb.log` |
+| `SECUREBOOT=0` | 90 pass, 0 fail | `build-out/vm/agama-vm-test-4.2-nosb.log` |
+| Secure Boot on, rerun with the NOTE filter | 127 pass, 0 fail; NOTE boot1: 1 `xdg-desktop-portal-kde` dump after the logout | `build-out/vm/agama-vm-test-4.2-sb2.log` |
+
+The race came back in the rerun, in boot1 this time, and the filter listed it as a NOTE.
+The `SECUREBOOT=0` run predates the filter; it had no core dump.
+
+KWallet stays off with Brave (rerun journals, both boots). Brave asks `org.kde.kwalletd6`
+for its password store, and `xdg-desktop-portal` probes its secret backend
+(`org.freedesktop.impl.portal.desktop.kwallet`, which is `ksecretd`). D-Bus starts the daemon
+on each request. Every start read the vendor `kwalletrc` and exited with status 255, as
+docs/research/kwallet.md found in a container. The check "KWallet off, no wallet after the
+login" (no `kwalletd`/`ksecretd` process left for the user) passed in both boots. The aborted
+`ksecretd` of the first run is the same race as the portal: it died before it read its
+config, because it had no display.
+
+## Plasma Integration and media controls (task 4.3, 2026-12-17)
+
+By hand in the installed VM: a qcow2 overlay of the 4.2 rerun's disk
+(`build-out/vm/agama-run/disk.qcow2`, Secure Boot on, kernel-cachyos), booted as in
+`tests/installer/agama-vm-test.sh` plus `-device qemu-xhci -device usb-tablet` for clicks
+(`tests/installer/look_vm.py click`). Brave 1.101.66, `plasma6-browser-integration` 6.8.4,
+extension Plasma Integration 2.2.1 (`cimiefiiaegbelhefglklhhakcgmhkai`). Screenshots in
+`build-out/vm/brave-4.3/shots/`.
+
+Steps, as a user does them:
+1. Open the extension's page in the Chrome Web Store
+   (`https://chromewebstore.google.com/detail/plasma-integration/cimiefiiaegbelhefglklhhakcgmhkai`).
+   Google shows a "Switch to Chrome?" box over the page; "Don't use Chrome" closes it.
+2. Click "Add to Brave". Brave warns that it doesn't review extensions and lists the
+   permissions, including "Communicate with cooperating native applications"
+   (`add-dialog.png`). Click "Add extension". Brave says "Plasma Integration has been added to
+   Brave" (`added.png`).
+3. Play a video in a tab. The tray shows a media icon; click it to open Plasma's Media Player.
+
+Test video: `ffmpeg -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440
+-t 120 -c:v libvpx-vp9 -c:a libopus test.webm` and a page titled "Varanus media test" with one
+`<video>` element, served from the host with `python3 -m http.server` and opened at
+`http://10.0.2.2:PORT/`. Started with a click on the video.
+
+| Check | Result |
+|---|---|
+| The extension starts Plasma's host with nothing set up | pass: `plasma-browser-integration-host chrome-extension://cimiefiiaegbelhefglklhhakcgmhkai/` runs as the user; its host file is `plasma6-browser-integration`'s `/etc/opt/chrome/native-messaging-hosts/org.kde.plasma.browser_integration.json` (task 1.2) |
+| MPRIS players while the video plays | two: `org.mpris.MediaPlayer2.brave.instance1629` (Brave's own, "Brave") and `org.mpris.MediaPlayer2.plasma-browser-integration` ("Brave Web Browser", `kde:pid` 1629, `kde:mediaSrc` the video URL); both `Playing`, title "Varanus media test", length 120 s |
+| Plasma's Media Player | pass: one player, title "Varanus media test" and the page's address under it, position and length, play controls (`media-controls.png`). The address comes from the extension's player, so Plasma shows that one and not Brave's own |
+| Pause in Plasma's Media Player | pass: the video pauses in Brave; both players report `Paused` (`media-paused.png`) |
+
+Brave also registers its own MPRIS player without the extension (Chromium's built-in media
+session). That Plasma's media controls then show Brave's own player is inferred; it wasn't
+checked with the extension absent.

@@ -3,16 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, eleventh session): `add-fonts` (`openspec/changes/add-fonts/`, proposed
-> 2026-12-17, 0 of 14 tasks, all artifacts done): run `/opsx:apply add-fonts`, starting at task
-> 1.1. Design (user, 2026-12-17, decisions.md "Fonts"): every install gets Noto Sans for 25
-> scripts, CJK jp/kr/sc/tc included (about 270 MiB), as `(font if fontconfig)` Requires in
-> `varanus-base`; grayscale antialiasing through `11-varanus-grayscale.conf` in
-> `varanus-settings`, before `55-local`/`56-user` so admin and user choices win. Open (D3): whether
-> Plasma's own subpixel setting still gives X11 apps RGB (task 4.2). Evidence so far:
-> docs/research/fonts.md (`tests/fonts/locale-test.sh` 8 pass; `render-defaults.sh`). Side
-> finding, out of scope: `zypper addlocale ja` pulls ibus, mozc, mlterm (381 packages); an Agama
-> install in Japanese not yet checked.
+> Next (2026-12-17, thirteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 6 of 12
+> tasks; run `/opsx:apply add-fonts`). 1) Task 4.1: a `SECUREBOOT=0` VM run with the fixed test:
+> `ISO=build-out/vm/varanus-iso/15.3/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build15.3.iso
+> MIRROR=1 SECUREBOOT=0 tests/installer/agama-vm-test.sh` (mirror already has base 0.7.0 and
+> settings 0.8.0); a clean Secure Boot rerun is optional. Then tick 4.1. 2) Task 4.2 (design.md
+> D3): Plasma's `XftSubPixel` default and what XWayland GTK apps and Steam get; screenshots plus
+> `tests/fonts/fringe-count.py`. 3) 4.3 is hardware (user action), then 5.1 to 5.3 (docs).
+> In progress: 4.1. Secure Boot run 143 pass, 2 fail (`build-out/vm/fonts-4.1/`); both fails
+> were the counter also counting Brave's first-run notice bar. Fixed (top 60 rows left out);
+> a recount of the same screenshots gives grayscale 0 colored pixels, the RGB control (rgb in the
+> user's own fontconfig file) 0.50; no boxes by eye. Done 2026-12-17: 1.1 to 3.1, pushed in
+> 140d157, `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 published in `:Core`;
+> results in docs/research/fonts.md. Findings: `varanus-base` brings fontconfig itself
+> (pipewire -> ffmpeg -> libass), so `if fontconfig` is always true; kept (user, 2026-12-17),
+> spec scenario now "Minimal install". `fonts-config` (the RGB default) comes only through
+> `xorg-x11-fonts-core`. Side finding, out of scope: `zypper addlocale ja` pulls ibus, mozc,
+> mlterm (381 packages); an Agama install in Japanese not yet checked.
 > Branding (2026-12-17, twelfth session): concept sheet saved as reference only in
 > `docs/branding/` (README: palette, splash needs, pre-ship steps). (user action) The user shared
 > two SVGs in chat ("Performance Splash Screen-1", "Tech Branding Splash-2"); they are not in the

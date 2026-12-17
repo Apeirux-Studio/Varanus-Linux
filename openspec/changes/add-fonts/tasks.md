@@ -13,7 +13,7 @@
 
 ## 3. Ship
 
-- [ ] 3.1 (user OK) Push; verify `varanus-base` 0.7.0 and `varanus-settings` 0.8.0 build and publish in `:Core`
+- [x] 3.1 (user OK) Push; verify `varanus-base` 0.7.0 and `varanus-settings` 0.8.0 build and publish in `:Core`
 
 ## 4. VM
 

@@ -15,6 +15,7 @@
 #     and check the installed system over ssh.
 #   - Desktop (openspec specs/desktop-kde): log in at the SDDM screen with sendkey, then check
 #     the Plasma session, KWallet off, the default apps and mounting a hot-plugged USB disk.
+#     Fonts (openspec add-fonts): every script has a font, grayscale text in Brave.
 #     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
 #   - Look (openspec add-kde-look, tests/installer/look-check.sh): theme, panels, pins, a
 #     maximized window and the dock, in the same session; no core dumps.
@@ -144,6 +145,63 @@ wayland_session() {
        loginctl show-session \$s -p Type -p Class -p Desktop -p Active -p Service | tr '\n' ' '; echo; done" \
     </dev/null | grep 'Type=wayland'
 }
+# Fonts and grayscale text (openspec add-fonts, specs/system-fonts; docs/research/fonts.md),
+# in the logged-in session. $1 names the boot.
+fonts_check() {
+  local n=$1 f l out missing="" first_rgba rgb mode
+  local -a counts=()
+  local fonts="jp kr sc tc arabic hebrew armenian georgian devanagari bengali gurmukhi gujarati
+    oriya tamil telugu kannada malayalam sinhala thai lao khmer myanmar ethiopic symbols symbols2"
+  for f in $fonts; do g "rpm -q google-noto-sans-$f-fonts" >/dev/null 2>&1 || missing+=" $f"; done
+  [ -z "$missing" ] && ok "$n: all 25 Noto script fonts installed" || bad "$n: fonts missing:$missing"
+  missing=""
+  for l in en el ru zh-cn zh-tw ja ko ar he hy ka hi bn pa gu or ta te kn ml si th lo km my am; do
+    [ -n "$(g "fc-list ':lang=$l' family" 2>/dev/null)" ] || missing+=" $l"
+  done
+  [ -z "$missing" ] && ok "$n: fc-list has a font for each of the 26 scripts" || bad "$n: no font for:$missing"
+  # As the user, the way their apps resolve it. The first value is the one apps use.
+  out=$(g "runuser -u $USERNAME -- fc-match -v sans-serif" 2>&1)
+  first_rgba=$(sed -nE 's/^\s*rgba: ([0-9]+).*/\1/p' <<<"$out" | head -1)
+  [[ $out == *'family: "Noto Sans"'* ]] && [ "$first_rgba" = 5 ] \
+    && [ "$(sed -nE 's/^\s*hintstyle: ([0-9]+).*/\1/p' <<<"$out" | head -1)" = 1 ] \
+    && ok "$n: sans-serif is Noto Sans, rgba none, hintstyle slight" \
+    || bad "$n: sans-serif: $(grep -E '^\s*(family|rgba|hintstyle):' <<<"$out" | xargs)"
+  for l in "ja:Noto Sans CJK JP" "zh-cn:Noto Sans CJK SC"; do
+    out=$(g "runuser -u $USERNAME -- fc-match -f '%{family[0]}' 'sans-serif:lang=${l%%:*}'" 2>&1)
+    [ "$out" = "${l#*:}" ] && ok "$n: lang=${l%%:*} is $out" || bad "$n: lang=${l%%:*} is $out"
+  done
+  # Brave on a page with every script (design.md D4): grayscale edges have R = G = B. Then the
+  # same with rgb in the user's own fontconfig file, as a control that the count sees subpixel
+  # text, and that the user's choice wins. Screenshots: $W/$n-fonts-*.png, checked by eye.
+  g "rpm -q brave-browser" >/dev/null 2>&1 || { echo "  NOTE $n: no Brave, no font screenshot"; return; }
+  g "cat > /tmp/varanus-fonts.html && chmod 644 /tmp/varanus-fonts.html" < tests/fonts/scripts.html
+  rgb='<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><match target="pattern"><edit name="rgba" mode="assign"><const>rgb</const></edit></match></fontconfig>'
+  for mode in gray rgb; do
+    if [ "$mode" = rgb ]; then
+      g "runuser -u $USERNAME -- bash -c 'mkdir -p ~/.config/fontconfig && cat > ~/.config/fontconfig/fonts.conf'" <<<"$rgb"
+    fi
+    g "systemd-run --user -M $USERNAME@ -q --unit=test-fonts-$mode -- brave-browser --kiosk --no-first-run \
+       --no-default-browser-check --user-data-dir=/tmp/brave-fonts-$mode file:///tmp/varanus-fonts.html" </dev/null >/dev/null 2>&1
+    sleep 25; shot "$n-fonts-$mode"
+    g "systemctl --user -M $USERNAME@ stop test-fonts-$mode" </dev/null >/dev/null 2>&1; sleep 3
+    # Threshold 40; the top 60 rows hold Brave's first-run notice bar (colored button).
+    counts[${#counts[@]}]=$(python3 -I tests/fonts/fringe-count.py "$W/$n-fonts-$mode.ppm" 40 60 2>&1)
+    magick "$W/$n-fonts-$mode.ppm" "$W/$n-fonts-$mode.png" 2>/dev/null
+    echo "    Brave, $mode: ${counts[-1]}"
+  done
+  g "runuser -u $USERNAME -- rm -f ~$USERNAME/.config/fontconfig/fonts.conf" 2>/dev/null
+  g "rm -rf /tmp/brave-fonts-gray /tmp/brave-fonts-rgb /tmp/varanus-fonts.html"
+  # ratio = colored / inked pixels: about 0 for grayscale, well above it for RGB.
+  local gray_r rgb_r
+  gray_r=$(sed -nE 's/.*ratio=([0-9.]+).*/\1/p' <<<"${counts[0]}")
+  rgb_r=$(sed -nE 's/.*ratio=([0-9.]+).*/\1/p' <<<"${counts[1]}")
+  python3 -c "import sys; sys.exit(not ($gray_r < 0.01))" 2>/dev/null \
+    && ok "$n: Brave text has no colored edges by default (ratio $gray_r)" \
+    || bad "$n: Brave text has colored edges by default: ${counts[0]}"
+  python3 -c "import sys; sys.exit(not ($rgb_r > 0.05))" 2>/dev/null \
+    && ok "$n: with rgb in the user's fontconfig file, Brave text has colored edges (ratio $rgb_r)" \
+    || bad "$n: the user's rgb choice shows no colored edges in Brave: ${counts[1]}"
+}
 # Log in at the SDDM screen and check the desktop (openspec specs/desktop-kde). $1 names the
 # boot in messages and screenshots.
 desktop_check() {
@@ -176,6 +234,7 @@ desktop_check() {
     && ! g "ls /home/$USERNAME/.local/share/kwalletd/*.kwl" >/dev/null 2>&1 \
     && ok "$n: KWallet off, no wallet after the login" || bad "$n: KWallet is on: $out"
   look_check "$n"
+  fonts_check "$n"
 
   # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
   usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on

@@ -165,3 +165,25 @@ default; what a user's choice there writes and whether it overrides a vendor fil
 `tools/recommends-drift --local build-out/base --local build-out/settings` on snapshot 20261215
 (solver output in `build-out/drift-fonts-2.3/`): review=0 stale=0. The Varanus solve installs
 the local `varanus-base` 0.7.0 and `varanus-settings` 0.8.0 and all 25 fonts.
+
+### On OBS (`add-fonts` task 3.1, 2026-12-17)
+
+Pushed in 140d157. `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 built and published
+in `home:johnny_swingdice:Varanus:Core` (`x86_64_v3`), about 15 minutes after the push.
+
+### VM install (`add-fonts` task 4.1, in progress 2026-12-17)
+
+ISO Build15.3 with the published repos (`MIRROR=1`, mirror refreshed after 3.1), Secure Boot
+on: `ISO=build-out/vm/varanus-iso/15.3/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build15.3.iso
+MIRROR=1 tests/installer/agama-vm-test.sh`. Log and screenshots: `build-out/vm/fonts-4.1/`.
+- 143 pass, 2 fail, 1 NOTE (the known logout portal dump). Both boots (kernel-default,
+  kernel-cachyos): all 25 fonts, a font for each of the 26 scripts, `sans-serif` Noto Sans
+  with rgba none and slight hinting as the user, `lang=ja` and `lang=zh-cn` JP and SC.
+- The 2 fails were the test: the colored-pixel count (`tests/fonts/fringe-count.py`) also
+  counted Brave's first-run analytics notice bar (blue "Got it" button). Recounted on the same
+  screenshots without the top 60 rows: grayscale 0 colored of 27471 inked pixels; with rgb in
+  the user's `~/.config/fontconfig/fonts.conf` (control) 16020 of 32287 (0.50). The VM test
+  now passes that crop.
+- By eye (`boot2-fonts-gray.png`): every script shows as text, no boxes. Chromium on Wayland
+  follows fontconfig's rgba, so the user's own fontconfig file wins in Brave.
+- Still to do: a `SECUREBOOT=0` run with the fixed test, then a clean Secure Boot rerun if wanted.

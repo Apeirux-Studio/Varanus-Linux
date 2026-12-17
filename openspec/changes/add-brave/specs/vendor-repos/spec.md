@@ -2,25 +2,44 @@
 
 ## Purpose
 
-How a Varanus install trusts a third-party vendor's RPM repo, such as Brave's: the vendor's
-keys come on the ISO, only the keys Varanus pins are trusted, and key changes are caught
-before they break installs.
+How a Varanus install adds a third-party vendor's RPM repo, such as Brave's: only when the user
+picks one of the vendor's apps, after the install, with the vendor's keys from the ISO, trusting
+only the keys Varanus pins, and never blocking the install. Key changes are caught before they
+break installs.
 
 ## ADDED Requirements
 
-### Requirement: Vendor keys are trusted from the ISO
-For each vendor repo in the image profile, the installer SHALL verify the repo's signature with
-keys that come on the ISO, so the repo loads with no key question whether the network is up at
-boot or only after the user sets it up in the installer.
-Verified by: not yet (VM install test, task 4.1; key import, task 3.5).
+### Requirement: A vendor repo never blocks the install
+The installer SHALL NOT load a vendor repo before or during the package install. It SHALL add
+a vendor repo to the installed system only when the user picked one of that vendor's apps,
+and SHALL install those apps after the system's own packages. If a vendor repo can't be read
+or its apps can't be installed, the install SHALL still finish, the vendor's repo and keys
+SHALL stay on the target, and the installer SHALL tell the user which app is missing and the
+command that installs it.
+Verified by: not yet (VM install tests, tasks 4.1, 4.1b and 4.1c).
+
+#### Scenario: Vendor app not picked
+- **WHEN** the user installs without picking any of a vendor's apps
+- **THEN** the installer never contacts the vendor's server, and the target has no repo and no key of that vendor
+
+#### Scenario: Vendor server down
+- **WHEN** the user picked a vendor's app and the vendor's server can't be reached
+- **THEN** the install finishes, the vendor's app is not installed, and the installer shows a notice naming the app and the `zypper install` command for it
+
+### Requirement: Vendor keys come from the ISO
+Before an installed system first reads a vendor repo, the installer SHALL import that vendor's
+keys into the installed system from files on the ISO, so the repo is used with no key question
+and no key fetched from the network, whether the network is up at boot or only after the user
+sets it up in the installer.
+Verified by: not yet (VM install test, task 4.1).
 
 #### Scenario: Network at boot
-- **WHEN** the installer starts with a wired network and loads the vendor repos
-- **THEN** each vendor repo loads with no key question and no error
+- **WHEN** the installer starts with a wired network and the user picked a vendor's app
+- **THEN** the vendor's repo is added and its app installed with no key question and no error
 
 #### Scenario: Network set up later
-- **WHEN** the installer starts with no network and the user connects in the installer
-- **THEN** each vendor repo loads with no key question and no error
+- **WHEN** the installer starts with no network, the user connects in the installer, and picked a vendor's app
+- **THEN** the vendor's repo is added and its app installed with no key question and no error
 
 ### Requirement: Only pinned keys are trusted
 The installer SHALL trust a vendor repo's signature only when it is made with a key whose
@@ -34,12 +53,13 @@ Verified by: not yet (package build check and install test, task 3.6).
 
 #### Scenario: Repo signed by an unknown key
 - **WHEN** a vendor repo is signed by a key Varanus doesn't pin
-- **THEN** the installer doesn't load that repo and shows an error, and nothing from it is installed
+- **THEN** nothing from that repo is installed, the install finishes, and the installer tells the user the vendor's app is missing
 
 ### Requirement: Key changes are caught
 A scheduled check SHALL fail, at least weekly, when a vendor repo is signed by a key Varanus
-doesn't ship, when the vendor publishes a key Varanus doesn't ship, or when a shipped key
-expires within 90 days.
+doesn't ship, when the vendor publishes a key Varanus doesn't ship, when a shipped key
+expires within 90 days, or when the vendor's published `.repo` file differs from the copy
+Varanus ships.
 Verified by: not yet (task 3.7).
 
 #### Scenario: Vendor adds a key
@@ -50,6 +70,10 @@ Verified by: not yet (task 3.7).
 - **WHEN** a shipped vendor key expires within 90 days
 - **THEN** the next scheduled check fails and names the key and its expiry date
 
+#### Scenario: Vendor changes its repo file
+- **WHEN** a vendor's published `.repo` file differs from the copy the ISO carries
+- **THEN** the next scheduled check fails and names the vendor
+
 #### Scenario: Nothing changed
-- **WHEN** every vendor repo is signed by a shipped key, the vendors publish no other keys, and no shipped key expires within 90 days
+- **WHEN** every vendor repo is signed by a shipped key, the vendors publish no other keys and the same `.repo` files, and no shipped key expires within 90 days
 - **THEN** the check passes

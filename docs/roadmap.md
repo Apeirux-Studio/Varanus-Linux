@@ -3,28 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-16, fourth session): `add-brave` (`openspec/changes/add-brave/`, 15 of 32
-> tasks, 3.5 partly done). Brave is **not mandatory** (user, 2026-12-16): a Varanus pattern
-> (`varanus_brave`, category Internet) preselected in Agama's software step; the post script
-> removes the pattern afterwards (design.md D1, D9). Vendor keys ship on the ISO in
-> `varanus-installer`, pinned by fingerprint, weekly rotation check (D3, D8; spec `vendor-repos`).
-> Later changes the user chose: `add-app-selection` and dock pins by role, both to `/opsx:propose`.
-> 1) **Ask the user first** (task 3.5 found it, 2026-12-16): with Brave's server down, the
-> install is blocked even with Brave unchecked ("Could not read the repositories", Install off,
-> the pattern list hidden; "Try again" recovers once Brave is back). Options in design.md
-> "Risks": accept it, or load Brave's repo only when Brave is picked (if Agama allows it).
-> Update design.md Risks with the choice before 4.1.
-> 2) Finish 3.5: whether "Try again" imports a key file added after the web server started.
-> Gotcha: without the key, the repo load waits on an `unknownGpg` question (default No) and
-> `varanus-installer-profile.service` times out; answer it through the API, since
-> `agama questions answers FILE` only applies to new questions. Then turn the hand run into a
-> script (`tests/installer/`), tick 3.5, and go on with 3.6 (key files, `%check`), 3.7, 3.8.
-> 3) Found in 3.5, for D2 and 4.1: Agama keeps the profile's `name`, but the `.repo` file in its
-> zypp root has no `name`, `gpgcheck` or `gpgkey`; check the target's file in 4.1. Agama's
-> required-space figure leaves Brave out (about 480 MB low; inferred: no disk-usage data in
-> Brave's repo). Agama 25's software page shows an empty "Desktops" card for our product.
-> Still unverified, checked by 4.1 and 4.1b: whether Agama marks pattern-pulled packages in
-> `AutoInstalled`; whether `rpm -e gpg-pubkey-*` removes Brave's keys with Tumbleweed's rpm keystore.
+> Next (2026-12-17, fifth session): `add-brave` (`openspec/changes/add-brave/`, planning
+> redone, 16 of 36 tasks; `/opsx:apply` from task 2.8). Redesigned 2026-12-16/17 (user): task 3.5
+> found that an unreadable extra repo blocks every Agama install, even with Brave unchecked. So
+> Brave's repo leaves `profile.json`; `varanus_brave` (category Internet, preselected) is a
+> marker pattern with no Requires; the post script, if it was picked, imports Brave's keys from
+> `/usr/share/varanus-installer/vendor-repos/brave-browser/` into `/mnt`, copies Brave's
+> `.repo`, and runs `zypper --root /mnt -n --no-recommends install brave-browser`. On failure
+> Varanus still installs, repo and keys stay, an Agama notice names `sudo zypper install
+> brave-browser` (design.md D1, D3, D9, D10). Marker stays in `:Core` (user).
+> 1) 2.8 (profile without Brave, marker without Requires), 2.9 (post script step 6, zypper calls
+> in a script file because of the Bash hook), 2.10 (drift tool reads `vendor-repos/`), then 3.6
+> (vendor folder, `%check`), 3.7, 3.8, 3.9, then VM tests 4.1, 4.1b, 4.1c (Brave's server down).
+> 2) Unverified, checked by 4.1: `zypper --root` from the live ISO works (it ships zypper, rpm,
+> gpg2) and reads the live `zypp.conf`; `brave-keyring`'s background key loop doesn't keep
+> `/mnt` busy at unmount; whether Agama marks pattern-pulled packages in `AutoInstalled`.
+> 3) Agama's required-space figure leaves Brave out (about 480 MB low); the software page shows
+> an empty "Desktops" card for our product (Agama 25).
+> Nothing of 2.8 to 2.10 is coded yet; the code from 2.1 to 2.7 still has Brave's repo in the
+> profile and `Requires: brave-browser` in the pattern.
 > In progress: tasks 2.7 and 3.4 done 2026-12-16 (fourth session). 2.7: `tools/recommends-drift`
 > solves the preselected `user_patterns` too and takes `--local DIR` (local builds as a plaindir
 > repo, priority 80); `--local build-out/patterns --local build-out/base` on 20261215: review=0

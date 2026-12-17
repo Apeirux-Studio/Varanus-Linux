@@ -115,5 +115,11 @@ in the live system's `/etc/hosts` (connection refused) and Agama's Brave cache r
 | Required space shown | 5.87 GiB with or without Brave (about 4 MB apart). Inferred: Brave's repo has no disk-usage data (Tumbleweed's `susedata` has it), so only Brave's Tumbleweed dependencies are counted; about 480 MB low |
 | Brave's server down, Brave unchecked | **Install blocked**: issue "Could not read the repositories … [brave-browser] Failed to retrieve new repository metadata", Install button off, and the software page hides the pattern list ("Software selection is not available") with "Try again" (`blocked1.png`, `blocked2.png`) |
 | "Try again" after the server is back | Recovers: no issues, the unchecked choice is kept (`retry1.png`); no key import during it |
-| "Try again" imports a key file added after start | Not settled: the pending unknown-key question blocked the run (stopped for the session handoff) |
+| "Try again" imports a key file added after start | Not tested: the pending unknown-key question blocked the run, and after the redesign below Agama loads no vendor repo, so it no longer matters |
 | Desktops card | Agama 25's software page also shows "Desktops: No desktops available" for our product |
+
+Outcome (user, 2026-12-16): because an unreadable extra repo blocks every install, Brave's
+repo leaves the image profile. The Brave pattern becomes a marker with no Requires, and the
+post script adds Brave's repo with the keys from the ISO and installs `brave-browser` after
+the install; if that fails, Varanus installs without Brave and the user is told
+(openspec/changes/add-brave/design.md D1, D3, D10).

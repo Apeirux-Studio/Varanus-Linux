@@ -13,8 +13,10 @@ The KDE edition's installer SHALL offer Brave as a choice in its software step, 
 Internet, checked by default. If it stays checked, the install SHALL put `brave-browser` on the
 target system from Brave's repo, with Secure Boot on or off. If the user unchecks it, the
 install SHALL leave nothing of Brave's on the target: no package, no repo, no key. Either way
-the installed system SHALL have no Varanus pattern installed. On a CPU below x86-64-v3 the
-installer refuses as before (spec `cpu-requirement`), so nothing is installed.
+the installed system SHALL have no Varanus pattern installed. Brave's server SHALL NOT be
+needed to install Varanus: if it can't be reached, an install with Brave checked SHALL finish
+without Brave, keep Brave's repo, and tell the user how to install Brave later. On a CPU below
+x86-64-v3 the installer refuses as before (spec `cpu-requirement`), so nothing is installed.
 Verified by: not yet (VM install tests, tasks 4 and 5).
 
 #### Scenario: Default install
@@ -32,6 +34,14 @@ Verified by: not yet (VM install tests, tasks 4 and 5).
 #### Scenario: No pattern left behind
 - **WHEN** the install finishes, with Brave checked or not
 - **THEN** no Varanus pattern package is installed, and `zypper packages --unneeded` doesn't list Brave
+
+#### Scenario: Brave's server down, Brave unchecked
+- **WHEN** Brave's server can't be reached and the user unchecks Brave and installs
+- **THEN** the install runs and finishes as it does with the server up, with nothing of Brave's on the target
+
+#### Scenario: Brave's server down, Brave checked
+- **WHEN** Brave's server can't be reached and the user installs with Brave checked
+- **THEN** the install finishes without `brave-browser`, the installer shows a notice that names `sudo zypper install brave-browser`, the target has Brave's repo and keys, and that command installs Brave once the server is back
 
 #### Scenario: Secure Boot off
 - **WHEN** the user installs with Secure Boot off

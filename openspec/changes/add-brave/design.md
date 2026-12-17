@@ -6,12 +6,16 @@ Motivation: proposal.md "Why". Requirements: `specs/web-browser`, `specs/vendor-
 of Brave and its repo: decisions.md "Browser". D1 and D7 are recorded as decisions.md "Brave
 install" and "GLib app index" (2026-12-16). Rescoped 2026-12-16 (user): the installer app
 picker and dock pins by role are later changes; D3 and D8 make vendor repos work in general.
+Redesigned 2026-12-16 (user): task 3.5 found that Agama can't start an install while any
+extra repo is unreadable, even one nothing is picked from, so Brave's repo is no longer an
+Agama repo. The post script installs Brave after the install (D1, D10).
 
 Today the three Varanus repos reach the installed system through the image profile
 (`installer/profile.json`, `software.extraRepositories` with `gpgFingerprints`), and the
 product file (`installer/varanus.yaml`, `mandatory_packages`) names the packages from them.
 Past VM runs logged "varanus repos in the target: 3" (4 with the test's local repo), so Agama
-keeps extra repos on the target.
+keeps extra repos on the target. Vendor repos don't go into the image profile: Agama loads
+only Varanus's and Tumbleweed's repos.
 
 Behavior this design relies on:
 
@@ -25,15 +29,14 @@ Behavior this design relies on:
 | The visible desktop file is `brave-browser.desktop` (`Icon=brave-browser`, handles `x-scheme-handler/http(s)`); `com.brave.Browser.desktop` is `NoDisplay` | Read 2026-12-16 |
 | `plasma6-browser-integration` ships native messaging hosts for Chromium, Chrome, Edge and the Firefox family, none under Brave's name | Read from the RPM file list (`tools/tw-pkg files`) 2026-12-16 |
 | Brave reads system-wide native messaging hosts from Google Chrome's `/etc/opt/chrome/native-messaging-hosts`, not Chromium's; it finds Plasma's file there, which allows the Web Store's Plasma Integration | Seen 2026-12-16 (task 1.2, `tests/brave/native-messaging-test.sh`); set in Brave's `app/brave_main_delegate.cc` |
-| Agama writes an extra repo's `.repo` file on the target, including or leaving out `gpgkey` | Not verified: task 4.1 reads it from a VM install |
-| Agama imports `/usr/lib/rpm/gnupg/keys/gpg-*` only when `agama-web-server` starts, before any repo is added; never later | Seen 2026-12-16 (`strings agama-web-server`, installer journal; docs/research/installer-app-selection.md) |
-| `gpgFingerprints` only answers libzypp's "trust this key?" for a key libzypp already holds (normally from `repomd.xml.key`); Brave, LibreWolf and Vivaldi serve none | Seen 2026-12-16, same note |
-| The live ISO's key files are named `gpg-pubkey-<short id>-<created, hex>.asc`, one key each | Seen 2026-12-16 (`debugfs ls` of the Agama ISO's root) |
-| A key file holding several keys imports all of them | Seen 2026-12-16 (task 3.5, docs/research/installer-app-selection.md): Brave's 3-key file imported all 3 |
+| An extra repo that can't be read blocks the install, even if nothing from it is selected | Seen 2026-12-16 (task 3.5): Brave unchecked, Brave's server refused: "Could not read the repositories", Install off, pattern list hidden; "Try again" recovers once it is back. The reason for D1 as it stands |
+| Agama imports `/usr/lib/rpm/gnupg/keys/gpg-*` only when `agama-web-server` starts; `gpgFingerprints` only answers libzypp's "trust this key?" for a key libzypp already holds, and Brave, LibreWolf and Vivaldi serve no `repomd.xml.key` | Seen 2026-12-16 (docs/research/installer-app-selection.md). No longer relied on: Agama loads no vendor repo |
+| A key file holding several keys imports all of them (Agama), and Agama accepts a profile repo's `name` but its own `.repo` file leaves out `name`, `gpgcheck` and `gpgkey` | Seen 2026-12-16 (task 3.5). No longer relied on, same reason |
 | Agama's software page lists only `user_patterns`, under each pattern's category, sorted by order; `selected: true` preselects (Tumbleweed's product does this for `selinux`) | Read 2026-12-16 from the web UI's source map (docs/research/installer-app-selection.md) |
-| libzypp makes a pattern solvable from any package that provides `pattern()`, so a pattern RPM in an OBS repo shows up as a pattern | Seen 2026-12-16 (task 2.7): the drift solve installed `pattern:varanus_brave` from a plaindir repo holding only `patterns-varanus-brave`; that Agama lists one from an extra repo: task 3.5 |
-| An extra repo that can't be read blocks the install, even if nothing from it is selected | Seen 2026-12-16 (task 3.5): Brave unchecked, Brave's server refused: "Could not read the repositories", Install off, pattern list hidden; "Try again" recovers once it is back |
-| Agama accepts the profile's `name` field | Seen 2026-12-16 (task 3.5): in Agama's state; its own zypp root's `.repo` file has no `name`, `gpgcheck` or `gpgkey` (the target's: task 4.1) |
+| Agama lists a pattern RPM from an extra repo under its category, checked when preselected, and the user can uncheck it | Seen 2026-12-16 (task 3.5, `patterns-varanus-brave` from a local repo; screenshots in `build-out/vm/keys-exp/`) |
+| libzypp makes a pattern solvable from any package that provides `pattern()`, so a pattern RPM in an OBS repo shows up as a pattern | Seen 2026-12-16 (task 2.7): the drift solve installed `pattern:varanus_brave` from a plaindir repo holding only `patterns-varanus-brave` |
+| The live ISO has `zypper`, `rpm` and `gpg2`, so the post script (`chroot: false`) can install into `/mnt` with `zypper --root` using the live system's network | Package list of ISO Build15.1 read 2026-12-16 (`zypper` 1.14.102, `rpm` 4.20.1, `gpg2` 2.5.24). That the install works there: task 4.1 |
+| `zypper --root` reads the running system's `zypp.conf`, not the target's vendor drop-in | Not verified; the post script passes `--no-recommends` either way |
 | For a new user, Plasma's opener (`xdg-open`, KDE apps) opens `https` links in Brave with nothing set: Plasma's `kde-mimeapps.list` names Falkon, which isn't installed, so it is skipped | Seen 2026-12-16 in the look VM (task 1.3, `tests/brave/links-in-vm.sh`) |
 | `desktop-file-utils` is not installed on Varanus (only GNOME, MATE and Xfce patterns recommend it), so there is no `mimeinfo.cache` and GLib (`gio open`, GTK apps) opens nothing; with it installed, its file trigger builds the cache and GLib picks `brave-browser.desktop` | Seen 2026-12-16, same VM run |
 
@@ -44,6 +47,8 @@ Behavior this design relies on:
 - Brave's packages come from Brave, signed by Brave; Varanus pins only which key to trust at install.
 - Brave is a choice: checked by default in the installer, and an unchecked Brave leaves
   nothing behind (no package, repo, key or pattern).
+- No vendor's server can stop Varanus from installing: at worst a picked vendor app is
+  missing and the user is told how to add it.
 - Nothing about Brave in a Varanus meta-package's Requires.
 - Any vendor repo without `repomd.xml.key` can be added the same way, and a vendor's key
   change is caught before it breaks installs.
@@ -54,80 +59,105 @@ Behavior this design relies on:
 - Adding Brave to systems installed before this change (their users follow Brave's instructions).
 - The first-boot helper's other browsers (decisions.md "Browser").
 - Brave settings, policies or extensions preinstalled for the user.
-- Settling the open "image profile or `varanus-repos` package" question; this follows today's way.
+- Settling the open "image profile or `varanus-repos` package" question for Varanus's own
+  repos; they stay in the image profile.
 
 ## Decisions
 
-**D1. A preselected choice in the installer, through a Varanus pattern.** Brave's repo goes
-into the image profile's `extraRepositories` (alias `brave-browser`, URL
-`https://brave-browser-rpm-release.s3.brave.com/$basearch`, the keys' fingerprints). A new
+**D1. A preselected choice in the installer, installed after the install.** A new
 `patterns/` package in `:Core` builds `patterns-varanus-brave`, which provides
-`pattern() = varanus_brave` with category Internet, a summary, an order and an icon, and
-`Requires: brave-browser`. The product file lists it in `user_patterns` with `selected: true`,
-not in `mandatory_packages`. Agama shows it checked under Internet; the installer's solver
-handles Brave with everything else, shows it in the summary, and fails visibly if it can't get
-it. Unchecked, nothing of Brave's is installed. The user's reason: Varanus pushes no browser on
-anyone (2026-12-16).
-Alternatives: `brave-browser` in `mandatory_packages` (0.2.6 as first built: the user can't say
-no); run Brave's two commands in the post script (outside the solver, a 120 MB download in a
-step with no progress shown, a failure easy to miss); `Requires: brave-browser` in
-`varanus-desktop-kde` (the meta-package would need a third-party repo to install at all, and
-removing Brave would take the meta-package); a package that ships the `.repo` file (can't
-exist before the install's own solve, and it is the open `varanus-repos` question); a
-first-boot browser picker only (no browser at first login, and Brave's download after the
-install with no installer progress).
+`pattern() = varanus_brave` with category Internet, a summary, an order and an icon. It
+requires nothing: it is a marker for the user's choice, and its description says so. The
+product file lists it in `user_patterns` with `selected: true`, not in `mandatory_packages`, so
+Agama shows it checked under Internet. Brave's repo is not in the image profile, so Agama never
+loads it. After Agama's install, the post script (`chroot: false`, in the live system, which
+has the network and `zypper`) checks whether the marker was installed. If it was, the post
+script:
+- imports Brave's keys from the ISO into the target (`rpm --root /mnt --import`, D3);
+- writes Brave's own `brave-browser.repo` into the target's `/etc/zypp/repos.d/` (D2);
+- runs `zypper --root /mnt -n --no-recommends install brave-browser`, which refreshes the
+  target's repos and installs Brave with its dependencies from Tumbleweed.
+Unchecked, the post script adds nothing. The user's reasons: Varanus pushes no browser on
+anyone, and no vendor's server may stop Varanus from installing (2026-12-16).
+Alternatives:
+- Brave's repo in the image profile and `Requires: brave-browser` in the pattern (built
+  first, 2026-12-16): the installer's solver handles Brave and shows progress, but task 3.5
+  found that an unreadable extra repo stops every install, even with Brave unchecked.
+- The same, accepting that block: Brave's server becomes a dependency of every install.
+- `brave-browser` in `mandatory_packages` (0.2.6 as first built): the user can't say no.
+- `Requires: brave-browser` in `varanus-desktop-kde`: the meta-package would need a
+  third-party repo to install at all, and removing Brave would take the meta-package.
+- A package that ships the `.repo` file: it can't exist before the install's own solve, and it
+  is the open `varanus-repos` question.
+- A first-boot browser picker only: no browser at first login.
+- The marker as a pattern repo on the ISO, so installed systems never see it (user,
+  2026-12-16: keep it in `:Core`; Risks).
 
 **D9. Patterns exist only during the install.** The post script, after Agama's install:
 - removes every installed `patterns-varanus-*` package (nothing requires them);
 - clears the auto-installed mark on what they pulled in, as `varanus-unpattern` does
-  (docs/research/unpattern.md), so `zypper packages --unneeded` doesn't list Brave and a later
-  `zypper rm -u` doesn't offer to remove it;
-- if `brave-browser` isn't installed, removes the `brave-browser` repo from the target
-  (`zypper rr` in the chroot, or deletes its `.repo` file), so an unchecked Brave leaves no repo
-  and no key behind.
+  (docs/research/unpattern.md), so `zypper packages --unneeded` doesn't list those apps and a
+  later `zypper rm -u` doesn't offer to remove them. The Brave marker pulls in nothing, and
+  `zypper install brave-browser` marks Brave as installed by the user; this step is for the
+  patterns `add-app-selection` adds, which require apps from Tumbleweed's repos.
 The installed system then matches decisions.md "Patterns and recommends": no patterns, Brave as
-if the user had installed it. Alternatives: keep the pattern package installed (a later
-`zypper rm -u -t pattern` would take Brave and anything else it pulled in; against the
-no-patterns rule); leave Brave's repo enabled when unchecked (a third-party repo the user said
-no to keeps refreshing).
+if the user had installed it. With Brave unchecked nothing of Brave's was added; the post
+script still checks that the target has no `brave-browser` repo and no Brave key.
+Alternatives: keep the pattern package installed (a later `zypper rm -u -t pattern` would take
+what it pulled in; against the no-patterns rule).
 
-**D2. The repo file matches Brave's.** If Agama writes the `.repo` file without
-`gpgkey=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc`, the post script puts
-that line in, with Brave's name "Brave Browser". With `gpgkey` set, zypper finds Brave's key
-itself when a refresh meets an unknown signature, as in Brave's own setup. The `$basearch` form
-of the URL is kept if Agama accepts it; otherwise `x86_64` is fixed (Varanus is x86-64 only).
+**D2. The repo file is Brave's.** `varanus-installer` ships a byte-for-byte copy of Brave's
+`brave-browser.repo` (the file `zypper addrepo` fetches in Brave's instructions:
+alias `brave-browser`, name "Brave Browser", `baseurl=.../$basearch`, `gpgcheck=1`,
+`gpgkey=.../brave-core.asc`), and the post script copies it to the target. With `gpgkey`
+set, zypper finds Brave's key itself when a refresh meets an unknown signature, as in Brave's
+own setup. D8 fails when Brave's published file changes.
 
-**D3. Which keys to trust, and how the installer gets them.** The keys are Brave's three in
+**D3. Which keys to trust, and how the target gets them.** The keys are Brave's three in
 `brave-core.asc` (fetched over HTTPS from Brave's server 2026-12-16; Brave's Linux page lists
 no fingerprints): `DBF1A116C220B8C7164F98230686B78420038257` (signs the repo today),
 `47D32A74E9A9E013A4B4926C68D513D36A73CD96` and `B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0`
 (newer, so a switch to them doesn't break installs from an older ISO).
-- `varanus-installer` carries each key as its own file in `installer/vendor-keys/` and installs
-  it as `/usr/lib/rpm/gnupg/keys/gpg-pubkey-<short id>-<created>.asc`, the naming the live ISO
-  already uses. `varanus-installer` is on the ISO only, so the keys reach Agama's web server
-  when it starts, before any network, and never an installed system.
-- The image profile keeps the same fingerprints in `gpgFingerprints` as the pin: Varanus
-  states once which keys a vendor repo may be signed with.
+- Each vendor repo has a folder in `installer/vendor-repos/<alias>/`: the `.repo` copy (D2),
+  `keys/` with one key file per key, `fingerprints` (the pin, one per line), `pattern` (the
+  marker that triggers it, `varanus_brave`) and `packages` (what to install, `brave-browser`).
+  `varanus-installer` installs it under `/usr/share/varanus-installer/vendor-repos/`. The post
+  script, the drift tool (D6) and `tools/vendor-keys-check` (D8) read it, and adding a vendor
+  (LibreWolf in `add-app-selection`) is a new folder.
+- The keys are not put in `/usr/lib/rpm/gnupg/keys/`: Agama loads no vendor repo, so the live
+  system never trusts them. `varanus-installer` is on the ISO only, so the keys reach an
+  installed system only when the user picks the vendor's app.
+- The post script imports the key files into the target's rpm database before it adds the repo,
+  so the first refresh trusts Brave's signature with no question and no key from the network.
 - The package's `%check` reads the key files (`gpg --show-keys`) and fails unless their
-  fingerprints equal the profile's for each vendor repo.
+  fingerprints equal `fingerprints`.
 - After the install, `brave-keyring` keeps the keys current on the installed system.
-Alternatives: fetch the key in `load-profile` at boot (the network may only come up after the
-user sets up Wi-Fi in Agama, which is too late: keys are read once, at web-server start); a
-`gpgkey` URL in the profile (`RepositoryConfig` has no such field); `allowUnsigned` (no
-signature check at all); keys in a package on installed systems too (Varanus would keep
-trusting Brave after the user removes Brave).
+Alternatives: `zypper --gpg-auto-import-keys` (trusts whatever key the server sends);
+fetching `brave-core.asc` at install time (no pin; the key would come from the same server
+as the packages); `allowUnsigned` (no signature check at all); keys in
+`/usr/lib/rpm/gnupg/keys/` for Agama (needed only while Agama loaded Brave's repo).
 
-**D8. Catching key changes.** `tools/vendor-keys-check` reads the vendor repos from
-`installer/profile.json` (every repo not on `download.opensuse.org`) and, for each, fetches
-`repomd.xml.asc` and the vendor's published key file. It fails when:
+**D10. A failed vendor install doesn't fail the install.** If any step of D1 fails (Brave's
+server down, a key Varanus doesn't pin, a broken download, a solver problem), the post script
+logs it to `/var/log/varanus-post.log`, keeps Brave's repo and keys on the target (the user
+picked Brave), and shows an Agama notice, the way it shows the MOK notice (in the background,
+so an unattended install doesn't wait): Brave couldn't be downloaded, and after the restart
+`sudo zypper install brave-browser` installs it. Varanus installs either way (user,
+2026-12-16). Alternatives: a first-boot service that tries again (a unit and a package to
+maintain for a rare case); log only (the user may never learn why Brave is missing).
+
+**D8. Catching key changes.** `tools/vendor-keys-check` reads the vendor folders in
+`installer/vendor-repos/` (D3) and, for each, fetches `repomd.xml.asc`, the vendor's published
+key file and its published `.repo` file. It fails when:
 - the repo is signed by a key we don't ship;
 - the vendor publishes a key we don't ship (a rotation is coming);
-- a shipped key expires within 90 days.
+- a shipped key expires within 90 days;
+- the vendor's `.repo` file differs from our copy (D2).
 A weekly GitHub workflow runs it, as `recommends-drift.yml` runs the drift tool, and a failure
 means: new key file and fingerprint, `varanus-installer` bump, ISO rebuild. The vendor's key URL
-for each alias lives in the tool (Brave: `brave-core.asc`). Adding a vendor repo (LibreWolf in
-`add-app-selection`) is then: a key file, a profile entry, the key URL in the tool, and the
-drift tool's allow-list. Alternatives: no check, rely on Brave publishing new keys early (an
+and `.repo` URLs for each alias live in the tool (Brave: `brave-core.asc`,
+`brave-browser.repo`). Adding a vendor repo (LibreWolf in `add-app-selection`) is then: a
+vendor folder, its URLs in the tool, and the drift tool's allow-list. Alternatives: no check, rely on Brave publishing new keys early (an
 ISO older than the rotation fails silently for users); check only on each ISO build (OBS
 doesn't rebuild the ISO by itself).
 
@@ -145,12 +175,13 @@ that drops Chrome's directory shows up as a test failure. Alternatives: a Varanu
 Brave's directory (planned before task 1.2; it would duplicate Plasma's file); a file in each
 user's Brave profile (writes to home, against the vendor-default rule).
 
-**D6. Tests and tools.** `tools/recommends-drift-solve` adds Brave's repo, and solves with the
-preselected user patterns as well as the mandatory ones and packages, since a default install
-gets them. The VM test's local mirror (`tests/installer/mirror-repos.py`) leaves
-Brave out: its repo holds 485 package versions, and the VM uses Brave's server directly. If that
-proves slow, the mirror copies the metadata and only the newest `brave-browser` and
-`brave-keyring`.
+**D6. Tests and tools.** `tools/recommends-drift-solve` solves with the preselected user
+patterns as well as the mandatory ones and packages, since a default install gets them, and,
+for each preselected marker with a vendor folder (D3), adds that vendor's repo and its
+`packages`, as the post script does. The VM test's local mirror
+(`tests/installer/mirror-repos.py`) leaves Brave out: its repo holds 485 package versions, and
+the VM uses Brave's server directly. If that proves slow, the mirror copies the metadata and
+only the newest `brave-browser` and `brave-keyring`.
 
 **D7. GLib's app index.** `varanus-base` gets `Requires: (desktop-file-utils if
 libgio-2_0-0)`, next to `(gsettings-backend-dconf if libgio-2_0-0)`: wherever GLib is
@@ -164,30 +195,34 @@ Varanus scriptlet (duplicates the trigger `desktop-file-utils` already ships).
 
 ## Risks / Trade-offs
 
-- [Brave's server is unreachable during an install] → the install fails, as it does when OBS or
-  Tumbleweed's mirrors are down. Agama shows the error; retrying works once it is back.
-  Inferred, not tested: it also blocks a user who unchecked Brave, since Agama loads every
-  extra repo. That would make Brave's server a dependency of every install, against D1's
-  intent. Task 3.5 tests it; if it holds, the user picks a way out before 4.1 (accept it, or
-  load Brave's repo only after the choice, if Agama allows it).
-- [Brave signs with a key the ISO doesn't have] → installs from that ISO fail until a rebuild.
-  Brave already publishes two newer keys, which we ship; D8's weekly check warns of a new one.
-- [Agama rejects the profile's `name` field] → `load-profile` would fail at boot; task 3.5
-  checks it, and without it the post script sets the name (D2).
+- [Brave's server is unreachable during an install] → with Brave checked, Varanus installs
+  without Brave and the user is told how to add it (D10); with Brave unchecked the install
+  never contacts Brave. VM test 4.1c.
+- [Brave downloads in the post script, outside Agama's progress] → about 120 MB with no
+  progress bar; Agama shows its scripts step running. Agama's required-space figure leaves
+  Brave out (about 480 MB). Accepted with D1.
+- [The marker pattern is in `:Core`, so an installed system lists `varanus_brave`] →
+  installing it there installs nothing; its description says it is the installer's choice
+  and how to install Brave instead.
+- [`zypper --root` reads the live system's `zypp.conf`, not the target's] → not verified; the
+  post script passes `--no-recommends`, so the target's `solver.onlyRequires` holds either way.
+- [Brave signs with a key the ISO doesn't have] → Brave is not installed on that install
+  (D10) until a rebuilt ISO. Brave already publishes two newer keys, which we ship; D8's weekly
+  check warns of a new one.
 - [A trusted third-party repo can ship any package name] → today it has only `brave-browser`,
   `brave-keyring` and `brave-origin`. The drift tool's solve lists any package that comes from
   Brave's repo; task 2.2 makes it fail on another name.
 - [Users report profile-lock errors and shader cache crashes with Brave on Tumbleweed
   (decisions.md "Browser", unverified)] → task 4 starts Brave twice and across a new login; a
   fix (for example a launcher flag) gets its own change if it reproduces.
-- [`brave-keyring`'s `%post` imports keys in a background loop for up to 10 minutes] → harmless on
-  a running system; during the install the target's rpm lock ends with the transaction. Task 4
-  checks the keys are in rpm after the first boot.
+- [`brave-keyring`'s `%post` imports keys in a background loop for up to 10 minutes] → under
+  `zypper --root` it runs chrooted in `/mnt` and may still be running when Agama unmounts the
+  target. Task 4.1 checks the unmount and that the keys are in rpm after the first boot.
 
 ## Migration Plan
 
 Brave: new installs only. `desktop-file-utils` (D7) reaches installed systems too, with the
 `varanus-base` update. Deploy: `varanus-installer` and `varanus-base` version bumps pushed to
-`:Core`, then an ISO rebuild in `:Images`, and the weekly key check enabled. Rollback: revert the bumped packages and rebuild
-the ISO;
-systems already installed keep Brave and its repo, which the user can remove.
+`:Core` with the new `patterns-varanus`, then an ISO rebuild in `:Images`, and the weekly key
+check enabled. Rollback: revert the bumped packages and rebuild the ISO; systems already
+installed keep Brave and its repo, which the user can remove.

@@ -84,5 +84,42 @@ zypper -n -q in -y mousepad >/dev/null || { echo "FAIL: install mousepad"; fail=
 check "desktop-file-utils installed with GLib" installed desktop-file-utils
 check "mimeinfo.cache lists mousepad for text/plain" \
   grep -Eq '^text/plain=(.*;)?org\.xfce\.mousepad\.desktop;' /usr/share/applications/mimeinfo.cache
+# Fonts and grayscale text (decisions.md "Fonts", docs/research/fonts.md).
+fonts="jp kr sc tc arabic hebrew armenian georgian devanagari bengali gurmukhi gujarati oriya
+  tamil telugu kannada malayalam sinhala thai lao khmer myanmar ethiopic symbols symbols2"
+# The fonts are "(X if fontconfig)", and varanus-base brings fontconfig itself: pipewire ->
+# pipewire-spa-plugins -> libavfilter -> libass -> libfontconfig1 -> fontconfig (design.md D1).
+check "fontconfig comes with varanus-base" installed fontconfig
+for f in $fonts; do check "google-noto-sans-$f-fonts installed" installed "google-noto-sans-$f-fonts"; done
+# A desktop also has Noto Sans and fonts-config (through xorg-x11-fonts-core in the
+# Varanus KDE solve); install them as it would.
+zypper -n -q in -y google-noto-sans-fonts fonts-config >/dev/null ||
+  { echo "FAIL: install Noto Sans and fonts-config"; fail=1; }
+# Every script in the spec: Latin, Greek and Cyrillic come from Noto Sans itself.
+for l in en el ru zh-cn zh-tw ja ko ar he hy ka hi bn pa gu or ta te kn ml si th lo km my am; do
+  check "fc-list :lang=$l has a font" test -n "$(fc-list ":lang=$l" family)"
+done
+# The first value of an element in fc-match -v is the one apps use.
+first() { fc-match -v "$2" 2>&1 | sed -nE "s/^\s*$1: ([^ (]+).*/\1/p" | head -n1 | tr -d '"'; }
+check "no Fontconfig errors" test -z "$(fc-match sans-serif 2>&1 >/dev/null)"
+check "sans-serif is Noto Sans" test "$(fc-match -f '%{family[0]}' sans-serif)" = "Noto Sans"
+check "sans-serif rgba none (5)" test "$(first rgba sans-serif)" = 5
+check "sans-serif hinting slight (1)" test "$(first hintstyle sans-serif)" = 1
+check "lang=ja is Noto Sans CJK JP" test "$(fc-match -f '%{family[0]}' 'sans-serif:lang=ja')" = "Noto Sans CJK JP"
+check "lang=zh-cn is Noto Sans CJK SC" test "$(fc-match -f '%{family[0]}' 'sans-serif:lang=zh-cn')" = "Noto Sans CJK SC"
 check "rpm -V clean" rpm -V varanus-base
+check "rpm -V varanus-settings clean" rpm -V varanus-settings
+# A removed font stays removed (spec "A removed font stays removed").
+plan=$(zypper -n rm -D google-noto-sans-thai-fonts 2>&1)
+removed=$(sed -n '/going to be REMOVED/,/^$/p' <<<"$plan" | tail -n +2 | xargs -n1 | sort | xargs)
+check "removing the Thai font removes only it and varanus-base ($removed)" \
+  test "$removed" = "google-noto-sans-thai-fonts varanus-base"
+zypper -n -q rm google-noto-sans-thai-fonts >/dev/null || { echo "FAIL: remove Thai font"; fail=1; }
+check "Thai font removed" not installed google-noto-sans-thai-fonts
+for f in $fonts; do
+  [ "$f" = thai ] || check "google-noto-sans-$f-fonts still installed" installed "google-noto-sans-$f-fonts"
+done
+# Dry run: what zypper dup would install, without updating the whole container.
+dup=$(zypper -n dup -D 2>&1)
+check "zypper dup (dry run) doesn't bring the Thai font back" not grep -q google-noto-sans-thai-fonts <<<"$dup"
 exit $fail

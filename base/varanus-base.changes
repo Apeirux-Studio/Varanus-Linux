@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Thu Dec 17 19:06:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.7.0:
+  * Require Noto Sans for every major living script (CJK, Arabic,
+    Hebrew, Armenian, Georgian, Indic, Sinhala, Thai, Lao, Khmer,
+    Myanmar, Ethiopic, symbols) wherever fontconfig is installed:
+    an install in one language showed boxes for the others
+
+-------------------------------------------------------------------
 Wed Dec 16 18:48:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.5:

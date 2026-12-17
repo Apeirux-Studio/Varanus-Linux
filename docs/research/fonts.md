@@ -84,6 +84,72 @@ Run it yourself (log in `build-out/fonts-render-defaults.log`):
 `fonts-config` also ships `22-noto-cjk-rendering.conf` (full hinting for CFF CJK fonts in
 `zh`, `ja`, `ko`) and `21-emoji-rendering.conf`.
 
+### Load order and the fontconfig condition (`add-fonts` task 1.1, 2026-12-17)
+
+Same script and run (fontconfig 2.18.4, `fonts-config` 20231210):
+- `/etc/fonts/conf.d` loads in name order. The last `1x-` file is `13-selective-rendering.conf`;
+  then come `2x` to `49-`, then `55-local.conf` and `56-user.conf`, then `58-` to `90-`. So a
+  file at `11-` reads after `fonts-config`'s `10-rendering-options.conf` and before both.
+- `55-local.conf` is a symlink to `../local.conf`, that is `/etc/fonts/local.conf` itself.
+  `56-user.conf` links to `/usr/share/fontconfig/conf.avail/50-user.conf`, which includes the
+  user's `$XDG_CONFIG_HOME/fontconfig/conf.d` and `fontconfig/fonts.conf`.
+- fontconfig links its own snippets with a relative path:
+  `10-sub-pixel-none.conf -> ../../../usr/share/fontconfig/conf.avail/10-sub-pixel-none.conf`.
+- `libfontconfig1` has `Requires: fontconfig`. Any app linked to fontconfig brings the
+  `fontconfig` package, so `(font if fontconfig)` holds on every graphical install
+  (design.md D1).
+
+### Grayscale file and overrides (`add-fonts` task 1.2, 2026-12-17)
+
+Run it yourself (log in `build-out/fonts-grayscale-test.log`):
+`docker run --rm -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/grayscale-test.sh`
+
+Setup: `fonts-config`, `fontconfig`, Noto Sans, and the JP and SC CJK fonts. The script
+copies `settings/11-varanus-grayscale.conf` to `/usr/share/fontconfig/conf.avail/` and links it
+from `/etc/fonts/conf.d/` the way fontconfig links its own. Values are the first one
+`fc-match -v` gives; rgba 1 is rgb, 5 is none.
+
+| Case | rgba | Other |
+|---|---|---|
+| Stock (no Varanus file) | 1 (rgb) | `lang=ja` hintstyle `3 3 3 1` |
+| Varanus file | 5 (none), the only value | Noto Sans; hinting on, hintstyle 1, lcdfilter 1, antialias on; no Fontconfig errors |
+| Varanus file, `sans-serif:lang=ja` | 5 | Noto Sans CJK JP; hintstyle `3 3 3 1`, as stock |
+| Varanus file, `sans-serif:lang=zh-cn` | | Noto Sans CJK SC |
+| Plus rgb in `/etc/fonts/local.conf` | 1 | back to 5 when removed |
+| Plus rgb in `~/.config/fontconfig/fonts.conf` | 1 | back to 5 when removed |
+
+Results: 16 pass, 0 fail.
+- The file changes only `rgba`. Hinting, the LCD filter and the CJK hinting of
+  `22-noto-cjk-rendering.conf` stay as stock.
+- An admin's `local.conf` and a user's own `fonts.conf` both win over it.
+- Not checked here: what Plasma's Fonts settings write, and what X11 apps get through
+  XSETTINGS (task 4.2).
+
+### Who brings `fonts-config` and `fontconfig` (2026-12-17)
+
+- `fontconfig` doesn't require `fonts-config`. `xorg-x11-fonts-core` and the other
+  `xorg-x11-fonts*` packages require it; `patterns-base-x11_enhanced` recommends it
+  (`tools/tw-pkg rdeps fonts-config`). The Varanus KDE solves (`build-out/drift-2.10/`,
+  `build-out/drift-5.4-keep/`) have `fonts-config` and `xorg-x11-fonts-core`, as stock does.
+  Without `fonts-config`, fontconfig's own `10-sub-pixel-none.conf` already gives grayscale.
+- `varanus-base` brings `fontconfig` itself, so `(font if fontconfig)` is true on every
+  install: `pipewire` -> `pipewire-spa-plugins-0_2` -> `libavfilter11` -> `libass9` ->
+  `libfontconfig1` -> `fontconfig` (`rpm -q --whatrequires` in a container with the
+  `varanus-base` 0.7.0 RPM).
+
+### Package install test (`add-fonts` task 2.2, 2026-12-17)
+
+`tests/varanus-base/install-test.sh` with the local `varanus-base` 0.7.0 and
+`varanus-settings` 0.8.0 RPMs (run command in the script's header; log in
+`build-out/install-test-base-0.7.0.log`): 133 pass, 0 fail. Font checks:
+- All 25 fonts come with `varanus-base`, and `fc-list :lang=XX` lists a font for every script
+  in the spec (en, el, ru, zh-cn, zh-tw, ja, ko, ar, he, hy, ka, hi, bn, pa, gu, or, ta, te, kn,
+  ml, si, th, lo, km, my, am).
+- With Noto Sans and `fonts-config` added as on the desktop: `sans-serif` is Noto Sans, rgba
+  5 (none), hintstyle 1 (slight); `lang=ja` and `lang=zh-cn` pick Noto Sans CJK JP and SC.
+- `zypper rm google-noto-sans-thai-fonts` removes exactly it and `varanus-base`; the 24
+  other fonts stay. A `zypper dup` dry run after that doesn't plan the Thai font.
+
 **CachyOS, for comparison** (this repo's host, CachyOS with KDE, read 2026-12-17, not a
 Tumbleweed result): `/etc/fonts/conf.d` has only fontconfig's own defaults
 (`10-hinting-slight`, `10-yes-antialias`, `11-lcdfilter-default`, no sub-pixel file), so text
@@ -93,3 +159,9 @@ is antialiased in grayscale. Fonts: `noto-fonts` (106.8 MiB, every Noto script b
 Not checked yet: how Plasma's Fonts settings page and Qt on Wayland treat a fontconfig rgba
 default; what a user's choice there writes and whether it overrides a vendor file in
 `/etc/fonts/conf.d`.
+
+### Recommends drift (`add-fonts` task 2.3, 2026-12-17)
+
+`tools/recommends-drift --local build-out/base --local build-out/settings` on snapshot 20261215
+(solver output in `build-out/drift-fonts-2.3/`): review=0 stale=0. The Varanus solve installs
+the local `varanus-base` 0.7.0 and `varanus-settings` 0.8.0 and all 25 fonts.

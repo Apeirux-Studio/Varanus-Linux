@@ -44,6 +44,10 @@ graphical stack brings (task 1.1 checks that `libfontconfig1` requires it).
   remove when a user removes one CJK font, and the list stays readable next to the others.
 - Why `if fontconfig`: `varanus-base` stays usable for a system with no graphics, as
   "GLib app index" does with `libgio-2_0-0`.
+- Found in task 2.2 (2026-12-17): today the condition is always true. `varanus-base` brings
+  fontconfig itself: `pipewire` -> `pipewire-spa-plugins-0_2` -> `libavfilter11` -> `libass9`
+  -> `libfontconfig1` -> `fontconfig`. Kept anyway (user, 2026-12-17): it costs nothing and
+  is still right if that chain changes. The spec's "Minimal install" scenario states it.
 - Alternatives: a new `varanus-fonts` package (one more package to publish and keep in the
   installer's list, no gain over a block of Requires); in `varanus-desktop-kde` (rejected in
   decisions.md "Fonts").

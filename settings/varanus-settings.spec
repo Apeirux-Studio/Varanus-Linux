@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.7.0
+Version:        0.8.0
 Release:        0
 Summary:        Varanus OS system defaults for gaming and performance
 License:        MIT
@@ -25,6 +25,7 @@ Source7:        80-varanus.preset
 Source8:        60-varanus-writeback.conf
 Source9:        61-varanus-writeback.rules
 Source10:       20-varanus-location.conf
+Source11:       11-varanus-grayscale.conf
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(udev)
@@ -52,9 +53,14 @@ Desktop-agnostic vendor defaults for Varanus OS:
   already trims every filesystem weekly, and defrag has nothing configured.
 - GeoClue location sources off: apps get no location and no network
   location service is asked, until the user turns them on.
+- Text antialiased in grayscale instead of with RGB subpixels, so there are
+  no color fringes on OLED, BGR or rotated screens. A choice in
+  %{_sysconfdir}/fonts/local.conf or the user's own fontconfig file still
+  wins.
 
 Every file lives under /usr, except the GeoClue drop-in in %{_sysconfdir}/geoclue/conf.d/
-(the only place GeoClue reads one). Override any of them from /etc.
+(the only place GeoClue reads one) and the fontconfig link in %{_sysconfdir}/fonts/conf.d/.
+Override any of them from /etc.
 
 %prep
 cp %{SOURCE0} .
@@ -72,6 +78,11 @@ install -Dpm 0644 %{SOURCE7} %{buildroot}%{_presetdir}/80-varanus.preset
 install -Dpm 0644 %{SOURCE8} %{buildroot}%{_sysctldir}/60-varanus-writeback.conf
 install -Dpm 0644 %{SOURCE9} %{buildroot}%{_udevrulesdir}/61-varanus-writeback.rules
 install -Dpm 0644 %{SOURCE10} %{buildroot}%{_sysconfdir}/geoclue/conf.d/20-varanus-location.conf
+install -Dpm 0644 %{SOURCE11} %{buildroot}%{_datadir}/fontconfig/conf.avail/11-varanus-grayscale.conf
+# Linked the way fontconfig links its own snippets (docs/research/fonts.md).
+install -dm 0755 %{buildroot}%{_sysconfdir}/fonts/conf.d
+ln -s ../../..%{_datadir}/fontconfig/conf.avail/11-varanus-grayscale.conf \
+  %{buildroot}%{_sysconfdir}/fonts/conf.d/11-varanus-grayscale.conf
 
 %check
 # Syntax and semantics check of the udev rules (systemd >= 254).
@@ -126,5 +137,16 @@ fi
 %dir %{_sysconfdir}/geoclue
 %dir %{_sysconfdir}/geoclue/conf.d
 %config(noreplace) %{_sysconfdir}/geoclue/conf.d/20-varanus-location.conf
+# Grayscale antialiasing (decisions.md "Fonts"). At 11 it reads after fonts-config's
+# 10-rendering-options.conf (which assigns rgb) and before 55-local.conf and 56-user.conf, so
+# an admin's /etc/fonts/local.conf and the user's own file win (docs/research/fonts.md).
+# Co-owned with fontconfig, which this package doesn't require: the file does nothing
+# without it. The link is %%config, as fontconfig's and fonts-config's are.
+%dir %{_datadir}/fontconfig
+%dir %{_datadir}/fontconfig/conf.avail
+%{_datadir}/fontconfig/conf.avail/11-varanus-grayscale.conf
+%dir %{_sysconfdir}/fonts
+%dir %{_sysconfdir}/fonts/conf.d
+%config %{_sysconfdir}/fonts/conf.d/11-varanus-grayscale.conf
 
 %changelog

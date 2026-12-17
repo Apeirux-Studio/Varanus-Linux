@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Thu Dec 17 19:08:44 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.8.0:
+  * Antialias text in grayscale instead of with RGB subpixels
+    (11-varanus-grayscale.conf): no color fringes on OLED, BGR or
+    rotated screens. /etc/fonts/local.conf and the user's own
+    fontconfig file still win
+
+-------------------------------------------------------------------
 Sun Dec 13 22:12:07 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.7.0:

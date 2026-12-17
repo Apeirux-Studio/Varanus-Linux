@@ -28,9 +28,9 @@ Verified by: not yet (new check in `tests/varanus-base/install-test.sh` and the 
 - **WHEN** a system installed before this change runs `zypper dup`
 - **THEN** it gets the same fonts as a new install
 
-#### Scenario: No graphical stack
-- **WHEN** a Varanus system has no fontconfig installed
-- **THEN** none of these fonts are installed
+#### Scenario: Minimal install
+- **WHEN** a system has `varanus-base` and no desktop
+- **THEN** it still has these fonts, because `varanus-base` brings fontconfig through PipeWire
 
 ### Requirement: Grayscale antialiasing by default
 Text SHALL be antialiased in grayscale, not with RGB subpixels, for a user who hasn't picked

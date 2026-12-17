@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.6.5
+Version:        0.7.0
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -86,6 +86,12 @@ Source0:        LICENSE
 #   /usr/share/applications/mimeinfo.cache, without which GLib (gio open, every GTK app)
 #   finds no app for any link or file type. Only the GNOME, MATE and Xfce patterns
 #   recommend it (decisions.md "GLib app index", docs/research/brave.md).
+# - Fonts (decisions.md "Fonts"): Noto Sans for every major living script, so text in any
+#   of them shows on every install, whatever its language. Tumbleweed adds fonts only for
+#   the install language (through Supplements), and stock Tumbleweed in English shows
+#   boxes for CJK, Arabic, Indic and Thai text (docs/research/fonts.md). One Require per
+#   font, so a user can remove one. "if fontconfig": only systems that can draw text get
+#   them; libfontconfig1 requires fontconfig, so every graphical stack has it.
 # - Translations (docs/research/lang-onlyrequires.md): onlyRequires still installs each
 #   -lang package that provides locale(<pkg>:<lang>) for the requested languages, but
 #   qt6-translations (Qt's own dialogs and buttons) and qtkeychain-qt6-lang provide no
@@ -106,6 +112,31 @@ Requires:       (cpupower-bash-completion if cpupower)
 Requires:       (desktop-file-utils if libgio-2_0-0)
 Requires:       (firewalld-bash-completion if firewalld)
 Requires:       (fwupd-bash-completion if fwupd)
+Requires:       (google-noto-sans-arabic-fonts if fontconfig)
+Requires:       (google-noto-sans-armenian-fonts if fontconfig)
+Requires:       (google-noto-sans-bengali-fonts if fontconfig)
+Requires:       (google-noto-sans-devanagari-fonts if fontconfig)
+Requires:       (google-noto-sans-ethiopic-fonts if fontconfig)
+Requires:       (google-noto-sans-georgian-fonts if fontconfig)
+Requires:       (google-noto-sans-gujarati-fonts if fontconfig)
+Requires:       (google-noto-sans-gurmukhi-fonts if fontconfig)
+Requires:       (google-noto-sans-hebrew-fonts if fontconfig)
+Requires:       (google-noto-sans-jp-fonts if fontconfig)
+Requires:       (google-noto-sans-kannada-fonts if fontconfig)
+Requires:       (google-noto-sans-khmer-fonts if fontconfig)
+Requires:       (google-noto-sans-kr-fonts if fontconfig)
+Requires:       (google-noto-sans-lao-fonts if fontconfig)
+Requires:       (google-noto-sans-malayalam-fonts if fontconfig)
+Requires:       (google-noto-sans-myanmar-fonts if fontconfig)
+Requires:       (google-noto-sans-oriya-fonts if fontconfig)
+Requires:       (google-noto-sans-sc-fonts if fontconfig)
+Requires:       (google-noto-sans-sinhala-fonts if fontconfig)
+Requires:       (google-noto-sans-symbols-fonts if fontconfig)
+Requires:       (google-noto-sans-symbols2-fonts if fontconfig)
+Requires:       (google-noto-sans-tamil-fonts if fontconfig)
+Requires:       (google-noto-sans-tc-fonts if fontconfig)
+Requires:       (google-noto-sans-telugu-fonts if fontconfig)
+Requires:       (google-noto-sans-thai-fonts if fontconfig)
 Requires:       (grub2-snapper-plugin if grub2-x86_64-efi)
 Requires:       (gsettings-backend-dconf if libgio-2_0-0)
 Requires:       (gstreamer-plugin-pipewire if gstreamer)
@@ -337,6 +368,8 @@ Varanus ignores Recommends and installs no patterns:
   profiles, hybrid GPU switching, TPM2 support, log rotation, man pages
 - desktop-file-utils wherever GLib is installed: it keeps the index of
   which app opens which file type, so GTK apps can open links and files
+- Fonts for every major living script (Chinese, Japanese, Korean, Arabic,
+  Hebrew, Indic, Thai and more) wherever fontconfig is installed
 - The x86-64-v3 optimized builds of installed libraries
 
 %prep

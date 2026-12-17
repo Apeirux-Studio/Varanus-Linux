@@ -2,14 +2,14 @@
 
 ## 1. Facts first
 
-- [ ] 1.1 /experiment: extend `tests/fonts/render-defaults.sh` to print the full `/etc/fonts/conf.d` order (55-local, 56-user after the 1x files) and whether `libfontconfig1` requires `fontconfig` (design.md D1 condition); verify the results are in `docs/research/fonts.md` and `tools/check tests/fonts/ docs/` passes
-- [ ] 1.2 Container experiment: with `11-varanus-grayscale.conf` in place (design.md D2), `fc-match sans-serif` gives `rgba` none first; with `rgba` rgb in `/etc/fonts/local.conf`, and then in `~/.config/fontconfig/fonts.conf`, rgb wins; `fc-match 'sans-serif:lang=ja'` and `:lang=zh-cn` give Noto Sans CJK JP and SC. Script in `tests/fonts/`; verify it passes and the results are in the research note
+- [x] 1.1 /experiment: extend `tests/fonts/render-defaults.sh` to print the full `/etc/fonts/conf.d` order (55-local, 56-user after the 1x files) and whether `libfontconfig1` requires `fontconfig` (design.md D1 condition); verify the results are in `docs/research/fonts.md` and `tools/check tests/fonts/ docs/` passes
+- [x] 1.2 Container experiment: with `11-varanus-grayscale.conf` in place (design.md D2), `fc-match sans-serif` gives `rgba` none first; with `rgba` rgb in `/etc/fonts/local.conf`, and then in `~/.config/fontconfig/fonts.conf`, rgb wins; `fc-match 'sans-serif:lang=ja'` and `:lang=zh-cn` give Noto Sans CJK JP and SC. Script in `tests/fonts/`; verify it passes and the results are in the research note
 
 ## 2. Packages
 
-- [ ] 2.1 Design.md D1: `base/`: the 25 `(google-noto-sans-XX-fonts if fontconfig)` Requires with a comment naming decisions.md "Fonts"; `varanus-base` 0.7.0 with a `.changes` entry. Verify `tools/local-build base` (rpmlint clean)
-- [ ] 2.2 Design.md D2: `settings/`: `11-varanus-grayscale.conf` in `/usr/share/fontconfig/conf.avail/`, the `/etc/fonts/conf.d/` link, co-owned directories; `varanus-settings` 0.8.0 with a `.changes` entry. `tests/varanus-base/install-test.sh`: with fontconfig, every font installed and `fc-list :lang=XX` non-empty for each script in the spec; without fontconfig, none; `sans-serif` resolves to Noto Sans with `rgba` none and slight hinting; `zypper rm google-noto-sans-thai-fonts` removes only it and `varanus-base`, and a `zypper dup` doesn't bring it back. Verify `tools/local-build settings`, rpmlint clean, the install test passes
-- [ ] 2.3 `tools/recommends-drift --local build-out/base --local build-out/settings`; verify `review=0 stale=0`
+- [x] 2.1 Design.md D1: `base/`: the 25 `(google-noto-sans-XX-fonts if fontconfig)` Requires with a comment naming decisions.md "Fonts"; `varanus-base` 0.7.0 with a `.changes` entry. Verify `tools/local-build base` (rpmlint clean)
+- [x] 2.2 Design.md D2: `settings/`: `11-varanus-grayscale.conf` in `/usr/share/fontconfig/conf.avail/`, the `/etc/fonts/conf.d/` link, co-owned directories; `varanus-settings` 0.8.0 with a `.changes` entry. `tests/varanus-base/install-test.sh`: with fontconfig, every font installed and `fc-list :lang=XX` non-empty for each script in the spec; without fontconfig, none; `sans-serif` resolves to Noto Sans with `rgba` none and slight hinting; `zypper rm google-noto-sans-thai-fonts` removes only it and `varanus-base`, and a `zypper dup` doesn't bring it back. Verify `tools/local-build settings`, rpmlint clean, the install test passes
+- [x] 2.3 `tools/recommends-drift --local build-out/base --local build-out/settings`; verify `review=0 stale=0`
 
 ## 3. Ship
 

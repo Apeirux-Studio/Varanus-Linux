@@ -30,7 +30,10 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
       esync. `memlock`: systemd's 8M stays; no consumer needs more, and CachyOS-Settings
       doesn't raise it either (checked 2026-12-09)
 - Not settings files: Btrfs zstd compression goes in the image/installer fstab (roadmap
-  Phase 5), fontconfig tweaks in `varanus-desktop-kde`
+  Phase 5)
+- [ ] Fonts (decisions.md "Fonts", 2026-12-17): `varanus-base` requires Noto Sans for the major
+  scripts, CJK included, `if fontconfig`; `varanus-settings` ships a fontconfig file for
+  grayscale antialiasing. Through an OpenSpec change; evidence docs/research/fonts.md
 - [x] systemd presets enabling the above (`80-varanus.preset`: scx, ananicy-cpp, lactd).
       Images still enable them explicitly in KIWI `config.sh` (roadmap Phase 2)
 - Keep: SELinux, firewalld, snapper, CPU mitigations. Skip: TLP (conflicts with power-profiles-daemon)

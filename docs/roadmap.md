@@ -3,13 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, tenth session): no OpenSpec change open. `add-brave` is archived
-> (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36 tasks); its specs are now
-> `openspec/specs/web-browser/spec.md` and `openspec/specs/vendor-repos/spec.md`. Design (user,
-> 2026-12-16/17): Brave's repo is not in `profile.json`; `varanus_brave` (Internet, preselected)
-> is a marker pattern with no Requires; the post script installs Brave after the install from the
-> vendor folder; a failure never blocks Varanus (decisions.md "Brave install", "Vendor repos").
-> Pick the next change from item 0 (Baloo default, fontconfig, branding) or the leftovers below.
+> Next (2026-12-17, eleventh session): `add-fonts` (`openspec/changes/add-fonts/`, proposed
+> 2026-12-17, 0 of 14 tasks, all artifacts done): run `/opsx:apply add-fonts`, starting at task
+> 1.1. Design (user, 2026-12-17, decisions.md "Fonts"): every install gets Noto Sans for 25
+> scripts, CJK jp/kr/sc/tc included (about 270 MiB), as `(font if fontconfig)` Requires in
+> `varanus-base`; grayscale antialiasing through `11-varanus-grayscale.conf` in
+> `varanus-settings`, before `55-local`/`56-user` so admin and user choices win. Open (D3): whether
+> Plasma's own subpixel setting still gives X11 apps RGB (task 4.2). Evidence so far:
+> docs/research/fonts.md (`tests/fonts/locale-test.sh` 8 pass; `render-defaults.sh`). Side
+> finding, out of scope: `zypper addlocale ja` pulls ibus, mozc, mlterm (381 packages); an Agama
+> install in Japanese not yet checked.
+> Done 2026-12-17 (tenth session): `add-brave` archived
+> (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36); its specs are now
+> `openspec/specs/web-browser/spec.md` and `vendor-repos/spec.md`.
 > 1) (user action) 5.3 marked "not yet" (user, 2026-12-17): Brave on a real GPU (starts, plays a
 > video, starts after a reboot, no shader cache crash); docs/research/brave.md "Real GPU (task
 > 5.3)". Spec scenarios still "not yet": network set up only inside the installer, a user-picked
@@ -166,8 +172,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > write; OBS doesn't rebuild it alone). A `tools/push-images` commit starts one by itself.
 > Gotcha: the Bash hook blocks command text with `zypper`/`osc`, even inside `$(...)` or
 > heredocs: put such loops in a script file.
-0. Desktop: `varanus-desktop-kde` shipped 2026-12-14. Brave, the Baloo default, fontconfig
-   and branding each come in a later change.
+0. Desktop: `varanus-desktop-kde` shipped 2026-12-14. Brave shipped 2026-12-17. The Baloo
+   default, fonts (decided 2026-12-17, decisions.md "Fonts": in `varanus-base` and
+   `varanus-settings`, not the KDE package) and branding each come in a later change.
    Desktop look (decided 2026-12-14 after an explore session; decisions.md "Desktop look",
    evidence in docs/research/desktop-look.md): spec `openspec/specs/desktop-kde-look/spec.md`
    (change `add-kde-look`, proposed 2026-12-14, shipped and archived 2026-12-16 with
@@ -495,7 +502,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       from the published repos 131 pass (2026-12-17; docs/research/brave.md). Spec
       `openspec/specs/web-browser/spec.md`, `vendor-repos/spec.md`; archived 2026-12-17.
       Hardware check (task 5.3) "not yet"
-- [ ] Follow-up changes, each through OpenSpec: the Baloo default, fontconfig tweaks,
+- [ ] Follow-up changes, each through OpenSpec: the Baloo default, fonts (decisions.md "Fonts"),
       branding (login screen, splash, wallpaper, GRUB theme)
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script

@@ -423,6 +423,27 @@ Alternatives considered: a vendor `mimeapps.list` naming Brave (fixes only links
 lists no apps by file type); `update-desktop-database` in a Varanus scriptlet (duplicates the
 trigger `desktop-file-utils` already ships).
 
+### Fonts: every major script on every install, grayscale antialiasing (2026-12-17)
+Whatever the install language, Varanus installs Noto Sans for the major living scripts: the
+four regional CJK fonts (`google-noto-sans-jp`, `-kr`, `-sc`, `-tc-fonts`), Arabic, Hebrew,
+Armenian, Georgian, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada,
+Malayalam, Sinhala, Thai, Lao, Khmer, Myanmar, Ethiopic, and the two Noto symbol fonts (about
+270 MiB). Text is antialiased in grayscale, not Tumbleweed's RGB subpixel default; a user's own
+choice in the desktop's font settings still wins. Fonts and rendering are desktop-agnostic:
+`varanus-base` requires the fonts as `(FONT if fontconfig)`, as "GLib app index" does, and
+`varanus-settings` ships the grayscale fontconfig file. The exact list is fixed in an
+OpenSpec change. Chosen by the user.
+Reason: an English install, Varanus or stock Tumbleweed, shows boxes for any other script
+(Brave on example.org, game names, store pages and chat); Tumbleweed adds fonts only for the
+install language. RGB subpixel text has colored fringes on OLED, BGR and rotated screens,
+common on gaming monitors; CachyOS and Arch use grayscale.
+Alternatives considered: one pan-CJK font plus Arabic (about 37 MiB; Chinese text in Japanese
+glyph forms or the reverse); fonts by install language only, as stock (English installs keep
+the boxes); Tumbleweed's RGB subpixel default; both in `varanus-desktop-kde`, as
+system-config.md planned (a COSMIC package would repeat them).
+Evidence: docs/research/fonts.md (`tests/fonts/locale-test.sh`, `render-defaults.sh`, CachyOS
+host comparison).
+
 ### Keep Tumbleweed's safety defaults
 SELinux, firewalld, Btrfs + snapper, and CPU mitigations stay on. Add zstd Btrfs
 compression. Skip TLP, which conflicts with power-profiles-daemon.

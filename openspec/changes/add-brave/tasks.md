@@ -34,7 +34,7 @@ Redesign (user, 2026-12-16, after task 3.5): Agama loads no vendor repo, and the
 - [x] 3.6 Design.md D2 and D3: `installer/vendor-repos/brave-browser/`: `brave-browser.repo` (Brave's published file, unchanged), `keys/` with Brave's three keys, one file each, `fingerprints`, `pattern` (`varanus_brave`) and `packages` (`brave-browser`), installed under `/usr/share/varanus-installer/vendor-repos/`; `%check` fails unless each folder's key fingerprints equal its `fingerprints` (`BuildRequires: gpg2`); `.changes` entry updated. `tests/installer/install-test.sh` checks the files and fingerprints. Verify the local build, the install test, and that a copy with one key file removed fails `%check`
 - [x] 3.7 Design.md D8: `tools/vendor-keys-check` (reads `installer/vendor-repos/`) and `.github/workflows/vendor-keys.yml` (weekly and by hand). Verify it passes today, fails with a 90-day window moved past a shipped key's expiry, fails with a shipped key file removed, fails with a changed line in the shipped `.repo` copy, and `tools/check` (shellcheck, actionlint) passes
 - [x] 3.8 /decide: amend decisions.md "Brave install" (Brave is a preselected installer choice through a Varanus marker pattern, installed by the post script after the install, never loaded in Agama; design.md D1, D10) and "Patterns and recommends" (Varanus patterns exist only as installer choices and are removed after the install; D9); record the vendor repo model (added after the install only when picked, keys on the ISO, pinned by fingerprint, weekly rotation check, a failure never blocks the install; D3, D8, D10). Verify the entries and `tools/check docs/`
-- [ ] 3.9 `package-reviewer` on `installer/`, `base/` and `patterns/`; apply the fixes. Verify `tools/check` and the local builds pass
+- [x] 3.9 `package-reviewer` on `installer/`, `base/` and `patterns/`; apply the fixes. Verify `tools/check` and the local builds pass
 
 ## 4. VM test
 
@@ -50,7 +50,7 @@ Redesign (user, 2026-12-16, after task 3.5): Agama loads no vendor repo, and the
 - [ ] 5.2 (user OK) Rebuild the ISO in `home:johnny_swingdice:Varanus:Images`; verify the VM test from the new ISO with the published repos (`MIRROR=1`, no `LOCAL_RPMS`) passes with Secure Boot on and with `SECUREBOOT=0`
 - [ ] 5.3 (hardware) Brave on a real GPU: starts, plays a video, starts again after a reboot, no shader cache crash; verify the result is in the research note, or mark it "not yet" in the spec
 - [ ] 5.4 `tools/recommends-drift` after publishing; verify nothing untriaged and nothing stale
-- [ ] 5.5 (user OK) Push the vendor-keys workflow; verify its first scheduled or manual run on GitHub passes
+- [x] 5.5 (user OK) Push the vendor-keys workflow; verify its first scheduled or manual run on GitHub passes
 
 ## 6. Docs
 

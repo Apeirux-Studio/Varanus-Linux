@@ -495,12 +495,12 @@ brave_repo=$(g "cat '$brave'" 2>/dev/null)
 echo "  Brave's repo file ($brave):"; printf '%s\n' "$brave_repo" | sed 's/^/    /'
 missing=""
 # shellcheck disable=SC2016  # a literal $basearch, as Brave's repo file has it
-for want in 'enabled=1' 'gpgcheck=1' 'name=Brave Browser' \
+for want in 'enabled=1' 'autorefresh=1' 'gpgcheck=1' 'name=Brave Browser' \
     'baseurl=https://brave-browser-rpm-release.s3.brave.com/$basearch' \
     'gpgkey=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc'; do
   grep -qxF "$want" <<<"$brave_repo" || missing="$missing [$want]"
 done
-[ -n "$brave_repo" ] && [ -z "$missing" ] && ok "Brave's repo file as Brave writes it (alias, name, URL, gpgcheck, gpgkey)" \
+[ -n "$brave_repo" ] && [ -z "$missing" ] && ok "Brave's repo file as Brave writes it (alias, name, autorefresh, URL, gpgcheck, gpgkey)" \
   || bad "Brave's repo file lacks:${missing:- the whole file}"
 # Before any refresh that could import it: rpm has the key that signs Brave's repo (rpm 4 names
 # gpg-pubkey by the key's last 8 hex digits, rpm 6 by the whole fingerprint), and brave-keyring

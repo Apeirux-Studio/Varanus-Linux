@@ -75,7 +75,8 @@ loads it. After Agama's install, the post script (`chroot: false`, in the live s
 has the network and `zypper`) checks whether the marker was installed. If it was, the post
 script:
 - imports Brave's keys from the ISO into the target (`rpm --root /mnt --import`, D3);
-- writes Brave's own `brave-browser.repo` into the target's `/etc/zypp/repos.d/` (D2);
+- adds Brave's own `brave-browser.repo` to the target with `zypper --root /mnt addrepo -f`
+  (D2);
 - runs `zypper --root /mnt -n --no-recommends install brave-browser`, which refreshes the
   target's repos and installs Brave with its dependencies from Tumbleweed.
 Unchecked, the post script adds nothing. The user's reasons: Varanus pushes no browser on
@@ -110,7 +111,9 @@ what it pulled in; against the no-patterns rule).
 **D2. The repo file is Brave's.** `varanus-installer` ships a byte-for-byte copy of Brave's
 `brave-browser.repo` (the file `zypper addrepo` fetches in Brave's instructions:
 alias `brave-browser`, name "Brave Browser", `baseurl=.../$basearch`, `gpgcheck=1`,
-`gpgkey=.../brave-core.asc`), and the post script copies it to the target. With `gpgkey`
+`gpgkey=.../brave-core.asc`), and the post script adds it to the target with `zypper addrepo
+-f`: from a local file zypper writes `autorefresh=0`, and `-f` gives the file Brave's command
+writes by URL, `autorefresh=1` (docs/research/brave.md "Post script in a container"). With `gpgkey`
 set, zypper finds Brave's key itself when a refresh meets an unknown signature, as in Brave's
 own setup. D8 fails when Brave's published file changes.
 

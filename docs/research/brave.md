@@ -104,3 +104,36 @@ commands if missing). Setup on 2026-12-16: the look VM (`build-out/vm/look/`, ov
   `patterns-mate-mate_basis` and `patterns-xfce-xfce_basis(_wayland)` recommend it
   (`tools/tw-pkg rdeps desktop-file-utils`, 2026-12-16). Not tested: Flatpak apps (the OpenURI
   portal) and Electron apps.
+
+## Post script in a container (task 3.9, 2026-12-17)
+
+The package review of task 3.9 and a run of the real post script found three bugs in step 6a
+that its text checks (`tests/installer/install-test.sh`) could not catch. Each would have
+stopped Brave from installing or updating, or left Brave's keys behind. All three are fixed in
+`varanus-installer` 0.2.6 (not yet on OBS).
+
+Run (after `tools/local-build installer` and `tools/local-build patterns`):
+`docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro"
+opensuse/tumbleweed bash /t/vendor-post-test.sh`. It runs `varanus-post.sh` with a stub
+`agama` against a 37-package Tumbleweed target at `/mnt` (from `ftp.fau.de`), in three modes.
+Result 2026-12-17: 23 pass, 0 fail (`build-out/vendor-post-test.log`).
+
+| What | Result |
+|---|---|
+| `zypper addrepo <Brave's URL>` (Brave's own command), plain root or `--root` | writes `autorefresh=1` |
+| `zypper --root R addrepo <local copy of the same file>` | writes `autorefresh=0`: Brave's repo would never refresh, so `zypper dup` would bring no Brave updates. Bug in the first step 6a, which copied the file |
+| `zypper --root R addrepo -f <local copy>` | the same file, byte for byte, as Brave's command by URL. Step 6a now uses this |
+| `zypper --root /mnt -n --no-recommends install ...` | exit 2, "The flag --no-recommends is not known": it is an `install` option. Bug in the first step 6a; now `install --no-recommends` |
+| `rpm -q --whatprovides "pattern() = varanus_brave"` (rpm 4.20.1) | exit 1 with the pattern installed: rpm doesn't match a versioned capability. Step 6a never saw Brave as picked. Now: list `--whatprovides 'pattern()'` with `[%{=NAME} %{PROVIDENAME} %{PROVIDEVERSION}]` and match the value |
+| Step 6a's `fingerprints` read with `tr -d '[:space:]'` | joined the three lines into one, so the not-picked cleanup removed 1 of 3 Brave keys. Now `tr -d ' \t\r'` |
+| `zypper --root R refresh` while a `zypper shell` holds the live system's `/run/zypp.pid` | exit 0: the live system's lock doesn't stop a `--root` zypper. The review feared Agama's lock would block step 6a (exit 7); not so in a container. Agama's own case: task 4.1 |
+| Picked mode | Brave installed, `zypper exit 0`; repo file as Brave's command writes it; key `20038257` in rpm; no pattern package; `brave-browser` not in `AutoInstalled`; nothing running in or mounted on `/mnt`; then `zypper --root /mnt -n refresh brave-browser` with no key prompt |
+| Not picked, a Brave repo file and 3 keys planted | all 4 removed |
+| Picked, Brave's server refused (`/etc/hosts`) | `zypper exit 104`; repo file and keys kept; no Brave; the notice (`varanusVendorNotice`) names `sudo zypper install brave-browser`; no pattern package |
+
+Not covered here (task 4.1): whether `zypper --root /mnt` on the live ISO sees the target's
+Tumbleweed repos (the `openSUSE-repos-Tumbleweed` service; this test's target has a plain
+`repo-oss`), Agama's own zypp lock during post scripts, and `brave-keyring`'s background
+updater in a full install (here no process was left in the target).
+Also seen: obs-build deletes each `.obscpio` after unpacking it (`/usr/lib/build/build`), so
+`varanus-installer`'s source RPM lacks `vendor-repos/` (the spec says so).

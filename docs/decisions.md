@@ -376,7 +376,8 @@ Plan and evidence: `openspec/changes/add-brave/design.md` D1, D9, D10; docs/rese
 A third-party repo for a default app the installer offers (Brave now; LibreWolf planned in
 `add-app-selection`) is a folder in `installer/vendor-repos/<alias>/`, shipped by
 `varanus-installer` (on the ISO only) under `/usr/share/varanus-installer/vendor-repos/`:
-- the vendor's own `.repo` file, byte for byte, which the post script copies to the target;
+- the vendor's own `.repo` file, byte for byte, which the post script adds to the target
+  with `zypper addrepo -f` (autorefresh on, as the vendor's own `zypper addrepo <URL>`);
 - `keys/`, one key file per key, named by fingerprint, and `fingerprints`, the pin. The
   package's `%check` fails unless they match. The post script imports the keys into the
   target's rpm database before it adds the repo, so the first refresh trusts the vendor's

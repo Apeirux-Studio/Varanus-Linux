@@ -26,8 +26,9 @@ Source8:        varanus-installer-cpu-check.service
 Source9:        50-varanus-cpu-check.conf
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
 # can add (openspec/changes/add-brave/design.md D3). OBS's scm bridge packs it as
-# vendor-repos.obscpio and the build unpacks it into the sources (obs-scm-bridge
-# cpio_directories, obs-build's build); a local build copies it as it is.
+# vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
+# (obs-scm-bridge cpio_directories, obs-build's build); tools/local-build does the same.
+# So the source RPM lacks it: rebuild from git or OBS, not from the source RPM.
 # gpg2: %%check reads the vendor keys' fingerprints.
 BuildRequires:  gpg2
 BuildRequires:  jq
@@ -35,6 +36,8 @@ BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true.
 # - agama: reads the product file and runs the web server the unit waits for.
+# - coreutils, gawk, grep: the post script (chroot, timeout, seq, readlink, mktemp; awk;
+#   grep).
 # - agama-cli: `agama config show` / `agama config load` (load-profile, post script).
 # - jq: the post script reads Agama's config.
 # - mokutil: the post script queues the kernel-cachyos certificate.
@@ -44,6 +47,9 @@ BuildRequires:  pkgconfig(systemd)
 # - util-linux: mount, umount and mountpoint in the post script.
 Requires:       agama
 Requires:       agama-cli
+Requires:       coreutils
+Requires:       gawk
+Requires:       grep
 Requires:       jq
 Requires:       mokutil
 Requires:       rpm
@@ -130,6 +136,7 @@ jq -e '.product.id == "Varanus" and .software.onlyRequired
 # what the post script reads: one .repo file named and sectioned as the folder, a pattern
 # and packages.
 export GNUPGHOME=$(mktemp -d)
+trap 'rm -rf "$GNUPGHOME"' EXIT
 n=0
 for d in %{buildroot}%{_datadir}/varanus-installer/vendor-repos/*/; do
   a=$(basename "$d")
@@ -151,7 +158,6 @@ for d in %{buildroot}%{_datadir}/varanus-installer/vendor-repos/*/; do
   n=$((n + 1))
 done
 [ "$n" -ge 1 ] || { echo "no vendor folders"; exit 1; }
-rm -rf "$GNUPGHOME"
 
 %pre
 %service_add_pre varanus-installer-profile.service varanus-installer-cpu-check.service

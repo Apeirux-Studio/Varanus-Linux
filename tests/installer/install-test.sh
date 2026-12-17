@@ -37,10 +37,10 @@ check "product offers varanus_brave preselected" \
 p6=/usr/libexec/varanus-installer/varanus-post.sh
 # shellcheck disable=SC2016  # literal text of the script
 for m in 'vendor_dir=/usr/share/varanus-installer/vendor-repos' \
-         'rpm -q --whatprovides "pattern() = $pat"' \
+         'if patpkg=$(pattern_pkg "$pat"); then' \
          'rpm --root /mnt --import "$d"/keys/*' \
-         '/mnt/etc/zypp/repos.d/${repofile##*/}' \
-         'zypper --root /mnt -n --no-recommends install "${pkgs[@]}"' \
+         'zypper --root /mnt -n addrepo -f "$repofile"' \
+         'timeout 900 zypper --root /mnt -n install --no-recommends "${pkgs[@]}"' \
          'class: "varanusVendorNotice"' \
          'setsid -f agama questions ask <<<"$notice" >/var/log/varanus-vendor-notice.log' \
          'RESULT vendor $alias not picked' \
@@ -48,7 +48,7 @@ for m in 'vendor_dir=/usr/share/varanus-installer/vendor-repos' \
   check "post script step 6: $m" grep -qF -- "$m" "$p6"
 done
 check "post script installs vendor apps before it removes the patterns" \
-  test "$(grep -nF 'zypper --root /mnt' "$p6" | cut -d: -f1)" -lt "$(grep -nF "'patterns-varanus-*'" "$p6" | cut -d: -f1)"
+  test "$(grep -nF 'zypper --root /mnt -n install' "$p6" | cut -d: -f1)" -lt "$(grep -nF "'patterns-varanus-*'" "$p6" | cut -d: -f1)"
 check "product uses the Non-Oss repo (steam, wine-mono)" \
   grep -q 'tumbleweed/repo/non-oss/' /usr/share/agama/products.d/varanus.yaml
 check "agama-cli pulled (agama command)" quiet command -v agama

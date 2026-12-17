@@ -1,0 +1,120 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Post script step 6 (openspec/changes/add-brave design.md D1, D3, D9, D10) run for real,
+# against a small Tumbleweed target at /mnt, in a throwaway container. Agama is a stub
+# (`config show` gives {}, `questions ask` saves the question), so steps 1 to 5 only log
+# failures. Three modes, each on a fresh copy of the target:
+#   picked       patterns-varanus-brave installed: Brave installed from Brave's repo, the repo
+#                file as Brave's own `zypper addrepo` writes it, keys in rpm, no pattern left,
+#                nothing left running in the target, no notice;
+#   unpicked     no pattern, a Brave repo file and keys planted: both removed;
+#   unreachable  picked, Brave's server refused (/etc/hosts): the install goes on, repo and
+#                keys kept, no Brave, the notice names the command, no pattern left.
+# Run from the repo root after tools/local-build installer and tools/local-build patterns:
+#   docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
+#     opensuse/tumbleweed bash /t/vendor-post-test.sh
+# MIRROR (default https://ftp.fau.de/opensuse) is the target's Tumbleweed mirror.
+set -uo pipefail
+
+MIRROR=${MIRROR:-https://ftp.fau.de/opensuse}
+BRAVE_HOST=brave-browser-rpm-release.s3.brave.com
+post=/usr/libexec/varanus-installer/varanus-post.sh
+log=/var/log/varanus-post.log
+q=/tmp/agama-question.json
+pass=0 fail=0
+ok() { echo "PASS: $*"; pass=$((pass + 1)); }
+bad() { echo "FAIL: $*"; fail=$((fail + 1)); }
+check() { local name=$1; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
+has() { grep -qF -- "$1" "$log"; }
+
+echo "== live system: tools the post script uses, varanus-installer without agama"
+zypper -n -q in --no-recommends jq gawk grep coreutils util-linux shadow rpm gpg2 >/dev/null
+rpm -i --nodeps /rpms/installer/varanus-installer-*.noarch.rpm
+mkdir -p /usr/local/bin
+cat >/usr/local/bin/agama <<'EOF'
+#!/bin/bash
+case "$1 $2" in
+  "config show") echo '{}' ;;
+  "questions ask") cat >/tmp/agama-question.json ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod 0755 /usr/local/bin/agama
+export PATH=/usr/local/bin:$PATH
+
+echo "== base target: rpm and a shell from $MIRROR"
+base=/base
+mkdir -p "$base"
+rpm --root "$base" --import /usr/lib/rpm/gnupg/keys/gpg-pubkey-*.asc
+zypper --root "$base" -n -q addrepo "$MIRROR/tumbleweed/repo/oss/" repo-oss >/dev/null
+zypper --root "$base" -n -q --gpg-auto-import-keys install --no-recommends \
+  bash coreutils rpm grep gawk >/dev/null || { echo "FAIL: base target"; exit 1; }
+echo "   $(rpm --root "$base" -qa | wc -l) packages"
+
+# fresh_target: /mnt as a copy of the base target.
+# The post script's target is /mnt, as in Agama; this container's /mnt is empty.
+tgt=/mnt
+fresh_target() { rm -rf "${tgt:?}"; cp -a "$base" "$tgt"; rm -f "$q" "$log"; }
+pattern() { rpm --root /mnt -i --nodeps /rpms/patterns/patterns-varanus-brave-*.noarch.rpm; }
+run_post() { bash "$post"; echo "   post script log:"; grep -E '^(RESULT vendor|RESULT processes|RESULT varanus|-- vendor|-- patterns)' "$log" | sed 's/^/     /'; }
+in_rpm() { grep -qix "$1" <<<"$(chroot /mnt rpm -q gpg-pubkey --qf '%{VERSION}\n')"; }
+repo=/mnt/etc/zypp/repos.d/brave-browser.repo
+# What Brave's own `zypper addrepo https://.../brave-browser.repo` writes (seen 2026-12-17).
+want_repo="[brave-browser]
+name=Brave Browser
+enabled=1
+autorefresh=1
+baseurl=https://$BRAVE_HOST/\$basearch
+gpgcheck=1
+gpgkey=https://$BRAVE_HOST/brave-core.asc"
+target_clean() {
+  [ -z "$(for p in /proc/[0-9]*; do [ "$(readlink "$p/root" 2>/dev/null)" = /mnt ] && echo "$p"; done)" ] &&
+    ! mountpoint -q /mnt/proc && ! mountpoint -q /mnt/dev && ! mountpoint -q /mnt/sys
+}
+
+echo "== mode picked"
+fresh_target
+pattern
+run_post
+check "picked: post log says Brave installed" has "RESULT vendor brave-browser installed: brave-browser"
+check "picked: brave-browser installed in the target" chroot /mnt rpm -q brave-browser
+check "picked: repo file as Brave's own addrepo writes it" test "$(cat "$repo")" = "$want_repo"
+check "picked: Brave's signing key (...20038257) in rpm" in_rpm 20038257
+check "picked: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
+check "picked: brave-browser not marked auto-installed" sh -c '! grep -qx brave-browser /mnt/var/lib/zypp/AutoInstalled'
+check "picked: nothing running in the target, nothing mounted" target_clean
+check "picked: no notice asked" test ! -e "$q"
+check "picked: zypper refresh of Brave's repo in the target, no key prompt" \
+  zypper --root /mnt -n refresh brave-browser
+
+echo "== mode unpicked (a Brave repo and keys planted)"
+fresh_target
+cp /usr/share/varanus-installer/vendor-repos/brave-browser/brave-browser.repo "$repo"
+rpm --root /mnt --import /usr/share/varanus-installer/vendor-repos/brave-browser/keys/*
+run_post
+check "unpicked: post log says 4 found and removed" has "RESULT vendor brave-browser not picked: repo files and keys found and removed: 4"
+check "unpicked: no Brave repo file" test ! -e "$repo"
+check "unpicked: no Brave key in rpm" sh -c "! chroot /mnt rpm -q gpg-pubkey --qf '%{VERSION}\n' | grep -Eqix '20038257|6a73cd96|e4b0dca0'"
+check "unpicked: no brave-browser" sh -c '! chroot /mnt rpm -q brave-browser'
+check "unpicked: nothing running in the target, nothing mounted" target_clean
+
+echo "== mode unreachable (Brave's server refused)"
+fresh_target
+pattern
+cp /etc/hosts /tmp/hosts.orig
+echo "127.0.0.1 $BRAVE_HOST" >>/etc/hosts
+run_post
+cat /tmp/hosts.orig >/etc/hosts
+check "unreachable: post log says install failed, repo and keys kept" has "RESULT vendor brave-browser install FAIL: repo and keys kept"
+check "unreachable: no brave-browser" sh -c '! chroot /mnt rpm -q brave-browser'
+check "unreachable: repo file kept, as Brave's own addrepo writes it" test "$(cat "$repo")" = "$want_repo"
+check "unreachable: Brave's signing key kept" in_rpm 20038257
+check "unreachable: notice asked" has "RESULT vendor notice asked"
+sleep 1
+check "unreachable: notice names the command" grep -qF 'sudo zypper install brave-browser' "$q"
+check "unreachable: notice class varanusVendorNotice" grep -qF '"varanusVendorNotice"' "$q"
+check "unreachable: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
+check "unreachable: nothing running in the target, nothing mounted" target_clean
+
+echo "vendor-post-test: $pass pass, $fail fail"
+[ "$fail" -eq 0 ]

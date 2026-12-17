@@ -10,8 +10,9 @@ Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
     repositories.
   * Post script: if Brave was picked, import Brave's keys into
     the new system, add Brave's repository as Brave's
-    instructions do (alias brave-browser) and install
-    brave-browser. If that fails, Varanus still installs, the
+    instructions do (alias brave-browser, refreshed
+    automatically) and install brave-browser, giving up after
+    15 minutes. If that fails, Varanus still installs, the
     repository and keys stay, and a notice names the command
     that installs Brave later. Then remove the Varanus pattern
     packages, keeping their apps as installed by the user. If
@@ -20,7 +21,7 @@ Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
   * Ship vendor-repos/brave-browser: Brave's own .repo file, its
     three public keys and their pinned fingerprints; the build
     fails if the keys and the fingerprints differ.
-  * Require rpm and zypper (post script).
+  * Require coreutils, gawk, grep, rpm and zypper (post script).
   * Ship the CPU check drop-in once; agama-autoinstall's copy is
     now a symlink to gdm's.
 

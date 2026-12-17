@@ -126,24 +126,39 @@ chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
 # `packages` (what to install). For a picked one, in this order:
 #   - import its keys into the target's rpm database, so the first refresh trusts the
 #     vendor's signature with no question and no key fetched from the network;
-#   - copy its .repo file to the target;
-#   - install its packages with zypper --root from this live system, which has the network.
-#     --no-recommends: zypper --root may read this system's zypp.conf, not the target's.
+#   - add its .repo file to the target with `zypper addrepo -f`: from a local file zypper
+#     writes autorefresh=0, and -f gives the file Brave's own `zypper addrepo <URL>` writes,
+#     autorefresh=1, so the repo updates with the system (seen 2026-12-17,
+#     docs/research/brave.md "Post script in a container");
+#   - install its packages with zypper --root from this live system, which has the network,
+#     within 15 minutes (a server that drops packets must not hold the install).
+#     --no-recommends: zypper --root may read this system's zypp.conf, not the target's. It is
+#     an option of `install` and must follow it (before it, zypper exits 2).
 # Any failure leaves the repo and keys on the target (the user picked the app) and ends in
 # one notice naming the command to run after the restart. Not picked: the target must hold
 # no repo and no key of that vendor; any found is removed.
 vendor_dir=/usr/share/varanus-installer/vendor-repos
 missing=()
+# The target's package that provides pattern() = $1. rpm --whatprovides can't match a
+# versioned capability ("pattern() = x" finds nothing), so list pattern() providers and match
+# the value (seen 2026-12-17, tests/installer/vendor-post-test.sh).
+pattern_pkg() {
+  local n c v
+  while read -r n c v; do
+    [ "$c" = "pattern()" ] && [ "$v" = "$1" ] && { echo "$n"; return 0; }
+  done < <(chroot /mnt rpm -q --whatprovides 'pattern()' --qf '[%{=NAME} %{PROVIDENAME} %{PROVIDEVERSION}\n]' 2>/dev/null)
+  return 1
+}
 bind_target
 for d in "$vendor_dir"/*/; do
   [ -f "$d/pattern" ] || continue
   alias=$(basename "$d")
   pat=$(tr -d '[:space:]' <"$d/pattern")
   mapfile -t pkgs < <(grep -Ev '^[[:space:]]*(#|$)' "$d/packages")
-  mapfile -t fprs < <(grep -Ev '^[[:space:]]*(#|$)' "$d/fingerprints" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+  mapfile -t fprs < <(grep -Ev '^[[:space:]]*(#|$)' "$d/fingerprints" | tr -d ' \t\r' | tr '[:upper:]' '[:lower:]')
   repofiles=("$d"*.repo)
   repofile=${repofiles[0]}
-  if chroot /mnt rpm -q --whatprovides "pattern() = $pat" >/dev/null 2>&1; then
+  if patpkg=$(pattern_pkg "$pat"); then
     echo "-- vendor $alias: picked ($pat): ${pkgs[*]}"
     ok=true
     if rpm --root /mnt --import "$d"/keys/*; then
@@ -151,22 +166,24 @@ for d in "$vendor_dir"/*/; do
     else
       echo "-- vendor $alias: key import FAIL"; ok=false
     fi
-    if install -Dm 0644 "$repofile" "/mnt/etc/zypp/repos.d/${repofile##*/}"; then
-      echo "-- vendor $alias: repo file ${repofile##*/} added"
+    if zypper --root /mnt -n addrepo -f "$repofile"; then
+      echo "-- vendor $alias: repo ${repofile##*/} added"
     else
-      echo "-- vendor $alias: repo file FAIL"; ok=false
+      echo "-- vendor $alias: repo add FAIL"; ok=false
     fi
     if [ "$ok" = true ]; then
       # Judged by rpm -q, not the exit code: zypper exits 106 when another repo couldn't be
       # refreshed although the install went through.
-      zypper --root /mnt -n --no-recommends install "${pkgs[@]}"
-      echo "-- vendor $alias: zypper exit $?"
+      timeout 900 zypper --root /mnt -n install --no-recommends "${pkgs[@]}"
+      rc=$?
+      [ "$rc" = 124 ] && echo "-- vendor $alias: zypper stopped after 15 minutes"
+      echo "-- vendor $alias: zypper exit $rc"
       chroot /mnt rpm -q "${pkgs[@]}" || ok=false
     fi
     if [ "$ok" = true ]; then
       echo "RESULT vendor $alias installed: ${pkgs[*]}"
     else
-      app=$(chroot /mnt rpm -q --whatprovides "pattern() = $pat" --qf '%{SUMMARY}\n' 2>/dev/null | head -1)
+      app=$(chroot /mnt rpm -q --qf '%{SUMMARY}\n' "$patpkg" 2>/dev/null)
       missing+=("${app:-${pkgs[*]}}: sudo zypper install ${pkgs[*]}")
       echo "RESULT vendor $alias install FAIL: repo and keys kept"
     fi
@@ -189,14 +206,25 @@ for d in "$vendor_dir"/*/; do
     echo "RESULT vendor $alias not picked: repo files and keys found and removed: $left"
   fi
 done
-# brave-keyring's %post starts a key updater in the background, which waits for rpm's lock:
-# don't leave it running in the target when Agama unmounts it (design.md "Risks").
+# brave-keyring's %post starts a key updater in the background, which waits for rpm's lock
+# and can run for minutes: don't leave it running in the target when Agama unmounts it
+# (design.md "Risks"). Wait up to 120 s, then stop what is left (TERM, then KILL); the
+# installed system's brave-keyring updates the keys again on its next update.
+in_target() { for p in /proc/[0-9]*; do [ "$(readlink "$p/root" 2>/dev/null)" = /mnt ] && echo "${p#/proc/}"; done; }
 for _ in $(seq 60); do
-  busy=$(for p in /proc/[0-9]*; do [ "$(readlink "$p/root" 2>/dev/null)" = /mnt ] && cat "$p/comm"; done | sort -u | tr '\n' ' ')
-  [ -z "$busy" ] && break
+  mapfile -t pids < <(in_target)
+  [ "${#pids[@]}" = 0 ] && break
   sleep 2
 done
+busy=$(for p in "${pids[@]}"; do cat "/proc/$p/comm" 2>/dev/null; done | sort -u | tr '\n' ' ')
 echo "RESULT processes left in the target: ${busy:-none}"
+if [ "${#pids[@]}" -gt 0 ]; then
+  kill -TERM "${pids[@]}" 2>/dev/null
+  sleep 5
+  mapfile -t pids < <(in_target)
+  [ "${#pids[@]}" -gt 0 ] && kill -KILL "${pids[@]}" 2>/dev/null
+  echo "RESULT processes in the target stopped: ${busy}"
+fi
 unbind_target
 
 # 6b. Tell the user about a picked vendor app that couldn't be installed (design.md D10), in
@@ -226,7 +254,8 @@ echo "-- patterns: ${pats[*]:-none}"
 if [ "${#pats[@]}" -gt 0 ]; then
   mapfile -t apps < <(
     for p in "${pats[@]}"; do
-      chroot /mnt rpm -q --requires "$p" | awk '$1 !~ /^rpmlib\(/ {print $1}' |
+      # A rich dependency, (a if b), gives its first package name.
+      chroot /mnt rpm -q --requires "$p" | awk '$1 !~ /^rpmlib\(/ {sub(/^\(/, "", $1); print $1}' |
         while read -r cap; do chroot /mnt rpm -q --whatprovides "$cap" --qf '%{NAME}\n'; done
     done | grep -v '^no package provides' | sort -u)
   echo "-- patterns: apps: ${apps[*]:-none}"

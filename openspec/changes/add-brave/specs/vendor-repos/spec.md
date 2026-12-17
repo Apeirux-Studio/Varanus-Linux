@@ -63,7 +63,7 @@ expires within 90 days, or when the vendor's published `.repo` file differs from
 Varanus ships.
 Verified by: `tests/installer/vendor-keys-test.sh`, 7 pass on 2026-12-17 (passes as shipped; fails
 with the window past a key's expiry, a key file removed, a changed `.repo` line, a folder with
-no URLs); the weekly run itself: task 5.5.
+no URLs); on GitHub, `vendor-keys.yml` manual run 50049903395 passed on 2026-12-17.
 
 #### Scenario: Vendor adds a key
 - **WHEN** a vendor's published key file has a key the ISO doesn't carry

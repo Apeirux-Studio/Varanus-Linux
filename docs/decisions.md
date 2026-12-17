@@ -374,7 +374,7 @@ figure leaves Brave out (about 480 MB).
 Changed 2026-12-16: first recorded as "the product's package list and the image profile, not a
 Requires" (Brave mandatory, its repo an Agama repo). Replaced by the above after the user made
 Brave optional and task 3.5 found the blocking repo.
-Plan and evidence: `openspec/changes/add-brave/design.md` D1, D9, D10; docs/research/brave.md.
+Plan and evidence: `openspec/changes/archive/2026-12-17-add-brave/design.md` D1, D9, D10; docs/research/brave.md.
 
 ### Vendor repos: added after the install only when picked, keys on the ISO pinned by fingerprint (2026-12-16)
 A third-party repo for a default app the installer offers (Brave now; LibreWolf planned in
@@ -408,7 +408,7 @@ sends); fetching the key at install time (no pin, key and packages from the same
 only while Agama loaded the repo); no rotation check, or a check only on each ISO build (OBS
 doesn't rebuild the ISO by itself); a first-boot service that retries a failed vendor install
 (a unit to maintain for a rare case); log only (the user may never learn why the app is missing).
-Plan: `openspec/changes/add-brave/design.md` D2, D3, D8, D10.
+Plan: `openspec/changes/archive/2026-12-17-add-brave/design.md` D2, D3, D8, D10.
 
 ### GLib app index: varanus-base requires desktop-file-utils where GLib is installed (2026-12-16)
 `varanus-base` gets `Requires: (desktop-file-utils if libgio-2_0-0)`, next to

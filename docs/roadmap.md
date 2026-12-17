@@ -3,15 +3,17 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, ninth session): `add-brave` (`openspec/changes/add-brave/`, 34 of 36
-> tasks; shipped, `/opsx:apply` has 5.3 and 6.2 left). Design (user, 2026-12-16/17): Brave's repo
-> is not in `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no
-> Requires; the post script installs Brave after the install from the vendor folder; a failure
-> never blocks Varanus (decisions.md "Brave install", "Vendor repos").
-> 1) (user action) 5.3: Brave on a real GPU (starts, plays a video, starts after a reboot, no
-> shader cache crash); then write it into docs/research/brave.md (also finishes 6.2) and
-> `/opsx:archive add-brave`. Spec scenarios still "not yet": network set up only inside the
-> installer, a user-picked default browser, a real new Brave release.
+> Next (2026-12-17, tenth session): no OpenSpec change open. `add-brave` is archived
+> (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36 tasks); its specs are now
+> `openspec/specs/web-browser/spec.md` and `openspec/specs/vendor-repos/spec.md`. Design (user,
+> 2026-12-16/17): Brave's repo is not in `profile.json`; `varanus_brave` (Internet, preselected)
+> is a marker pattern with no Requires; the post script installs Brave after the install from the
+> vendor folder; a failure never blocks Varanus (decisions.md "Brave install", "Vendor repos").
+> Pick the next change from item 0 (Baloo default, fontconfig, branding) or the leftovers below.
+> 1) (user action) 5.3 marked "not yet" (user, 2026-12-17): Brave on a real GPU (starts, plays a
+> video, starts after a reboot, no shader cache crash); docs/research/brave.md "Real GPU (task
+> 5.3)". Spec scenarios still "not yet": network set up only inside the installer, a user-picked
+> default browser, a real new Brave release.
 > 2) Not fixed from the 3.9 review (minor, each needs a new `varanus-installer`): if the key
 > import or repo add fails, the notice still names only `sudo zypper install brave-browser`;
 > `pattern-icon() = brave-browser` may not be in Agama's icon set; the source RPM lacks
@@ -488,10 +490,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] The desktop look (`openspec/specs/desktop-kde-look/spec.md`): `varanus-desktop-kde` 0.2.0 and its four
       packages published in `:Core`, VM install from the published repos 100 pass (2026-12-16;
       docs/research/desktop-look.md). Hardware checks (task 6.2) still open
-- [x] Brave and its repo (`openspec/changes/add-brave/`): `varanus-installer` 0.2.6,
+- [x] Brave and its repo (`openspec/changes/archive/2026-12-17-add-brave/`): `varanus-installer` 0.2.6,
       `varanus-base` 0.6.5 and `patterns-varanus` published in `:Core`, ISO Build15.3 VM test
-      from the published repos 131 pass (2026-12-17; docs/research/brave.md). Hardware check
-      (task 5.3) still open
+      from the published repos 131 pass (2026-12-17; docs/research/brave.md). Spec
+      `openspec/specs/web-browser/spec.md`, `vendor-repos/spec.md`; archived 2026-12-17.
+      Hardware check (task 5.3) "not yet"
 - [ ] Follow-up changes, each through OpenSpec: the Baloo default, fontconfig tweaks,
       branding (login screen, splash, wallpaper, GRUB theme)
 - [ ] Release package

@@ -122,4 +122,4 @@ Outcome (user, 2026-12-16): because an unreadable extra repo blocks every instal
 repo leaves the image profile. The Brave pattern becomes a marker with no Requires, and the
 post script adds Brave's repo with the keys from the ISO and installs `brave-browser` after
 the install; if that fails, Varanus installs without Brave and the user is told
-(openspec/changes/add-brave/design.md D1, D3, D10).
+(openspec/changes/archive/2026-12-17-add-brave/design.md D1, D3, D10).

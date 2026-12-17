@@ -338,3 +338,11 @@ run command as "Post script in a container", with the local 0.2.6 and pattern RP
 |---|---|
 | Profile-lock errors from a stale `~/.config/BraveSoftware/Brave-Browser/SingletonLock` | Not reproduced. In every VM run since task 4.2 (Secure Boot on and off, Build15.3 included), Brave starts again after its window is closed and after a logout and login, with no "profile in use", also when the host name changes between boots ("Dock, links and logout"). A crash or power loss with Brave open was not tried |
 | Crashes tied to the GPU shader cache (workaround `--disable-gpu-shader-disk-cache`) | Not testable in the VM: QEMU's display has no GPU, so Brave renders in software and no core dump came from Brave in any run. On a real GPU: task 5.3, not yet (user action) |
+
+## Real GPU (task 5.3): not yet
+
+Marked "not yet" (user, 2026-12-17): no hardware run before `add-brave` was archived. Open,
+on a real GPU: Brave starts from the dock, plays a video, starts again after a reboot, and no
+crash tied to the GPU shader cache (the reported Tumbleweed issue above). The web-browser spec's
+"Brave starts reliably" requirement says "On a real GPU: task 5.3, not yet". Run it with the
+hardware checks of roadmap item 4 (kernel-cachyos on hardware).

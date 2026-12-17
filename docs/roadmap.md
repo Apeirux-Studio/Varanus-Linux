@@ -13,6 +13,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > docs/research/fonts.md (`tests/fonts/locale-test.sh` 8 pass; `render-defaults.sh`). Side
 > finding, out of scope: `zypper addlocale ja` pulls ibus, mozc, mlterm (381 packages); an Agama
 > install in Japanese not yet checked.
+> Branding (2026-12-17, twelfth session): concept sheet saved as reference only in
+> `docs/branding/` (README: palette, splash needs, pre-ship steps). (user action) The user shared
+> two SVGs in chat ("Performance Splash Screen-1", "Tech Branding Splash-2"); they are not in the
+> repo. They look auto-traced (sampled gradients, fragmented paths), so not the "SVG redraw".
+> Next: once the user adds them under `docs/branding/`, render them, check any small text against
+> the openSUSE trademark rule, record them as reference only. Art origin/license still open.
 > Done 2026-12-17 (tenth session): `add-brave` archived
 > (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36); its specs are now
 > `openspec/specs/web-browser/spec.md` and `vendor-repos/spec.md`.
@@ -200,11 +206,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    School Clinic program or an attorney) and an intent-to-use filing for "Varanus OS" in
    Apeirux Studio LLC's name. USPTO searches (2026-12-12, Classes 9/42, `*VARANUS*` in all
    classes) found no live VARANUS mark; reg. 5458992 was cancelled 2024-11-15.
-   Branding concepts (logo, Plymouth splash) were shared in chat, not saved in the repo.
-   Palette sampled from them: navy `#060b12`, surface `#1a2836`, teal `#12a4bc`, deep teal
-   `#0b7285`, steel `#6a8599`, amber `#ec9a1e`, light `#dae4ec`. Contrast: navy text on teal
-   buttons (white on teal fails, 2.97:1); light themes need deep teal. Splash notes: script
-   theme, throbber instead of a progress bar, no text, needs a password-prompt state.
+   Branding concept (logo, Plymouth splash mock) saved 2026-12-17 as reference only:
+   `docs/branding/concept-2026-12.png`; palette, contrast, splash requirements and what must
+   happen before any asset ships (SVG redraw, small mark, artwork origin/license) are in
+   `docs/branding/README.md`.
 2. btrfsmaintenance leftovers, need hardware:
    whether missed monthly balance/scrub fire right at boot (Persistent catch-up), and
    whether scrub hurts game I/O on NVMe (`none` scheduler ignores the idle class). Open

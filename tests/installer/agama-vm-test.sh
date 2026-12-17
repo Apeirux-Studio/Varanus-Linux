@@ -36,6 +36,10 @@
 #   TW_MIRROR=https://ftp.fau.de/opensuse: take Tumbleweed's oss, non-oss and update repos
 #   from that mirror instead of download.opensuse.org, whose MirrorCache redirects can land on
 #   a slow mirror (0.4 MB/s against 27 MB/s, 2026-12-16). Test only; not with our ISO.
+#   BRAVE=on (default) | off | unreachable (openspec add-brave tasks 4.1, 4.1b, 4.1c): Brave
+#   checked, unchecked (the test profile removes pattern varanus_brave), or checked with Brave's
+#   server refused in the live system (/etc/hosts); in that mode the installed system then
+#   installs Brave itself after the first boot.
 #   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
 #   that zypp's requested locales on the installed system follow it.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
@@ -58,8 +62,12 @@ LOCAL_RPMS=${LOCAL_RPMS:-}
 LOCALE=${LOCALE:-}
 KEYMAP=${KEYMAP:-}
 TW_MIRROR=${TW_MIRROR:-}; TW_MIRROR=${TW_MIRROR%/}
+BRAVE=${BRAVE:-on}
+case $BRAVE in on|off|unreachable) ;; *) echo "BRAVE must be on, off or unreachable"; exit 1 ;; esac
+BRAVE_HOST='brave-browser-rpm-release.s3.brave.com'
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
+[ "$BRAVE" = on ] || W=$W-brave-$BRAVE
 USERNAME=gamer
 # First user's password, also the MOK password; throwaway VM only. Letters only: the SDDM login
 # types it by key position, and KEYMAP=de moves the punctuation.
@@ -232,10 +240,10 @@ EOF
   # Test settings, loaded after the package's profile: the repos (only when they differ from
   # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
   python3 - installer/profile.json "$REPO_URL" "$MIRROR" \
-    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" > "$W/test.json" 2> "$W/nrepos" <<'EOF'
+    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" > "$W/test.json" 2> "$W/nrepos" <<'EOF'
 import json, sys
 profile = json.load(open(sys.argv[1]))
-url, mirror, local, locale, keymap = sys.argv[2:7]
+url, mirror, local, locale, keymap, brave = sys.argv[2:8]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
@@ -243,12 +251,14 @@ if mirror == "1" or local:
     # New aliases: Agama keeps a repo it already added when only the URL of its alias changes
     # (seen 2026-12-14: the OBS repos stayed in use, not the mirror).
     prefix = "mirror-" if mirror == "1" else ""
-    # Brave's repo isn't mirrored: the VM uses Brave's server (openspec add-brave design.md D6).
     repos = [dict(r, alias=prefix + r["alias"], url=url.format(p=names[r["alias"]]))
              if r["alias"] in names else r for r in repos]
     if local:
         repos.append({"alias": "varanus-local", "url": local, "allowUnsigned": True, "priority": 90})
     cfg["software"] = {"extraRepositories": repos}
+# Brave unchecked, as a user unchecks it on the software page (seen in task 3.5).
+if brave == "off":
+    cfg.setdefault("software", {})["patterns"] = {"remove": ["varanus_brave"]}
 l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap)) if v}
 if l10n:
     cfg["l10n"] = l10n
@@ -329,14 +339,13 @@ c = json.loads(sys.argv[1])
 sw, sc = c.get("software", {}), c.get("scripts", {})
 checks = {"product Varanus": c.get("product", {}).get("id") == "Varanus",
           "onlyRequired": sw.get("onlyRequired") is True,
-          "4 repos": len(sw.get("extraRepositories", [])) == 4,
-          "Brave repo with 3 keys": [len(r.get("gpgFingerprints", [])) for r in sw.get("extraRepositories", [])
-                                   if r.get("alias") == "brave-browser"] == [3],
+          "3 repos": len(sw.get("extraRepositories", [])) == 3,
+          "no Brave repo": not [r for r in sw.get("extraRepositories", []) if "brave" in r.get("alias", "")],
           "post script by URL": [(s["name"], s.get("url")) for s in sc.get("post", [])]
                                == [("varanus-post", "file:///usr/libexec/varanus-installer/varanus-post.sh")],
           "storage": "storage" in c}
 print(", ".join(k for k, v in checks.items() if not v))' "$c")
-  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 4 repos (Brave's with 3 keys), post script by URL, storage" \
+  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos and no Brave repo, post script by URL, storage" \
     || bad "profile in Agama after the unit lacks: $missing (full: $W/config-after-profile.json)"
   if [ "$PACKAGED" = 1 ]; then
     grep -q 'Configuration loaded from label://OEMDRV/autoinst.json' "$W/load-profile.log" \
@@ -382,6 +391,9 @@ print(json.dumps({"answers": [{"class": "packageProvideError", "data": {"package
     sleep 5; shot kiosk-login
     echo "  screenshot: $W/kiosk-login.ppm (the kiosk logged in, not the login page)"
   fi
+  if [ "$BRAVE" = unreachable ]; then
+    g "echo '127.0.0.1 $BRAVE_HOST' >> /etc/hosts" && echo "  Brave's server refused in the live system"
+  fi
   echo "== agama install (log: $W/install.log)"
   g "nohup bash -c 'agama install; echo rc=\$?' > /var/log/varanus-install.log 2>&1 &" </dev/null
 fi
@@ -398,6 +410,23 @@ grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post sc
 grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
   || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
+# Post script step 6 (openspec add-brave design.md D1, D9, D10).
+case $BRAVE in
+  on) grep -q '^RESULT vendor brave-browser installed: brave-browser' "$W/post.log" \
+        && ok "post: Brave installed after the install" || bad "post: Brave not installed (see $W/post.log)" ;;
+  off) grep -q '^RESULT vendor brave-browser not picked' "$W/post.log" \
+        && ok "post: Brave not picked" || bad "post: Brave not reported as not picked" ;;
+  unreachable)
+    grep -q '^RESULT vendor brave-browser install FAIL: repo and keys kept' "$W/post.log" \
+      && ok "post: Brave failed, repo and keys kept" || bad "post: no Brave failure line"
+    # Unverified (2026-12-17): whether Agama shows this dialog over the MOK one or after it.
+    g "agama questions list" > "$W/questions-vendor.json" 2>&1
+    grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
+      || bad "no Brave notice (see $W/questions-vendor.json)"
+    shot vendor-notice
+    echo "  CHECK the screenshot $W/vendor-notice.ppm" ;;
+esac
+grep -q '^RESULT processes left in the target: none' "$W/post.log" || echo "  post: processes were left in the target and stopped"
 if [ "$SB" = 1 ]; then
   grep -q '^RESULT mok import via .* ok' "$W/post.log" && ok "MOK cert queued" || bad "MOK cert not queued"
   # The MokManager notice: an Agama question left pending for the user (installer/varanus-post.sh 3b).
@@ -485,33 +514,55 @@ inr=$(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^
 echo "  zypper inr --dry-run would add Recommends: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
 g "test -f /usr/etc/zypp/zypp.conf.d/50-varanus.conf" && ok "varanus-settings onlyRequires drop-in present" || bad "no 50-varanus.conf"
 g "zypper -n --no-refresh lr -u" | grep -ci varanus | xargs -I{} echo "  varanus repos in the target: {}"
+brave_checks() {
 # Brave (openspec add-brave, specs/web-browser): from Brave's repo, which matches what Brave's
-# own `zypper addrepo` writes (tests/brave/install-test.sh), with its key trusted.
-grep -q '^i' <<<"$(g "LC_ALL=C zypper -n --no-refresh se -s -i -r brave-browser --match-exact brave-browser")" \
-  && ok "$(g "rpm -q brave-browser") installed from the brave-browser repo" \
-  || bad "brave-browser not installed from the brave-browser repo: $(g "rpm -q brave-browser" 2>&1)"
-brave=$(g "grep -lx '\[brave-browser\]' /etc/zypp/repos.d/*.repo | head -1")
-brave_repo=$(g "cat '$brave'" 2>/dev/null)
-echo "  Brave's repo file ($brave):"; printf '%s\n' "$brave_repo" | sed 's/^/    /'
-missing=""
-# shellcheck disable=SC2016  # a literal $basearch, as Brave's repo file has it
-for want in 'enabled=1' 'autorefresh=1' 'gpgcheck=1' 'name=Brave Browser' \
-    'baseurl=https://brave-browser-rpm-release.s3.brave.com/$basearch' \
-    'gpgkey=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc'; do
-  grep -qxF "$want" <<<"$brave_repo" || missing="$missing [$want]"
-done
-[ -n "$brave_repo" ] && [ -z "$missing" ] && ok "Brave's repo file as Brave writes it (alias, name, autorefresh, URL, gpgcheck, gpgkey)" \
-  || bad "Brave's repo file lacks:${missing:- the whole file}"
-# Before any refresh that could import it: rpm has the key that signs Brave's repo (rpm 4 names
-# gpg-pubkey by the key's last 8 hex digits, rpm 6 by the whole fingerprint), and brave-keyring
-# added its own (docs/research/brave.md).
-keys=$(g "rpm -q gpg-pubkey --qf '%{VERSION} %{SUMMARY}\n'")
-echo "  Brave keys in rpm: $(grep -ci brave <<<"$keys")"
-grep -qi '20038257 ' <<<"$keys" && ok "Brave's signing key (...2003 8257) in rpm after the first boot" \
-  || bad "Brave's signing key not in rpm: $(tr '\n' ';' <<<"$keys")"
-out=$(g "LC_ALL=C zypper -n refresh -f -r brave-browser 2>&1"); rc=$?
-[ "$rc" = 0 ] && ! grep -qi 'signing key' <<<"$out" && ok "zypper -n refresh of Brave's repo: exit 0, no key prompt" \
-  || bad "Brave's repo refresh (exit $rc): $(tail -3 <<<"$out" | tr '\n' ' ')"
+  # own `zypper addrepo` writes (tests/brave/install-test.sh), with its key trusted.
+  grep -q '^i' <<<"$(g "LC_ALL=C zypper -n --no-refresh se -s -i -r brave-browser --match-exact brave-browser")" \
+    && ok "$(g "rpm -q brave-browser") installed from the brave-browser repo" \
+    || bad "brave-browser not installed from the brave-browser repo: $(g "rpm -q brave-browser" 2>&1)"
+  brave=$(g "grep -lx '\[brave-browser\]' /etc/zypp/repos.d/*.repo | head -1")
+  brave_repo=$(g "cat '$brave'" 2>/dev/null)
+  echo "  Brave's repo file ($brave):"; printf '%s\n' "$brave_repo" | sed 's/^/    /'
+  missing=""
+  # shellcheck disable=SC2016  # a literal $basearch, as Brave's repo file has it
+  for want in 'enabled=1' 'autorefresh=1' 'gpgcheck=1' 'name=Brave Browser' \
+      'baseurl=https://brave-browser-rpm-release.s3.brave.com/$basearch' \
+      'gpgkey=https://brave-browser-rpm-release.s3.brave.com/brave-core.asc'; do
+    grep -qxF "$want" <<<"$brave_repo" || missing="$missing [$want]"
+  done
+  [ -n "$brave_repo" ] && [ -z "$missing" ] && ok "Brave's repo file as Brave writes it (alias, name, autorefresh, URL, gpgcheck, gpgkey)" \
+    || bad "Brave's repo file lacks:${missing:- the whole file}"
+  # Before any refresh that could import it: rpm has the key that signs Brave's repo (rpm 4 names
+  # gpg-pubkey by the key's last 8 hex digits, rpm 6 by the whole fingerprint), and brave-keyring
+  # added its own (docs/research/brave.md).
+  keys=$(g "rpm -q gpg-pubkey --qf '%{VERSION} %{SUMMARY}\n'")
+  echo "  Brave keys in rpm: $(grep -ci brave <<<"$keys")"
+  grep -qi '20038257 ' <<<"$keys" && ok "Brave's signing key (...2003 8257) in rpm after the first boot" \
+    || bad "Brave's signing key not in rpm: $(tr '\n' ';' <<<"$keys")"
+  out=$(g "LC_ALL=C zypper -n refresh -f -r brave-browser 2>&1"); rc=$?
+  [ "$rc" = 0 ] && ! grep -qi 'signing key' <<<"$out" && ok "zypper -n refresh of Brave's repo: exit 0, no key prompt" \
+    || bad "Brave's repo refresh (exit $rc): $(tail -3 <<<"$out" | tr '\n' ' ')"
+  unneeded=$(g "LC_ALL=C zypper -n --no-refresh packages --unneeded" | grep -c '| brave-browser ')
+  [ "$unneeded" = 0 ] && ok "brave-browser not listed as unneeded" || bad "zypper lists brave-browser as unneeded"
+}
+case $BRAVE in
+  on) brave_checks ;;
+  off)
+    [ -n "$(g "rpm -qa 'brave*'")" ] && bad "Brave packages installed: $(g "rpm -qa 'brave*'" | tr '\n' ' ')" \
+      || ok "no Brave package"
+    [ -n "$(g "grep -lx '\[brave-browser\]' /etc/zypp/repos.d/*.repo")" ] && bad "a brave-browser repo is in the target" \
+      || ok "no brave-browser repo"
+    grep -Eqi '20038257|6a73cd96|e4b0dca0' <<<"$(g "rpm -q gpg-pubkey --qf '%{VERSION}\n'")" \
+      && bad "a Brave key is in rpm" || ok "no Brave key in rpm" ;;
+  unreachable)
+    g "rpm -q brave-browser" >/dev/null && bad "brave-browser installed although its server was refused" \
+      || ok "no brave-browser after the install"
+    out=$(g "LC_ALL=C zypper -n install brave-browser 2>&1"); rc=$?
+    [ "$rc" = 0 ] && ! grep -qi 'signing key' <<<"$out" \
+      && ok "after the first boot, zypper -n install brave-browser: exit 0, no key prompt" \
+      || bad "zypper -n install brave-browser after the first boot (exit $rc): $(tail -3 <<<"$out" | tr '\n' ' ')"
+    brave_checks ;;
+esac
 opts=$(g "findmnt -no OPTIONS /")
 [[ $opts == *compress=zstd:1* ]] && ok "/ mounted with compress=zstd:1" || bad "/ options: $opts"
 g "grep -E ' / ' /etc/fstab" | sed 's/^/    fstab: /'

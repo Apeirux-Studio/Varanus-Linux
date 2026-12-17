@@ -3,23 +3,38 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, sixth session): `add-brave` (`openspec/changes/add-brave/`, planning
-> done, 20 of 36 tasks; `/opsx:apply` from task 3.7). Design (2026-12-16/17, user): Brave's repo
+> Next (2026-12-17, seventh session): `add-brave` (`openspec/changes/add-brave/`, planning
+> done, 24 of 36 tasks; `/opsx:apply` from task 4.1). Design (2026-12-16/17, user): Brave's repo
 > is not in `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no
 > Requires; the post script installs Brave after the install from the vendor folder; a failure
-> never blocks Varanus (design.md D1, D3, D9, D10). Marker stays in `:Core` (user).
-> 1) 3.7 `tools/vendor-keys-check` + `.github/workflows/vendor-keys.yml` (design.md D8). Known:
-> Brave serves `x86_64/repodata/repomd.xml.asc`; host gpg 2.4.9; Brave's `brave-core.asc` has
-> CRLF line ends and our split key files LF, so compare keys by fingerprint, the `.repo` copy
-> byte for byte (it is LF and identical today). Then 3.8 (/decide; also fix
-> `.claude/rules/rpm-packaging.md` "image profile" line and `.claude/rules/system-config.md`'s
-> `patterns/` line), 3.9, then VM tests 4.1, 4.1b, 4.1c.
-> 2) Before 4.1 (98 min VM runs), consider a container smoke test of post script step 6a/6c
-> against a `zypper --root` target: so far only its text is tested (install test 44 pass).
-> 3) Unverified, checked by 4.1: `zypper --root` from the live ISO works and which `zypp.conf` it
-> reads; `brave-keyring`'s background key updater ends before unmount (step 6a waits up to
-> 120 s for processes rooted in `/mnt` and logs them); Agama's `AutoInstalled` marks. Agama's
-> required-space figure leaves Brave out (about 480 MB low); empty "Desktops" card (Agama 25).
+> never blocks Varanus (decisions.md "Brave install", "Vendor repos"). Marker stays in `:Core`.
+> 1) VM tests, about 98 min each, Secure Boot on: `MIRROR=1 TW_MIRROR=https://ftp.fau.de/opensuse
+> LOCAL_RPMS="build-out/installer build-out/base build-out/patterns" [BRAVE=off|unreachable]
+> tests/installer/agama-vm-test.sh` for 4.1 (default `BRAVE=on`), 4.1b (`off`), 4.1c
+> (`unreachable`). The `BRAVE` modes were added 2026-12-17 and are not yet run: fix what the
+> first runs find. Unknown: in 4.1c with Secure Boot on, how Agama stacks the Brave notice and
+> the MOK notice (the MOK step presses Enter once). Then 4.2, 4.3 and the ship tasks (5.x).
+> 2) Unverified, checked by 4.1: `zypper --root /mnt` on the live ISO sees the target's
+> Tumbleweed repos (the `openSUSE-repos-Tumbleweed` service; the container test used a plain
+> `repo-oss`); Agama's own zypp lock during post scripts (a live-system lock didn't block
+> `--root` in a container); `brave-keyring`'s updater ends or is stopped before unmount (step 6a
+> now stops leftovers after 120 s). Agama's required-space figure leaves Brave out (about 480 MB
+> low); empty "Desktops" card (Agama 25).
+> 3) Not fixed from the 3.9 review (minor): if the key import or repo add fails, the notice
+> still names only `sudo zypper install brave-browser`; `pattern-icon() = brave-browser` may not
+> be in Agama's icon set; the source RPM lacks `vendor-repos/` (obs-build deletes the
+> `.obscpio`; accepted, spec comment).
+> In progress: tasks 3.7, 3.8, 3.9 and 5.5 done 2026-12-17 (sixth session), not pushed to OBS.
+> 3.7: `tools/vendor-keys-check` and `vendor-keys.yml` (weekly, keeps one "Vendor keys" issue);
+> `tests/installer/vendor-keys-test.sh` 7 pass. 5.5: pushed, manual run 50049903395 passed.
+> 3.8: decisions.md "Brave install" rewritten, new "Vendor repos", changed notes in "Browser",
+> "Patterns and recommends", "Installer"; rules fixed. 3.9: review plus a container run of the
+> real post script found four step 6a bugs, all fixed in `varanus-installer` 0.2.6: repo added
+> with autorefresh off (now `addrepo -f`), `--no-recommends` before `install` (zypper exit 2),
+> `rpm --whatprovides "pattern() = x"` never matches (now a `pattern()` provider list), and the
+> not-picked cleanup removed 1 of 3 keys. New `tests/installer/vendor-post-test.sh` (privileged
+> container, three modes) 23 pass; install test 44 pass; docs/research/brave.md "Post script in
+> a container". Local RPMs in `build-out/installer`, `base`, `patterns` are current.
 > In progress: tasks 2.8, 2.9, 3.6, 2.10 done 2026-12-17 (fifth session), not pushed to OBS.
 > 2.8: profile has 3 Varanus repos; marker has no Requires, description names `sudo zypper
 > install brave-browser`. 2.9: `varanus-post.sh` step 6a (picked vendor: `rpm --root /mnt

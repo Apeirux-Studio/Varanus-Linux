@@ -3,25 +3,37 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, fifth session): `add-brave` (`openspec/changes/add-brave/`, planning
-> redone, 16 of 36 tasks; `/opsx:apply` from task 2.8). Redesigned 2026-12-16/17 (user): task 3.5
-> found that an unreadable extra repo blocks every Agama install, even with Brave unchecked. So
-> Brave's repo leaves `profile.json`; `varanus_brave` (category Internet, preselected) is a
-> marker pattern with no Requires; the post script, if it was picked, imports Brave's keys from
-> `/usr/share/varanus-installer/vendor-repos/brave-browser/` into `/mnt`, copies Brave's
-> `.repo`, and runs `zypper --root /mnt -n --no-recommends install brave-browser`. On failure
-> Varanus still installs, repo and keys stay, an Agama notice names `sudo zypper install
-> brave-browser` (design.md D1, D3, D9, D10). Marker stays in `:Core` (user).
-> 1) 2.8 (profile without Brave, marker without Requires), 2.9 (post script step 6, zypper calls
-> in a script file because of the Bash hook), 2.10 (drift tool reads `vendor-repos/`), then 3.6
-> (vendor folder, `%check`), 3.7, 3.8, 3.9, then VM tests 4.1, 4.1b, 4.1c (Brave's server down).
-> 2) Unverified, checked by 4.1: `zypper --root` from the live ISO works (it ships zypper, rpm,
-> gpg2) and reads the live `zypp.conf`; `brave-keyring`'s background key loop doesn't keep
-> `/mnt` busy at unmount; whether Agama marks pattern-pulled packages in `AutoInstalled`.
-> 3) Agama's required-space figure leaves Brave out (about 480 MB low); the software page shows
-> an empty "Desktops" card for our product (Agama 25).
-> Nothing of 2.8 to 2.10 is coded yet; the code from 2.1 to 2.7 still has Brave's repo in the
-> profile and `Requires: brave-browser` in the pattern.
+> Next (2026-12-17, sixth session): `add-brave` (`openspec/changes/add-brave/`, planning
+> done, 20 of 36 tasks; `/opsx:apply` from task 3.7). Design (2026-12-16/17, user): Brave's repo
+> is not in `profile.json`; `varanus_brave` (Internet, preselected) is a marker pattern with no
+> Requires; the post script installs Brave after the install from the vendor folder; a failure
+> never blocks Varanus (design.md D1, D3, D9, D10). Marker stays in `:Core` (user).
+> 1) 3.7 `tools/vendor-keys-check` + `.github/workflows/vendor-keys.yml` (design.md D8). Known:
+> Brave serves `x86_64/repodata/repomd.xml.asc`; host gpg 2.4.9; Brave's `brave-core.asc` has
+> CRLF line ends and our split key files LF, so compare keys by fingerprint, the `.repo` copy
+> byte for byte (it is LF and identical today). Then 3.8 (/decide; also fix
+> `.claude/rules/rpm-packaging.md` "image profile" line and `.claude/rules/system-config.md`'s
+> `patterns/` line), 3.9, then VM tests 4.1, 4.1b, 4.1c.
+> 2) Before 4.1 (98 min VM runs), consider a container smoke test of post script step 6a/6c
+> against a `zypper --root` target: so far only its text is tested (install test 44 pass).
+> 3) Unverified, checked by 4.1: `zypper --root` from the live ISO works and which `zypp.conf` it
+> reads; `brave-keyring`'s background key updater ends before unmount (step 6a waits up to
+> 120 s for processes rooted in `/mnt` and logs them); Agama's `AutoInstalled` marks. Agama's
+> required-space figure leaves Brave out (about 480 MB low); empty "Desktops" card (Agama 25).
+> In progress: tasks 2.8, 2.9, 3.6, 2.10 done 2026-12-17 (fifth session), not pushed to OBS.
+> 2.8: profile has 3 Varanus repos; marker has no Requires, description names `sudo zypper
+> install brave-browser`. 2.9: `varanus-post.sh` step 6a (picked vendor: `rpm --root /mnt
+> --import` keys, copy `.repo`, `zypper --root /mnt -n --no-recommends install`, judged by `rpm
+> -q`; unpicked: remove any repo/key found), 6b (one background Agama notice,
+> `varanusVendorNotice`, log `/var/log/varanus-vendor-notice.log`), 6c (pattern removal);
+> `Requires: rpm, zypper`. 3.6: `installer/vendor-repos/brave-browser/` (Brave's `.repo`
+> byte-identical, 3 keys one per file named by fingerprint, `fingerprints`, `pattern`,
+> `packages`); `%check` fails on key/pin mismatch (checked with a copy missing one key).
+> `tools/local-build` now packs subfolders as `DIR.obscpio` as obs-scm-bridge does (read in
+> obs-scm-bridge 0.8.1 `cpio_directories` and obs-build's `build`; on OBS not yet seen: 5.1).
+> 2.10: drift tool adds vendor repos of preselected patterns from the folders (`VENDORS` env,
+> `/vendor` mount); `--local build-out/patterns --local build-out/base` on 20261215: review=0
+> stale=0, `brave-browser` from `@brave-browser`.
 > In progress: tasks 2.7 and 3.4 done 2026-12-16 (fourth session). 2.7: `tools/recommends-drift`
 > solves the preselected `user_patterns` too and takes `--local DIR` (local builds as a plaindir
 > repo, priority 80); `--local build-out/patterns --local build-out/base` on 20261215: review=0

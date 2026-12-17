@@ -24,6 +24,12 @@ Source6:        80-varanus-installer.preset
 Source7:        cpu-check
 Source8:        varanus-installer-cpu-check.service
 Source9:        50-varanus-cpu-check.conf
+# vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
+# can add (openspec/changes/add-brave/design.md D3). OBS's scm bridge packs it as
+# vendor-repos.obscpio and the build unpacks it into the sources (obs-scm-bridge
+# cpio_directories, obs-build's build); a local build copies it as it is.
+# gpg2: %%check reads the vendor keys' fingerprints.
+BuildRequires:  gpg2
 BuildRequires:  jq
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
@@ -32,15 +38,19 @@ BuildRequires:  pkgconfig(systemd)
 # - agama-cli: `agama config show` / `agama config load` (load-profile, post script).
 # - jq: the post script reads Agama's config.
 # - mokutil: the post script queues the kernel-cachyos certificate.
+# - rpm, zypper: the post script imports a picked vendor's keys into the target and
+#   installs its apps there with --root.
 # - shadow: the post script's `usermod -R /mnt` (the target may have no usermod).
 # - util-linux: mount, umount and mountpoint in the post script.
 Requires:       agama
 Requires:       agama-cli
 Requires:       jq
 Requires:       mokutil
+Requires:       rpm
 Requires:       shadow
 Requires:       systemd
 Requires:       util-linux
+Requires:       zypper
 BuildArch:      noarch
 
 %description
@@ -49,21 +59,28 @@ is meant for the ISO only, not for installed systems.
 
 - The Varanus product (varanus.yaml in Agama's products.d): SELinux as the
   only pattern, an explicit package list headed by varanus-base and both
-  kernels, the Brave browser, classic GRUB, and Tumbleweed's btrfs snapshot
-  layout.
+  kernels, the Brave browser as a choice in the software step (checked by
+  default), classic GRUB, and Tumbleweed's btrfs snapshot layout.
 - An image profile, loaded at boot by varanus-installer-profile.service before
   the user reaches the web UI: the Varanus product, onlyRequired (no
   Recommends, as on Varanus), the Varanus repositories with their signing key
-  fingerprint, Brave's repository as Brave's own instructions add it (alias
-  brave-browser) with the fingerprints of the three keys Brave publishes, and
-  / mounted with compress=zstd:1 (Agama ignores a product's
+  fingerprint, and / mounted with compress=zstd:1 (Agama ignores a product's
   mount options). It only loads the settings; nothing is installed until the
-  user starts the installation.
+  user starts the installation. No vendor repository is in it, so no
+  vendor's server can stop an installation.
 - A post-install script: adds the first user to the gamemode and lact groups,
   queues the kernel-cachyos Secure Boot certificate with that user's password
   for MokManager, sets the default boot kernel with varanus-secureboot, and
   removes the SELinux pattern packages (their contents stay, required by
-  varanus-base). Its log is %{_localstatedir}/log/varanus-post.log in the installer.
+  varanus-base). If the user picked a vendor's app in the software step
+  (Brave), it adds that vendor's repository to the new system with the
+  vendor's keys shipped here and installs the app; if that fails, Varanus
+  still installs and a notice names the command that adds the app later.
+  Then it removes the Varanus pattern packages. Its log is
+  %{_localstatedir}/log/varanus-post.log in the installer.
+- Vendor repositories (vendor-repos/, under %{_datadir}/varanus-installer):
+  for each, the vendor's own .repo file, its public keys, their pinned
+  fingerprints, the pattern that picks it and the packages to install.
 - A CPU check at boot: on a CPU below x86-64-v3 the installer doesn't start
   (gdm and agama-autoinstall are skipped) and the text console explains why.
 
@@ -88,6 +105,11 @@ mkdir -p %{buildroot}%{_unitdir}/agama-autoinstall.service.d
 ln -s ../gdm.service.d/50-varanus-cpu-check.conf \
   %{buildroot}%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
 
+# Vendor folders: files 0644, folders 0755, whatever the checkout's modes.
+cp -r %{_sourcedir}/vendor-repos %{buildroot}%{_datadir}/varanus-installer/
+find %{buildroot}%{_datadir}/varanus-installer/vendor-repos -type d -exec chmod 0755 {} +
+find %{buildroot}%{_datadir}/varanus-installer/vendor-repos -type f -exec chmod 0644 {} +
+
 %check
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/load-profile
@@ -97,12 +119,39 @@ bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
 # profile that sets any scripts replaces ours, and then needs only this one entry to keep
 # it (docs/research/installer.md "A user's profile replaces our scripts").
 jq -e '.product.id == "Varanus" and .software.onlyRequired
-       and (.software.extraRepositories | length) == 4
-       and ([.software.extraRepositories[] | select(.alias == "brave-browser")
-             | .gpgFingerprints | length] == [3])
+       and ([.software.extraRepositories[].alias]
+            == ["varanus-core", "varanus-gaming", "varanus-kernel"])
        and .scripts.post == [{"name": "varanus-post", "chroot": false,
          "url": "file://%{_libexecdir}/varanus-installer/varanus-post.sh"}]' \
   %{SOURCE2} >/dev/null
+
+# Vendor folders (design.md D3): the keys shipped and the fingerprints pinned are the same
+# set, one key per file (the post script imports every key in keys/), and each folder has
+# what the post script reads: one .repo file named and sectioned as the folder, a pattern
+# and packages.
+export GNUPGHOME=$(mktemp -d)
+n=0
+for d in %{buildroot}%{_datadir}/varanus-installer/vendor-repos/*/; do
+  a=$(basename "$d")
+  bad() { echo "vendor-repos/$a: $*"; exit 1; }
+  [ "$(ls "$d" | grep '\.repo$')" = "$a.repo" ] || bad "needs exactly one .repo file, $a.repo"
+  grep -qx "\[$a\]" "$d$a.repo" || bad "$a.repo has no [$a] section"
+  grep -Eqx '[a-z0-9_]+' "$d/pattern" || bad "pattern is not one pattern name"
+  grep -Eq '^[a-z0-9]' "$d/packages" || bad "packages names no package"
+  : >"$GNUPGHOME/shipped"
+  for k in "$d"keys/*.asc; do
+    [ -f "$k" ] || bad "no key files"
+    [ "$(gpg --show-keys --with-colons "$k" | grep -c '^pub:')" = 1 ] || bad "$k: not one key"
+    gpg --show-keys --with-colons "$k" |
+      awk -F: '$1 == "pub" {p = 1} $1 == "fpr" && p {print $10; exit}' >>"$GNUPGHOME/shipped"
+  done
+  shipped=$(sort "$GNUPGHOME/shipped")
+  pinned=$(sort "$d/fingerprints")
+  [ "$shipped" = "$pinned" ] || bad "key files ($(echo $shipped)) and fingerprints ($(echo $pinned)) differ"
+  n=$((n + 1))
+done
+[ "$n" -ge 1 ] || { echo "no vendor folders"; exit 1; }
+rm -rf "$GNUPGHOME"
 
 %pre
 %service_add_pre varanus-installer-profile.service varanus-installer-cpu-check.service

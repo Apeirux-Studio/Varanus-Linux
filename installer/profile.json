@@ -17,16 +17,6 @@
         "alias": "varanus-kernel",
         "url": "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Kernel/x86_64_v3/",
         "gpgFingerprints": ["0D985E0046888A1368D57B7092F2ED99017F0948"]
-      },
-      {
-        "alias": "brave-browser",
-        "name": "Brave Browser",
-        "url": "https://brave-browser-rpm-release.s3.brave.com/$basearch",
-        "gpgFingerprints": [
-          "DBF1A116C220B8C7164F98230686B78420038257",
-          "47D32A74E9A9E013A4B4926C68D513D36A73CD96",
-          "B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0"
-        ]
       }
     ]
   },

@@ -4,13 +4,23 @@ Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 - Update to 0.2.6:
   * Offer the Brave browser in the software step, checked by
     default (pattern varanus_brave from patterns-varanus). The
-    user can uncheck it. Brave comes from Brave's own repository:
-    the image profile adds it as Brave's instructions do (alias
-    brave-browser) and trusts the three keys Brave publishes, so
-    the installed system gets Brave's updates with no key prompt.
-  * Post script: remove the Varanus pattern packages after the
-    install, keeping their apps as installed by the user; if
-    Brave wasn't picked, remove Brave's repository and keys.
+    user can uncheck it. Brave comes from Brave's own repository,
+    which the installer never loads, so Brave's server can't stop
+    an installation: the image profile has only the Varanus
+    repositories.
+  * Post script: if Brave was picked, import Brave's keys into
+    the new system, add Brave's repository as Brave's
+    instructions do (alias brave-browser) and install
+    brave-browser. If that fails, Varanus still installs, the
+    repository and keys stay, and a notice names the command
+    that installs Brave later. Then remove the Varanus pattern
+    packages, keeping their apps as installed by the user. If
+    Brave wasn't picked, the new system has no Brave repository
+    or key.
+  * Ship vendor-repos/brave-browser: Brave's own .repo file, its
+    three public keys and their pinned fingerprints; the build
+    fails if the keys and the fingerprints differ.
+  * Require rpm and zypper (post script).
   * Ship the CPU check drop-in once; agama-autoinstall's copy is
     now a symlink to gdm's.
 

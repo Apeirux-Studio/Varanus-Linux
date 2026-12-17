@@ -12,7 +12,9 @@
 # installer's software step (Agama user_patterns); the installer's post script
 # removes them after the install, so an installed Varanus system has no patterns
 # (docs/decisions.md "Patterns and recommends", "Brave install"). Tumbleweed users
-# may install them and keep them (varanus-unpattern leaves patterns-varanus-*).
+# may install them and keep them (varanus-unpattern leaves patterns-varanus-*); a
+# pattern for a vendor's app (varanus_brave) is a marker for the installer and
+# installs nothing there.
 # Each pattern provides what libsolv and Agama read: pattern() (the name),
 # pattern-category() (URL-encoded heading), pattern-order(), pattern-icon() and
 # pattern-visible(), as Tumbleweed's patterns-* packages do.
@@ -39,15 +41,21 @@ Provides:       pattern-category() = Internet
 Provides:       pattern-icon() = brave-browser
 Provides:       pattern-order() = 1000
 Provides:       pattern-visible()
-# Requires, not Recommends: Varanus runs with solver.onlyRequires = true.
-# brave-browser comes from Brave's own repo, which the installer's image profile
-# adds (docs/decisions.md "Browser").
-Requires:       brave-browser
+# No Requires: a marker for the installer's choice. brave-browser is in Brave's
+# own repo, which Agama never loads, so that Brave's server can't stop an
+# install. The installer's post script sees this package on the new system,
+# adds Brave's repo and keys, and installs brave-browser
+# (openspec/changes/add-brave/design.md D1, D10).
 
 %description brave
 Brave, a web browser that blocks ads and trackers, from Brave's own
 repository. It updates with the rest of the system. Uncheck it to install
 no web browser; you can install any browser later.
+
+This pattern is a choice in the Varanus installer; outside the installer
+it installs nothing. To add Brave to an installed system, add Brave's
+repository as Brave's instructions say, then run:
+sudo zypper install brave-browser
 
 %prep
 cp %{SOURCE0} .

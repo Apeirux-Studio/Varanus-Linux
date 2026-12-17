@@ -25,6 +25,10 @@ tools/tw rpm -qp --requires --recommends build-out/<pkg>/<name>-*.rpm
 - The output names the RPMs and lists rpmlint findings. Full log: `build-out/<pkg>/build.log`.
   On failure read the log's tail and search it for `error:`; don't dump the whole log.
 - Fresh root each build. Downloads are cached in the `varanus-buildcache` volume.
+- A subfolder of a package dir (e.g. `installer/vendor-repos/`) reaches the build as
+  `%{_sourcedir}/DIR`: OBS's scm bridge packs it as `DIR.obscpio`, obs-build unpacks it, and
+  `tools/local-build` packs it the same way. It has no `Source:` tag (2026-12-17, from the
+  bridge's and obs-build's code; not yet seen on OBS).
 - Limitation: standalone obs-build doesn't set `%_repository`, so prjconf blocks
   guarded by `%if "%_repository" == "x86_64_v3"` (our Optflags) don't apply locally.
   Use `osc build` against the project to test optimised builds.

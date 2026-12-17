@@ -23,12 +23,14 @@ software:
   # (agama-manager set_selinux_config). The post script removes the pattern packages.
   mandatory_patterns: [selinux]
   optional_patterns: []
-  # The choices in the installer's software step: Varanus patterns (patterns/), each
-  # requiring its apps. The post script removes the pattern packages after the install, so
-  # the installed system has none (decisions.md "Brave install").
+  # The choices in the installer's software step: Varanus patterns (patterns/). The post
+  # script removes the pattern packages after the install, so the installed system has none
+  # (decisions.md "Brave install"). A vendor app's pattern requires nothing: it marks the
+  # choice, and the post script adds the vendor's repo and installs the app after the install
+  # (vendor-repos/; openspec/changes/add-brave/design.md D1).
   user_patterns:
-    # Brave, from Brave's own repo (the image profile adds it), checked by default. The
-    # user can uncheck it: Varanus installs no browser the user didn't keep.
+    # Brave, from Brave's own repo, checked by default. The user can uncheck it: Varanus
+    # installs no browser the user didn't keep.
     - name: varanus_brave
       selected: true
   mandatory_packages:

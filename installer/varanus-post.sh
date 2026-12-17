@@ -9,8 +9,9 @@
 #      and tell the user about the MokManager screen (an Agama question, in the background)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
-#   6. remove the Varanus patterns the user picked in the software step, keeping their apps,
-#      and remove Brave's repo and keys when Brave wasn't picked
+#   6. install the vendor apps (Brave) the user picked in the software step from their
+#      vendors' repos, with keys from the ISO, and tell the user if that fails; then remove
+#      the Varanus pattern packages, keeping their apps
 # The password is never printed: the log only says whether it was readable.
 exec >/var/log/varanus-post.log 2>&1
 echo "== varanus-post $(date -Is)"
@@ -19,6 +20,18 @@ user=$(jq -r '.user.userName // empty' <<<"$cfg")
 hashed=$(jq -r '.user.hashedPassword // false' <<<"$cfg")
 pw=$(jq -r '.user.password // empty' <<<"$cfg")
 echo "RESULT user=$user hashedPassword=$hashed password_readable=$([ -n "$pw" ] && echo yes || echo no)"
+
+# /proc, /sys and /dev in the target, for chrooted tools and package scriptlets (steps 5, 6).
+bound=()
+bind_target() {
+  bound=()
+  for d in proc sys dev; do
+    mountpoint -q "/mnt/$d" || { mount --rbind "/$d" "/mnt/$d" && mount --make-rslave "/mnt/$d" && bound+=("$d"); }
+  done
+}
+unbind_target() {
+  for d in "${bound[@]}"; do umount -R "/mnt/$d" || echo "-- umount /mnt/$d FAIL"; done
+}
 
 # The installer's own usermod, run on the target with -R: with onlyRequired the target may
 # have no shadow package (no usermod), as seen 2026-12-10.
@@ -92,12 +105,9 @@ echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep
 # highest. Run the rule in the target here: with the cert only pending it picks
 # kernel-default, and the unit moves to kernel-cachyos at the first boot after enrollment.
 # mokutil needs efivarfs, rpm and findmnt need /proc and /dev.
-bound=()
-for d in proc sys dev; do
-  mountpoint -q "/mnt/$d" || { mount --rbind "/$d" "/mnt/$d" && mount --make-rslave "/mnt/$d" && bound+=("$d"); }
-done
+bind_target
 echo "-- default: $(chroot /mnt varanus-secureboot default 2>&1 | tr '\n' ' ')"
-for d in "${bound[@]}"; do umount -R "/mnt/$d"; done
+unbind_target
 echo "RESULT default boot entry: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
 
 # 4. SELinux: Agama writes security=selinux only when the "selinux" pattern is selected
@@ -109,12 +119,107 @@ echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.a
 chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
 
-# 6. Varanus patterns (decisions.md "Brave install", "Patterns and recommends"): the choices
+# 6a. Vendor apps (openspec/changes/add-brave/design.md D1, D3, D10; decisions.md "Brave
+# install"). Agama never loads a vendor's repo, so no vendor's server can stop an install.
+# Each folder in vendor-repos/ is one vendor repo: `pattern` (the marker pattern that picks
+# it), the vendor's own .repo file, `keys/` (pinned by the package's %check), and
+# `packages` (what to install). For a picked one, in this order:
+#   - import its keys into the target's rpm database, so the first refresh trusts the
+#     vendor's signature with no question and no key fetched from the network;
+#   - copy its .repo file to the target;
+#   - install its packages with zypper --root from this live system, which has the network.
+#     --no-recommends: zypper --root may read this system's zypp.conf, not the target's.
+# Any failure leaves the repo and keys on the target (the user picked the app) and ends in
+# one notice naming the command to run after the restart. Not picked: the target must hold
+# no repo and no key of that vendor; any found is removed.
+vendor_dir=/usr/share/varanus-installer/vendor-repos
+missing=()
+bind_target
+for d in "$vendor_dir"/*/; do
+  [ -f "$d/pattern" ] || continue
+  alias=$(basename "$d")
+  pat=$(tr -d '[:space:]' <"$d/pattern")
+  mapfile -t pkgs < <(grep -Ev '^[[:space:]]*(#|$)' "$d/packages")
+  mapfile -t fprs < <(grep -Ev '^[[:space:]]*(#|$)' "$d/fingerprints" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+  repofiles=("$d"*.repo)
+  repofile=${repofiles[0]}
+  if chroot /mnt rpm -q --whatprovides "pattern() = $pat" >/dev/null 2>&1; then
+    echo "-- vendor $alias: picked ($pat): ${pkgs[*]}"
+    ok=true
+    if rpm --root /mnt --import "$d"/keys/*; then
+      echo "-- vendor $alias: keys imported"
+    else
+      echo "-- vendor $alias: key import FAIL"; ok=false
+    fi
+    if install -Dm 0644 "$repofile" "/mnt/etc/zypp/repos.d/${repofile##*/}"; then
+      echo "-- vendor $alias: repo file ${repofile##*/} added"
+    else
+      echo "-- vendor $alias: repo file FAIL"; ok=false
+    fi
+    if [ "$ok" = true ]; then
+      # Judged by rpm -q, not the exit code: zypper exits 106 when another repo couldn't be
+      # refreshed although the install went through.
+      zypper --root /mnt -n --no-recommends install "${pkgs[@]}"
+      echo "-- vendor $alias: zypper exit $?"
+      chroot /mnt rpm -q "${pkgs[@]}" || ok=false
+    fi
+    if [ "$ok" = true ]; then
+      echo "RESULT vendor $alias installed: ${pkgs[*]}"
+    else
+      app=$(chroot /mnt rpm -q --whatprovides "pattern() = $pat" --qf '%{SUMMARY}\n' 2>/dev/null | head -1)
+      missing+=("${app:-${pkgs[*]}}: sudo zypper install ${pkgs[*]}")
+      echo "RESULT vendor $alias install FAIL: repo and keys kept"
+    fi
+  else
+    left=0
+    for f in /mnt/etc/zypp/repos.d/*.repo; do
+      grep -qxF "[$alias]" "$f" 2>/dev/null && rm -f "$f" && echo "-- vendor $alias: removed $f" && left=$((left + 1))
+    done
+    rm -rf "/mnt/var/cache/zypp/raw/$alias" "/mnt/var/cache/zypp/solv/$alias" \
+      "/mnt/var/cache/zypp/packages/$alias"
+    # rpm names a key gpg-pubkey-<last 8 hex digits of the fingerprint> (rpm 4) or the whole
+    # fingerprint (rpm 6): match both.
+    while read -r k v; do
+      for f in "${fprs[@]}"; do
+        if [ "$v" = "$f" ] || [ "$v" = "${f: -8}" ]; then
+          chroot /mnt rpm -e "$k" && echo "-- vendor $alias: removed key $k" && left=$((left + 1))
+        fi
+      done
+    done < <(chroot /mnt rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{VERSION}\n' 2>/dev/null)
+    echo "RESULT vendor $alias not picked: repo files and keys found and removed: $left"
+  fi
+done
+# brave-keyring's %post starts a key updater in the background, which waits for rpm's lock:
+# don't leave it running in the target when Agama unmounts it (design.md "Risks").
+for _ in $(seq 60); do
+  busy=$(for p in /proc/[0-9]*; do [ "$(readlink "$p/root" 2>/dev/null)" = /mnt ] && cat "$p/comm"; done | sort -u | tr '\n' ' ')
+  [ -z "$busy" ] && break
+  sleep 2
+done
+echo "RESULT processes left in the target: ${busy:-none}"
+unbind_target
+
+# 6b. Tell the user about a picked vendor app that couldn't be installed (design.md D10), in
+# the background as the MOK notice (3b).
+if [ "${#missing[@]}" -gt 0 ]; then
+  notice=$(printf '%s\n' "${missing[@]}" | jq -Rn '[inputs | split(": ")] as $m | {
+    class: "varanusVendorNotice",
+    text: ("Varanus is installed, but an app you picked could not be downloaded from its "
+      + "publisher: " + ([$m[][0]] | join(", ")) + ". After the computer restarts and is "
+      + "online, install it from a terminal with: " + ([$m[][1:] | join(": ")] | join("; "))),
+    actions: [{id: "ok", label: "OK"}],
+    defaultAction: "ok"}')
+  setsid -f agama questions ask <<<"$notice" >/var/log/varanus-vendor-notice.log 2>&1 \
+    && echo "RESULT vendor notice asked" || echo "RESULT vendor notice FAIL"
+fi
+
+# 6c. Varanus patterns (decisions.md "Brave install", "Patterns and recommends"): the choices
 # in the software step are patterns-varanus-* packages. Remove them, so the installed system
 # has no patterns. What a pattern pulls in is marked auto-installed, and once the pattern is
 # gone zypper would list it as unneeded (docs/research/unpattern.md). So first take the
 # packages each pattern requires out of AutoInstalled: they count as installed by the user,
-# as with `zypper in brave-browser`, and their own dependencies stay required by them.
+# and their own dependencies stay required by them. A vendor app's marker requires nothing,
+# and zypper install (6a) already marks the app as installed by the user.
 auto=/mnt/var/lib/zypp/AutoInstalled
 mapfile -t pats < <(chroot /mnt rpm -qa --qf '%{NAME}\n' 'patterns-varanus-*' | sort)
 echo "-- patterns: ${pats[*]:-none}"
@@ -134,22 +239,4 @@ if [ "${#pats[@]}" -gt 0 ]; then
     && echo "RESULT varanus pattern packages removed" || echo "RESULT varanus pattern removal FAIL"
 fi
 
-# 6b. Brave unchecked: the image profile adds Brave's repo for every install, so the solver
-# can offer Brave. If the user didn't keep Brave, take its repo, caches and keys off the
-# target: nothing of Brave's stays on a system that didn't choose it.
-if chroot /mnt rpm -q brave-browser >/dev/null 2>&1; then
-  echo "RESULT brave installed: repo kept"
-else
-  for f in /mnt/etc/zypp/repos.d/*.repo; do
-    grep -qx '\[brave-browser\]' "$f" 2>/dev/null && rm -f "$f" && echo "-- brave: removed $f"
-  done
-  rm -rf /mnt/var/cache/zypp/raw/brave-browser /mnt/var/cache/zypp/solv/brave-browser \
-    /mnt/var/cache/zypp/packages/brave-browser
-  # Brave's keys (design.md D3), by short id, if libzypp put them into the target's rpm database.
-  for k in $(chroot /mnt rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' 2>/dev/null |
-             grep -E '^gpg-pubkey-(20038257|6a73cd96|e4b0dca0)-'); do
-    chroot /mnt rpm -e "$k" && echo "-- brave: removed key $k"
-  done
-  echo "RESULT brave not installed: repo files left $(grep -lx '\[brave-browser\]' /mnt/etc/zypp/repos.d/*.repo 2>/dev/null | wc -l)"
-fi
 exit 0

@@ -7,9 +7,11 @@
 # unit runs before agama-autoinstall.service) and so takes precedence. A later load replaces
 # list values: a `scripts` key in it replaces ours, so such a profile has to repeat the
 # varanus-post entry (research note "A user's profile replaces our scripts"), and a
-# `software.extraRepositories` key replaces our repos, Brave's included, so it has to repeat
-# the ones it wants (installer.md, the finding after the boot-only runs).
-#   /usr/share/varanus-installer/profile.json: product, onlyRequired, our repos and Brave's,
+# `software.extraRepositories` key replaces our repos, so it has to repeat the ones it wants
+# (installer.md, the finding after the boot-only runs). Vendor repos such as Brave's are not
+# in the profile: Agama never loads them, the post script adds a picked one after the
+# install (openspec/changes/add-brave/design.md D1).
+#   /usr/share/varanus-installer/profile.json: product, onlyRequired, the three Varanus repos,
 #   storage, and the post script by file:// URL (/usr/libexec/varanus-installer/varanus-post.sh)
 # The profile is JSON, which can't carry comments; the reasons for its settings are in
 # varanus-installer.spec.

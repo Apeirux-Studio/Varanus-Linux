@@ -9,6 +9,7 @@
 #   <out>/snapshot     the Tumbleweed snapshot (openSUSE-release version) both were solved on
 # The package sets come from tools/recommends-drift as STOCK=... and VARANUS=... (env);
 # LOCAL=N says /local/0 .. /local/N-1 hold local RPM builds to solve with (--local).
+# VENDORS="ALIAS ..." names the folders in /vendor (installer/vendor-repos) whose repo to add.
 #
 #   recommends-drift-solve OUTDIR
 set -euo pipefail
@@ -30,11 +31,12 @@ for sub in Core Gaming Kernel; do
   # Metadata only, nothing is installed: no gpgcheck needed for a dry run.
   $Z -n -q ar -G -p 90 "$OBS/$sub/x86_64_v3/" "varanus-$sub" >/dev/null
 done
-# The product installs brave-browser from Brave's repo, added as in the image profile
-# (installer/profile.json): same alias and URL, default priority. tools/recommends-drift
-# checks which of its packages each solve takes.
-# shellcheck disable=SC2016  # a literal $basearch, for zypp to expand
-$Z -n -q ar -G 'https://brave-browser-rpm-release.s3.brave.com/$basearch' brave-browser >/dev/null
+# Vendor repos of the preselected vendor apps (Brave's), from the vendor's own .repo file, as
+# the installer's post script adds them: same alias and URL, default priority.
+# tools/recommends-drift checks which of their packages each solve takes.
+for v in ${VENDORS:-}; do
+  $Z -n -q ar -G "/vendor/$v/$v.repo" >/dev/null
+done
 # Local builds (tools/recommends-drift --local) win over the OBS packages: priority 80.
 for ((i = 0; i < ${LOCAL:-0}; i++)); do
   $Z -n -q ar -G -p 80 -t plaindir "dir:/local/$i" "local-$i" >/dev/null

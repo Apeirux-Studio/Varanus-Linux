@@ -18,7 +18,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > two SVGs in chat ("Performance Splash Screen-1", "Tech Branding Splash-2"); they are not in the
 > repo. They look auto-traced (sampled gradients, fragmented paths), so not the "SVG redraw".
 > Next: once the user adds them under `docs/branding/`, render them, check any small text against
-> the openSUSE trademark rule, record them as reference only. Art origin/license still open.
+> the openSUSE trademark rule, record them as reference only. The user also sent two WebP versions (splash alone, and the sheet
+> again): no "openSUSE" text in either; text is only "VARANUS OS", the tagline and "Initializing
+> system...". Not saved in the repo yet. Art origin/license still open.
 > Done 2026-12-17 (tenth session): `add-brave` archived
 > (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36); its specs are now
 > `openspec/specs/web-browser/spec.md` and `vendor-repos/spec.md`.

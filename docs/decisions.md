@@ -961,6 +961,24 @@ whole look. Plasma falls back by itself: tried in a VM on Plasma 6.8.4 with only
 removed (KWin logs "Could not locate decoration plugin" and uses Breeze). Panel Colorizer,
 BeautyLine and the panel theme stay required by the look.
 
+### Baloo default: file names only, game folders excluded, a vendor baloofilerc (2026-12-18)
+Plasma's file search (Baloo) stays installed and on, but by default it indexes file names only
+and never the folders games are installed in. `varanus-desktop-kde-settings` ships
+`/usr/etc/xdg/baloofilerc` with `only basic indexing=true` and `exclude folders` listing
+`~/Games` (Lutris and Heroic) and the hidden Steam, Lutris, Bottles, Heroic and Wine folders,
+native and Flatpak. The hidden ones are skipped by stock Baloo; listing them keeps them out if
+the user turns on hidden folders. A user's `~/.config/baloofilerc` wins (System Settings >
+File Search). Evidence: docs/research/baloo.md; details in the `add-baloo-default` change.
+If the VM shows `baloo_file` doesn't read `/usr/etc/xdg` in the session, the file moves to
+`/etc/xdg` as `%config(noreplace)`, as `kwalletrc`.
+Reason: installing or updating a game doesn't set off indexing I/O while the user plays, and
+search by name keeps working. Chosen by the user (2026-12-12; the full folder list 2026-12-18).
+Alternatives considered: stock Baloo (content indexing, `~/Games` indexed); only `~/Games`
+excluded (the one folder indexed today; rejected for the hidden-folder case); Baloo off or
+removed (Dolphin and the launcher lose search by name, and turning it on would take an
+install); the file in `varanus-settings` (Baloo is KDE's, "Desktop"); a first-login script
+writing the user's file (a frozen copy per user that later fixes don't reach).
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

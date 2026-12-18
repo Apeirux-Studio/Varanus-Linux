@@ -78,6 +78,24 @@ check "Plasma's app menu lists Dolphin and Konsole" \
   test "$(grep -cE 'org\.kde\.(dolphin|konsole)\.desktop' <<<"$menu")" -ge 2
 
 check "KWallet off by default" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
+# Baloo default (openspec add-baloo-default): read as a new user with the login profile's
+# XDG_CONFIG_DIRS, which names /usr/etc/xdg (docs/research/baloo.md).
+login_dirs=$(bash -lc 'echo "$XDG_CONFIG_DIRS"')
+baloo_home=$(mktemp -d)
+baloo() { HOME=$baloo_home XDG_CONFIG_DIRS=$login_dirs QT_QPA_PLATFORM=offscreen \
+            balooctl6 config list "$1" 2>/dev/null; }
+check "Baloo's vendor file is in varanus-desktop-kde-settings" \
+  test "$(rpm -qf --qf '%{NAME}' /usr/etc/xdg/baloofilerc)" = varanus-desktop-kde-settings
+check "login profile's XDG_CONFIG_DIRS names /usr/etc/xdg ($login_dirs)" \
+  grep -qw /usr/etc/xdg <<<"${login_dirs//:/ }"
+check "file search: content indexing off" test "$(baloo contentIndexing)" = no
+check "file search: ~/Games excluded" grep -qx "\s*$baloo_home/Games/" <<<"$(baloo excludeFolders)"
+check "file search: Steam's folder excluded" \
+  grep -qx "\s*$baloo_home/.local/share/Steam/" <<<"$(baloo excludeFolders)"
+mkdir -p "$baloo_home/.config"
+printf '[General]\nonly basic indexing=false\n' > "$baloo_home/.config/baloofilerc"
+check "a user's baloofilerc wins (content indexing on)" test "$(baloo contentIndexing)" = yes
+rm -f "$baloo_home/.config/baloofilerc"
 check "flathub is a system remote" grep -qw flathub <<<"$(flatpak remotes --system 2>/dev/null)"
 check "Myrlyn's root wrapper has sudo" bash -c 'test -x /usr/bin/myrlyn-sudo && command -v sudo >/dev/null'
 check "xdg-open for links from apps and games (varanus-base)" quiet command -v xdg-open
@@ -202,6 +220,7 @@ gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
 check "removing kate removes only Kate and varanus-desktop-kde (got: $gone)" \
   test "$gone" = "kate kate-plugins varanus-desktop-kde "
 check "KWallet stays off after that" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
+check "and file search still skips content" test "$(baloo contentIndexing)" = no
 check "and the login theme stays breeze" \
   grep -qx 'Current=breeze' /usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf
 dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?

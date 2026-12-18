@@ -1,0 +1,47 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: File search indexes names, not content, by default
+For a user who hasn't changed it, Plasma's file search SHALL index file names and SHALL NOT
+read file content. Search by name SHALL keep working. A user who turns content indexing on in
+the File Search settings SHALL get it, with no install, and updates SHALL NOT turn it off
+again. Removing a default app SHALL NOT turn content indexing back on.
+Verified by: not yet (container evidence only: docs/research/baloo.md, `only basic indexing`
+stops content terms; the session and the installed package are not tested yet).
+
+#### Scenario: New user
+- **WHEN** a new user logs in and Baloo has finished its first pass over `$HOME`
+- **THEN** a file in `~/Documents` is found by its name and not by a word inside it
+
+#### Scenario: User turns content indexing on
+- **WHEN** the user turns on file content indexing in Plasma's File Search settings
+- **THEN** a word inside a file in `~/Documents` finds that file, and it still does after a `zypper dup`
+
+#### Scenario: Default app removed
+- **WHEN** the user runs `zypper rm kate`, which also removes varanus-desktop-kde
+- **THEN** file search still indexes names only
+
+### Requirement: File search skips game folders
+Plasma's file search SHALL NOT index the folders games are installed in: `~/Games` (Lutris and
+Heroic), and Steam's, Lutris', Bottles', Heroic's and Wine's own folders, native and Flatpak,
+even if the user turns on hidden-folder indexing. A user SHALL be able to remove a folder from
+that list in the File Search settings, and their list SHALL win over later updates.
+Verified by: not yet (container evidence only: docs/research/baloo.md, `~/Games` excluded
+through a vendor file; the session and the installed package are not tested yet).
+
+#### Scenario: Game installed in ~/Games
+- **WHEN** a user installs a game with Lutris into `~/Games` and Baloo runs
+- **THEN** no file under `~/Games` is in the index
+
+#### Scenario: Hidden folders turned on
+- **WHEN** the user turns on hidden-folder indexing and Steam has games in `~/.local/share/Steam`
+- **THEN** no file under `~/.local/share/Steam` is in the index
+
+#### Scenario: User edits the list
+- **WHEN** the user removes `~/Games` from the excluded folders in the File Search settings
+- **THEN** Baloo indexes `~/Games` for that user, and still does after a `zypper dup`
+
+#### Scenario: Existing install updated
+- **WHEN** a system installed before this change, whose user never changed Baloo's settings, runs `zypper dup`
+- **THEN** from the user's next login, files under game folders leave the index and files changed after that are indexed by name only

@@ -11,7 +11,7 @@
 %define lnf_id io.github.nwyfre.varanus.desktop
 %define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.2.0
+Version:        0.3.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -31,6 +31,7 @@ Source11:       Varanus.colorscheme
 Source12:       Varanus.profile
 Source13:       konsolerc
 Source14:       varanus-launcher.svg
+Source15:       baloofilerc
 # Owns the launcher icon's directories, for the build's file list check.
 BuildRequires:  hicolor-icon-theme
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
@@ -185,6 +186,8 @@ License:        MIT
 %description settings
 System-wide defaults for KDE Plasma on Varanus OS:
 - KWallet is off. Each user can turn it on in System Settings.
+- File search indexes file names only, and never the folders games are
+  installed in. Each user can change both in System Settings > File Search.
 - The SDDM login screen uses the Breeze theme.
 
 This is separate from varanus-desktop-kde, which goes away when a default app is
@@ -236,6 +239,7 @@ cp %{SOURCE0} %{SOURCE10} .
 
 %install
 install -Dpm 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/kwalletrc
+install -Dpm 0644 %{SOURCE15} %{buildroot}%{_distconfdir}/xdg/baloofilerc
 install -Dpm 0644 %{SOURCE2} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/50-varanus-theme.conf
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_datadir}/color-schemes/Varanus.colors
 install -Dpm 0644 %{SOURCE4} %{buildroot}%{lnf_dir}/metadata.json
@@ -264,6 +268,9 @@ grep -qx 'Name=Varanus' %{buildroot}%{_datadir}/color-schemes/Varanus.colors
 # konsolerc names the profile, and the profile names the color scheme.
 grep -qx 'DefaultProfile=Varanus.profile' %{buildroot}%{_distconfdir}/xdg/konsolerc
 grep -qx 'ColorScheme=Varanus' %{buildroot}%{_datadir}/konsole/Varanus.profile
+# File search: names only, and ~/Games among the excluded folders.
+grep -qx 'only basic indexing=true' %{buildroot}%{_distconfdir}/xdg/baloofilerc
+grep -q '^exclude folders\[\$e\]=\$HOME/Games/,' %{buildroot}%{_distconfdir}/xdg/baloofilerc
 
 %files
 %license LICENSE
@@ -293,6 +300,10 @@ grep -qx 'ColorScheme=Varanus' %{buildroot}%{_datadir}/konsole/Varanus.profile
 # set, and then only /etc/xdg is read (docs/research/kwallet.md).
 # varanus-check: allow-etc ksecretd may read only /etc/xdg at login (docs/decisions.md "KWallet off by default").
 %config(noreplace) %{_sysconfdir}/xdg/kwalletrc
+# Baloo starts in the session, where XDG_CONFIG_DIRS names /usr/etc/xdg
+# (docs/decisions.md "Baloo default"). The directory is co-owned with the look.
+%dir %{_distconfdir}/xdg
+%{_distconfdir}/xdg/baloofilerc
 # SDDM's vendor directory, owned here too because this package doesn't require sddm-qt6.
 # The theme itself is in plasma6-desktop.
 %dir %{_prefix}/lib/sddm

@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Fri Dec 18 12:00:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.0
+- varanus-desktop-kde-settings: a Baloo default in
+  /usr/etc/xdg/baloofilerc. File search indexes file names only, not
+  file content, and never the folders games are installed in
+  (~/Games, and Steam's, Lutris', Bottles', Heroic's and Wine's
+  folders, native and Flatpak). Each user can change both in System
+  Settings > File Search.
+
+-------------------------------------------------------------------
 Tue Dec 15 13:30:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.0

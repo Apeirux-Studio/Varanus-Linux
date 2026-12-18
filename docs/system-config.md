@@ -83,8 +83,10 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   come with branding
 - [ ] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
-  trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system
-  default before implementing
+  trigger indexing I/O (user, 2026-12-12). A vendor `baloofilerc` works from `/usr/etc/xdg` in
+  the session and from `/etc/xdg` always; stock Baloo already skips hidden folders, so Steam's
+  and Bottles' default folders aren't indexed, but `~/Games` (Lutris, Heroic) is
+  (docs/research/baloo.md, 2026-12-18)
 - [x] Browser: Brave from Brave's RPM repo (decisions.md "Browser"; openspec `add-brave`, ISO
   Build15.3, 2026-12-17). Brave finds plasma6-browser-integration's native messaging host with
   nothing shipped (docs/research/brave.md task 1.2). The dock pins Brave

@@ -18,11 +18,11 @@
 ## 4. VM
 
 - [x] 4.1 `tests/installer/agama-vm-test.sh`: in `desktop_check`, the fonts and `fc-match` checks of 2.2, and Brave on a local page with every script: screenshot, colored edge pixels in the text area about 0 (design.md D4). Verify a full VM install from the published repos passes with Secure Boot on and with `SECUREBOOT=0`, and the screenshot shows no boxes (by eye)
-- [ ] 4.2 Design.md D3: in the VM, a GTK app under XWayland and Steam's window render grayscale with no Plasma font setting; then set RGB in Plasma's Fonts settings and check an app restarted renders RGB. If X11 apps get RGB by default, add `XftSubPixel=none` to `desktop-kde/kdeglobals` (new `varanus-desktop-kde` version) and rerun. Verify the results and screenshots are in the research note
-- [ ] 4.3 (hardware) On a real RGB LCD or OLED screen, text looks clean with no color fringes; verify the result is in the research note, or mark it "not yet" in the spec
+- [x] 4.2 Design.md D3: in the VM, a GTK app under XWayland and Steam's window render grayscale with no Plasma font setting; then set RGB in Plasma's Fonts settings and check an app restarted renders RGB. If X11 apps get RGB by default, add `XftSubPixel=none` to `desktop-kde/kdeglobals` (new `varanus-desktop-kde` version) and rerun. Verify the results and screenshots are in the research note
+- [x] 4.3 (hardware) On a real RGB LCD or OLED screen, text looks clean with no color fringes; verify the result is in the research note, or mark it "not yet" in the spec. Marked "not yet" (user, 2026-12-18): no hardware run; the spec's grayscale requirement says so
 
 ## 5. Docs
 
-- [ ] 5.1 Fill each "Verified by:" in `specs/system-fonts/spec.md`; verify `openspec validate add-fonts --strict`
-- [ ] 5.2 `docs/research/fonts.md`: results of tasks 1, 2 and 4, and how a user switches to RGB; verify `tools/check docs/`
-- [ ] 5.3 `docs/system-config.md`: tick the Fonts item; `docs/roadmap.md`: tick fonts; verify `tools/check docs/`
+- [x] 5.1 Fill each "Verified by:" in `specs/system-fonts/spec.md`; verify `openspec validate add-fonts --strict`
+- [x] 5.2 `docs/research/fonts.md`: results of tasks 1, 2 and 4, and how a user switches to RGB; verify `tools/check docs/`
+- [x] 5.3 `docs/system-config.md`: tick the Fonts item; `docs/roadmap.md`: tick fonts; verify `tools/check docs/`

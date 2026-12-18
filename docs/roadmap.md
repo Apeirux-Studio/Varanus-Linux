@@ -3,23 +3,16 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, fourteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 7 of 12
-> tasks; run `/opsx:apply add-fonts`). 1) Finish task 4.2: in the 4.2 VM, a restarted Qt app
-> (dark text on white) with nothing set and after RGB in Plasma's Fonts page, and Brave after
-> that RGB choice; count with `tests/fonts/fringe-count.py`. Then update the spec (user,
-> 2026-12-17: leave Plasma's RGB default for X11 apps): narrow "Grayscale antialiasing by
-> default" to say X11-only apps on Plasma get Plasma's RGB default, and note GTK3 on Wayland
-> ignores the RGB choice; add the decision to design.md D3; tick 4.2. 2) 4.3 is hardware (user
-> action), then 5.1 to 5.3 (docs).
-> In progress: 4.2. Results so far in docs/research/fonts.md "X11 apps and Plasma's Fonts
-> settings": GTK3 under XWayland 0.67 (RGB) with nothing set (Plasma's `Xft.rgba: rgb`), GTK3 on
-> Wayland and Steam 0. A vendor `XftSubPixel=none` fixed X11 but lost a user's later RGB pick, so
-> not shipped. VM `build-out/vm/fonts-4.2/` (stopped): overlay on a copy of the 4.1 install;
-> the overlay has `XftSubPixel=none` hand-added to `/usr/etc/xdg/kdeglobals`, user `fx`, and
-> gamer's RGB choice. Reset it first: `qemu-img create -f qcow2 -b
-> "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F qcow2 build-out/vm/fonts-4.2/disk.qcow2`; then
-> `. build-out/vm/fonts-4.2/env.sh; . $W/login.sh; up; wait_ssh; login varanustest`.
-> Disable the screen lock first (kscreenlockerrc `Daemon` `Autolock=false`): it locks after 5 min.
+> Next (2026-12-18, fifteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 12 of 12
+> tasks): archive it (`/opsx:archive add-fonts`), which turns its delta into
+> `openspec/specs/system-fonts/spec.md`. (user action) Task 4.3 is "not yet": text on a real RGB
+> LCD and an OLED screen, by eye (docs/research/fonts.md "Real screen").
+> Done 2026-12-18 (fourteenth session): 4.2 to 5.3. 4.2: Konsole (Qt) and Brave grayscale with
+> nothing set and RGB after the user picks it in Plasma's Fonts page; GTK3 forced to X11 gets
+> Plasma's RGB default, kept (user, 2026-12-17); spec and design.md D3 updated. The 4.2 VM
+> (`build-out/vm/fonts-4.2/`, stopped) has test changes in its overlay: reset it before reuse
+> (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F qcow2
+> build-out/vm/fonts-4.2/disk.qcow2`) or delete the folder.
 > Done 2026-12-17 (thirteenth session): 4.1, `SECUREBOOT=0` run 101 pass, 0 fail, no boxes
 > (`build-out/vm/fonts-4.1/`). Done 2026-12-17: 1.1 to 3.1, pushed in
 > 140d157, `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 published in `:Core`;
@@ -524,8 +517,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       from the published repos 131 pass (2026-12-17; docs/research/brave.md). Spec
       `openspec/specs/web-browser/spec.md`, `vendor-repos/spec.md`; archived 2026-12-17.
       Hardware check (task 5.3) "not yet"
-- [ ] Follow-up changes, each through OpenSpec: the Baloo default, fonts (decisions.md "Fonts"),
-      branding (login screen, splash, wallpaper, GRUB theme)
+- [x] Fonts (`openspec/changes/add-fonts/`): `varanus-base` 0.7.0 (Noto Sans for 26 scripts) and
+      `varanus-settings` 0.8.0 (grayscale) published in `:Core`, VM install from the published
+      repos 101 pass (2026-12-17; docs/research/fonts.md). X11-only apps on Plasma keep Plasma's
+      RGB default (user, 2026-12-17). Hardware check (task 4.3) "not yet"
+- [ ] Follow-up changes, each through OpenSpec: the Baloo default, branding (login screen,
+      splash, wallpaper, GRUB theme)
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

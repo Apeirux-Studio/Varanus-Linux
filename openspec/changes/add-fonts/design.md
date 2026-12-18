@@ -73,6 +73,15 @@ XWayland (Steam, many games' launchers) could still get RGB text despite D2. Tas
 in the VM. If they do, `varanus-desktop-kde`'s vendor `kdeglobals` gets `XftSubPixel=none`,
 which is still a default the user's choice replaces. Not decided up front because Plasma's
 default isn't verified.
+- Found in task 4.2 (2026-12-17): Plasma's built-in default is RGB, and with nothing set it gives
+  XWayland `Xft.rgba: rgb`, so GTK3 apps forced to X11 render RGB. GTK3 apps run on Wayland by
+  default, and those, Qt apps, Brave and Steam render grayscale. A vendor `XftSubPixel=none`
+  makes X11 apps grayscale, but Plasma's Fonts page never writes RGB (its own default) to the
+  user's `kdeglobals`, so the vendor value then beats a user's RGB choice for X11 apps.
+- Decided (user, 2026-12-17): leave Plasma's default; no `XftSubPixel` in
+  `varanus-desktop-kde`. X11-only apps on Plasma get RGB; a choice in Plasma's Fonts page
+  works everywhere it applies. Results: docs/research/fonts.md "X11 apps and Plasma's Fonts
+  settings".
 
 ### D4. How to prove it on screen
 Grayscale text has only gray pixels at glyph edges; RGB subpixel text has colored ones. The

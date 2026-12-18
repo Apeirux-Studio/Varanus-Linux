@@ -194,7 +194,7 @@ MIRROR=1 tests/installer/agama-vm-test.sh`. Log and screenshots: `build-out/vm/f
 - A clean Secure Boot rerun with the fixed test was not done: the fix only crops the counted
   area, and the recount above covers both of that run's boots.
 
-### X11 apps and Plasma's Fonts settings (`add-fonts` task 4.2, in progress 2026-12-17)
+### X11 apps and Plasma's Fonts settings (`add-fonts` task 4.2, 2026-12-17 and 2026-12-18)
 
 VM: an overlay on a copy of the 4.1 `SECUREBOOT=0` install (`build-out/vm/fonts-4.2/`,
 `env.sh` and `login.sh` as the look VM, port 2224). Test window: `tests/fonts/gtk3-text.py`
@@ -209,12 +209,19 @@ What Plasma 6.8.4 hands X11 apps with nothing set: no `Xft/RGBA` in
 `XftSubPixel` default is RGB: its Fonts page shows "None" (from fontconfig), and after picking
 RGB and Apply the Defaults button turns gray.
 
-| Case | GTK3, XWayland | GTK3, Wayland | Steam (CEF, X11) |
-|---|---|---|---|
-| Nothing set | 0.67 (RGB) | 0 | 0 |
-| RGB picked in Plasma's Fonts page, app restarted | 0.67 | 0 | 0 |
-| `XftSubPixel=none` added to `/usr/etc/xdg/kdeglobals` (by hand), new user | 0 | 0 | not run |
-| Same, then RGB picked and logged in again | 0 (choice lost) | not run | not run |
+| Case | GTK3, XWayland | GTK3, Wayland | Steam (CEF, X11) | Konsole (Qt, Wayland) | Brave (Wayland) |
+|---|---|---|---|---|---|
+| Nothing set | 0.67 (RGB) | 0 | 0 | 0 | 0 (task 4.1) |
+| RGB picked in Plasma's Fonts page, app restarted | 0.67 | 0 | 0 | 0.42 | 0.50 |
+| `XftSubPixel=none` added to `/usr/etc/xdg/kdeglobals` (by hand), new user | 0 | 0 | not run | not run | not run |
+| Same, then RGB picked and logged in again | 0 (choice lost) | not run | not run | not run | not run |
+
+Konsole (2026-12-18, a fresh overlay): full screen with a black-on-white color scheme
+(`VTest`: Background 255,255,255, Foreground 0,0,0, in `~/.local/share/konsole/`), Hack 16,
+`konsole --fullscreen --hide-menubar --hide-tabbar -p ColorScheme=VTest -p Font=Hack,16 -e
+SCRIPT` where the script `cat`s two lines of text; counted without the top 50 rows (toolbar
+icons). Brave: as the VM test (`--kiosk`, its own `--user-data-dir`, `tests/fonts/scripts.html`),
+top 60 rows left out.
 
 - Picking RGB in Plasma's Fonts page writes `~/.config/fontconfig/fonts.conf` (`rgba` rgb,
   plus hinting, hintstyle and antialias) and nothing in `kdeglobals`, since RGB is the page's
@@ -226,6 +233,22 @@ RGB and Apply the Defaults button turns gray.
 - Decision (user, 2026-12-17): leave Plasma's default; no `XftSubPixel` in
   `varanus-desktop-kde`. X11-only apps on Plasma get RGB; a choice in Plasma's Fonts page works
   for them.
-- Still open: Qt apps. The Fonts page's own labels count 0 colored pixels before and after the
-  RGB pick, but that window was not restarted; check a restarted Qt app (dark text on white),
-  then Brave with the Fonts-page RGB choice.
+- Qt apps (Konsole) and Brave follow fontconfig: grayscale with nothing set, RGB after the
+  user picks it in Plasma's Fonts page.
+
+### How a user switches to RGB (2026-12-18)
+
+All three were checked in a container or VM (tasks 1.2 and 4.2):
+- Plasma: System Settings, Fonts page (`systemsettings kcm_fonts`), "Sub-pixel rendering"
+  RGB, Apply, then restart the apps. The page writes `~/.config/fontconfig/fonts.conf`; Qt apps
+  and Brave turn RGB. GTK3 apps on Wayland stay grayscale; X11-only apps already get RGB.
+- Any desktop, one user: put this in `~/.config/fontconfig/fonts.conf`:
+  `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><match target="pattern"><edit name="rgba" mode="assign"><const>rgb</const></edit></match></fontconfig>`
+- Every user (admin): the same `<match>` in `/etc/fonts/local.conf`.
+
+Back to grayscale: pick None on the Fonts page, or delete the file.
+
+### Real screen (`add-fonts` task 4.3)
+
+Not yet (user, 2026-12-18): text on a real RGB LCD and an OLED screen, checked by eye for
+color fringes.

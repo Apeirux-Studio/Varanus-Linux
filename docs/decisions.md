@@ -979,6 +979,48 @@ removed (Dolphin and the launcher lose search by name, and turning it on would t
 install); the file in `varanus-settings` (Baloo is KDE's, "Desktop"); a first-login script
 writing the user's file (a frozen copy per user that later fixes don't reach).
 
+### Branding art: ship the AI-generated art, rebuilt in layers for 4K, `CC-BY-SA-4.0` (2026-12-18)
+The branding packages (login screen, splash, wallpaper, GRUB theme, icons) use the Varanus art
+the project owner made with an AI image generator (`docs/branding/concept-2026-12.png`,
+`splash-2026-12.webp`; origin in `docs/branding/README.md`). The files there stay reference only:
+shipped assets are cut from them and rebuilt in layers so they stay sharp up to 4K and fit any
+aspect ratio:
+- wordmark ("VARANUS", "OS", side rules), tagline and hexagon pattern redrawn as clean SVG
+  geometry (the tagline in an OFL font, converted to outlines);
+- the lizard head upscaled with an AI upscaler (Real-ESRGAN, BSD-3-Clause) and cleaned by hand,
+  still a raster;
+- the swoosh background as its own upscaled layer that covers any screen, the logo centered on top;
+- a simplified mark for 16 to 48 px (menu icon, tray, favicon), drawn separately from the gray
+  one-color variant.
+License: `CC-BY-SA-4.0` like all artwork ("License"), covering whatever copyright exists in the
+work. AI-generated parts, and redraws made by Claude, may have none; the name and logo are
+protected by trademark (`TRADEMARKS.md`), not by the license.
+Reason: chosen by the user (2026-12-18), so branding ships without waiting for a human redraw.
+Alternatives considered: placeholder art (navy, palette, name in an OFL font) until a person
+redraws the logo; waiting for a human or commissioned redraw (the only way to a clear
+copyright); the AI images shipped as they are (soft edges at 4K, 16:9 only); `CC0-1.0` for the
+AI art (most honest about no claim, but changes "License" and mixes labels with later
+human-made art).
+
+### Branding packages: Tumbleweed's `*-branding-*` model, Plymouth on by default (2026-12-18)
+A new source package `varanus-branding` (`branding/`, noarch, `:Core`) builds desktop-agnostic
+subpackages: `plymouth-branding-varanus` (provides `plymouth-branding`, the `varanus` theme),
+`grub2-branding-varanus` (theme in `/usr/share/grub2/themes/varanus/`), `varanus-wallpapers`
+and `varanus-logos`. `varanus-base` Requires `plymouth`, `plymouth-dracut`,
+`plymouth-branding-varanus` and `(grub2-branding-varanus if grub2)`, so every install boots with
+the Varanus splash. The GRUB package sets `GRUB_THEME` in `/etc/default/grub` from `%post`, as
+Tumbleweed's `grub2-branding-openSUSE` does, but only when the line is missing, commented out or
+already ours: an admin's own theme stays. KDE-only pieces (login theme, Plasma splash, wallpaper
+default, launcher mark, About page) go in `varanus-desktop-kde` ("Desktop").
+Details: `openspec/changes/add-branding/design.md` D1, D3, D4.
+Reason: Tumbleweed's own packages pick a provider of `plymouth-branding` and read
+`GRUB_THEME`, so following its model makes ours the one installed, reaches existing installs
+through `zypper dup`, and lets COSMIC reuse the boot pieces.
+Alternatives considered: the files inside `varanus-base` and `varanus-desktop-kde` (no
+`plymouth-branding` provider, so the solver picks openSUSE's); `GRUB_THEME` set only by the
+installer's post script (existing installs never get it); always overwriting `GRUB_THEME` as
+openSUSE does; no Plymouth (text boot, as today).
+
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
 - `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with

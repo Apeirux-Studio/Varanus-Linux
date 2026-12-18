@@ -1,12 +1,24 @@
 # Branding concept (reference only)
 
-`concept-2026-12.png` (1536×1024) is the logo and Plymouth splash concept sheet, shared by
-the project owner in chat (saved 2026-12-17). It is a reference for the branding change. It
-is not shipped, and no package or image may use it directly.
+Both images are references for the branding change. They are not shipped, and no package
+or image may use them directly.
 
-The sheet shows the full logo with the tagline "Engineered for performance.", a horizontal
-lockup, the mark alone, a gray one-color variant, a light-background variant, and a boot
-splash mock.
+- `concept-2026-12.png` (1536×1024, saved 2026-12-17): the logo and Plymouth splash concept
+  sheet. It shows the full logo with the tagline "Engineered for performance.", a horizontal
+  lockup, the mark alone, a gray one-color variant, a light-background variant, and a boot
+  splash mock.
+- `splash-2026-12.webp` (1672×941, 16:9, saved 2026-12-18): the splash alone, close to the
+  sheet's mock: logo, tagline, progress bar and page dots on the swoosh background, with a
+  hexagon pattern on the right. Its only text is "VARANUS OS" and the tagline (checked
+  2026-12-18: no "openSUSE" or SUSE text, no Geeko).
+
+## Origin
+
+The project owner made both images with an AI image generator (stated 2026-12-18). They
+converted the PNGs to WebP and SVG and tweaked them a little along the way. The files carry no
+metadata (no EXIF, XMP or C2PA). Two auto-traced SVGs (about 60 gradient-filled paths each,
+garbled small text, the amber eye lost in the sheet's logos) and a WebP copy of the sheet,
+identical pixel for pixel, were not kept.
 
 ## Palette
 
@@ -37,10 +49,13 @@ teal for the accent.
 
 ## Before any asset ships
 
-- Redraw the logo and wordmark as SVG. The sheet is raster, each logo about 300 px wide.
-  The wordmark's custom letters (the "A" has no crossbar) need outlines, not a font.
+- Rebuild in layers (decisions.md "Branding art"): wordmark, tagline and hexagons as SVG
+  geometry (the wordmark's "A" has no crossbar, so outlines, not a font); the lizard head
+  upscaled and cleaned (about 800 px wide in the splash, about 300 px on the sheet); the
+  swoosh as its own background layer.
 - A simplified mark for 16–48 px (start-menu icon, favicon, tray); the detailed head does
   not read at that size. The gray variant is the closest starting point.
-- Settle origin and license of the artwork. Artwork is `CC-BY-SA-4.0` (README.md "License");
-  if the sheet came from an image generator, copyright in it is doubtful, and a human-made
-  SVG redraw is what would carry that license. The name and logo stay under TRADEMARKS.md.
+- License: artwork is `CC-BY-SA-4.0` (README.md "License"), covering whatever copyright
+  exists in it. Copyright in AI-generated images is doubtful (see "Origin"); the name and
+  logo are protected by TRADEMARKS.md. Decided 2026-12-18 (docs/decisions.md "Branding art"):
+  ship this art, rebuilt in layers for 4K, rather than wait for a human redraw.

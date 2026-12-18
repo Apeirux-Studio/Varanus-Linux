@@ -1,0 +1,18 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Run Inkscape from the varanus-art image (branding/art/get-tools) with the repo at /work, the
+# current directory kept, and the tagline fonts from build-out/art-tools/fonts visible.
+#
+#   branding/art/inkscape --version
+#   branding/art/inkscape tagline-src.svg --export-text-to-path --export-plain-svg -o tagline.svg
+set -euo pipefail
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+FONTS="$REPO/build-out/art-tools/fonts"
+rel=$(realpath --relative-to="$REPO" "$PWD")
+[[ $rel == ..* ]] && rel=.
+
+exec docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$REPO:/work" -w "/work/$rel" \
+  -v "$FONTS:/usr/share/fonts/varanus-art:ro" \
+  varanus-art:latest inkscape "$@"

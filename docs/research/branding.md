@@ -161,3 +161,73 @@ VGA,edid=on,xres=,yres=` sets the preferred mode. Its EDID reports about 100 DPI
   `systemctl is-system-running --wait`, or you get the previous boot's log.
 - Source check: Tumbleweed's `plymouth-populate-initrd-theme-font.patch` copies the font that
   `fc-match` gives for the theme's `Font=` (without the size), which explains task 1.2's result.
+
+### Choice (user, 2026-12-18)
+
+two-step stays (design.md D3), with the watermark sized for a 1920×1080 screen; its exact size
+is set in task 2.4. Both side effects are accepted: a 4K screen at scale 1 (32" 4K, TVs) shows
+the logo sharp at half the relative size, and one at scale 2 (27" 4K, HiDPI laptops) shows it
+at the 1080p size, a little soft. The `script` fallback was not taken: its own password prompt,
+message and update screens would all need writing and testing, and it would still be soft at
+scale 2 unless `DeviceScale=1` is forced.
+
+## Art tools (task 2.1, 2026-12-18)
+
+Run it yourself: `branding/art/get-tools` (fetches what is missing, checks sha256, prints
+versions). Nothing goes on the host system: downloads land in `build-out/art-tools/`
+(gitignored), and Inkscape runs in a Tumbleweed image through `branding/art/inkscape`. None of
+these is needed to build the package (design.md D2).
+
+| Tool | Version | Source | License |
+|---|---|---|---|
+| Real-ESRGAN ncnn-vulkan | v0.2.5.0 (build 20220424), model `realesrgan-x4plus` | GitHub release `realesrgan-ncnn-vulkan-20220424-ubuntu.zip`, sha256 `e5aa6eb1…a40c96` | binary MIT (xinntao/Real-ESRGAN-ncnn-vulkan), models BSD-3-Clause (xinntao/Real-ESRGAN) |
+| Inkscape | 1.4.4 | Tumbleweed `inkscape` in the `varanus-art` image (`--no-recommends`) | GPL-2.0-or-later |
+| Exo 2 (tagline, first choice) | variable `wght` | google/fonts `ofl/exo2` at `f8656d98` | OFL-1.1 |
+| Saira (tagline, alternative) | variable `wdth`, `wght` | google/fonts `ofl/saira` at `f8656d98` | OFL-1.1 |
+
+- Real-ESRGAN runs on the host's Vulkan GPU (RX 9070 XT, RADV); a 220 px test image came out
+  at 880 px with `-n realesrgan-x4plus`. The release has no license file; the licenses are the
+  two repositories'. Neither restricts the output images.
+- Inkscape in the container sees both fonts from the mount (`fc-list`), and
+  `--export-text-to-path --export-plain-svg` turned the tagline into one path with no `<text>`
+  left. GTK "Failed to wrap object" warnings on stderr are harmless.
+- Font pick: rendered against the reference tagline (`splash-2026-12.webp`, wide letter
+  spacing, light-to-regular weight, rounded-square O, C and G). Exo 2 is the closest; Saira is
+  close and its width axis can widen it. Rajdhani, Oxanium, Chakra Petch and Michroma were
+  further off. The final font and weight come from the overlay render in task 2.3. The OFL
+  allows artwork made from the font's outlines; the font itself is not shipped.
+
+## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
+
+Run it yourself (look VM running on a reset overlay): `tests/branding/vm-grub-theme.sh`.
+Screenshots: `build-out/vm/look/shots/grub/`. A test theme in `/boot/grub2/themes/vtest/` with
+Noto Sans `.pf2` at 16, 20 and 24 px (`grub2-mkfont` from `NotoSans-Regular.ttf`; all three
+shown as labels, the menu in 20), a 1920×1080 PNG background (`crop`) and a PNG highlight.
+`grub2-mkconfig` adds a `loadfont` line for each `.pf2` in the theme folder. QEMU `-device
+VGA,edid=on,xres=,yres=`; Secure Boot on is OVMF with Microsoft keys (`ms-4m`), checked after
+boot with `mokutil --sb-state`.
+
+| Run | Screen GRUB used | Fonts (`lsfonts`) | Background, highlight |
+|---|---|---|---|
+| 1920×1080, SB off | 1920×1080 | Noto Sans 16, 20, 24 and Unifont | drawn |
+| 3840×2160, SB off | 1280×800 | Noto Sans 16, 20, 24 and Unifont | drawn (cropped) |
+| 1920×1080, SB on | 1920×1080 | `Gnu Unifont Mono Regular 16` only | drawn |
+| 3840×2160, SB on | 1280×800 | `Gnu Unifont Mono Regular 16` only | drawn (cropped) |
+
+- With Secure Boot on, `loadfont` fails with `kern/efi/sb.c:shim_lock_verifier_init:187:
+  prohibited by secure boot policy`. Theme PNGs load. The only font is the one built into the
+  signed `grub.efi`: every label and the menu fall back to Unifont Mono 16.
+- Choice (user, 2026-12-18): the theme uses Unifont 16 with Secure Boot on and off, and ships
+  no `.pf2`; `GRUB_GFXMODE` stays `auto` (design.md D4).
+- GRUB skips palette and grayscale PNGs: an 8×8 one-color highlight saved by ImageMagick did not
+  draw until written as `PNG32:`. `rsvg-convert` writes RGBA.
+- No 4K in the VM: with a 3840×2160 EDID, GRUB's `auto` stays at 1280×800 (OVMF's QEMU VGA
+  offers no 4K mode, inferred; the signed GRUB has no `videoinfo` to list them). 4K is checked
+  on hardware (task 5.5).
+- The first frame of the menu can show the built-in font before the theme's fonts are drawn;
+  the test waits 10 s.
+- The menu says "openSUSE Tumbleweed": the entry names come from os-release (`NAME`), outside
+  this change (proposal.md "Not in scope").
+- Packages: an installed system has `grub2-common` and `grub2-x86_64-efi`; nothing provides
+  `grub2` (`rpm -q --whatprovides grub2`). Tumbleweed's `grub2` package Requires
+  `grub2-i386-pc` (BIOS GRUB). So `varanus-base` uses `if grub2-common` (design.md D1).

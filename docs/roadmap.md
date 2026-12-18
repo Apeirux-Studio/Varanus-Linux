@@ -3,30 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, eighteenth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 3 of 28). (user action) First the D3 choice for task 1.4 (below), then
-> /opsx:apply: finish 1.4 (record the choice in docs/research/branding.md and design.md D3),
-> then 1.5 to 1.7 in the look VM (`build-out/vm/look/`; reset its overlay first, see below).
-> (user action) Task 1.4, design.md D3: two-step draws the logo at its own pixel size times the
-> device scale, never scaled to the resolution (docs/research/branding.md "Watermark scaling").
-> Scale 2 only above 160 DPI with 1200+ px height (27" 4K, HiDPI laptops): upscaled, soft. A
-> 4K screen at scale 1 (32" 4K, TVs) shows it at half the relative size. Options: keep two-step
-> with a logo sized for 1080p (accept both), or the `script` fallback that scales to the screen
-> (more work: own password prompt and update screens; still soft at scale 2 unless
-> `DeviceScale=1`).
-> (user action) Task 2.1 needs the user's OK to install the art tools (Real-ESRGAN ncnn-vulkan,
-> Inkscape, an OFL display font for the tagline); none is on the host.
-> In progress: `add-branding`. Done 2026-12-18 (seventeenth session): 1.2 (container:
-> `splash=silent` turns the splash on; Tumbleweed's branding packages provide and conflict with
-> `plymouth-branding`/`grub2-branding`, `grub2-branding-upstream` is outside that scheme and
-> coexists; plymouth-dracut copies the theme's `Font=` font), 1.3 (look VM: spinner shows on
-> both kernels, Esc toggles messages, +0.07 to 0.22 s boot, +0.4 to 1.2 MB initrd). design.md
-> D1, D3 and the risk line updated. Tests: `tests/branding/test.sh`, `vm-plymouth.sh`,
-> `vm-plymouth-scale.sh`. The look VM (off) now has Plymouth, the spinner and a `vtest`
-> theme, `plymouth.debug` in its GRUB command line and `zz-hold-splash.service` enabled: reset
-> its overlay before reuse. Earlier: proposed 2026-12-18; user choices: installed system only,
-> wallpaper = splash image with the logo, boot splash = logo and spinner (plain navy), art
-> `CC-BY-SA-4.0`; decisions "Branding art" and "Branding packages" (task 1.1).
+> Next (2026-12-18, nineteenth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 6 of 28). /opsx:apply: 1.6 (Plasma wallpaper and lock screen defaults
+> from the global theme's `contents/defaults`, new user, throwaway wallpaper package) and 1.7
+> (SDDM `varanus` theme linking Breeze's QML) in the look VM, then 2.2 (cut and upscale the head
+> and swoosh: `build-out/art-tools/realesrgan/realesrgan-ncnn-vulkan -n realesrgan-x4plus`).
+> Look VM first: reset its overlay (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/look/base.qcow2"
+> -F qcow2 build-out/vm/look/disk.qcow2`); the current one has a `vtest` GRUB theme,
+> `GRUB_TIMEOUT=-1` (boot stops at the menu) and kernel-default as saved entry.
+> `build-out/vm/look/vars-sb.bin` is the Secure Boot (Microsoft keys) firmware store, keep it.
+> In progress: `add-branding`. Done 2026-12-18 (eighteenth session): 1.4 (user: two-step,
+> watermark sized for 1080p, both 4K cases accepted; boot-branding spec "Splash fits the screen"
+> reworded to match), 2.1 (user OK: `branding/art/get-tools` fetches Real-ESRGAN v0.2.5.0 and the
+> Exo 2 / Saira OFL fonts into `build-out/art-tools/` with pinned sha256 and builds the
+> `varanus-art` image with Inkscape 1.4.4; `branding/art/inkscape` runs it; Exo 2 first choice,
+> picked in 2.3), 1.5 (`tests/branding/vm-grub-theme.sh`: with Secure Boot on the signed GRUB
+> refuses every `.pf2` font, only built-in Unifont Mono 16; user: Unifont always, no `.pf2`,
+> `GRUB_GFXMODE` stays `auto`; GRUB needs truecolor PNGs; no 4K GOP mode in the VM). Found: no
+> package provides `grub2` on an install (it is BIOS GRUB), so `varanus-base` uses
+> `(grub2-branding-varanus if grub2-common)`; check `-bls` in 4.1. User asked about rEFInd:
+> kept GRUB (no TW package, Secure Boot chain, no snapper boot entries); optional later only if
+> the user asks. Earlier: 1.1 to 1.3 (seventeenth session, docs/research/branding.md); user
+> choices: installed system only, wallpaper = splash image with the logo, boot splash = logo and
+> spinner (plain navy), art `CC-BY-SA-4.0`; decisions "Branding art" and "Branding packages".
 > Done 2026-12-18 (sixteenth session): `add-baloo-default` archived
 > (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 12 of 12), pushed; its two
 > requirements are in `openspec/specs/desktop-kde/spec.md`. `varanus-desktop-kde` 0.3.0-1.1

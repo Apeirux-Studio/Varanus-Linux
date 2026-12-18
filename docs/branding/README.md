@@ -39,7 +39,7 @@ teal for the accent.
 
 ## Splash: where the shipped theme differs from the mock
 
-- A Plymouth script theme with a spinner, not the mock's progress bar and page dots.
+- A Plymouth two-step theme with a spinner (design.md D3), not the mock's progress bar and page dots.
   Plymouth's boot progress is an estimate, so a bar jumps or stalls.
 - No live text. Plymouth draws text with the font in the initrd, so the tagline, if kept, is
   part of the logo image, and "Initializing system..." is dropped.

@@ -31,8 +31,7 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
   and conflicts with nothing and installs alongside openSUSE's without touching `GRUB_THEME`.
   plymouth-dracut copies the theme folder, `two-step.so`, `label-freetype.so`, both renderers,
   and the font file the theme's `Font=` names; the spinner theme adds about 1.2 MiB.
-- Unverified, checked in tasks 1.3 to 1.7: how Plymouth's
-  two-step plugin scales images on a HiDPI screen; whether Plasma honors a wallpaper or lock
+- Unverified, checked in tasks 1.6 and 1.7: whether Plasma honors a wallpaper or lock
   screen default from a global theme's `contents/defaults`; and SDDM's theme lookup for a theme
   that reuses Breeze's QML.
 
@@ -69,7 +68,10 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
   vector). The release package can name them in os-release `LOGO=` later.
 
 `varanus-base` Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus` and
-`(grub2-branding-varanus if grub2)`. `varanus-desktop-kde-look` Requires `varanus-wallpapers`
+`(grub2-branding-varanus if grub2-common)`: an installed system has `grub2-common` and
+`grub2-x86_64-efi`, and no package provides `grub2` (on x86_64 that package is BIOS GRUB;
+task 1.5). Whether `grub2-x86_64-efi-bls` also brings `grub2-common` is checked in task 4.1.
+`varanus-desktop-kde-look` Requires `varanus-wallpapers`
 and `varanus-logos`. Recorded with /decide as "Branding packages" (task 1.1).
 Alternatives considered: the files inside `varanus-base` and `varanus-desktop-kde` (no
 `plymouth-branding` provider, so the solver would pick openSUSE's); one subpackage per desktop
@@ -111,11 +113,13 @@ one (`NotoSans-Regular.ttf`; task 1.2). Unlike `plymouth-theme-spinner`, the the
 Cantarell. The package regenerates the initrd once in `%posttrans`
 with `%regenerate_initrd_posttrans`, as Tumbleweed's kernel module packages do.
 The swooshes stay off the boot splash: two-step tiles a background image rather than scaling it.
-If task 1.4 shows two-step scales the watermark badly at 4K, the fallback is a `script` theme
-that scales by screen size and draws its own password prompt.
-Alternatives considered: a `script` theme first (scaling under our control, but prompt, messages
-and update screens all to write and test); `bgrt` with our logo (shows the firmware's logo
-instead).
+two-step draws the watermark at its own pixel size times the device scale, never scaled to the
+resolution (task 1.4). The watermark is sized for 1920×1080 (exact size in task 2.4). Accepted
+(user, 2026-12-18): a 4K screen at scale 1 shows it sharp at half the relative size, and one at
+scale 2 (above 160 DPI, Tumbleweed's patch) shows it at the 1080p size, a little soft.
+Alternatives considered: a `script` theme (scales to the screen, but prompt, messages and update
+screens all to write and test, and still soft at scale 2 unless `DeviceScale=1`); `bgrt` with
+our logo (shows the firmware's logo instead).
 
 ### D4. GRUB theme: activated like Tumbleweed's, but the admin's `GRUB_THEME` wins
 The theme has:
@@ -123,8 +127,11 @@ The theme has:
 - the wordmark at the top;
 - a menu list with a scrollbar that shows about 10 entries;
 - teal highlight pixmaps;
-- fonts as `.pf2` files made by `grub2-mkfont` in `%build` from Noto Sans, at one size readable
-  at 1080p and 4K (checked in task 1.5).
+- text in GRUB's built-in font, `Gnu Unifont Mono Regular 16`, with no `.pf2` files. With
+  Secure Boot on, Tumbleweed's signed GRUB refuses every font file ("prohibited by secure boot
+  policy"; PNGs still load), so one look for Secure Boot on and off (user, 2026-12-18, task 1.5).
+  `GRUB_GFXMODE` stays the installer's `auto`: the 16 px text is half the relative size on a
+  4K screen (accepted, user 2026-12-18).
 
 `%post` runs our own `activate-theme` (MIT, a short shell script, not a copy of openSUSE's Perl):
 - it copies the theme to `/boot/grub2/themes/varanus/`;
@@ -204,8 +211,8 @@ a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasm
   boot (inferred). Measure ours again in task 5.1.
 - [NVIDIA proprietary has no DRM device until `nvidia-drm` loads] → `DeviceTimeout=8` then
   text. The spec only asks that boot doesn't stop; checked on hardware (user).
-- [The GRUB text size is fixed in pixels, so it's small at 4K] → pick the size in task 1.5 from
-  screenshots at 1080p and 4K. `GRUB_GFXMODE` stays the admin's.
+- [The GRUB text size is fixed in pixels, so it's small at 4K] → accepted: Unifont 16 is the
+  only font under Secure Boot (task 1.5). `GRUB_GFXMODE` stays the admin's.
 - [Breeze's SDDM QML changes between Plasma versions] → the links follow it. `install-test.sh`
   fails if a linked file disappears.
 - [The upscaled head shows artifacts at its largest size] → its largest use is the wallpaper at
@@ -223,6 +230,6 @@ grub2-branding-varanus` (plain menu) and `plymouth-set-default-theme -R text`.
 
 ## Open Questions
 
-- The exact GRUB font size and menu height, set from screenshots in task 1.5.
+- The GRUB menu height, set from screenshots in task 5.1 (Unifont 16, task 1.5).
 - Whether the tagline font matches the reference closely enough. If not, the tagline is drawn
   as outlines by hand like the wordmark.

@@ -1,0 +1,80 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Fetch the developer-only art tools for branding/art (design.md D2, task 2.1). Nothing is
+# installed on the host and nothing here is needed to build the package:
+#   - Real-ESRGAN ncnn-vulkan (runs on the host's Vulkan GPU) in build-out/art-tools/realesrgan/
+#   - the tagline font candidates (OFL) in build-out/art-tools/fonts/
+#   - the varanus-art image: Tumbleweed with Inkscape, run through branding/art/inkscape
+#
+#   branding/art/get-tools           # fetch what is missing, then print the versions
+#   branding/art/get-tools --rebuild # also rebuild the varanus-art image (new Inkscape)
+set -euo pipefail
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+OUT="$REPO/build-out/art-tools"
+IMAGE=varanus-art:latest
+
+# Real-ESRGAN v0.2.5.0 release asset (GitHub gives no digest; hash taken 2026-12-18).
+ESRGAN_URL=https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip
+ESRGAN_SHA=e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96
+
+# google/fonts at a fixed commit: name, path under ofl/ (URL-encoded), sha256.
+FONTS_COMMIT=f8656d9819bfc7754f09a597410c58825a5efcfc
+FONTS=(
+  "Exo2.ttf exo2/Exo2%5Bwght%5D.ttf 205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5"
+  "Exo2-OFL.txt exo2/OFL.txt 7f95a8eeecc6904ffc81cd10cc8ebc7fcee72a67922924bf45f02dff03b88127"
+  "Saira.ttf saira/Saira%5Bwdth%2Cwght%5D.ttf 9d050fc5a01c85f74c4257c207d50b55d1e40c37308c642f974a2c5003231dde"
+  "Saira-OFL.txt saira/OFL.txt f2665d4718b452b3818a877191355ac884a6b9b419d35408fe7ee487e9e8f30f"
+)
+
+rebuild=0
+[[ ${1:-} == --rebuild ]] && rebuild=1
+
+# fetch URL DEST SHA256: download to DEST unless it is there with the right hash.
+fetch() {
+  local url=$1 dest=$2 sha=$3
+  if [[ -f $dest ]] && echo "$sha  $dest" | sha256sum -c --status; then
+    return
+  fi
+  curl -sfL -o "$dest.part" "$url"
+  if ! echo "$sha  $dest.part" | sha256sum -c --status; then
+    echo "get-tools: wrong sha256 for $url" >&2
+    rm -f "$dest.part"
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
+}
+
+mkdir -p "$OUT/dl" "$OUT/fonts"
+
+zip="$OUT/dl/${ESRGAN_URL##*/}"
+fetch "$ESRGAN_URL" "$zip" "$ESRGAN_SHA"
+if [[ ! -x $OUT/realesrgan/realesrgan-ncnn-vulkan ]]; then
+  rm -rf "$OUT/realesrgan"
+  unzip -q -d "$OUT/realesrgan" "$zip"
+  chmod u+x "$OUT/realesrgan/realesrgan-ncnn-vulkan"
+fi
+
+for entry in "${FONTS[@]}"; do
+  read -r name path sha <<<"$entry"
+  fetch "https://raw.githubusercontent.com/google/fonts/$FONTS_COMMIT/ofl/$path" "$OUT/fonts/$name" "$sha"
+done
+
+if [[ $rebuild == 1 ]] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "get-tools: building $IMAGE..." >&2
+  docker build --pull -q -t "$IMAGE" - >&2 <<'EOF'
+FROM opensuse/tumbleweed
+RUN zypper -n --gpg-auto-import-keys refresh \
+ && zypper -n install --no-recommends inkscape fontconfig \
+ && zypper clean -a
+EOF
+fi
+
+echo "Real-ESRGAN: v0.2.5.0 ncnn-vulkan 20220424 ($OUT/realesrgan)"
+grep -m1 -i 'usage' < <("$OUT/realesrgan/realesrgan-ncnn-vulkan" -h 2>&1) || true
+echo "Inkscape: $("$REPO/branding/art/inkscape" --version 2>/dev/null)"
+echo "Fonts (google/fonts $FONTS_COMMIT):"
+for entry in "${FONTS[@]}"; do
+  read -r name _ _ <<<"$entry"
+  echo "  $name"
+done

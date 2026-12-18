@@ -27,7 +27,8 @@ Verified by: not yet (the VM install test gets screenshots during boot, design.m
 
 ### Requirement: Splash fits the screen
 The splash logo SHALL be centered and SHALL keep its proportions on any screen size and aspect
-ratio. It SHALL stay sharp up to 3840×2160 and SHALL not be cropped.
+ratio and SHALL not be cropped. It SHALL be drawn without scaling at a device scale of 1, up to
+3840×2160. At a device scale of 2 it is drawn at its 1920×1080 size, upscaled.
 Verified by: not yet (VM screenshots at 1024×768, 1920×1080, 2560×1080 and 3840×2160, design.md D8).
 
 #### Scenario: Ultrawide screen
@@ -35,8 +36,8 @@ Verified by: not yet (VM screenshots at 1024×768, 1920×1080, 2560×1080 and 38
 - **THEN** the logo is centered, not stretched, with navy on both sides
 
 #### Scenario: 4K screen
-- **WHEN** the system boots on a 3840×2160 screen
-- **THEN** the logo's edges are as sharp as on a 1920×1080 screen
+- **WHEN** the system boots on a 3840×2160 screen at a device scale of 1
+- **THEN** the logo's edges are as sharp as on a 1920×1080 screen, at the same size in pixels
 
 ### Requirement: Disk password on the splash
 When the root file system is encrypted, the splash SHALL ask for the password with a field

@@ -5,14 +5,14 @@
 - [x] 1.1 /decide: record "Branding packages" in docs/decisions.md (design.md D1: Tumbleweed's `*-branding-*` model, Plymouth on by default, `GRUB_THEME` set by the package unless the admin's). Verify `tools/check docs/`
 - [x] 1.2 /experiment (container): Plymouth's `splash` match on `splash=silent` (source or `plymouthd --debug` with a fake command line); whether `grub2-branding-openSUSE` and `-upstream` share a provide or conflict (`rpm -qp --provides --conflicts`); what `plymouth-dracut` copies for a two-step theme and its `Font=` (`lsinitrd` after `dracut -f` with the spinner theme). Verify the results and a repro script are in docs/research/branding.md (`tests/branding/`) and adjust design.md D1 and D3 if a fact differs
 - [x] 1.3 Look VM (reset its overlay first): install `plymouth plymouth-dracut plymouth-theme-spinner`, set the theme with `plymouth-set-default-theme -R spinner`, and boot kernel-default and kernel-cachyos. Verify the splash shows, Esc toggles the messages, and the initrd size and `systemd-analyze` with and without Plymouth are in the research note
-- [ ] 1.4 Look VM: the spinner theme at 1920×1080 and 3840×2160 (`-device virtio-vga,xres=,yres=` or OVMF GOP): is the watermark scaled by a device scale factor, and how sharp is it? Verify the screenshots and the D3 choice (two-step or the script fallback) are in the research note
-- [ ] 1.5 Look VM: a test GRUB theme with Noto Sans `.pf2` at 16, 20 and 24 px. Take screenshots at 1080p and 4K, Secure Boot on and off. Verify the chosen size, that the fonts and PNGs load under Secure Boot, and the screenshots are in the research note
+- [x] 1.4 Look VM: the spinner theme at 1920×1080 and 3840×2160 (`-device virtio-vga,xres=,yres=` or OVMF GOP): is the watermark scaled by a device scale factor, and how sharp is it? Verify the screenshots and the D3 choice (two-step or the script fallback) are in the research note
+- [x] 1.5 Look VM: a test GRUB theme with Noto Sans `.pf2` at 16, 20 and 24 px. Take screenshots at 1080p and 4K, Secure Boot on and off. Verify the chosen size, that the fonts and PNGs load under Secure Boot, and the screenshots are in the research note
 - [ ] 1.6 Look VM: with a new user, does Plasma 6.8 use `[Wallpaper]` from the global theme's `contents/defaults`, and `[kscreenlockerrc]` there for the lock screen? Test with a throwaway wallpaper package. Verify the result in the research note and that D5 names the mechanism that works
 - [ ] 1.7 Look VM: an SDDM theme folder with its own `metadata.desktop` and `theme.conf` and links to Breeze's QML files. Does SDDM load it with the custom background, and does System Settings > Login Screen list it? Verify the screenshot and the D6 choice (links or the copy) are in the research note
 
 ## 2. Art
 
-- [ ] 2.1 (user OK) Install the art tools on the host or in a throwaway container: Real-ESRGAN (ncnn-vulkan release), Inkscape, an OFL display font for the tagline. Verify the versions and licenses are in docs/research/branding.md
+- [x] 2.1 (user OK) Install the art tools on the host or in a throwaway container: Real-ESRGAN (ncnn-vulkan release), Inkscape, an OFL display font for the tagline. Verify the versions and licenses are in docs/research/branding.md
 - [ ] 2.2 `branding/art/head.png` and `swoosh.png` (design.md D2): cut from `docs/branding/splash-2026-12.webp`, upscaled 4× with `realesrgan-x4plus`, cleaned (alpha edge, amber eye, logo area of the swoosh filled with navy). Verify by eye at 100% in a 3840×2160 render, and that the exact commands are in the research note
 - [ ] 2.3 `branding/art/wordmark.svg`, `tagline.svg` (outlines), `mark.svg`, and `make-hexagons.py` → `hexagons.svg`. Verify by an overlay render against the reference at the same scale (`branding/art/render --compare`) and by `mark.svg` rendered at 16, 24, 32 and 48 px, with each size readable by eye
 - [ ] 2.4 `branding/art/render`: the compositions (`logo.svg`, `wallpaper.svg` per aspect, `background.svg`, `grub.svg`) and every PNG size from design.md D1, D3, D4, D5, with `rsvg-convert` only. Verify that it runs in the tools container from a clean tree, that `tools/check branding/` passes (shellcheck or ruff), and that no rendered PNG is committed
@@ -21,7 +21,7 @@
 
 - [ ] 3.1 /new-package `branding/` → `varanus-branding` 0.1.0 (noarch, `License: MIT AND CC-BY-SA-4.0`, SPDX headers) with the four subpackages of D1. `%build` runs `branding/art/render`, and `%check` checks every listed size exists. Verify `tools/local-build branding` (rpmlint clean)
 - [ ] 3.2 `plymouth-branding-varanus`: `plymouthd.defaults`, the `varanus` theme (D3: watermark, navy, spinner frames, Noto Sans prompt font), `Requires: plymouth-plugin-two-step` (or the script plugin per 1.4), and `%regenerate_initrd_posttrans`. Verify 3.5's checks for it
-- [ ] 3.3 `grub2-branding-varanus`: `theme.txt`, the backgrounds, highlight and scrollbar pixmaps, `.pf2` fonts made with `grub2-mkfont` in `%build`, and `activate-theme` (D4). Verify 3.5's checks for it
+- [ ] 3.3 `grub2-branding-varanus`: `theme.txt`, the backgrounds, highlight and scrollbar pixmaps (truecolor PNGs), the built-in Unifont 16 (no `.pf2`, task 1.5), and `activate-theme` (D4). Verify 3.5's checks for it
 - [ ] 3.4 `varanus-wallpapers` (D5 sizes, `metadata.json`) and `varanus-logos` (hicolor sizes, `%icon_theme_cache_post` if needed). Verify 3.5's checks for them
 - [ ] 3.5 `tests/varanus-branding/install-test.sh` (privileged container, from `build-out/branding`):
   - the provides and conflicts against the openSUSE and upstream branding packages;
@@ -34,7 +34,7 @@
 
 ## 4. `varanus-base` and `varanus-desktop-kde`
 
-- [ ] 4.1 `varanus-base`: Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2)`; new minor version and `.changes`. Remove `plymouth-dracut` from the drift on-hold list. Verify `tools/local-build base`, its install test, and `tools/recommends-drift --local build-out/base --local build-out/branding` (`review=0 stale=0`)
+- [ ] 4.1 `varanus-base`: Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2-common)` (check that `grub2-x86_64-efi-bls` doesn't also pull it in); new minor version and `.changes`. Remove `plymouth-dracut` from the drift on-hold list. Verify `tools/local-build base`, its install test, and `tools/recommends-drift --local build-out/base --local build-out/branding` (`review=0 stale=0`)
 - [ ] 4.2 `varanus-desktop-kde` 0.4.0:
   - the `varanus` SDDM theme and `Current=varanus` (D6, per 1.7);
   - `contents/splash/Splash.qml` and `[ksplashrc] Theme=` (D7);

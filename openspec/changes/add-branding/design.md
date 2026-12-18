@@ -24,8 +24,14 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
   `%post` runs `activate-theme`, which copies the theme to `/boot/grub2/themes/`, sets
   `GRUB_THEME` and `GRUB_BACKGROUND` in `/etc/default/grub` (it always overwrites them), and
   asks `update-bootloader --refresh` in `%posttrans`. It Requires `(grub2 or grub2-common)`.
-- Unverified, checked in tasks 1.x: the effect of Plymouth's `splash` match on `splash=silent`;
-  whether `grub2-branding-*` packages conflict through a shared provide; how Plymouth's
+- Verified 2026-12-18 in a container (docs/research/branding.md, task 1.2): `splash=silent`
+  turns the splash on (plymouthd checks for it by name; `splash=verbose` turns it off).
+  `grub2-branding-openSUSE` and both `plymouth-branding-*` packages provide and conflict with
+  their capability (`grub2-branding`, `plymouth-branding`). `grub2-branding-upstream` provides
+  and conflicts with nothing and installs alongside openSUSE's without touching `GRUB_THEME`.
+  plymouth-dracut copies the theme folder, `two-step.so`, `label-freetype.so`, both renderers,
+  and the font file the theme's `Font=` names; the spinner theme adds about 1.2 MiB.
+- Unverified, checked in tasks 1.3 to 1.7: how Plymouth's
   two-step plugin scales images on a HiDPI screen; whether Plasma honors a wallpaper or lock
   screen default from a global theme's `contents/defaults`; and SDDM's theme lookup for a theme
   that reuses Breeze's QML.
@@ -48,11 +54,14 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
 
 ### D1. One source package, `varanus-branding`, with four subpackages
 `branding/varanus-branding.spec` (noarch, `:Core`) builds:
-- `plymouth-branding-varanus`: `Provides: plymouth-branding`, and
-  `Conflicts: otherproviders(plymouth-branding)`. It ships `plymouthd.defaults`
+- `plymouth-branding-varanus`: `Provides: plymouth-branding` and `Conflicts: plymouth-branding`,
+  as Tumbleweed's own branding packages declare it (a package's conflict with its own provide is
+  ignored, so only one provider can be installed). It ships `plymouthd.defaults`
   (`Theme=varanus`) and the theme in `/usr/share/plymouth/themes/varanus/`.
 - `grub2-branding-varanus`: the theme in `/usr/share/grub2/themes/varanus/` and the activation
-  script (D4). It conflicts with the other `grub2-branding-*` packages.
+  script (D4). `Provides: grub2-branding` and `Conflicts: grub2-branding`, so it replaces
+  `grub2-branding-openSUSE`. `grub2-branding-upstream` may stay installed: it isn't part of that
+  scheme and doesn't set `GRUB_THEME`.
 - `varanus-wallpapers`: `/usr/share/wallpapers/Varanus/` (D5) and the plain backgrounds in
   `/usr/share/varanus/backgrounds/`.
 - `varanus-logos`: the full logo and the simplified mark as hicolor icons
@@ -96,8 +105,10 @@ The theme uses the `two-step` plugin, as Tumbleweed's `spinner` does:
 - no progress bar.
 
 two-step already draws the password prompt, messages, shutdown, reboot and offline-update modes.
-The prompt font is Noto Sans, which `varanus-base` installs (decisions.md "Fonts"); plymouth-dracut
-copies the named font into the initrd. The package regenerates the initrd once in `%posttrans`
+The prompt font is Noto Sans (`Font=Noto Sans 12`), which `varanus-base` installs (decisions.md
+"Fonts"). plymouth-dracut copies the font file that `Font=` names into the initrd, and only that
+one (`NotoSans-Regular.ttf`; task 1.2). Unlike `plymouth-theme-spinner`, the theme doesn't need
+Cantarell. The package regenerates the initrd once in `%posttrans`
 with `%regenerate_initrd_posttrans`, as Tumbleweed's kernel module packages do.
 The swooshes stay off the boot splash: two-step tiles a background image rather than scaling it.
 If task 1.4 shows two-step scales the watermark badly at 4K, the fallback is a `script` theme
@@ -186,8 +197,11 @@ a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasm
 
 ## Risks / Trade-offs
 
-- [Plymouth adds to every initrd and boot] → measure the initrd size and `systemd-analyze` with
-  and without (task 1.3), and keep `ShowDelay=0` only if boot isn't slower.
+- [Plymouth adds to every initrd and boot] → measured with the spinner theme (tasks 1.2, 1.3):
+  0.4 to 1.2 MB more initrd and 0.07 to 0.22 s more boot (userspace only), on a 4.2 to 4.7 s VM
+  boot. Accepted. `ShowDelay=0` stays: the cost comes from Plymouth's units, which a delay
+  doesn't remove, and the splash showed for only 2 to 3 s, so a delay would hide it on a fast
+  boot (inferred). Measure ours again in task 5.1.
 - [NVIDIA proprietary has no DRM device until `nvidia-drm` loads] → `DeviceTimeout=8` then
   text. The spec only asks that boot doesn't stop; checked on hardware (user).
 - [The GRUB text size is fixed in pixels, so it's small at 4K] → pick the size in task 1.5 from

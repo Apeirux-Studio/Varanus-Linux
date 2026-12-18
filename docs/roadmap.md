@@ -3,18 +3,30 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, seventeenth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 1 of 28). Continue with /opsx:apply at task 1.2 (/experiment in the
-> tools container: Plymouth's `splash` match on `splash=silent`, grub2-branding provides and
-> conflicts, what plymouth-dracut copies for a two-step theme). Then 1.3 to 1.7 in the look VM
-> (`build-out/vm/look/`; reset its overlay first, see below).
+> Next (2026-12-18, eighteenth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 3 of 28). (user action) First the D3 choice for task 1.4 (below), then
+> /opsx:apply: finish 1.4 (record the choice in docs/research/branding.md and design.md D3),
+> then 1.5 to 1.7 in the look VM (`build-out/vm/look/`; reset its overlay first, see below).
+> (user action) Task 1.4, design.md D3: two-step draws the logo at its own pixel size times the
+> device scale, never scaled to the resolution (docs/research/branding.md "Watermark scaling").
+> Scale 2 only above 160 DPI with 1200+ px height (27" 4K, HiDPI laptops): upscaled, soft. A
+> 4K screen at scale 1 (32" 4K, TVs) shows it at half the relative size. Options: keep two-step
+> with a logo sized for 1080p (accept both), or the `script` fallback that scales to the screen
+> (more work: own password prompt and update screens; still soft at scale 2 unless
+> `DeviceScale=1`).
 > (user action) Task 2.1 needs the user's OK to install the art tools (Real-ESRGAN ncnn-vulkan,
 > Inkscape, an OFL display font for the tagline); none is on the host.
-> In progress: `add-branding` proposed and validated 2026-12-18. User choices: installed system
-> only (ISO boot menu stays with the KIWI ISO item), wallpaper = splash image with the logo, boot
-> splash = logo and spinner (two-step theme, plain navy), art labeled `CC-BY-SA-4.0`. Decisions
-> recorded: "Branding art" and "Branding packages" (task 1.1). design.md lists the facts still
-> unverified (tasks 1.2 to 1.7), each with a fallback.
+> In progress: `add-branding`. Done 2026-12-18 (seventeenth session): 1.2 (container:
+> `splash=silent` turns the splash on; Tumbleweed's branding packages provide and conflict with
+> `plymouth-branding`/`grub2-branding`, `grub2-branding-upstream` is outside that scheme and
+> coexists; plymouth-dracut copies the theme's `Font=` font), 1.3 (look VM: spinner shows on
+> both kernels, Esc toggles messages, +0.07 to 0.22 s boot, +0.4 to 1.2 MB initrd). design.md
+> D1, D3 and the risk line updated. Tests: `tests/branding/test.sh`, `vm-plymouth.sh`,
+> `vm-plymouth-scale.sh`. The look VM (off) now has Plymouth, the spinner and a `vtest`
+> theme, `plymouth.debug` in its GRUB command line and `zz-hold-splash.service` enabled: reset
+> its overlay before reuse. Earlier: proposed 2026-12-18; user choices: installed system only,
+> wallpaper = splash image with the logo, boot splash = logo and spinner (plain navy), art
+> `CC-BY-SA-4.0`; decisions "Branding art" and "Branding packages" (task 1.1).
 > Done 2026-12-18 (sixteenth session): `add-baloo-default` archived
 > (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 12 of 12), pushed; its two
 > requirements are in `openspec/specs/desktop-kde/spec.md`. `varanus-desktop-kde` 0.3.0-1.1

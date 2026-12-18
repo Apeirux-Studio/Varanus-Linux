@@ -6,7 +6,8 @@
 For a user who hasn't changed it, Plasma's file search SHALL index file names and SHALL NOT
 read file content. Search by name SHALL keep working. A user who turns content indexing on in
 the File Search settings SHALL get it, with no install, and updates SHALL NOT turn it off
-again. Removing a default app SHALL NOT turn content indexing back on.
+again. Files Baloo already indexed by name SHALL get their content when they change or when the
+user rebuilds the index (`balooctl6 purge`), as the release notes for this default say. Removing a default app SHALL NOT turn content indexing back on.
 Verified by: not yet (container evidence only: docs/research/baloo.md, `only basic indexing`
 stops content terms; the session and the installed package are not tested yet).
 
@@ -16,7 +17,7 @@ stops content terms; the session and the installed package are not tested yet).
 
 #### Scenario: User turns content indexing on
 - **WHEN** the user turns on file content indexing in Plasma's File Search settings
-- **THEN** a word inside a file in `~/Documents` finds that file, and it still does after a `zypper dup`
+- **THEN** a word inside a file in `~/Documents` created or changed after that finds that file, after `balooctl6 purge` so does a word inside a file from before, and both still do after a `zypper dup`
 
 #### Scenario: Default app removed
 - **WHEN** the user runs `zypper rm kate`, which also removes varanus-desktop-kde

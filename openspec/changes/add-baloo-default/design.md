@@ -20,9 +20,9 @@ Tumbleweed behavior this relies on, verified 2026-12-18 in a container (docs/res
 - A user's change in `balooctl6` writes the changed key to `~/.config/baloofilerc` and wins;
   for `exclude folders` it writes the whole list, vendor entries included.
 
-Not verified yet: that `baloo_file`, started by the user unit `kde-baloo.service` in a Plasma
-session, sees `/usr/etc/xdg` (task 3.1); that Plasma's File Search page writes like `balooctl6`
-does (task 3.4). Verified in task 1.1: on an existing index, game files and content terms leave
+Verified in a VM (tasks 3.1, 3.4): `baloo_file`, started by the user unit `kde-baloo.service`
+in a Plasma session, sees `/usr/etc/xdg`; Plasma's File Search page writes like `balooctl6`
+does. Verified in task 1.1: on an existing index, game files and content terms leave
 it at the next start; listed folders that don't exist cause no error; Lutris and Heroic install
 games in `~/Games` by default.
 
@@ -94,7 +94,11 @@ only basic indexing=true
   them (task 1.1); they tell the user what is left out.
 - [Content search users lose it silently] → It is one switch in File Search settings; the
   research note says where.
-- [`baloo_file` doesn't read `/usr/etc/xdg`] → D1 fallback; task 3.1 decides.
+- [`baloo_file` doesn't read `/usr/etc/xdg`] → D1 fallback; task 3.1 decides. Task 3.1: it
+  reads it; no fallback.
+- [Turning content on doesn't add content for files already indexed by name; only new or
+  edited files get it until `balooctl6 purge` (task 3.4, VM)] → Accepted (user, 2026-12-18):
+  the research note and the how-to say to run `balooctl6 purge` after turning content on.
 
 ## Migration Plan
 

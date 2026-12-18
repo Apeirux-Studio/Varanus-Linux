@@ -38,8 +38,8 @@ only basic indexing=true
 - Tumbleweed's login profile sets `XDG_CONFIG_DIRS=/etc/xdg:/usr/local/etc/xdg:/usr/etc/xdg`
   (`/etc/profile.d`, checked in a login shell). In a Plasma session the user's systemd manager
   has it too (docs/research/desktop-look.md, `kreadconfig6` row). Baloo starts as the user
-  unit `kde-baloo.service` (and `/etc/xdg/autostart/baloo_file.desktop`). **Unverified**: that
-  `baloo_file` started that way in a real session reads `/usr/etc/xdg`. Check in a VM.
+  unit `kde-baloo.service` (and `/etc/xdg/autostart/baloo_file.desktop`). Started that way in
+  a real session, `baloo_file` reads `/usr/etc/xdg` (VM, below).
 - `$HOME` in `exclude folders` expands with or without the `[$e]` flag (a `PathList` entry).
 
 ## What gets indexed (daemon runs)
@@ -68,8 +68,7 @@ only basic indexing=true
 
 - A user's change wins. Changing the exclude list writes the whole list, vendor entries
   included, to the user's file: a later vendor list change won't reach that user.
-- **Unverified**: that Plasma's File Search page writes the same way (it uses the same
-  `BalooSettings` class, upstream source; not run).
+- Plasma's File Search page writes the same way (VM, "Plasma's File Search page" below).
 - Content indexing: `kf6-kfilemetadata` (the extractor plugins) comes in through Requires
   (`kf6-baloo-file` -> `libKF6FileMetaData3` -> `kf6-kfilemetadata`), so content indexing works
   with Recommends off.
@@ -103,6 +102,71 @@ Where the launchers keep games (2026-12-18):
 - **Not checked**: Bottles' folder (`~/.local/share/bottles`, from upstream source) and the
   Flatpak app IDs (from Flathub, not run). `~/.cache/lutris` (shader cache) is not in the list:
   it is hidden, and only the user's own hidden-folder choice brings it in.
+
+## In a Plasma session (2026-12-18, task 3.1)
+
+VM: the 4.1 `SECUREBOOT=0` install (`varanus-desktop-kde` 0.2.0 from `:Core`), with the local
+0.3.0 RPMs from `build-out/desktop-kde/` installed by `rpm -U` and `kf6-baloo-tools` added for
+the test. Two users, each with `~/Games/TestGame/gamefile-*.txt` and
+`~/Documents/varanus-notes-*.txt` (one unique word inside each), then logged in at SDDM:
+`gamer`, whose index was built under 0.2.0 (the updated-install case), and `fresh`, created
+after the update (no index, no `~/.config/baloofilerc`). Checks as the user, 40 s after login.
+
+| Check | `gamer` | `fresh` |
+|---|---|---|
+| `XDG_CONFIG_DIRS` in `/proc/<baloo_file>/environ` | `~/.config/kdedefaults:/etc/xdg:/usr/local/etc/xdg:/usr/etc/xdg` | same |
+| `balooctl6 config list excludeFolders` | the 11 folders, `$HOME` expanded | same |
+| `balooctl6 config list contentIndexing` | no | no |
+| `baloosearch6 varanus-notes` (name) | finds the `~/Documents` file | same |
+| `baloosearch6` the word inside it (content) | nothing | nothing |
+| `balooshow6 -x` the `~/Documents` file | file name terms only, plain text terms empty | same |
+| `baloosearch6 gamefile`, `balooshow6` the `~/Games` file | nothing, "No index information found" | same |
+| user's `~/.config/baloofilerc` | `dbVersion=2` only | same |
+
+- `kde-baloo.service` starts `baloo_file` with the session's `XDG_CONFIG_DIRS`, so the vendor
+  file in `/usr/etc/xdg` applies; design.md D1's `/etc/xdg` fallback is not needed.
+- The `~/Documents` files were one 23-byte line, which Baloo misreads when it does extract
+  content (side finding below). Here it didn't extract at all: no plain text terms and no
+  `X20-<n>` property term. `third`'s 3-line `plan.txt` (next section) gives the same result.
+
+## Plasma's File Search page (2026-12-18, task 3.4)
+
+Same VM, users `fresh` and `third` (new users, vendor defaults, names-only index built at first
+login). System Settings > File Search (`systemsettings kcm_baloofile`) opens showing "File
+names only" and the 11 folders as "Not indexed". Screenshots: `build-out/vm/fonts-4.2/shots/`.
+
+| Change on the page, then Apply | user's `~/.config/baloofilerc` |
+|---|---|
+| `third`: "File names and contents" only | `only basic indexing=false`, nothing else: the vendor folder list stays live |
+| `fresh`: that, and `~/Games` set to "Indexed" | `only basic indexing=false`, `exclude folders[$e]=` the other 10, `folders[$e]=$HOME/,$HOME/Games/` |
+
+- `~/Games` files are then indexed, content included. Reinstalling the 0.3.0 packages
+  (`rpm -U --force`, standing in for `zypper dup`) and restarting `baloo_file` keeps both
+  choices for both users.
+- The trash button next to `~/Games` doesn't remove it from the page: the row stays,
+  "Not indexed", with its trash button greyed. Setting its menu to "Indexed" works.
+- **Turning content on doesn't add content for files already indexed by name.** `third`'s
+  `~/Documents/plan.txt` (3 lines, there before login) is not found by a word inside it after
+  Apply, after `systemctl --user restart kde-baloo.service`, or after `balooctl6 check`. Files
+  created or edited after the change are found by content (`plan.txt` after a line is appended).
+  `balooctl6 purge` (delete the index, rebuild) extracts content for the old files (`fresh`).
+  Content-indexed files carry the property term `X20-<n>`; names-only ones don't.
+  **Inferred, not run**: stock Baloo does the same for a user who switches "File names only"
+  back to contents; it is not caused by the vendor file.
+- Side finding, upstream: a 23-byte one-line ASCII file (`echo word inside > f.txt`) is
+  indexed with garbled content terms (read as UTF-16), so its words aren't found. 22-byte and
+  multi-line files are fine. Not ours; test files here are multi-line except where noted.
+
+## Turning content indexing back on
+
+1. System Settings > File Search: pick "File names and contents", Apply.
+2. To search inside files that were already there, rebuild the index once in a terminal:
+   `balooctl6 purge`. Without it, only files created or changed from now on are searchable
+   by content.
+3. To index a game folder, set it to "Indexed" in the Locations list on the same page (its
+   trash button doesn't remove it).
+
+These choices are kept in `~/.config/baloofilerc` and win over Varanus updates.
 
 ## Sources
 

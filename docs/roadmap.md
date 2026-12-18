@@ -3,25 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, twentieth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 8 of 28). /opsx:apply: finish 2.2 (`swoosh.png`, see In progress), then
-> 2.3 (wordmark, tagline, mark, hexagons) and 2.4 (`branding/art/render`).
-> In progress: 2.2. `branding/art/cut-layers` (ImageMagick 7 + Real-ESRGAN; work files in
-> `build-out/art-work/`, `--masks` draws the masks over the reference) writes
-> `branding/art/head.png` (1600×737, checked by eye: clean alpha edge, amber eye) and
-> `swoosh.png` (3840×2160). Left in the swoosh: rerun after the wordmark box was widened to y 578
-> (a white strip at the letters' bottom edge); a dark head fragment near reference (700-740,
-> 350-380) not masked; faint box-shaped tone edges from the coarse push-pull levels; a smear
-> near (1590-1672, 450-470). Then check both at 100% in a 3840×2160 render, put the exact
-> commands in docs/research/branding.md, commit both PNGs (not yet committed: rerun
-> `cut-layers` to get them), tick 2.2. The head's gaps are transparent (open
-> strokes), so a full-color logo icon on light themes needs a navy plate (2.4/3.4).
+> Next (2026-12-18, twenty-first session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 9 of 28). /opsx:apply: 2.3 (wordmark, tagline, mark, hexagons; see In
+> progress), then 2.4 (`branding/art/render`, which also needs the `--compare` overlay of 2.3).
+> In progress: 2.3, nothing drawn yet. Measurements of VARANUS, OS and the rules are in
+> docs/research/branding.md "Wordmark measurements" (cap height 100 reference px, stems 28).
+> Plan: hand-written SVG geometry in reference pixels (polygons for V, A, N; arcs for R, U, S;
+> the "A" is a chevron with a small inner triangle), checked by an overlay on
+> `build-out/art-work/splash-src.png` (rerun `branding/art/cut-layers` if `build-out/` is gone).
+> `rsvg-convert` is on the host; Inkscape only through `branding/art/inkscape`.
+> Don't raise Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
 > Look VM (stopped): its overlay has test users (`wlnf`, `wvendor`, `wsddm`, `wl2`), the `VTest`
 > wallpaper, a `vtest` SDDM theme with `Current=vtest`, a `vtest` GRUB theme and
 > `GRUB_TIMEOUT=-1`: reset it before reuse (`qemu-img create -f qcow2 -b
 > "$PWD/build-out/vm/look/base.qcow2" -F qcow2 build-out/vm/look/disk.qcow2`). Its base has
 > `varanus-desktop-kde` 0.2.0 (desktop icons; the plain desktop came later).
 > `build-out/vm/look/vars-sb.bin` is the Secure Boot (Microsoft keys) firmware store, keep it.
+> Done 2026-12-18 (twentieth session): 2.2. `branding/art/cut-layers` writes `head.png`
+> (1600×737) and `swoosh.png` (3840×2160), both committed; the logo is filled from its edges by
+> `branding/art/fill-holes.py` (harmonic fill, numpy + Pillow on the host), the hexagon lines
+> are wiped by a grayscale opening. Checked by eye at 100% in a 3840×2160 render; method,
+> leftovers and hashes in docs/research/branding.md. The head's gaps are transparent (open
+> strokes), so a full-color logo icon on light themes needs a navy plate (2.4/3.4).
 > Done 2026-12-18 (nineteenth session): 1.6 (Plasma takes `[Wallpaper] Image=` from the global
 > theme's defaults for desktop and lock screen; `[kscreenlockerrc]` there is ignored, startplasma
 > copies a fixed list; `/usr/etc/xdg/kscreenlockerrc` works; D5 updated) and 1.7 (SDDM theme with

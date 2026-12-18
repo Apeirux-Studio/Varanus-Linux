@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Cut the raster layers head.png and swoosh.png from the splash reference (design.md D2, task
-# 2.2). Developer-only: needs ImageMagick 7 (`magick`) and Real-ESRGAN from
-# `branding/art/get-tools` on a Vulkan GPU. The outputs are committed; OBS never runs this.
+# 2.2). Developer-only: needs ImageMagick 7 (`magick`), Python 3 with numpy and Pillow, and
+# Real-ESRGAN from `branding/art/get-tools` on a Vulkan GPU. The outputs are committed; OBS
+# never runs this.
 #
 #   branding/art/cut-layers            # writes branding/art/head.png and swoosh.png
 #   branding/art/cut-layers --masks    # only the masks over the reference, for a check by eye
@@ -23,9 +24,8 @@ W=1672 H=941
 HX=410 HY=85 HW=800 HH=380
 HEAD_WIDTH=1600    # stored width of head.png: 2x its largest use (design.md D2)
 SWOOSH_W=3840 SWOOSH_H=2160
-NAVY='#000307'     # the reference's own background near the logo (not palette navy)
 
-# Boxes of the other logo elements, "x1,y1 x2,y2", and the hexagon field as a polygon.
+# Boxes of the other logo elements, "x1,y1 x2,y2".
 BOXES=(
   "254,464 1416,578"   # VARANUS (letters end at about y 572)
   "722,585 956,660"    # OS
@@ -34,10 +34,29 @@ BOXES=(
   "444,670 1234,708"   # ENGINEERED FOR PERFORMANCE.
   "534,809 1138,842"   # progress bar
   "734,852 938,884"    # dots
+  "684,340 756,392"    # a dim neck scale under the head threshold
 )
+# The hexagon field (top right, HEXAGONS) and its lines running on along and between the right
+# swooshes (HEXLINES). A grayscale opening (Disk:3) wipes the thin lines; in the field a wide
+# blur also evens out the cells. Both are used only where the opened image is dark, so the
+# bright swooshes keep their streaks. The head is still cut from the untouched splash-src.png.
 HEXAGONS="1000,0 1672,0 1672,405 1480,515 1300,566 1180,566 1150,470 1000,330"
+HEXLINES="1150,600 1672,330 1672,700 1150,700"
 
-magick "$SRC" -alpha off "PNG24:splash.png"
+magick "$SRC" -alpha off "PNG24:splash-src.png"
+magick splash-src.png -morphology Open Disk:3 opened.png
+magick opened.png -blur 0x12 opened-blur.png
+magick opened.png -colorspace gray -threshold 25% -negate dark.png
+# replace IMAGE POLYGON MASK: copy IMAGE into splash.png inside POLYGON where dark.png is white.
+replace() {
+  magick -size "${W}x${H}" xc:black -fill white -draw "polygon $2" dark.png \
+    -compose multiply -composite -blur 0x2 "$3"
+  magick splash.png \( "$1" "$3" -alpha off -compose copy-opacity -composite \) \
+    -compose over -composite -alpha off "PNG24:splash.png"
+}
+cp splash-src.png splash.png
+replace opened.png "$HEXLINES" hexlines-mask.png
+replace opened-blur.png "$HEXAGONS" hexagons-mask.png
 
 # Two swoosh tips reach into the head crop at its left edge, clear of the fins: this box (in
 # reference pixels) is never head.
@@ -56,15 +75,17 @@ silhouette() {
     -fill white +opaque red -fill black -opaque red -shave 1x1 "PNG8:$2"
 }
 
-# Masks at the reference's size: the head (grown by 6 px), the boxes, the hexagons.
-magick splash.png -crop "${HW}x${HH}+${HX}+${HY}" +repage head-crop.png
+# Mask of the logo at the reference's size: the head (its gaps closed, grown by 6 px) and the
+# boxes, all grown past the dark shadow the reference puts around the logo, so the fill
+# doesn't take the shadow in and leave a ghost of the logo.
+magick splash-src.png -crop "${HW}x${HH}+${HX}+${HY}" +repage head-crop.png
 silhouette head-crop.png head-mask-small.png 12% 1 "$HX,$HY"
 draw=()
 for b in "${BOXES[@]}"; do draw+=(-draw "rectangle ${b/ /,}"); done
 magick -size "${W}x${H}" xc:black \
-  \( head-mask-small.png -morphology Dilate Disk:6 \) -geometry "+${HX}+${HY}" -composite \
-  -fill white "${draw[@]}" -draw "polygon $HEXAGONS" \
-  -morphology Dilate Disk:3 -blur 0x2 -level 0,50% -type Grayscale -depth 8 "PNG:logo-mask.png"
+  \( head-mask-small.png -morphology Close Disk:15 -morphology Dilate Disk:6 \) -geometry "+${HX}+${HY}" -composite \
+  -fill white "${draw[@]}" \
+  -morphology Dilate Disk:12 -blur 0x5 -level 0,50% -type Grayscale -depth 8 "PNG:logo-mask.png"
 
 if [[ ${1:-} == --masks ]]; then
   magick splash.png \( logo-mask.png -fill '#ff0000' -colorize 100 logo-mask.png \
@@ -74,15 +95,8 @@ if [[ ${1:-} == --masks ]]; then
   exit 0
 fi
 
-# Swoosh: hide the logo, fill the holes from their surroundings (push-pull: each coarser
-# level fills what the finer one can't reach), then upscale.
-magick splash.png \( logo-mask.png -negate \) -alpha off -compose copy-opacity -composite holes.png
-magick -size "${W}x${H}" "xc:$NAVY" fill.png
-for s in 128 64 32 16 8 4 2; do
-  magick fill.png \( holes.png -resize "$((W / s))x$((H / s))!" -resize "${W}x${H}!" \) \
-    -compose over -composite fill.png
-done
-magick fill.png holes.png -compose over -composite -alpha off "PNG24:swoosh-filled.png"
+# Swoosh: hide the logo, fill it from its surroundings (fill-holes.py), then upscale.
+python3 -I "$ART/fill-holes.py" splash.png logo-mask.png swoosh-filled.png
 esrgan() {
   "$ESRGAN_DIR/realesrgan-ncnn-vulkan" -i "$1" -o "$2" -n realesrgan-x4plus -s 4 \
     -m "$ESRGAN_DIR/models" >/dev/null 2>&1
@@ -92,7 +106,7 @@ magick swoosh-x4.png -resize "${SWOOSH_W}x" -gravity center -crop "${SWOOSH_W}x$
   +repage -strip "PNG24:$ART/swoosh.png"
 
 # Head: upscale the crop with 16 px of margin, cut it out at 4x, then scale to HEAD_WIDTH.
-magick splash.png -crop "$((HW + 32))x$((HH + 32))+$((HX - 16))+$((HY - 16))" +repage head-pad.png
+magick splash-src.png -crop "$((HW + 32))x$((HH + 32))+$((HX - 16))+$((HY - 16))" +repage head-pad.png
 esrgan head-pad.png head-x4.png
 silhouette head-x4.png head-mask-x4.png 12% 4 "$((HX - 16)),$((HY - 16))"
 magick head-mask-x4.png -morphology Erode Disk:1 -blur 0x1.2 head-alpha-x4.png

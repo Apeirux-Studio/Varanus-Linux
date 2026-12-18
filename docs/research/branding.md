@@ -197,6 +197,67 @@ these is needed to build the package (design.md D2).
   further off. The final font and weight come from the overlay render in task 2.3. The OFL
   allows artwork made from the font's outlines; the font itself is not shipped.
 
+## Raster layers `head.png` and `swoosh.png` (task 2.2, 2026-12-18)
+
+Run it yourself: `branding/art/get-tools`, then `branding/art/cut-layers` (about 20 s;
+`--masks` writes only `build-out/art-work/masks-over-splash.png`, the masks in red over the
+reference). Host tools: ImageMagick 7.1.2-38, Python 3.14.10 with numpy 2.5.5 and Pillow 13.0.0
+(CachyOS packages), Real-ESRGAN from task 2.1. Work files go to `build-out/art-work/`. Every
+coordinate in the script is a pixel of the 1672×941 reference `splash-2026-12.webp`.
+
+| File | Size | sha256 (committed file) |
+|---|---|---|
+| `branding/art/head.png` | 1600×737, RGBA | `da24882b…e7bc9b57` |
+| `branding/art/swoosh.png` | 3840×2160, RGB | `130e6c5a…68cabb51` |
+
+How each is made:
+- Head: the crop around the head with 16 px of margin, upscaled 4× (`realesrgan-x4plus`),
+  cut out by a silhouette (brighter than 12 % gray, then a flood fill from the border, so dark
+  areas the head encloses stay opaque and its open gaps stay transparent), trimmed, and scaled
+  to 1600 px wide. Two swoosh tips that reach into the crop are excluded by a box.
+- Swoosh: the hexagon lines are wiped first: a grayscale opening (`-morphology Open Disk:3`)
+  where the opened image is darker than 25 %, plus a 12 px blur inside the hexagon field, so
+  the bright swooshes keep their streaks. Then the logo (the head's silhouette with its gaps
+  closed, and a box per text element, all grown by 12 px and feathered) is filled from its
+  edges by `branding/art/fill-holes.py`, a harmonic fill (every filled pixel is the mean of its
+  neighbors, solved coarse to fine). Then 4× Real-ESRGAN, scaled to 3840 px wide and cropped to
+  2160 px high.
+
+Why these methods (tried 2026-12-18):
+- A push-pull fill (block averages, coarse to fine) left box-shaped tone steps where a box lies
+  near a bright swoosh. The harmonic fill meets the edge exactly.
+- With the logo mask grown only 4 px, the fill took in the dark shadow the reference draws
+  around the letters and left a darker ghost of the logo; 12 px clears it.
+- Filling the hexagon field (it touches the image edge and the bright swoosh) spread teal over
+  the top right, so the field is cleaned by the opening instead of being filled.
+- A neck scale near reference (684-756, 340-392) is darker than the 12 % threshold. It has its
+  own box in the swoosh mask and is left out of `head.png` (too dim to matter).
+- ImageMagick 7's three-image `-composite` (source, overlay, mask) ignored the mask here and
+  copied the overlay everywhere; the script uses an explicit `copy-opacity` composite.
+
+Checked by eye 2026-12-18: `head.png` scaled to 1200 px wide (its largest planned use) over
+`swoosh.png` at 3840×2160, viewed at 100 %: a clean alpha edge, the amber eye, no fragments of
+the logo in the swoosh. Left, visible only with the levels raised about 4×: soft lighter
+patches where the rule and dot boxes touch a swoosh, and Real-ESRGAN tile seams (under one
+8-bit level, measured). A larger tile (`-t 1024`) is not an option on this GPU: it lost its
+Vulkan context ("guilty of a hard recovery") and wrote a black image. The head's gaps are
+transparent (open strokes), so a full-color icon on a light background needs a navy plate
+(tasks 2.4, 3.4).
+
+## Wordmark measurements (task 2.3, started 2026-12-18)
+
+Measured on `build-out/art-work/splash-src.png` (the reference, 1672×941), the brightest
+channel above 45-50 %, in reference pixels. Inputs for drawing `wordmark.svg`; not checked
+yet by an overlay render.
+
+| Part | Measure |
+|---|---|
+| VARANUS | top y 469, baseline 569 (cap height 100); straight stems 28 wide; diagonals 37 wide measured across (about 29 square to the stroke, slope about 0.77 px per px) |
+| Letters (x) | V 277-460 (point at about 367); A 434-616 (apex about 524, inner triangle's base 498-549 at y 566); R 632-772 (stem 632-660, bowl's right side 739-767, leg 707-769); A 784-951 (apex about 867, inner base 844-890); N 966-1098 (stems 966-993 and 1071-1098); U 1118-1245 (stems 28 wide); S 1257-1384 (top end cut on a slant at the right, bottom end at the left) |
+| OS | y 586-654 (cap height about 68), strokes about 22-23; O x 729-828, S x 861-948; teal |
+| Rules | y about 614-626, left about 398-676, right 996 to about 1282, both fading at the outer end |
+| Colors | letters about `#cedbe5` (a light vertical gradient), rules and OS about `#00bcda` |
+
 ## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
 
 Run it yourself (look VM running on a reset overlay): `tests/branding/vm-grub-theme.sh`.

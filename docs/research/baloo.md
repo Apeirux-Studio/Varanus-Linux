@@ -3,7 +3,7 @@
 Repro: `docker run --rm -v "$PWD/tests/baloo:/t:ro" -v
 "$PWD/desktop-kde/baloofilerc:/vendor/baloofilerc:ro" opensuse/tumbleweed bash /t/test.sh`
 (kf6-baloo-file 6.33.0, kf6-kfilemetadata 6.33.0). Plan: docs/system-config.md "Baloo";
-change `openspec/changes/add-baloo-default/`.
+change `openspec/changes/archive/2026-12-18-add-baloo-default/`.
 
 Question: where KF6 Baloo reads a vendor `baloofilerc`, and which game folders it indexes
 with no setting. Expected: `/usr/etc/xdg` works like `kdeglobals`; hidden folders already

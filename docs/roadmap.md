@@ -3,28 +3,26 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, sixteenth session): `add-baloo-default`
-> (`openspec/changes/add-baloo-default/`, 6 of 12 tasks, all artifacts done): continue with
-> `/opsx:apply`, task 3.1, the VM check from the local packages.
-> In progress: 1.1 to 2.3 done, nothing pushed. `desktop-kde/baloofilerc` (content off, 11 game
-> folders) in `varanus-desktop-kde-settings` as `/usr/etc/xdg/baloofilerc`; `varanus-desktop-kde`
-> 0.3.0 (spec, `.changes`, `look-and-feel-metadata.json` version) built in `build-out/desktop-kde/`,
-> rpmlint clean; install test 133 pass, 0 fail (`build-out/desktop-kde-baloo-2.2.log`); drift
-> review=0 stale=0. Decision "Baloo default" recorded; evidence docs/research/baloo.md
-> (`tests/baloo/test.sh`). Plan for 3.1: reuse `build-out/vm/fonts-4.2/` (`env.sh`, `login.sh`,
-> port 2224; docs/research/fonts.md "X11 apps and Plasma's Fonts settings"). Reset its overlay
-> first (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F qcow2
-> build-out/vm/fonts-4.2/disk.qcow2`), copy in the three `build-out/desktop-kde` RPMs and
-> `rpm -U` them, install kf6-baloo-tools, log in, then check `/proc/<baloo_file pid>/environ`
-> names `/usr/etc/xdg`, a `~/Games` file isn't indexed, a `~/Documents` file is found by name and
-> not by content (`balooshow6 -x`). If `/usr/etc/xdg` isn't read: design.md D1 fallback. Then
-> 3.2 push (user OK), 3.3, 3.4 (File Search page by hand), 4.x docs. No VM is running.
-> Side finding: `heroic-games-launcher` 2.22.4 in Tumbleweed can't be installed today (needs
-> `libicui18n.so.78`); not ours, noted in docs/research/baloo.md.
+> Next (2026-12-18, sixteenth session, done): no active OpenSpec change. Pick the next one
+> from the open items below: branding (login screen, splash, wallpaper, GRUB theme), the
+> release package, or the KIWI installer ISO. Start with /opsx:propose.
+> Done 2026-12-18 (sixteenth session): `add-baloo-default` archived
+> (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 12 of 12), pushed; its two
+> requirements are in `openspec/specs/desktop-kde/spec.md`. `varanus-desktop-kde` 0.3.0-1.1
+> published in `:Core`. Full installs from the published repos: Secure Boot on 153 pass,
+> 0 fail; `SECUREBOOT=0` 105 pass, 0 fail (`build-out/vm/baloo-3.3/`, `baloo-3.3-nosb/`, 7 GB
+> each; delete when not needed). Findings (docs/research/baloo.md): turning content indexing on
+> only covers new or edited files until `balooctl6 purge` (accepted and documented); a 23-byte
+> one-line text file is indexed garbled (upstream); `heroic-games-launcher` 2.22.4 can't be
+> installed today (needs `libicui18n.so.78`). The test's wait for `agama install` now survives
+> one ssh timeout. No VM is running; `build-out/vm/fonts-4.2/` overlay has test users, reset
+> it before reuse (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F
+> qcow2 build-out/vm/fonts-4.2/disk.qcow2`).
+> (user action) `add-fonts` task 4.3 is still "not yet": text on a real RGB LCD and an OLED
+> screen, by eye (docs/research/fonts.md "Real screen").
 > Done 2026-12-18 (fifteenth session): `add-fonts` archived
 > (`openspec/changes/archive/2026-12-18-add-fonts/`, 12 of 12); its spec is now
-> `openspec/specs/system-fonts/spec.md`. (user action) Task 4.3 is "not yet": text on a real RGB
-> LCD and an OLED screen, by eye (docs/research/fonts.md "Real screen").
+> `openspec/specs/system-fonts/spec.md`.
 > Done 2026-12-18 (fourteenth session): 4.2 to 5.3. 4.2: Konsole (Qt) and Brave grayscale with
 > nothing set and RGB after the user picks it in Plasma's Fonts page; GTK3 forced to X11 gets
 > Plasma's RGB default, kept (user, 2026-12-17); spec and design.md D3 updated. The 4.2 VM

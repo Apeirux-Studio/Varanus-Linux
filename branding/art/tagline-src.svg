@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Source of tagline.svg (design.md D2, task 2.3): the tagline as live text. Saira (OFL-1.1,
+     variable, from branding/art/get-tools) at width 125 and weight 400, fitted to the
+     reference: cap height 21.23 units (690/1000 of the size), 773 reference pixels wide.
+     Units and axis as in wordmark.svg (VARANUS cap height 100, x = 0 the center axis).
+     branding/art/make-tagline turns it into outlines, so no font is needed to render. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="34" viewBox="-400 200 800 34">
+  <text x="0" y="227.4" text-anchor="middle"
+        style="font-family:'Saira';font-size:30.77px;font-variation-settings:'wdth' 125, 'wght' 400;letter-spacing:7px;word-spacing:4px;fill:#c1ced9">ENGINEERED FOR PERFORMANCE.</text>
+</svg>

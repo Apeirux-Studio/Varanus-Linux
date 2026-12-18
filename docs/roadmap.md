@@ -3,15 +3,24 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, twenty-first session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 9 of 28). /opsx:apply: 2.3 (wordmark, tagline, mark, hexagons; see In
-> progress), then 2.4 (`branding/art/render`, which also needs the `--compare` overlay of 2.3).
-> In progress: 2.3, nothing drawn yet. Measurements of VARANUS, OS and the rules are in
-> docs/research/branding.md "Wordmark measurements" (cap height 100 reference px, stems 28).
-> Plan: hand-written SVG geometry in reference pixels (polygons for V, A, N; arcs for R, U, S;
-> the "A" is a chevron with a small inner triangle), checked by an overlay on
-> `build-out/art-work/splash-src.png` (rerun `branding/art/cut-layers` if `build-out/` is gone).
-> `rsvg-convert` is on the host; Inkscape only through `branding/art/inkscape`.
+> Next (2026-12-18, twenty-second session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 9 of 28). /opsx:apply: finish 2.3 (`mark.svg`), then 2.4
+> (`branding/art/render`, including the `--compare` overlay that 2.3's check names).
+> In progress: 2.3. Done 2026-12-18 (twenty-first session): `branding/art/wordmark.svg` (by
+> hand), `tagline-src.svg` + `make-tagline` -> `tagline.svg` (Saira width 125, weight 400;
+> Exo 2 was too narrow), `make-hexagons.py` -> `hexagons.svg`; fits and choices in
+> docs/research/branding.md "Wordmark, tagline and hexagons". Left: `mark.svg`, the small mark
+> for 16-48 px, from the gray one-color head on `docs/branding/concept-2026-12.png` (about x
+> 630-840, y 258-383), checked by eye at 16, 24, 32, 48 px; then tick 2.3. Frames: the wordmark
+> and tagline use units with VARANUS cap height 100 (place them in the reference with
+> `translate(836.5,469.3) scale(1.008)`; wordmark box x -556 y -4 w 1112 h 193, tagline
+> viewBox -400 200 800 34); hexagons use the 1672×941 reference pixels, like `swoosh.png`.
+> Not yet checked: all layers together (swoosh, hexagons, head, wordmark, tagline).
+> Gotcha: `rsvg-convert` loads an `<image>` only from the SVG's own folder or below, so the
+> overlay copies the layers and `build-out/art-work/splash-src.png` into one work folder
+> (this session: `build-out/art-cmp/`); `mix-blend-mode:difference` works in rsvg 2.63.4.
+> Rerun `branding/art/cut-layers` if `build-out/` is gone. `rsvg-convert` is on the host;
+> Inkscape only through `branding/art/inkscape`.
 > Don't raise Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
 > Look VM (stopped): its overlay has test users (`wlnf`, `wvendor`, `wsddm`, `wl2`), the `VTest`
 > wallpaper, a `vtest` SDDM theme with `Current=vtest`, a `vtest` GRUB theme and

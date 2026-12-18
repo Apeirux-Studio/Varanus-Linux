@@ -1,0 +1,27 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Turn branding/art/tagline-src.svg (live text in Saira) into branding/art/tagline.svg (outlines
+# only), so rendering needs no font (design.md D2, task 2.3). Developer-only: needs the
+# varanus-art image and the fonts from branding/art/get-tools. The output is committed.
+set -euo pipefail
+
+ART=$(cd "$(dirname "$0")" && pwd)
+cd "$ART"
+tmp=$(mktemp -p "$ART" .tagline-XXXXXX.svg)
+trap 'rm -f "$tmp"' EXIT
+
+./inkscape tagline-src.svg --export-text-to-path --export-plain-svg -o "$(basename "$tmp")" 2>/dev/null
+if grep -q '<text' "$tmp"; then
+  echo "make-tagline: text left in the output (is Saira in build-out/art-tools/fonts?)" >&2
+  exit 1
+fi
+
+# Replace the source's header comments (Inkscape copies them) with this file's own.
+{
+  echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->'
+  echo '<!-- Varanus OS tagline as outlines, made by branding/art/make-tagline from'
+  echo '     tagline-src.svg (Saira, OFL-1.1). Edit the source, not this file. -->'
+  sed -n '/^<svg/,$p' "$tmp"
+} > tagline.svg
+echo "wrote $ART/tagline.svg"

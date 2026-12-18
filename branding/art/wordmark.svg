@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Varanus OS wordmark: "VARANUS", "OS" and the two side rules (design.md D2, task 2.3).
+     Drawn as geometry from the measurements of docs/branding/splash-2026-12.webp in
+     docs/research/branding.md "Wordmark measurements". Units: the cap height of VARANUS is
+     100, x = 0 is the center axis, y = 0 is the top of VARANUS. One unit is 1.008 pixels of the
+     reference, whose axis is x = 836.5 and whose VARANUS top is y = 469.3.
+     Each glyph is drawn in its own box from (0, 0) and placed by translate(). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1112" height="193" viewBox="-556 -4 1112 193">
+  <defs>
+    <!-- Brushed steel, sampled down the stems of the reference. -->
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c2d3df"/>
+      <stop offset="0.33" stop-color="#cddae4"/>
+      <stop offset="0.5" stop-color="#ccdae4"/>
+      <stop offset="0.56" stop-color="#c2d3de"/>
+      <stop offset="0.62" stop-color="#b4c7d4"/>
+      <stop offset="0.68" stop-color="#a7bdcc"/>
+      <stop offset="0.75" stop-color="#a0b7c7"/>
+      <stop offset="1" stop-color="#9eb7c7"/>
+    </linearGradient>
+    <!-- Teal of "OS", sampled the same way. -->
+    <linearGradient id="teal" x1="0" y1="114.9" x2="0" y2="185.1" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00bedb"/>
+      <stop offset="0.37" stop-color="#00c6e4"/>
+      <stop offset="0.54" stop-color="#00b9da"/>
+      <stop offset="0.7" stop-color="#00b1d5"/>
+      <stop offset="1" stop-color="#00acd0"/>
+    </linearGradient>
+    <!-- The rules fade out over their outer eighth. -->
+    <linearGradient id="rule-fade" x1="158.5" y1="0" x2="538" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00c4e2"/>
+      <stop offset="0.82" stop-color="#00c4e2"/>
+      <stop offset="1" stop-color="#00c4e2" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- V: 184 wide. Diagonals slope 0.79 across, 37 wide measured across. -->
+    <path id="V" d="M0,0 H37 L92,69.62 L147,0 H184 L105,100 H79 Z"/>
+    <!-- A: 176 wide, no crossbar: a chevron and a triangle whose sides run parallel to it. -->
+    <path id="A" d="M0,100 L79,0 H97 L176,100 H139 L88,35.44 L37,100 Z M62,100 L88,67.09 L114,100 Z"/>
+    <!-- R: bars 22.3, bowl 134.2 wide (outer radius 32, counter radius 10), the counter open
+         to the left (the stem starts at the lower bar), stem 28, and a leg sloping 1.04 that
+         starts inside the lower bar. -->
+    <path id="R-body"
+          d="M0,0 H102.2 A32,32 0 0 1 134.2,32 V35.2 A32,32 0 0 1 102.2,67.2 H28 V100 H0 V44.9
+             H96 A10,10 0 0 0 106,34.9 V32.3 A10,10 0 0 0 96,22.3 H0 Z"/>
+    <path id="R-leg" d="M52.1,50 L104.1,100 H140 L88,50 Z"/>
+    <!-- N: 133 wide, stems 28, the diagonal slopes 1.25; turned 180 degrees it is itself. -->
+    <path id="N" d="M0,0 H25 L105,64 V0 H133 V100 H108 L28,36 V100 H0 Z"/>
+    <!-- U: 127 wide, stems 28, bottom 24, outer radius 40, inner radius 15. -->
+    <path id="U" d="M0,0 H28 V61 A15,15 0 0 0 43,76 H84 A15,15 0 0 0 99,61 V0 H127 V60
+                    A40,40 0 0 1 87,100 H40 A40,40 0 0 1 0,60 Z"/>
+    <!-- S: 127.6 wide. Bars 22.2 / 21.9 / 23.7, the upper bowl (radius 28) smaller than the
+         lower (radius 31.5), inner radius 6, both ends cut on a slant of 0.62. -->
+    <path id="S" d="M34.15,0 H127.6 L113.8,22.2 H39.4 A6,6 0 0 0 33.4,28.2 V30.6
+                    A6,6 0 0 0 39.4,36.6 H96.1 A31.5,31.5 0 0 1 127.6,68.1 V68.5
+                    A31.5,31.5 0 0 1 96.1,100 H0 L14.7,76.3 H93.8 A6,6 0 0 0 99.8,70.3 V64.5
+                    A6,6 0 0 0 93.8,58.5 H34.15 A28,28 0 0 1 6.15,30.5 V28
+                    A28,28 0 0 1 34.15,0 Z"/>
+
+    <!-- "OS": cap height 70.2, its own box from (0, 0). -->
+    <!-- O: 99.4 wide, sides 23, top and bottom 18.2, outer radius 23.8, inner radius 5. -->
+    <path id="O-os" fill-rule="evenodd"
+          d="M23.8,0 H75.6 A23.8,23.8 0 0 1 99.4,23.8 V46.4 A23.8,23.8 0 0 1 75.6,70.2 H23.8
+             A23.8,23.8 0 0 1 0,46.4 V23.8 A23.8,23.8 0 0 1 23.8,0 Z
+             M28,18.2 H71.6 A5,5 0 0 1 76.6,23.2 V47 A5,5 0 0 1 71.6,52 H28 A5,5 0 0 1 23,47
+             V23.2 A5,5 0 0 1 28,18.2 Z"/>
+    <!-- S: 88.2 wide, stems 22, bars 16.2, outer radius 18 (17 at the ends), inner radius 4;
+         the ends turn down (top right) and up (bottom left) a little, joined by a cove. -->
+    <path id="S-os" d="M18,0 H68.7 A17,17 0 0 1 85.7,17 V17.8 A3,3 0 0 1 82.7,20.8 H66
+                       A4.6,4.6 0 0 0 61.4,16.2 H26 A4,4 0 0 0 22,20.2 V22.6 A4,4 0 0 0 26,26.6
+                       H70.2 A18,18 0 0 1 88.2,44.6 V52.2 A18,18 0 0 1 70.2,70.2 H17
+                       A17,17 0 0 1 0,53.2 V51.6 A3,3 0 0 1 3,48.6 H18.3 A5.4,5.4 0 0 0 23.7,54
+                       H62.2 A4,4 0 0 0 66.2,50 V46.8 A4,4 0 0 0 62.2,42.8 H18
+                       A18,18 0 0 1 0,24.8 V18 A18,18 0 0 1 18,0 Z"/>
+
+    <!-- A rule: 12.5 high at the inner end, tapering to a point at x = 538. -->
+    <path id="rule" d="M158.5,143.75 L538,150 L158.5,156.25 Z"/>
+  </defs>
+
+  <g id="varanus" fill="url(#steel)">
+    <use xlink:href="#V" transform="translate(-552.3,0)"/>
+    <use xlink:href="#A" transform="translate(-394.2,0)"/>
+    <use xlink:href="#R-body" transform="translate(-205.3,0)"/>
+    <use xlink:href="#R-leg" transform="translate(-205.3,0)"/>
+    <use xlink:href="#A" transform="translate(-52.4,0)"/>
+    <use xlink:href="#N" transform="translate(136.5,0)"/>
+    <use xlink:href="#U" transform="translate(287.7,0)"/>
+    <use xlink:href="#S" transform="translate(424.7,0)"/>
+  </g>
+  <g id="os" fill="url(#teal)">
+    <use xlink:href="#O-os" transform="translate(-109.4,114.9)"/>
+    <use xlink:href="#S-os" transform="translate(21.2,114.9)"/>
+  </g>
+  <g id="rules" fill="url(#rule-fade)">
+    <use xlink:href="#rule"/>
+    <use xlink:href="#rule" transform="scale(-1,1)"/>
+  </g>
+</svg>

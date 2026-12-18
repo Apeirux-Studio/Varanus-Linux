@@ -244,19 +244,44 @@ Vulkan context ("guilty of a hard recovery") and wrote a black image. The head's
 transparent (open strokes), so a full-color icon on a light background needs a navy plate
 (tasks 2.4, 3.4).
 
-## Wordmark measurements (task 2.3, started 2026-12-18)
+## Wordmark, tagline and hexagons (task 2.3, 2026-12-18)
 
-Measured on `build-out/art-work/splash-src.png` (the reference, 1672×941), the brightest
-channel above 45-50 %, in reference pixels. Inputs for drawing `wordmark.svg`; not checked
-yet by an overlay render.
+Measured on `build-out/art-work/splash-src.png` (the 1672×941 reference): edges where the
+brightest channel crosses 50 %, interpolated to a tenth of a pixel; straight edges fitted by
+least squares (residuals under 0.5 px). Checked by rendering each layer into the reference's
+frame with `rsvg-convert` and comparing masks (reference only, ours only, both).
 
-| Part | Measure |
-|---|---|
-| VARANUS | top y 469, baseline 569 (cap height 100); straight stems 28 wide; diagonals 37 wide measured across (about 29 square to the stroke, slope about 0.77 px per px) |
-| Letters (x) | V 277-460 (point at about 367); A 434-616 (apex about 524, inner triangle's base 498-549 at y 566); R 632-772 (stem 632-660, bowl's right side 739-767, leg 707-769); A 784-951 (apex about 867, inner base 844-890); N 966-1098 (stems 966-993 and 1071-1098); U 1118-1245 (stems 28 wide); S 1257-1384 (top end cut on a slant at the right, bottom end at the left) |
-| OS | y 586-654 (cap height about 68), strokes about 22-23; O x 729-828, S x 861-948; teal |
-| Rules | y about 614-626, left about 398-676, right 996 to about 1282, both fading at the outer end |
-| Colors | letters about `#cedbe5` (a light vertical gradient), rules and OS about `#00bcda` |
+| Layer | Made by | Result against the reference |
+|---|---|---|
+| `branding/art/wordmark.svg` | written by hand | edges within 1-2 px, except the deliberate changes below |
+| `branding/art/tagline.svg` | `branding/art/make-tagline` from `tagline-src.svg` | ink x 451-1223 (reference 452-1224), y 677-698 (same); ink 3343 px (reference 3288) |
+| `branding/art/hexagons.svg` | `branding/art/make-hexagons.py` | same lattice; line brightness per 45×52 cell within a few levels, a little brighter at the far right edge |
+
+Wordmark (units: VARANUS cap height 100 = 100.8 px; x = 0 the axis at reference x 836.5):
+- VARANUS top y 469.3, baseline 570.1. Stems 28, bars 22.3 (U and S bottom 24 and 23.7),
+  V and A diagonals slope 0.79 and 37 wide across, N diagonal slope 1.25, R leg slope 1.04.
+  Corner radii: R bowl 32 (counter 10), U 40 (inner 15), S 28 upper and 31.5 lower (inner 6).
+- The R's counter is open to the left: the top bar is a separate stroke and the stem starts at
+  the lower bar (seen at 4× zoom; no ink at x 645 between y 492 and 515).
+- OS: cap height 70.2 (585.1-655.9), O 99.4 wide (sides 23, top and bottom 18.2, radius
+  23.8), S 88.2 wide (stems 22, bars 16.2), its ends turn down/up about 4.6 and 5.4.
+- Rules: wedges 12.5 high at the inner end (x ±158.5) to a point at ±538, centered on the axis
+  at OS height; the outer 18 % fades out. Colors sampled: steel gradient `#c2d3df` to
+  `#9eb7c7` (darker below 56 %), OS teal `#00bedb` to `#00acd0`, rules `#00c4e2`.
+- Deliberate changes from the reference: one A glyph for both (the reference's are 186.7 and
+  169 px wide, slopes 0.84 and 0.76: AI drift), 176 units wide; equal 13 px gaps for A-R-A-N
+  (N, U, S move about 5 px right); VARANUS centered on the axis (the reference sits 6 px left
+  of the axis the rules and OS share).
+
+Tagline: Saira, width 125, weight 400, size 30.77 units (cap height 690/1000), letter spacing
+7, word spacing 4. Exo 2 (the first choice in task 2.1) was too narrow per letter: fitted to
+the same width it needs wide gaps (row 2 of the comparison); Saira at width 125 matches letter
+for letter. Weight 450 gave 4004 ink px against 3288.
+
+Hexagons: flat-topped, side 30 (autocorrelation peaks at (45, ±26) and (0, 52)), a center
+at (1473.5, 108), lines about 2.5 px, teal `#00c4e2`. The brightness peaks near
+(1525, 190) at about 69 % and halves about 125 px out; a radial mask (1.1× taller than wide)
+fades it to nothing at 480 px. The reference's lines are embossed; ours are plain.
 
 ## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
 

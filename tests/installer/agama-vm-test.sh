@@ -16,6 +16,7 @@
 #   - Desktop (openspec specs/desktop-kde): log in at the SDDM screen with sendkey, then check
 #     the Plasma session, KWallet off, the default apps and mounting a hot-plugged USB disk.
 #     Fonts (openspec add-fonts): every script has a font, grayscale text in Brave.
+#     File search (openspec add-baloo-default): names only, ~/Games not indexed.
 #     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
 #   - Look (openspec add-kde-look, tests/installer/look-check.sh): theme, panels, pins, a
 #     maximized window and the dock, in the same session; no core dumps.
@@ -202,6 +203,31 @@ fonts_check() {
     && ok "$n: with rgb in the user's fontconfig file, Brave text has colored edges (ratio $rgb_r)" \
     || bad "$n: the user's rgb choice shows no colored edges in Brave: ${counts[1]}"
 }
+# File search names only, game folders out (openspec add-baloo-default; docs/research/baloo.md),
+# in the logged-in session. kf6-baloo-tools is added for the test. $1 names the boot.
+baloo_check() {
+  local n=$1 out pid
+  g "rpm -q kf6-baloo-tools || zypper -n in -y kf6-baloo-tools" >/dev/null 2>&1 \
+    || { bad "$n: can't install kf6-baloo-tools for the Baloo check"; return; }
+  pid=$(g "pgrep -u $USERNAME -x baloo_file" 2>/dev/null | head -1)
+  [ -n "$pid" ] || { bad "$n: no baloo_file running for $USERNAME"; return; }
+  out=$(g "tr '\0' '\n' < /proc/$pid/environ | grep '^XDG_CONFIG_DIRS='")
+  [[ $out == *:/usr/etc/xdg* ]] && ok "$n: baloo_file's XDG_CONFIG_DIRS names /usr/etc/xdg" \
+    || bad "$n: baloo_file's ${out:-environment has no XDG_CONFIG_DIRS}"
+  # Multi-line files: Baloo misreads a one-line 23-byte file (docs/research/baloo.md).
+  as_user sh -c "'mkdir -p ~/Games/TestGame ~/Documents
+    printf \"%s\n\" \"Game data for the test\" \"gamewordvaranus $n\" > ~/Games/TestGame/gamefile-$n.txt
+    printf \"%s\n\" \"Notes for the test\" \"notewordvaranus $n\" > ~/Documents/varanus-notes-$n.txt'"
+  sleep 30
+  out=$(as_user baloosearch6 varanus-notes 2>&1)   # $n has dots and dashes; match the path
+  [[ $out == *"/Documents/varanus-notes-$n.txt"* ]] && ok "$n: a ~/Documents file is found by name" \
+    || bad "$n: ~/Documents file not found by name: $out"
+  out=$(as_user baloosearch6 notewordvaranus 2>&1)
+  [[ $out != */Documents/* ]] && ok "$n: and not by a word inside it" || bad "$n: content indexed: $out"
+  out=$(as_user balooshow6 "/home/$USERNAME/Games/TestGame/gamefile-$n.txt" 2>&1)
+  [[ $out == *'No index information found'* ]] && [[ $(as_user baloosearch6 gamefile 2>&1) != */Games/* ]] \
+    && ok "$n: no ~/Games file in the index" || bad "$n: ~/Games indexed: $out"
+}
 # Log in at the SDDM screen and check the desktop (openspec specs/desktop-kde). $1 names the
 # boot in messages and screenshots.
 desktop_check() {
@@ -235,6 +261,7 @@ desktop_check() {
     && ok "$n: KWallet off, no wallet after the login" || bad "$n: KWallet is on: $out"
   look_check "$n"
   fonts_check "$n"
+  baloo_check "$n"
 
   # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
   usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on
@@ -473,7 +500,10 @@ print(json.dumps({"answers": [{"class": "packageProvideError", "data": {"package
   g "nohup bash -c 'agama install; echo rc=\$?' > /var/log/varanus-install.log 2>&1 &" </dev/null
 fi
 start=$(date +%s)
-while g "pgrep -f '^agama install'" >/dev/null 2>&1; do
+# pgrep's 1 means agama is done; ssh's own 255 (a busy host timing out) means ask again.
+while :; do
+  g "pgrep -f '^agama install'" >/dev/null 2>&1; rc=$?
+  [ "$rc" = 1 ] && break
   (( $(date +%s) - start > 7200 )) && { bad "install still running after 2 h"; break; }
   sleep 20
 done

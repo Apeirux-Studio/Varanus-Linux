@@ -14,12 +14,12 @@
 ## 3. Ship and VM
 
 - [x] 3.1 VM (from `build-out/` packages, before pushing): in a Plasma session, `/proc/<baloo_file pid>/environ` has `XDG_CONFIG_DIRS` with `/usr/etc/xdg`, a file in `~/Games` is not indexed, one in `~/Documents` is found by name and not by a word inside it (`balooshow6 -x`, kf6-baloo-tools installed for the test). If `/usr/etc/xdg` is not read, switch to design.md D1's fallback and redo 2.1 and 2.2. Verify the results are in the research note
-- [ ] 3.2 (user OK) Push; verify `varanus-desktop-kde` 0.3.0 builds and publishes in `:Core`
-- [ ] 3.3 `tests/installer/agama-vm-test.sh`: in `desktop_check`, the 3.1 checks as the logged-in user. Verify a full VM install from the published repos passes with Secure Boot on and with `SECUREBOOT=0`
+- [x] 3.2 (user OK) Push; verify `varanus-desktop-kde` 0.3.0 builds and publishes in `:Core`
+- [x] 3.3 `tests/installer/agama-vm-test.sh`: in `desktop_check`, the 3.1 checks as the logged-in user. Verify a full VM install from the published repos passes with Secure Boot on and with `SECUREBOOT=0`
 - [x] 3.4 VM by hand: in Plasma's File Search settings, turn content indexing on and remove `~/Games` from the excluded folders; verify the user's `~/.config/baloofilerc` gets both, a word inside a `~/Documents` file then finds it (new or edited files; older ones after `balooctl6 purge`, user's choice 2026-12-18), and `~/Games` files are indexed. Results in the research note
 
 ## 4. Docs
 
-- [ ] 4.1 Fill each "Verified by:" in `specs/desktop-kde/spec.md`, or "not yet" with the reason; verify `openspec validate add-baloo-default --strict`
-- [ ] 4.2 docs/research/baloo.md: results of tasks 1 and 3, and how a user turns content indexing back on; verify `tools/check docs/`
-- [ ] 4.3 docs/system-config.md: tick the Baloo item; docs/roadmap.md: tick the Baloo follow-up; verify `tools/check docs/`
+- [x] 4.1 Fill each "Verified by:" in `specs/desktop-kde/spec.md`, or "not yet" with the reason; verify `openspec validate add-baloo-default --strict`
+- [x] 4.2 docs/research/baloo.md: results of tasks 1 and 3, and how a user turns content indexing back on; verify `tools/check docs/`
+- [x] 4.3 docs/system-config.md: tick the Baloo item; docs/roadmap.md: tick the Baloo follow-up; verify `tools/check docs/`

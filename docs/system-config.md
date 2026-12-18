@@ -81,12 +81,14 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   bar of Panel Colorizer pills, a bottom dock, Konsole's Varanus profile. Behavior: openspec
   `desktop-kde-look`; evidence: docs/research/desktop-look.md. Login screen, splash and wallpaper
   come with branding
-- [ ] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
+- [x] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). A vendor `baloofilerc` works from `/usr/etc/xdg` in
   the session and from `/etc/xdg` always; stock Baloo already skips hidden folders, so Steam's
   and Bottles' default folders aren't indexed, but `~/Games` (Lutris, Heroic) is
-  (docs/research/baloo.md, 2026-12-18)
+  (docs/research/baloo.md, 2026-12-18). Shipped in `varanus-desktop-kde` 0.3.0
+  (openspec `add-baloo-default`, 2026-12-18): `/usr/etc/xdg/baloofilerc`, names only, 11 game
+  folders excluded
 - [x] Browser: Brave from Brave's RPM repo (decisions.md "Browser"; openspec `add-brave`, ISO
   Build15.3, 2026-12-17). Brave finds plasma6-browser-integration's native messaging host with
   nothing shipped (docs/research/brave.md task 1.2). The dock pins Brave

@@ -540,7 +540,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       repos 101 pass (2026-12-17; docs/research/fonts.md). X11-only apps on Plasma keep Plasma's
       RGB default (user, 2026-12-17). Spec `openspec/specs/system-fonts/spec.md`; archived
       2026-12-18. Hardware check (task 4.3) "not yet"
-- [ ] Baloo default (`openspec/changes/add-baloo-default/`, in progress 2026-12-18):
+- [x] Baloo default (`openspec/changes/add-baloo-default/`, 2026-12-18):
       `varanus-desktop-kde` 0.3.0, file names only, game folders excluded
 - [ ] Follow-up changes, each through OpenSpec: branding (login screen, splash, wallpaper,
       GRUB theme)

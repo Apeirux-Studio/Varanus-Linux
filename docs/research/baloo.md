@@ -157,6 +157,24 @@ names only" and the 11 folders as "Not indexed". Screenshots: `build-out/vm/font
   indexed with garbled content terms (read as UTF-16), so its words aren't found. 22-byte and
   multi-line files are fine. Not ours; test files here are multi-line except where noted.
 
+## Full install from the published repos (2026-12-18, task 3.3)
+
+`varanus-desktop-kde` 0.3.0-1.1 built and published in `:Core` from 85b2676. ISO Build15.3,
+our OBS repos through the refreshed mirror: `ISO=build-out/vm/varanus-iso/15.3/*.iso MIRROR=1
+[SECUREBOOT=0] tests/installer/agama-vm-test.sh`; `baloo_check` in `desktop_check` runs the
+3.1 checks as the logged-in user, on files it writes after the login.
+
+| Run | Result | Baloo checks |
+|---|---|---|
+| Secure Boot on (`build-out/vm/baloo-3.3/`) | 153 pass, 0 fail, 1 NOTE (the known logout portal dump) | 4 of 4 on kernel-default and on kernel-cachyos |
+| `SECUREBOOT=0` (`build-out/vm/baloo-3.3-nosb/`) | 105 pass, 0 fail | 4 of 4 on kernel-cachyos |
+
+- The checks: `baloo_file`'s `XDG_CONFIG_DIRS` names `/usr/etc/xdg`; a `~/Documents` file is
+  found by name and not by a word inside it; no `~/Games` file is in the index.
+- A first Secure Boot run (`build-out/vm/baloo-3.3/test-try1.out`) stopped waiting for
+  `agama install` after 1 minute: one ssh timeout, with both VMs running at once, read as
+  "agama is done". The wait now asks again on ssh's exit 255.
+
 ## Turning content indexing back on
 
 1. System Settings > File Search: pick "File names and contents", Apply.

@@ -3,17 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-17, thirteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 6 of 12
-> tasks; run `/opsx:apply add-fonts`). 1) Task 4.1: a `SECUREBOOT=0` VM run with the fixed test:
-> `ISO=build-out/vm/varanus-iso/15.3/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build15.3.iso
-> MIRROR=1 SECUREBOOT=0 tests/installer/agama-vm-test.sh` (mirror already has base 0.7.0 and
-> settings 0.8.0); a clean Secure Boot rerun is optional. Then tick 4.1. 2) Task 4.2 (design.md
-> D3): Plasma's `XftSubPixel` default and what XWayland GTK apps and Steam get; screenshots plus
-> `tests/fonts/fringe-count.py`. 3) 4.3 is hardware (user action), then 5.1 to 5.3 (docs).
-> In progress: 4.1. Secure Boot run 143 pass, 2 fail (`build-out/vm/fonts-4.1/`); both fails
-> were the counter also counting Brave's first-run notice bar. Fixed (top 60 rows left out);
-> a recount of the same screenshots gives grayscale 0 colored pixels, the RGB control (rgb in the
-> user's own fontconfig file) 0.50; no boxes by eye. Done 2026-12-17: 1.1 to 3.1, pushed in
+> Next (2026-12-17, fourteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 7 of 12
+> tasks; run `/opsx:apply add-fonts`). 1) Finish task 4.2: in the 4.2 VM, a restarted Qt app
+> (dark text on white) with nothing set and after RGB in Plasma's Fonts page, and Brave after
+> that RGB choice; count with `tests/fonts/fringe-count.py`. Then update the spec (user,
+> 2026-12-17: leave Plasma's RGB default for X11 apps): narrow "Grayscale antialiasing by
+> default" to say X11-only apps on Plasma get Plasma's RGB default, and note GTK3 on Wayland
+> ignores the RGB choice; add the decision to design.md D3; tick 4.2. 2) 4.3 is hardware (user
+> action), then 5.1 to 5.3 (docs).
+> In progress: 4.2. Results so far in docs/research/fonts.md "X11 apps and Plasma's Fonts
+> settings": GTK3 under XWayland 0.67 (RGB) with nothing set (Plasma's `Xft.rgba: rgb`), GTK3 on
+> Wayland and Steam 0. A vendor `XftSubPixel=none` fixed X11 but lost a user's later RGB pick, so
+> not shipped. VM `build-out/vm/fonts-4.2/` (stopped): overlay on a copy of the 4.1 install;
+> the overlay has `XftSubPixel=none` hand-added to `/usr/etc/xdg/kdeglobals`, user `fx`, and
+> gamer's RGB choice. Reset it first: `qemu-img create -f qcow2 -b
+> "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F qcow2 build-out/vm/fonts-4.2/disk.qcow2`; then
+> `. build-out/vm/fonts-4.2/env.sh; . $W/login.sh; up; wait_ssh; login varanustest`.
+> Disable the screen lock first (kscreenlockerrc `Daemon` `Autolock=false`): it locks after 5 min.
+> Done 2026-12-17 (thirteenth session): 4.1, `SECUREBOOT=0` run 101 pass, 0 fail, no boxes
+> (`build-out/vm/fonts-4.1/`). Done 2026-12-17: 1.1 to 3.1, pushed in
 > 140d157, `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 published in `:Core`;
 > results in docs/research/fonts.md. Findings: `varanus-base` brings fontconfig itself
 > (pipewire -> ffmpeg -> libass), so `if fontconfig` is always true; kept (user, 2026-12-17),

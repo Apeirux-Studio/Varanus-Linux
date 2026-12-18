@@ -171,7 +171,7 @@ the local `varanus-base` 0.7.0 and `varanus-settings` 0.8.0 and all 25 fonts.
 Pushed in 140d157. `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 built and published
 in `home:johnny_swingdice:Varanus:Core` (`x86_64_v3`), about 15 minutes after the push.
 
-### VM install (`add-fonts` task 4.1, in progress 2026-12-17)
+### VM install (`add-fonts` task 4.1, 2026-12-17)
 
 ISO Build15.3 with the published repos (`MIRROR=1`, mirror refreshed after 3.1), Secure Boot
 on: `ISO=build-out/vm/varanus-iso/15.3/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build15.3.iso
@@ -186,4 +186,46 @@ MIRROR=1 tests/installer/agama-vm-test.sh`. Log and screenshots: `build-out/vm/f
   now passes that crop.
 - By eye (`boot2-fonts-gray.png`): every script shows as text, no boxes. Chromium on Wayland
   follows fontconfig's rgba, so the user's own fontconfig file wins in Brave.
-- Still to do: a `SECUREBOOT=0` run with the fixed test, then a clean Secure Boot rerun if wanted.
+- `SECUREBOOT=0` with the fixed test (same ISO and mirror, add `SECUREBOOT=0`; one boot,
+  kernel-cachyos; install 26 min): 101 pass, 0 fail. Grayscale ratio 0.0000; the rgb control
+  0.4962; `sans-serif` Noto Sans with rgba none and slight hinting; `lang=ja` and `lang=zh-cn`
+  JP and SC; no core dumps. Log `agama-test-nosb.out`, screenshots `nosb-*.png`. By eye: every
+  script is text, no boxes.
+- A clean Secure Boot rerun with the fixed test was not done: the fix only crops the counted
+  area, and the recount above covers both of that run's boots.
+
+### X11 apps and Plasma's Fonts settings (`add-fonts` task 4.2, in progress 2026-12-17)
+
+VM: an overlay on a copy of the 4.1 `SECUREBOOT=0` install (`build-out/vm/fonts-4.2/`,
+`env.sh` and `login.sh` as the look VM, port 2224). Test window: `tests/fonts/gtk3-text.py`
+(full screen, black text on white), run as the session user with `GDK_BACKEND=x11` or
+`wayland`, counted with `tests/fonts/fringe-count.py`. Steam's sign-in window is light text on
+dark: counted on three text crops, colored = channel spread over 40 (the same counter gives
+0.70 on an inverted RGB screenshot, so it sees fringes). Screenshots in `shots/`.
+
+What Plasma 6.8.4 hands X11 apps with nothing set: no `Xft/RGBA` in
+`~/.config/xsettingsd/xsettingsd.conf`, no `gtk-xft-rgba` in GTK's `settings.ini`, but
+`xrdb -query` on XWayland's display (`:1`) gives `Xft.rgba: rgb`. Plasma's built-in
+`XftSubPixel` default is RGB: its Fonts page shows "None" (from fontconfig), and after picking
+RGB and Apply the Defaults button turns gray.
+
+| Case | GTK3, XWayland | GTK3, Wayland | Steam (CEF, X11) |
+|---|---|---|---|
+| Nothing set | 0.67 (RGB) | 0 | 0 |
+| RGB picked in Plasma's Fonts page, app restarted | 0.67 | 0 | 0 |
+| `XftSubPixel=none` added to `/usr/etc/xdg/kdeglobals` (by hand), new user | 0 | 0 | not run |
+| Same, then RGB picked and logged in again | 0 (choice lost) | not run | not run |
+
+- Picking RGB in Plasma's Fonts page writes `~/.config/fontconfig/fonts.conf` (`rgba` rgb,
+  plus hinting, hintstyle and antialias) and nothing in `kdeglobals`, since RGB is the page's
+  own default. So a vendor `XftSubPixel=none` makes X11 apps grayscale but also wins over a
+  user's later RGB choice there.
+- The session sets no `GDK_BACKEND`: GTK3 apps run on Wayland unless forced. Only X11-only
+  apps (older toolkits, Java, some Electron apps; Wine not checked) get Plasma's RGB default.
+- GTK3 on Wayland stays grayscale even after the user picks RGB.
+- Decision (user, 2026-12-17): leave Plasma's default; no `XftSubPixel` in
+  `varanus-desktop-kde`. X11-only apps on Plasma get RGB; a choice in Plasma's Fonts page works
+  for them.
+- Still open: Qt apps. The Fonts page's own labels count 0 colored pixels before and after the
+  RGB pick, but that window was not restarted; check a restarted Qt app (dark text on white),
+  then Brave with the Fonts-page RGB choice.

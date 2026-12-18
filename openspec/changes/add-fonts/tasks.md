@@ -17,7 +17,7 @@
 
 ## 4. VM
 
-- [ ] 4.1 `tests/installer/agama-vm-test.sh`: in `desktop_check`, the fonts and `fc-match` checks of 2.2, and Brave on a local page with every script: screenshot, colored edge pixels in the text area about 0 (design.md D4). Verify a full VM install from the published repos passes with Secure Boot on and with `SECUREBOOT=0`, and the screenshot shows no boxes (by eye)
+- [x] 4.1 `tests/installer/agama-vm-test.sh`: in `desktop_check`, the fonts and `fc-match` checks of 2.2, and Brave on a local page with every script: screenshot, colored edge pixels in the text area about 0 (design.md D4). Verify a full VM install from the published repos passes with Secure Boot on and with `SECUREBOOT=0`, and the screenshot shows no boxes (by eye)
 - [ ] 4.2 Design.md D3: in the VM, a GTK app under XWayland and Steam's window render grayscale with no Plasma font setting; then set RGB in Plasma's Fonts settings and check an app restarted renders RGB. If X11 apps get RGB by default, add `XftSubPixel=none` to `desktop-kde/kdeglobals` (new `varanus-desktop-kde` version) and rerun. Verify the results and screenshots are in the research note
 - [ ] 4.3 (hardware) On a real RGB LCD or OLED screen, text looks clean with no color fringes; verify the result is in the research note, or mark it "not yet" in the spec
 

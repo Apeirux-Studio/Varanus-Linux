@@ -3,9 +3,10 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, fifteenth session): `add-fonts` (`openspec/changes/add-fonts/`, 12 of 12
-> tasks): archive it (`/opsx:archive add-fonts`), which turns its delta into
-> `openspec/specs/system-fonts/spec.md`. (user action) Task 4.3 is "not yet": text on a real RGB
+> Done 2026-12-18 (fifteenth session): `add-fonts` archived
+> (`openspec/changes/archive/2026-12-18-add-fonts/`, 12 of 12); its spec is now
+> `openspec/specs/system-fonts/spec.md`. Next: the next follow-up change (the Baloo default or
+> branding; roadmap "Follow-up changes"). (user action) Task 4.3 is "not yet": text on a real RGB
 > LCD and an OLED screen, by eye (docs/research/fonts.md "Real screen").
 > Done 2026-12-18 (fourteenth session): 4.2 to 5.3. 4.2: Konsole (Qt) and Brave grayscale with
 > nothing set and RGB after the user picks it in Plasma's Fonts page; GTK3 forced to X11 gets
@@ -517,10 +518,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       from the published repos 131 pass (2026-12-17; docs/research/brave.md). Spec
       `openspec/specs/web-browser/spec.md`, `vendor-repos/spec.md`; archived 2026-12-17.
       Hardware check (task 5.3) "not yet"
-- [x] Fonts (`openspec/changes/add-fonts/`): `varanus-base` 0.7.0 (Noto Sans for 26 scripts) and
+- [x] Fonts (`openspec/changes/archive/2026-12-18-add-fonts/`): `varanus-base` 0.7.0 (Noto Sans for 26 scripts) and
       `varanus-settings` 0.8.0 (grayscale) published in `:Core`, VM install from the published
       repos 101 pass (2026-12-17; docs/research/fonts.md). X11-only apps on Plasma keep Plasma's
-      RGB default (user, 2026-12-17). Hardware check (task 4.3) "not yet"
+      RGB default (user, 2026-12-17). Spec `openspec/specs/system-fonts/spec.md`; archived
+      2026-12-18. Hardware check (task 4.3) "not yet"
 - [ ] Follow-up changes, each through OpenSpec: the Baloo default, branding (login screen,
       splash, wallpaper, GRUB theme)
 - [ ] Release package

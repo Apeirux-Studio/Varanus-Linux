@@ -3,9 +3,18 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, sixteenth session, done): no active OpenSpec change. Pick the next one
-> from the open items below: branding (login screen, splash, wallpaper, GRUB theme), the
-> release package, or the KIWI installer ISO. Start with /opsx:propose.
+> Next (2026-12-18, seventeenth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 1 of 28). Continue with /opsx:apply at task 1.2 (/experiment in the
+> tools container: Plymouth's `splash` match on `splash=silent`, grub2-branding provides and
+> conflicts, what plymouth-dracut copies for a two-step theme). Then 1.3 to 1.7 in the look VM
+> (`build-out/vm/look/`; reset its overlay first, see below).
+> (user action) Task 2.1 needs the user's OK to install the art tools (Real-ESRGAN ncnn-vulkan,
+> Inkscape, an OFL display font for the tagline); none is on the host.
+> In progress: `add-branding` proposed and validated 2026-12-18. User choices: installed system
+> only (ISO boot menu stays with the KIWI ISO item), wallpaper = splash image with the logo, boot
+> splash = logo and spinner (two-step theme, plain navy), art labeled `CC-BY-SA-4.0`. Decisions
+> recorded: "Branding art" and "Branding packages" (task 1.1). design.md lists the facts still
+> unverified (tasks 1.2 to 1.7), each with a fallback.
 > Done 2026-12-18 (sixteenth session): `add-baloo-default` archived
 > (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 12 of 12), pushed; its two
 > requirements are in `openspec/specs/desktop-kde/spec.md`. `varanus-desktop-kde` 0.3.0-1.1
@@ -37,14 +46,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > spec scenario now "Minimal install". `fonts-config` (the RGB default) comes only through
 > `xorg-x11-fonts-core`. Side finding, out of scope: `zypper addlocale ja` pulls ibus, mozc,
 > mlterm (381 packages); an Agama install in Japanese not yet checked.
-> Branding (2026-12-17, twelfth session): concept sheet saved as reference only in
-> `docs/branding/` (README: palette, splash needs, pre-ship steps). (user action) The user shared
-> two SVGs in chat ("Performance Splash Screen-1", "Tech Branding Splash-2"); they are not in the
-> repo. They look auto-traced (sampled gradients, fragmented paths), so not the "SVG redraw".
-> Next: once the user adds them under `docs/branding/`, render them, check any small text against
-> the openSUSE trademark rule, record them as reference only. The user also sent two WebP versions (splash alone, and the sheet
-> again): no "openSUSE" text in either; text is only "VARANUS OS", the tagline and "Initializing
-> system...". Not saved in the repo yet. Art origin/license still open.
+> Branding (2026-12-18): reference images in `docs/branding/`: `concept-2026-12.png` (sheet)
+> and `splash-2026-12.webp` (16:9 splash). Both are AI-generated (user, 2026-12-18), so they
+> stay reference only; shipped assets are cut from them and rebuilt in layers for 4K, labeled
+> `CC-BY-SA-4.0` (decisions.md "Branding art", user 2026-12-18). Text checked: no "openSUSE".
+> The traced SVGs and the duplicate sheet WebP were dropped (user). Next: /opsx:propose the
+> branding change.
 > Done 2026-12-17 (tenth session): `add-brave` archived
 > (`openspec/changes/archive/2026-12-17-add-brave/`, 36 of 36); its specs are now
 > `openspec/specs/web-browser/spec.md` and `vendor-repos/spec.md`.
@@ -541,7 +548,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Baloo default (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 2026-12-18):
       `varanus-desktop-kde` 0.3.0, file names only, game folders excluded
 - [ ] Follow-up changes, each through OpenSpec: branding (login screen, splash, wallpaper,
-      GRUB theme)
+      GRUB theme). Art: the AI-generated images, rebuilt in layers for 4K, `CC-BY-SA-4.0`
+      (decisions.md "Branding art", 2026-12-18). Needs on the host or in a container: an AI
+      upscaler (Real-ESRGAN), Inkscape or potrace, an OFL display font (install with the user's OK)
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

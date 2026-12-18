@@ -1,0 +1,118 @@
+# Spec Delta
+
+## Purpose
+
+What the user sees from the boot menu to the login screen, on any desktop: a themed GRUB menu
+and a Plymouth boot splash with the Varanus logo, including its password and shutdown screens.
+
+## ADDED Requirements
+
+### Requirement: Varanus boot splash
+An installed system SHALL show a boot splash from the initrd until the login screen: the Varanus
+logo centered on a navy background with a spinner below it, and no boot text. It SHALL show on
+kernel-cachyos and on kernel-default, with Secure Boot on and off.
+Verified by: not yet (the VM install test gets screenshots during boot, design.md D8).
+
+#### Scenario: Normal boot
+- **WHEN** the installed system boots with the default kernel command line
+- **THEN** the screen shows the Varanus logo and a spinner, and no kernel or systemd messages, until the login screen appears
+
+#### Scenario: Either kernel
+- **WHEN** the system boots kernel-default, as with Secure Boot on before the certificate is enrolled
+- **THEN** the same splash shows as on kernel-cachyos
+
+#### Scenario: Escape shows the messages
+- **WHEN** the user presses Esc during the splash
+- **THEN** the boot messages show, and Esc again brings the splash back
+
+### Requirement: Splash fits the screen
+The splash logo SHALL be centered and SHALL keep its proportions on any screen size and aspect
+ratio. It SHALL stay sharp up to 3840×2160 and SHALL not be cropped.
+Verified by: not yet (VM screenshots at 1024×768, 1920×1080, 2560×1080 and 3840×2160, design.md D8).
+
+#### Scenario: Ultrawide screen
+- **WHEN** the system boots on a 21:9 screen
+- **THEN** the logo is centered, not stretched, with navy on both sides
+
+#### Scenario: 4K screen
+- **WHEN** the system boots on a 3840×2160 screen
+- **THEN** the logo's edges are as sharp as on a 1920×1080 screen
+
+### Requirement: Disk password on the splash
+When the root file system is encrypted, the splash SHALL ask for the password with a field
+under the logo, and the typed password SHALL unlock the disk. A wrong password SHALL let the user
+try again.
+Verified by: not yet (needs an encrypted install in the VM test, design.md D8).
+
+#### Scenario: Encrypted root
+- **WHEN** a system installed with an encrypted root file system boots
+- **THEN** the splash shows a password field, and the correct password continues the boot to the login screen
+
+#### Scenario: Wrong password
+- **WHEN** the user types a wrong password
+- **THEN** the splash asks again
+
+### Requirement: Shutdown and update screens
+The splash SHALL show the Varanus logo during shutdown and reboot, and during an offline update
+that runs at boot.
+Verified by: not yet (VM screenshot during `systemctl reboot`).
+
+#### Scenario: Reboot
+- **WHEN** the user reboots from the desktop
+- **THEN** the Varanus logo shows until the firmware takes over
+
+### Requirement: No splash where it can't draw
+On a GPU with no graphics driver loaded in the initrd, such as the NVIDIA driver before it
+starts, the boot SHALL NOT stop or wait for the splash. It SHALL show the splash once a driver
+is up, or plain text boot messages.
+Verified by: not yet (hardware; the VM test with a serial console and no display checks that boot
+completes).
+
+#### Scenario: No display
+- **WHEN** the system boots with no display device
+- **THEN** it reaches the login prompt or `graphical.target` with no added delay
+
+#### Scenario: NVIDIA driver
+- **WHEN** a system with `varanus-nvidia` boots
+- **THEN** it reaches the login screen, with or without the splash
+
+### Requirement: Varanus boot menu
+On an installed system with GRUB, the boot menu SHALL use the Varanus theme: the Varanus
+background and wordmark and a menu list that shows every entry of the flat layout, scrolling
+when the entries don't fit. The saved kernel SHALL stay highlighted. This SHALL work with Secure
+Boot on and off.
+Verified by: not yet (VM screenshot of the GRUB menu with two kernel flavors and two versions,
+Secure Boot on and off, design.md D8).
+
+#### Scenario: Menu shows
+- **WHEN** the installed system starts and GRUB shows its menu
+- **THEN** the menu has the Varanus background and wordmark, and every entry is readable
+
+#### Scenario: Many kernels
+- **WHEN** more kernel entries exist than fit on the screen
+- **THEN** the list scrolls and the highlighted entry stays visible
+
+#### Scenario: Secure Boot on
+- **WHEN** the system boots with Secure Boot on
+- **THEN** the themed menu shows, the same as with Secure Boot off
+
+#### Scenario: Other bootloaders
+- **WHEN** the system uses systemd-boot or grub2-bls
+- **THEN** the menu works as before, without a theme, and the boot splash still shows
+
+### Requirement: The admin's choice wins
+The Varanus GRUB theme and splash theme SHALL be defaults. A theme an administrator picks SHALL
+stay across package updates.
+Verified by: not yet (`tests/varanus-branding/install-test.sh` in a container, design.md D8).
+
+#### Scenario: Own splash theme
+- **WHEN** an administrator runs `plymouth-set-default-theme -R spinner` and later updates the system
+- **THEN** the system keeps booting with the spinner theme
+
+#### Scenario: Own GRUB theme
+- **WHEN** an administrator sets `GRUB_THEME` to another theme in `/etc/default/grub` and later updates the system
+- **THEN** `GRUB_THEME` still names their theme
+
+#### Scenario: Removed branding
+- **WHEN** an administrator removes the GRUB branding package
+- **THEN** GRUB shows its plain menu and the system still boots

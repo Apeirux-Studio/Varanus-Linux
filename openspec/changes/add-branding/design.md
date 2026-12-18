@@ -31,9 +31,10 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
   and conflicts with nothing and installs alongside openSUSE's without touching `GRUB_THEME`.
   plymouth-dracut copies the theme folder, `two-step.so`, `label-freetype.so`, both renderers,
   and the font file the theme's `Font=` names; the spinner theme adds about 1.2 MiB.
-- Unverified, checked in tasks 1.6 and 1.7: whether Plasma honors a wallpaper or lock
-  screen default from a global theme's `contents/defaults`; and SDDM's theme lookup for a theme
-  that reuses Breeze's QML.
+- Verified 2026-12-18 in the look VM (task 1.6): Plasma uses `[Wallpaper]` from a global
+  theme's defaults for the desktop and the lock screen, but ignores `[kscreenlockerrc]` there.
+- Verified 2026-12-18 in the look VM (task 1.7): SDDM and the Login Screen KCM accept a theme
+  folder whose QML files are relative links to Breeze's.
 
 ## Goals / Non-Goals
 
@@ -158,22 +159,28 @@ trigger runs too early, which doesn't apply to a theme); always overwriting it, 
 
 Each is composed for its aspect: logo centered, background extended, never stretched. Plasma
 picks the nearest size.
-The default is set in `look-and-feel-layout.js`, for each new desktop (`org.kde.image`, `Image`).
-That keeps "The user's choices win": existing users keep their wallpaper.
-If task 1.6 shows Plasma honors `[Wallpaper]` in the global theme's `contents/defaults`, that
-is used instead.
-Lock screen: `[kscreenlockerrc][Greeter][Wallpaper][org.kde.image][General]` in the global theme's
-defaults names the plain background in `/usr/share/varanus/backgrounds/`, where the wallpaper
-picker doesn't list it.
+The default is `[Wallpaper] Image=Varanus` in the Varanus global theme's `contents/defaults`, as
+Breeze's defaults name `Next` (task 1.6). Plasma reads it as a default and writes nothing to
+the user's config: a user's own pick wins, and a user who never picked one follows a change of
+the default, existing users included.
+Lock screen: `/usr/etc/xdg/kscreenlockerrc` with `[Greeter][Wallpaper][org.kde.image][General]
+Image=` the plain background in `/usr/share/varanus/backgrounds/`, where the wallpaper picker
+doesn't list it. A `[kscreenlockerrc]` group in the theme's defaults is ignored: startplasma
+copies only a fixed list of files to `kdedefaults` (task 1.6, docs/research/branding.md).
+Alternatives considered: setting the wallpaper in `look-and-feel-layout.js` (works only for new
+desktops, and writes the choice into the user's config).
 
 ### D6. SDDM: a `varanus` theme that reuses Breeze's QML
-`/usr/share/sddm/themes/varanus/` has its own `metadata.desktop` and `theme.conf`
-(`background=` the plain background, `type=image`), with Breeze's QML files linked from KDE's
-Breeze SDDM theme. `50-varanus-theme.conf` names `Current=varanus`. The login form, clock,
-keyboard layout and session picker stay KDE's, and Breeze fixes reach us with Plasma updates. If
-task 1.7 shows SDDM doesn't follow the links, the fallback is a `theme.conf.user`-free copy of
-Breeze's theme at the current Plasma version, carried as a patch.
-Alternatives considered: writing Breeze's `theme.conf.user` (the KCM owns and overwrites it);
+`/usr/share/sddm/themes/varanus/` has its own `metadata.desktop` (with a `Screenshot=` preview
+for the Login Screen KCM) and `theme.conf` (`background=` the plain background, `type=image`,
+and `logo=`, which Breeze's `Main.qml` reads even when the logo is hidden). Breeze's `Main.qml`,
+`Login.qml`, `Background.qml`, `KeyboardButton.qml`, `SessionButton.qml` and `faces` are
+relative links to `../breeze/` (task 1.7). `50-varanus-theme.conf` names `Current=varanus`. The
+login form, clock, keyboard layout and session picker stay KDE's, and Breeze fixes reach us
+with Plasma updates. If Breeze's QML later loads a new file by relative path, the theme gains a
+link for it; `install-test.sh` fails if a linked file disappears.
+Alternatives considered: a copy of Breeze's theme carried as a patch (rebased by hand); writing
+Breeze's `theme.conf.user` (the KCM owns and overwrites it);
 a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasma release).
 
 ### D7. Plasma splash, launcher and About page in `varanus-desktop-kde`

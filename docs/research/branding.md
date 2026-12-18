@@ -1,6 +1,6 @@
 # Branding: Plymouth, GRUB branding and the initrd (tested 2026-12-18)
 
-Facts for `openspec/changes/add-branding/` (design.md D1, D3). Later tasks (1.3 to 1.7, the art
+Facts for `openspec/changes/add-branding/` (design.md D1, D3, D5, D6). Later tasks (1.3 to 1.7, the art
 tools) add their sections here.
 
 ## Splash argument, branding provides, initrd contents (task 1.2)
@@ -231,3 +231,63 @@ boot with `mokutil --sb-state`.
 - Packages: an installed system has `grub2-common` and `grub2-x86_64-efi`; nothing provides
   `grub2` (`rpm -q --whatprovides grub2`). Tumbleweed's `grub2` package Requires
   `grub2-i386-pc` (BIOS GRUB). So `varanus-base` uses `if grub2-common` (design.md D1).
+
+## Wallpaper and lock screen defaults (task 1.6, 2026-12-18)
+
+Run it yourself (look VM running on a reset overlay): `tests/branding/vm-wallpaper-defaults.sh`
+(`CASE=lnf`) and `CASE=vendor tests/branding/vm-wallpaper-defaults.sh`. Screenshots:
+`build-out/vm/look/shots/wallpaper/`. Plasma 6.8.4 (`plasma6-workspace` 6.8.4-1.1). A throwaway
+KDE wallpaper package `/usr/share/wallpapers/VTest/` (`metadata.json`, magenta images at
+1280×800 and 1920×1080) and a green lock image. Each case adds lines to the Varanus global
+theme's `contents/defaults`, then logs in a new user and locks the session with `loginctl
+lock-session`.
+
+| Case | Desktop | Lock screen |
+|---|---|---|
+| `[Wallpaper] Image=VTest` in the theme's defaults | VTest (magenta) | VTest (magenta) |
+| plus `[kscreenlockerrc][Greeter][Wallpaper][org.kde.image][General] Image=` in the theme's defaults | VTest | VTest: ignored |
+| plus the same group in `/usr/etc/xdg/kscreenlockerrc` (no `kscreenlockerrc` prefix) | VTest | green image |
+
+- `[Wallpaper] Image=` in the global theme's defaults works for a new user, as Breeze's own
+  defaults do (`Image=Next`). Nothing is written to the user's
+  `plasma-org.kde.plasma.desktop-appletsrc`: it is a default, read at each start. So a user who
+  never picked a wallpaper follows a later change of it, and existing users who never picked
+  one get it too (inferred from the same lookup; not tested with an older user).
+- The lock screen with nothing set shows the same default wallpaper.
+- `[kscreenlockerrc]` in a global theme's defaults does nothing. startplasma fills
+  `~/.config/kdedefaults/` through `KLookAndFeelManager` (`libklookandfeel.so.6`, in
+  `plasma6-workspace-libs`), which handles a fixed list: `kdeglobals`, `kwinrc`, `plasmarc`,
+  `kcminputrc`, `ksplashrc` and `[Wallpaper]` (strings in the library; a flat
+  `[kscreenlockerrc][Daemon]` group was not copied either). The new user's `kdedefaults/` had
+  `kcminputrc kdeglobals ksplashrc kwinrc plasmarc` only.
+- A vendor `/usr/etc/xdg/kscreenlockerrc` works: the lock screen reads it through
+  `XDG_CONFIG_DIRS`, as Plasma reads our `/usr/etc/xdg/kdeglobals`. A user's own
+  `~/.config/kscreenlockerrc` comes first in that lookup (KConfig order; not tested here). It
+  stays when the user picks another global theme.
+- Choice for design.md D5: the wallpaper default in the theme's `[Wallpaper]`, the lock screen
+  in `/usr/etc/xdg/kscreenlockerrc`, both shipped by `varanus-desktop-kde`.
+
+## SDDM theme with links to Breeze (task 1.7, 2026-12-18)
+
+Run it yourself (look VM running): `tests/branding/vm-sddm-theme.sh` (4 pass, 0 fail).
+Screenshots: `build-out/vm/look/shots/sddm/` (`greeter.png`, `kcm.png`). `sddm-qt6`
+0.21.0+git57-2.2, Breeze's SDDM theme from `plasma6-desktop` 6.8.4-1.1, `sddm-kcm6` 6.8.4-1.1.
+The test theme `/usr/share/sddm/themes/vtest/` has its own `metadata.desktop` (`Theme-Id=vtest`,
+`MainScript=Main.qml`, `ConfigFile=theme.conf`, `QtVersion=6`) and `theme.conf` (Breeze's keys,
+`background=` an orange image), and relative links `../breeze/` for `Main.qml`, `Login.qml`,
+`Background.qml`, `KeyboardButton.qml`, `SessionButton.qml` and `faces`. These are every file
+Breeze's QML loads by relative path. `Current=vtest` in
+`/usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf`.
+
+- SDDM loads it: the greeter starts with `--theme /usr/share/sddm/themes/vtest` and loads
+  `file:///usr/share/sddm/themes/vtest/Main.qml`. QML resolves the links' neighbors in `vtest/`,
+  so the form, clock, user list and session buttons are Breeze's, on the orange background.
+  Breeze dims the background behind the form to 75 % (`#FF8000` shows as `#BF5500`).
+- `theme.conf` needs `logo=` even with `showlogo=hidden`. Without it, `Main.qml:406` logs
+  "Unable to assign [undefined] to QUrl". The only other warning is Breeze's own
+  (`Main.qml:241`, also under `breeze/`).
+- System Settings > Login Screen (SDDM) lists "VTest" by its `metadata.desktop` and marks it
+  current. Its tile has no preview: the theme needs its own `Screenshot=` image.
+- Test gotcha: SDDM reads every file in `sddm.conf.d/`, whatever its extension, in name order.
+  A backup `50-varanus-theme.conf.orig` there won over the real file.
+- Choice for design.md D6: the links. `install-test.sh` checks that every link resolves.

@@ -7,8 +7,8 @@
 - [x] 1.3 Look VM (reset its overlay first): install `plymouth plymouth-dracut plymouth-theme-spinner`, set the theme with `plymouth-set-default-theme -R spinner`, and boot kernel-default and kernel-cachyos. Verify the splash shows, Esc toggles the messages, and the initrd size and `systemd-analyze` with and without Plymouth are in the research note
 - [x] 1.4 Look VM: the spinner theme at 1920×1080 and 3840×2160 (`-device virtio-vga,xres=,yres=` or OVMF GOP): is the watermark scaled by a device scale factor, and how sharp is it? Verify the screenshots and the D3 choice (two-step or the script fallback) are in the research note
 - [x] 1.5 Look VM: a test GRUB theme with Noto Sans `.pf2` at 16, 20 and 24 px. Take screenshots at 1080p and 4K, Secure Boot on and off. Verify the chosen size, that the fonts and PNGs load under Secure Boot, and the screenshots are in the research note
-- [ ] 1.6 Look VM: with a new user, does Plasma 6.8 use `[Wallpaper]` from the global theme's `contents/defaults`, and `[kscreenlockerrc]` there for the lock screen? Test with a throwaway wallpaper package. Verify the result in the research note and that D5 names the mechanism that works
-- [ ] 1.7 Look VM: an SDDM theme folder with its own `metadata.desktop` and `theme.conf` and links to Breeze's QML files. Does SDDM load it with the custom background, and does System Settings > Login Screen list it? Verify the screenshot and the D6 choice (links or the copy) are in the research note
+- [x] 1.6 Look VM: with a new user, does Plasma 6.8 use `[Wallpaper]` from the global theme's `contents/defaults`, and `[kscreenlockerrc]` there for the lock screen? Test with a throwaway wallpaper package. Verify the result in the research note and that D5 names the mechanism that works
+- [x] 1.7 Look VM: an SDDM theme folder with its own `metadata.desktop` and `theme.conf` and links to Breeze's QML files. Does SDDM load it with the custom background, and does System Settings > Login Screen list it? Verify the screenshot and the D6 choice (links or the copy) are in the research note
 
 ## 2. Art
 
@@ -38,7 +38,7 @@
 - [ ] 4.2 `varanus-desktop-kde` 0.4.0:
   - the `varanus` SDDM theme and `Current=varanus` (D6, per 1.7);
   - `contents/splash/Splash.qml` and `[ksplashrc] Theme=` (D7);
-  - the wallpaper default in `look-and-feel-layout.js` or the theme's defaults (D5, per 1.6), and the lock screen background;
+  - `[Wallpaper] Image=Varanus` in the theme's defaults and `/usr/etc/xdg/kscreenlockerrc` for the lock screen (D5, task 1.6);
   - `varanus-launcher.svg` replaced with the simplified mark;
   - `/usr/etc/xdg/kcm-about-distrorc`;
   - `-look` Requires `varanus-wallpapers` and `varanus-logos`.

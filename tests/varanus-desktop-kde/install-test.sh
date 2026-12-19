@@ -164,8 +164,9 @@ lock=$(sed -n 's|^Image=file://||p' /usr/etc/xdg/kscreenlockerrc)
 check "the lock screen's background is on disk (${lock:-none})" test -n "$lock" -a -s "$lock"
 check "System Settings' About page is installed (kinfocenter6)" quiet rpm -q kinfocenter6
 logo=$(sed -n 's/^LogoPath=//p' /usr/etc/xdg/kcm-about-distrorc)
-check "kcm-about-distrorc names an installed icon (${logo:-none})" \
-  quiet compgen -G "/usr/share/icons/hicolor/*/apps/$logo.*"
+# A file, not an icon name: BeautyLine's distributor-logo wins over the name (task 4.4).
+check "kcm-about-distrorc names an installed image file (${logo:-none})" \
+  test "${logo:0:1}" = / -a -s "${logo:-/none}"
 check "and the Varanus website" grep -qx 'Website=https://github.com/Nwyfre/Varanus-Linux' \
   /usr/etc/xdg/kcm-about-distrorc
 # Spec desktop-kde-look "Varanus login splash": the theme's splash loads in Qt's qml tool with

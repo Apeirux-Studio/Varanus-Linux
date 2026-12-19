@@ -302,7 +302,7 @@ grep -qx 'Name=Varanus' %{buildroot}%{_datadir}/color-schemes/Varanus.colors
 grep -qx 'Theme-Id=varanus' %{buildroot}%{_datadir}/sddm/themes/varanus/metadata.desktop
 grep -qx 'Current=varanus' %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/60-varanus-look.conf
 grep -q '^Image=file://%{_datadir}/varanus/backgrounds/' %{buildroot}%{_distconfdir}/xdg/kscreenlockerrc
-grep -qx 'LogoPath=distributor-logo-varanus' %{buildroot}%{_distconfdir}/xdg/kcm-about-distrorc
+grep -qx 'LogoPath=%{_datadir}/icons/hicolor/256x256/apps/distributor-logo-varanus.png' %{buildroot}%{_distconfdir}/xdg/kcm-about-distrorc
 # konsolerc names the profile, and the profile names the color scheme.
 grep -qx 'DefaultProfile=Varanus.profile' %{buildroot}%{_distconfdir}/xdg/konsolerc
 grep -qx 'ColorScheme=Varanus' %{buildroot}%{_datadir}/konsole/Varanus.profile

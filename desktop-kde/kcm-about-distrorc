@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Varanus OS: the logo and website on System Settings > About this System (design.md D7).
-# The icon is in varanus-logos. Website: the repository until a project domain exists.
+# The image is in varanus-logos. A file, not the icon name: by name, the BeautyLine icon theme's
+# distributor-logo (Ubuntu's) wins over hicolor's distributor-logo-varanus (KDE's icon loader
+# tries the shorter name in the theme before it looks in hicolor). The 256 px head for the
+# page's 128 px logo at scale 2. Website: the repository until a project domain exists.
 [General]
-LogoPath=distributor-logo-varanus
+LogoPath=/usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png
 Website=https://github.com/Nwyfre/Varanus-Linux

@@ -8,6 +8,8 @@
 # look_check <name>: $1 names the boot in messages and screenshots. Then look_branding (openspec
 # add-branding, specs/desktop-kde-look). With Brave installed it ends with look_brave (openspec
 # add-brave task 4.2), which logs the user out and in again.
+# look_login <name> (the login screen and Plasma's splash) and look_branding are also used by
+# tests/branding/vm-look-sizes.sh.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 
 # look_kwin_script <name> <file>: run a KWin script in the user's session; its print() lines
@@ -140,6 +142,37 @@ EOF
   g "systemctl --user -M $USERNAME@ stop test-look-konsole" </dev/null >/dev/null 2>&1
   look_branding "$n" "$panels"
   [[ " $want " == *" brave-browser.desktop "* ]] && look_brave "$n" "$pins" "$sw" "$sh"
+}
+
+# look_login <name>: with SDDM's greeter up, a screenshot of the login screen ($W/<name>-sddm.ppm),
+# the Varanus login theme (design.md D6), the password typed, and Plasma's splash (D7) as navy
+# frames between the login and the desktop ($W/<name>-plasma-splash/). Needs boot_frame from
+# tests/installer/boot-check.sh.
+look_login() {
+  local n=$1 out d=$W/$1-plasma-splash i cls splash=0 _
+  sleep 15; shot "$n-sddm"
+  # SDDM's built-in theme (qrc:/theme) would cover the password field with an on-screen keyboard.
+  out=$(g "journalctl -b --no-pager -o cat -t sddm-greeter-qt6" | grep 'Loading theme configuration from' | tail -1)
+  [[ $out == *'/usr/share/sddm/themes/varanus/'* ]] && ok "$n: login screen uses the Varanus theme" \
+    || bad "$n: login theme: ${out:-no theme line in the journal}"
+  typetext "$USERPW"; sleep 1; shot "$n-sddm-typed"; keys ret
+  rm -rf "$d"; mkdir -p "$d"
+  for ((i = 0; i < 20; i++)); do
+    read -r cls _ <<<"$(boot_frame "$d" "$i")"
+    echo "$i $cls" >> "$d/frames.txt"
+    [ "$cls" = splash ] && splash=$((splash + 1))
+    [ "$splash" -gt 0 ] && [ "$cls" != splash ] && break
+    sleep 0.5
+  done
+  [ "$splash" -gt 0 ] && ok "$n: Plasma's splash shows after the login ($splash frames)" \
+    || bad "$n: no splash frame after the login ($d)"
+  # The spinner turns, so splash frames differ; with only the logo drawn they are all alike
+  # (a multisampled layer hid the spinner in the VM, add-branding task 5.1).
+  if [ "$splash" -ge 2 ]; then
+    out=$(awk '$2 == "splash" {printf "%s/%03d.png\n", d, $1}' d="$d" "$d/frames.txt" | xargs magick identify -format "%#\\n" | sort -u | wc -l)
+    [ "$out" -ge 2 ] && ok "$n: the splash's spinner turns ($out different frames of $splash)" \
+      || bad "$n: all $splash splash frames are alike: no spinner? ($d)"
+  fi
 }
 
 # How many of the user's sessions are locked.

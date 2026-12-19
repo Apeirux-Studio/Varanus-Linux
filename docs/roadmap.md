@@ -3,14 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, thirtieth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 20 of 28). /opsx:apply: first rebuild `varanus-desktop-kde` 0.4.0 with
-> the About logo fix (`tools/local-build desktop-kde -- --repository /work/build-out/branding`)
-> and rerun `tests/varanus-desktop-kde/install-test.sh` (its logo check now wants a file path).
-> Then 5.1 (look VM from `build-out/` RPMs: install the rebuilt `-look`, screenshots at
-> 1024×768, 1920×1080, 2560×1080 and 3840×2160; tune the Plymouth positions and the GRUB menu
-> height; check the SDDM `#` comments in `theme.conf`/`metadata.desktop` parse). 5.2 needs the
-> user's OK.
+> Next (2026-12-19, thirty-first session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 20 of 28). /opsx:apply, task 5.1: run `tests/branding/vm-look-sizes.sh`
+> (all four sizes; about 8 min each) and check the screenshots in `build-out/vm/look/sizes/`
+> (GRUB, splash, login, Plasma splash with its spinner, desktop, lock, About). Then the open
+> items listed at the end of docs/research/branding.md "Look VM at four screen sizes" (GRUB menu
+> height, Plymouth positions, SDDM `#` comments), fix and rebuild. 5.2 needs the user's OK.
+> In progress: 5.1. 1024×768 done but for the desktop, lock and About shots (the harness then
+> used `env.sh`'s `U=gamer`; now `LOOK_USER`, default `wsize`). The look VM (stopped) has the
+> rebuilt `varanus-desktop-kde` 0.4.0 (About logo by path, spinner fix), user `wsize`
+> (password as `agama-vm-test.sh`'s, SDDM preselects it, already logged in, so no longer a
+> first login), `dry-ask.service` removed.
+> Done 2026-12-19 (thirtieth session): `varanus-desktop-kde` 0.4.0 rebuilt with the About logo
+> path; install test 150 checks pass. `tests/branding/vm-look-sizes.sh` (new harness for 5.1);
+> `look_login` moved from `agama-vm-test.sh`'s `desktop_check` into `look-check.sh`. Found the
+> Plasma splash drew no spinner in the VM (also in the 4.4 dry run): `layer.samples: 4` hides
+> it when ksplashqml has no EGL; now `preferredRendererType: Shape.CurveRenderer`, checked in the
+> VM with `ksplashqml --test`, rebuilt, install test 150 pass. `look_login` now fails when all
+> Plasma splash frames have the same pixels. docs/research/branding.md "Look VM at four screen
+> sizes".
 > Done 2026-12-19 (twenty-ninth session): 4.4. `agama-vm-test.sh` sources `boot-check.sh`;
 > `SCREEN=WxH` (VGA device with EDID, installed boots only, `W` suffix) and `ENCRYPT=1` (the
 > profile's storage with LUKS2 on `/` in test.json, `W` suffix `-enc`); first boot through
@@ -22,9 +33,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > on the look VM at 1920×1080 passed but for the expected (no real LUKS, USB stub) and found the
 > About page showing BeautyLine's Ubuntu logo: `kcm-about-distrorc` now names
 > `/usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png` (design.md D7,
-> docs/research/branding.md "VM test dry run"). Not yet rebuilt. Look VM (stopped): new user
-> `wbrand` (SDDM preselects it, logged in once), `dry-ask.service` disabled but still in
-> `/etc/systemd/system/`, `GRUB_TIMEOUT=8`. Usable for 5.1; screenshots in `build-out/vm/look/`.
+> docs/research/branding.md "VM test dry run"). Look VM: user `wbrand`, `GRUB_TIMEOUT=8`.
 > Done 2026-12-19 (twenty-seventh session): 4.2 and 4.3. `varanus-desktop-kde` 0.4.0: the SDDM
 > theme, `kscreenlockerrc`, `kcm-about-distrorc` and `Splash.qml` are in `-look`, which Requires
 > `varanus-wallpapers` and `varanus-logos`. User choice: the login theme lives in `-look` with its

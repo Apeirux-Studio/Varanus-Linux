@@ -594,3 +594,35 @@ Screenshots: `build-out/vm/look/boot-dry-boot1/`, `dry-boot1-*.png`.
   `boot_check` moves on after 10 s.
 - GRUB's highlighted entry was the "Advanced options" submenu (saved entry): Enter would open
   the submenu. `boot_check` presses no key and lets the timeout boot.
+
+## Look VM at four screen sizes (task 5.1, started 2026-12-19)
+
+Run it yourself (look VM powered off, with the `build-out/` RPMs of branding 0.1.0,
+`varanus-base` 0.8.0 and `varanus-desktop-kde` 0.4.0, and a user that SDDM preselects):
+`tests/branding/vm-look-sizes.sh` (`SIZES=`, `LOOK_USER=`; default user `wsize`, new
+2026-12-19). It reuses `boot_check` and `reboot_installed` (`tests/installer/boot-check.sh`) and
+`look_login` and `look_branding` (`tests/installer/look-check.sh`). Shots go to
+`build-out/vm/look/sizes/<size>/`.
+
+| Size | GRUB | Boot splash | Login | Plasma splash | Desktop, lock, About |
+|---|---|---|---|---|---|
+| 1024×768 | themed, 9 entries visible, scrollbar | logo and spinner, not cropped | Varanus theme, password field clear | logo, **no spinner** (fixed, below) | not run (harness used the wrong user) |
+| 1920×1080, 2560×1080, 3840×2160 | not yet | | | | |
+
+- Boot at 1024×768: `systemd-analyze` 4.853 s (0.700 kernel, 1.357 initrd, 2.795 userspace);
+  cachyos initrd 42,221,389 B (spinner theme in task 1.3: 42,213,089 B). The splash also shows
+  at the reboot.
+- The watermark is 800×434 px, so it fits on any screen 800 px wide or more.
+- The Plasma splash drew no spinner, here and in the task 4.4 dry run (all splash frames had
+  the same pixels). `ksplashqml <theme> --test` in the session with three variants of
+  `Splash.qml`: with `layer.enabled: true` and `layer.samples: 4` no spinner; without the
+  layer, a jagged spinner; without the layer and with `preferredRendererType:
+  Shape.CurveRenderer`, a smooth one (`build-out/vm/look/shots/spin/`). The journal shows that
+  EGL failed for ksplashqml (`ZINK: failed to choose pdev`). Offscreen software rendering in a
+  container drew all three, so the install test can't catch it. Fixed in
+  `varanus-desktop-kde` 0.4.0 (CurveRenderer, no layer). `look_login` now fails when all splash
+  frames have the same pixels.
+- GRUB at 3840×2160 shows 1280×800 in the VM (task 1.5); real 4K is task 5.5.
+- Open from the task: the GRUB menu height (one more entry would fit at 380 px), the Plymouth
+  positions, and whether SDDM parses the `#` comments in `theme.conf` and `metadata.desktop`
+  (the theme loads with its background, so `theme.conf` parses; not checked key by key).

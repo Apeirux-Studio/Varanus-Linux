@@ -257,25 +257,7 @@ desktop_check() {
     && ok "$n: display-manager.service active, SDDM greeter running" \
     || { bad "$n: no SDDM greeter: $(g "systemctl is-active display-manager.service")"; shot "$n-no-greeter"
          g "journalctl -b -u 'display-manager*' --no-pager" > "$W/$n-dm.log" 2>&1; return; }
-  sleep 15; shot "$n-sddm"
-  # The Varanus login theme (openspec add-branding D6). SDDM's built-in theme (qrc:/theme)
-  # would cover the password field with an on-screen keyboard.
-  out=$(g "journalctl -b --no-pager -o cat -t sddm-greeter-qt6" | grep 'Loading theme configuration from' | tail -1)
-  [[ $out == *'/usr/share/sddm/themes/varanus/'* ]] && ok "$n: login screen uses the Varanus theme" \
-    || bad "$n: login theme: ${out:-no theme line in the journal}"
-  typetext "$USERPW"; sleep 1; shot "$n-sddm-typed"; keys ret
-  # Plasma's splash (design D7): navy frames between the login and the desktop.
-  local d=$W/$n-plasma-splash i cls splash=0 _
-  rm -rf "$d"; mkdir -p "$d"
-  for ((i = 0; i < 20; i++)); do
-    read -r cls _ <<<"$(boot_frame "$d" "$i")"
-    echo "$i $cls" >> "$d/frames.txt"
-    [ "$cls" = splash ] && splash=$((splash + 1))
-    [ "$splash" -gt 0 ] && [ "$cls" != splash ] && break
-    sleep 0.5
-  done
-  [ "$splash" -gt 0 ] && ok "$n: Plasma's splash shows after the login ($splash frames)" \
-    || bad "$n: no splash frame after the login ($d)"
+  look_login "$n"
   if wait_for 180 plasma_up; then
     ok "$n: $USERNAME logged in at SDDM: Wayland session with plasmashell"
     echo "    session: $(wayland_session)"

@@ -68,9 +68,14 @@ Requires:       google-noto-sans-fonts
 Requires:       plymouth-plugin-two-step
 Requires:       plymouth-scripts
 # As Tumbleweed's own plymouth-branding packages: provide the capability and conflict with
-# it, so only one provider is installed (docs/research/branding.md, task 1.2).
+# it, so only one provider is installed (docs/research/branding.md, task 1.2). The conflict
+# alone makes zypper ask which to keep, and stop an unattended update; obsoleting
+# Tumbleweed's providers replaces them without asking (task 3.5). Unversioned on purpose:
+# not a rename, so every version of theirs, now and later.
 Conflicts:      plymouth-branding
 Provides:       plymouth-branding = %{version}
+Obsoletes:      plymouth-branding-openSUSE
+Obsoletes:      plymouth-branding-upstream
 %{regenerate_initrd_requires}
 
 %description -n plymouth-branding-varanus
@@ -93,10 +98,13 @@ Requires(preun): coreutils
 Requires(preun): gawk
 Requires(preun): grep
 Requires(preun): sed
-# As grub2-branding-openSUSE: provide the capability and conflict with it, so this package
-# replaces it. grub2-branding-upstream is not part of that scheme (task 1.2).
+# As grub2-branding-openSUSE: provide the capability and conflict with it, so only one
+# provider is installed, and obsolete every version of it (unversioned on purpose, as above),
+# so zypper replaces it without asking (task 3.5).
+# grub2-branding-upstream is not part of that scheme and may stay (task 1.2).
 Conflicts:      grub2-branding
 Provides:       grub2-branding = %{version}
+Obsoletes:      grub2-branding-openSUSE
 
 %description -n grub2-branding-varanus
 The Varanus OS theme for the GRUB boot menu: the Varanus background and
@@ -111,7 +119,7 @@ License:        CC-BY-SA-4.0
 %description -n varanus-wallpapers
 The Varanus OS wallpaper (the logo on the Varanus background) at sizes for
 16:9, 16:10, 21:9 and 4:3 screens up to 4K, and the plain background without
-the logo, for login and lock screens.
+the logo, for login and lock screens, and a preview of the login screen.
 
 %package -n varanus-logos
 Summary:        Varanus OS logos as icons
@@ -147,6 +155,8 @@ install -Dpm 0755 %{SOURCE5} %{buildroot}%{_libexecdir}/grub2-branding-varanus/a
 cp -r out/wallpapers/Varanus %{buildroot}%{_datadir}/wallpapers/
 install -pm 0644 %{SOURCE6} %{buildroot}%{_datadir}/wallpapers/Varanus/metadata.json
 cp -r out/backgrounds %{buildroot}%{_datadir}/varanus/
+# The login screen preview tile, linked from varanus-desktop-kde's SDDM theme (design.md D6).
+install -Dpm 0644 out/sddm/preview.png %{buildroot}%{_datadir}/varanus/sddm/preview.png
 # The full logo for splash and login screens of any desktop (Plasma's: design.md D7).
 install -Dpm 0644 out/logo/logo-1600.png %{buildroot}%{_datadir}/varanus/logos/varanus-logo-full.png
 cp -r out/icons/hicolor %{buildroot}%{_datadir}/icons/
@@ -170,6 +180,7 @@ for s in 1920x1080 2560x1440 3840x2160 1920x1200 2560x1600 3840x2400 2560x1080 3
 done
 [ "$(ls "$w" | wc -l)" = 9 ] || fail "$w: $(ls "$w" | wc -l) files, want 9"
 size %{buildroot}%{_datadir}/varanus/backgrounds/background-3840x2160.png 3840 2160
+size %{buildroot}%{_datadir}/varanus/sddm/preview.png 960 540
 size %{buildroot}%{_datadir}/varanus/logos/varanus-logo-full.png 1600 867
 # The wallpaper's metadata names its folder, so Image=Varanus finds it (design.md D5).
 grep -q '"Id": "Varanus"' %{buildroot}%{_datadir}/wallpapers/Varanus/metadata.json
@@ -275,6 +286,7 @@ fi
 %{_datadir}/wallpapers/Varanus/
 %dir %{_datadir}/varanus
 %{_datadir}/varanus/backgrounds/
+%{_datadir}/varanus/sddm/
 
 %files -n varanus-logos
 %license CC-BY-SA-4.0.txt

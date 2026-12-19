@@ -7,3 +7,7 @@ addFilter("branding-supplements-missing")
 # varanus-logos needs only hicolor's directories. hicolor-icon-theme is the one package
 # that provides them; its -branding- packages add icons on top of it.
 addFilter("branding-requires-unversioned hicolor-icon-theme")
+# The boot branding obsoletes Tumbleweed's, so zypper replaces it without asking (design.md
+# D1). It must not provide their names: it is not their theme, and a package requiring one of
+# them by name would get ours instead.
+addFilter("obsolete-not-provided (plymouth|grub2)-branding-(openSUSE|upstream)")

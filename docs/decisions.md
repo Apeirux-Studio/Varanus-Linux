@@ -1012,7 +1012,10 @@ until 2026-12-18: no installed package provides `grub2`, which on x86_64 is BIOS
 install boots with the Varanus splash. The GRUB package sets `GRUB_THEME` in `/etc/default/grub` from `%post`, as
 Tumbleweed's `grub2-branding-openSUSE` does, but only when the line is missing, commented out,
 already ours, or names `grub2-branding-openSUSE`'s own theme (added 2026-12-19, user: that
-package wrote it, and ours replaces it): an admin's own theme stays. KDE-only pieces (login theme, Plasma splash, wallpaper
+package wrote it, and ours replaces it): an admin's own theme stays. Both boot packages also
+obsolete Tumbleweed's (`plymouth-branding-openSUSE`, `-upstream`, `grub2-branding-openSUSE`;
+added 2026-12-19, user): the provide-and-conflict pair alone makes zypper ask which to keep,
+which stops an unattended update. KDE-only pieces (login theme, Plasma splash, wallpaper
 default, launcher mark, About page) go in `varanus-desktop-kde` ("Desktop").
 Details: `openspec/changes/add-branding/design.md` D1, D3, D4.
 Reason: Tumbleweed's own packages pick a provider of `plymouth-branding` and read

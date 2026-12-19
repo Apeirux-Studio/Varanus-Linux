@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Install-test varanus-base (with varanus-settings) in a throwaway Tumbleweed container.
-# Run from the repo root after tools/local-build settings, secureboot and base:
+# Run from the repo root after tools/local-build settings, secureboot, branding and base:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
@@ -21,9 +21,27 @@ zypper -n -q ref >/dev/null
 plan=$(zypper -n in -D wireplumber 2>&1)
 check "control: wireplumber alone does not pull pipewire-pulseaudio" not grep -qw pipewire-pulseaudio <<<"$plan"
 
+# The branding packages as a repo, so the solver picks them up wherever they are required.
+zypper -n -q ar -t plaindir /rpms/branding varanus-branding >/dev/null &&
+  zypper -n -q ref varanus-branding >/dev/null 2>&1
 zypper -n -q --no-gpg-checks in -y /rpms/settings/varanus-settings-*.noarch.rpm \
   /rpms/secureboot/varanus-secureboot-*.noarch.rpm /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-base varanus-settings | tr '\n' ' ')"
+
+# Boot splash and menu (decisions.md "Branding packages").
+for p in plymouth plymouth-dracut plymouth-branding-varanus; do check "$p installed" installed "$p"; done
+check "plymouth-branding-openSUSE not installed" not installed plymouth-branding-openSUSE
+check "plymouth-set-default-theme prints varanus" test "$(plymouth-set-default-theme)" = varanus
+check "grub2-branding-varanus not installed without GRUB" not installed grub2-branding-varanus
+zypper -n -q --no-gpg-checks in -y grub2-x86_64-efi-bls >/dev/null 2>&1 ||
+  { echo "FAIL: install grub2-x86_64-efi-bls"; fail=1; }
+check "grub2-branding-varanus not installed with grub2-x86_64-efi-bls" not installed grub2-branding-varanus
+zypper -n -q --no-gpg-checks in -y grub2-x86_64-efi >/dev/null 2>&1 ||
+  { echo "FAIL: install grub2-x86_64-efi"; fail=1; }
+check "grub2-branding-varanus installed with grub2-x86_64-efi" installed grub2-branding-varanus
+check "grub2-branding-openSUSE not installed" not installed grub2-branding-openSUSE
+check "GRUB_THEME names the Varanus theme" \
+  grep -qx 'GRUB_THEME="/boot/grub2/themes/varanus/theme.txt"' /etc/default/grub
 
 for p in pipewire wireplumber pipewire-pulseaudio pipewire-alsa rtkit \
          gamemode gamemoded pkexec libgamemodeauto0 libgamemodeauto0-32bit libgamemode0-32bit; do

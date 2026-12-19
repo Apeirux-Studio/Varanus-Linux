@@ -10,6 +10,7 @@
 # layers together and the render choices"):
 #   wallpapers/Varanus/contents/images/WxH.png   the wallpaper at each size of D5
 #   backgrounds/background-3840x2160.png        the background without the logo
+#   sddm/preview.png                            the login screen preview tile (D6)
 #   logo/logo-1600.png                          the full logo, 1600 px wide
 #   plymouth/varanus/                           watermark, throbber and animation frames, UI
 #   grub2/varanus/                              background, wordmark, menu pixmaps
@@ -134,6 +135,14 @@ for size in 1920x1080 2560x1440 3840x2160 1920x1200 2560x1600 3840x2400 2560x108
   screen "${size%x*}" "${size#*x}" "$OUT/wallpapers/Varanus/contents/images/$size.png" 1
 done
 screen 3840 2160 "$OUT/backgrounds/background-3840x2160.png" 0
+
+# --- Login screen preview (D6; user, 2026-12-19) -------------------------------------------
+# The plain background, as the SDDM theme shows it, and the login screen's parts on top.
+screen 960 540 "$WORK/preview-background.png" 0
+svg sddm-preview-tile 960 540 '0 0 960 540' \
+  '<image href="preview-background.png" width="960" height="540"/>
+<image href="sddm-preview.svg" width="960" height="540"/>'
+png sddm-preview-tile "$OUT/sddm/preview.png"
 
 # --- Full logo (D3 watermark, D7 Plasma splash) --------------------------------------------
 read -r _ _ lw lh <<< "$LOGO_BOX"

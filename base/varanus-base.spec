@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.7.0
+Version:        0.8.0
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -98,6 +98,12 @@ Source0:        LICENSE
 #   locale() and arrive only through Recommends, so they would be missing in every
 #   language.
 #   The rest of the audit is skipped with a reason in docs/recommends-baseline.txt.
+# - Boot splash and menu (decisions.md "Branding packages"): Plymouth with the Varanus
+#   splash on every install. plymouth-dracut puts it in the initrd, so it shows from the
+#   start; dracut only Supplements it. plymouth needs a plymouth-branding, and requiring
+#   ours makes it the one. The GRUB theme only where GRUB is: grub2-common comes with
+#   grub2-x86_64-efi (and BIOS GRUB), not with grub2-x86_64-efi-bls or systemd-boot,
+#   where nothing reads GRUB_THEME.
 # - glibc-hwcaps libraries: Tumbleweed builds some libraries a second time for x86-64-v3
 #   (<lib>-x86-64-v3, loaded from glibc-hwcaps/x86-64-v3 instead of <lib>). They only
 #   Supplement "<lib> = <version> and patterns-glibc-hwcaps-x86_64_v3", so require each
@@ -137,6 +143,7 @@ Requires:       (google-noto-sans-tamil-fonts if fontconfig)
 Requires:       (google-noto-sans-tc-fonts if fontconfig)
 Requires:       (google-noto-sans-telugu-fonts if fontconfig)
 Requires:       (google-noto-sans-thai-fonts if fontconfig)
+Requires:       (grub2-branding-varanus if grub2-common)
 Requires:       (grub2-snapper-plugin if grub2-x86_64-efi)
 Requires:       (gsettings-backend-dconf if libgio-2_0-0)
 Requires:       (gstreamer-plugin-pipewire if gstreamer)
@@ -298,6 +305,9 @@ Requires:       pipewire-alsa
 Requires:       pipewire-jack
 Requires:       pipewire-pulseaudio
 Requires:       pkexec
+Requires:       plymouth
+Requires:       plymouth-branding-varanus
+Requires:       plymouth-dracut
 Requires:       policycoreutils
 Requires:       power-profiles-daemon
 Requires:       procps

@@ -375,7 +375,11 @@ Not made by the render (for task 3.2 and 4.2):
   layout name aren't drawn; the caps lock icon still shows. The package copies it from
   `plymouth-theme-spinner` at build time (user, 2026-12-19; GPL-2.0-or-later).
 - A `Screenshot=` preview for the SDDM theme (design.md D6), and which package ships
-  `logo-1600.png` for the Plasma splash: tasks 3.4 and 4.2.
+  `logo-1600.png` for the Plasma splash: tasks 3.4 and 4.2. Done 2026-12-19: the logo is
+  `varanus-logos`' `/usr/share/varanus/logos/varanus-logo-full.png`; the preview is rendered
+  after all (user): `sddm-preview.svg` (the greeter's parts as shapes, no text, as the build
+  root has no fonts) over the plain background, 960×540, in `varanus-wallpapers` as
+  `/usr/share/varanus/sddm/preview.png`.
 
 ## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
 
@@ -495,3 +499,48 @@ Read 2026-12-19 (no test of the package yet; task 3.5 adds it):
 `activate-theme`'s `GRUB_THEME` cases, run by hand in a container 2026-12-19 (the script alone,
 not the package): missing and commented become ours; ours stays; the admin's own and an empty
 value stay; Tumbleweed's becomes ours; removal deletes only our line and folder.
+
+## Package install test (task 3.5, 2026-12-19)
+
+Run it yourself, after `tools/local-build branding`:
+`docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-branding:/t:ro" opensuse/tumbleweed bash /t/install-test.sh`
+(81 checks, all pass; about 3 minutes). No `--privileged`: dracut runs without it, and with no
+`LOADER_TYPE` in `/etc/sysconfig/bootloader` the update-bootloader macros do nothing, so
+`grub.cfg` isn't tested here (task 5.1, VM).
+
+Found:
+- `regenerate-initrd-posttrans` (suse-module-tools) takes a system without `/etc/fstab`, or with
+  `/.buildenv`, for a build chroot and skips dracut. The container has no `/etc/fstab`; with an
+  empty one, `%regenerate_initrd_posttrans` rebuilds the initrd as on an installed system.
+- Provide and conflict alone (as Tumbleweed's branding packages do): installing ours on a system
+  with `plymouth-branding-openSUSE` or `grub2-branding-openSUSE` gives a zypper problem
+  ("conflicts with 'grub2-branding' ... Solution 1: deinstallation of ..."), and `zypper -n`
+  cancels. With `Obsoletes:` of Tumbleweed's names added (user, 2026-12-19), `zypper -n in`
+  replaces them with no problem. A plain `zypper -n dup` with our packages in a repo keeps
+  Tumbleweed's branding: the Obsoletes act only when something asks for ours.
+- Installing Tumbleweed's branding after ours still gives the problem (`--force-resolution`
+  removes ours), as with Tumbleweed's own packages.
+- `grub2-branding-openSUSE`'s `%postun` removes `/boot/grub2/themes/openSUSE` (on removal only).
+  Its `GRUB_BACKGROUND=` line stays, empty, as its `activate-theme` wrote it.
+
+| Case | Result |
+|---|---|
+| Replace Tumbleweed's branding | removed, `GRUB_THEME` ours, rest of `/etc/default/grub` unchanged, `grub2-branding-upstream` stays |
+| `plymouth-set-default-theme` | `varanus`; the initrd was rebuilt by `%posttrans` |
+| `lsinitrd` | the `varanus` theme folder, `NotoSans-Regular.ttf`, no other theme, `plymouthd.defaults` with `Theme=varanus` |
+| `GRUB_THEME` missing, commented, ours, Tumbleweed's | ours, after install and after a reinstall (update scriptlets) |
+| `GRUB_THEME` the admin's own | unchanged, after install and after a reinstall |
+| Removal, `GRUB_THEME` ours | our folder and line gone, the admin's theme folder and the rest of the file stay |
+| Removal, `GRUB_THEME` the admin's | the line stays, our folder gone |
+| `plymouth-set-default-theme -R spinner`, then reinstall ours | still `spinner`, initrd rebuilt with the spinner theme and no `varanus` |
+| Icons | `gtk3-tools`' file trigger updated the hicolor cache, which lists both icon names |
+| `rpm -V` | clean for all four packages |
+
+`varanus-base` 0.8.0 (task 4.1, 2026-12-19; `tests/varanus-base/install-test.sh`, with the
+branding RPMs as a plaindir repo): `plymouth`, `plymouth-dracut` and `plymouth-branding-varanus`
+come with it, `plymouth-branding-openSUSE` doesn't. `grub2-branding-varanus` stays out with
+`grub2-x86_64-efi-bls` (which requires nothing, so no `grub2-common`) and comes in with
+`grub2-x86_64-efi`, setting `GRUB_THEME`. Tumbleweed has one more GRUB provider,
+`grub2-branding-kalpa` 1.0 (the same provide and conflict; no Plymouth one); not obsoleted, as a
+Varanus system doesn't get it. The drift audit's one new item, `plymouth-lang`, provides
+`locale(plymouth:...)` and goes in the baseline's translations.

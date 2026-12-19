@@ -20,10 +20,10 @@
 ## 3. `varanus-branding` package
 
 - [x] 3.1 /new-package `branding/` → `varanus-branding` 0.1.0 (noarch, `License: MIT AND CC-BY-SA-4.0`, SPDX headers) with the four subpackages of D1. `%build` runs `branding/art/render`, and `%check` checks every listed size exists. Verify `tools/local-build branding` (rpmlint clean)
-- [ ] 3.2 `plymouth-branding-varanus`: `plymouthd.defaults`, the `varanus` theme (D3: watermark, navy, spinner frames, Noto Sans prompt font), `Requires: plymouth-plugin-two-step` (or the script plugin per 1.4), and `%regenerate_initrd_posttrans`. Verify 3.5's checks for it
-- [ ] 3.3 `grub2-branding-varanus`: `theme.txt`, the backgrounds, highlight and scrollbar pixmaps (truecolor PNGs), the built-in Unifont 16 (no `.pf2`, task 1.5), and `activate-theme` (D4). Verify 3.5's checks for it
-- [ ] 3.4 `varanus-wallpapers` (D5 sizes, `metadata.json`) and `varanus-logos` (hicolor sizes, `%icon_theme_cache_post` if needed). Verify 3.5's checks for them
-- [ ] 3.5 `tests/varanus-branding/install-test.sh` (privileged container, from `build-out/branding`):
+- [x] 3.2 `plymouth-branding-varanus`: `plymouthd.defaults`, the `varanus` theme (D3: watermark, navy, spinner frames, Noto Sans prompt font), `Requires: plymouth-plugin-two-step` (or the script plugin per 1.4), and `%regenerate_initrd_posttrans`. Verify 3.5's checks for it
+- [x] 3.3 `grub2-branding-varanus`: `theme.txt`, the backgrounds, highlight and scrollbar pixmaps (truecolor PNGs), the built-in Unifont 16 (no `.pf2`, task 1.5), and `activate-theme` (D4). Verify 3.5's checks for it
+- [x] 3.4 `varanus-wallpapers` (D5 sizes, `metadata.json`) and `varanus-logos` (hicolor sizes, `%icon_theme_cache_post` if needed). Verify 3.5's checks for them
+- [x] 3.5 `tests/varanus-branding/install-test.sh` (container, from `build-out/branding`; no `--privileged` needed):
   - the provides and conflicts against the openSUSE and upstream branding packages;
   - `plymouth-set-default-theme` prints `varanus`, and `lsinitrd` lists the theme and its font;
   - the `GRUB_THEME` cases (missing, commented, ours, Tumbleweed's, admin's own) after install and after update;
@@ -34,7 +34,7 @@
 
 ## 4. `varanus-base` and `varanus-desktop-kde`
 
-- [ ] 4.1 `varanus-base`: Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2-common)` (check that `grub2-x86_64-efi-bls` doesn't also pull it in); new minor version and `.changes`. Remove `plymouth-dracut` from the drift on-hold list. Verify `tools/local-build base`, its install test, and `tools/recommends-drift --local build-out/base --local build-out/branding` (`review=0 stale=0`)
+- [x] 4.1 `varanus-base`: Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2-common)` (check that `grub2-x86_64-efi-bls` doesn't also pull it in); new minor version and `.changes`. Remove `plymouth-dracut` from the drift on-hold list. Verify `tools/local-build base`, its install test, and `tools/recommends-drift --local build-out/base --local build-out/branding` (`review=0 stale=0`)
 - [ ] 4.2 `varanus-desktop-kde` 0.4.0:
   - the `varanus` SDDM theme and `Current=varanus` (D6, per 1.7);
   - `contents/splash/Splash.qml` and `[ksplashrc] Theme=` (D7);

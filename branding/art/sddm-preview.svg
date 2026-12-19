@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- The login screen's parts as Breeze's SDDM theme lays them out (clock, date, a user,
+     the password field, the power buttons), as shapes without text: the preview tile in the
+     Login Screen settings (design.md D6). branding/art/render draws it over the plain
+     background. 960x540; the tile shows it about 170 px wide. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <g fill="#ffffff">
+    <!-- Clock and date. -->
+    <g opacity="0.95">
+      <rect x="382" y="52" width="40" height="52" rx="8"/>
+      <rect x="428" y="52" width="40" height="52" rx="8"/>
+      <circle cx="480" cy="68" r="5"/>
+      <circle cx="480" cy="88" r="5"/>
+      <rect x="492" y="52" width="40" height="52" rx="8"/>
+      <rect x="538" y="52" width="40" height="52" rx="8"/>
+    </g>
+    <rect x="355" y="122" width="250" height="16" rx="8" opacity="0.8"/>
+    <!-- The selected user's name. -->
+    <rect x="445" y="268" width="70" height="12" rx="6" opacity="0.85"/>
+  </g>
+  <!-- The selected user: a face circle with the generic person. -->
+  <g stroke="#ffffff" fill="none">
+    <circle cx="480" cy="205" r="44" fill="#ffffff" fill-opacity="0.12" stroke-width="3"/>
+    <circle cx="480" cy="192" r="13" stroke-width="3.5"/>
+    <path d="M454 240 a26 26 0 0 1 52 0" stroke-width="3.5"/>
+  </g>
+  <!-- Password field (focused: the teal accent) and the login button. -->
+  <rect x="380" y="302" width="176" height="24" rx="3" fill="#ffffff" stroke="#12a4bc" stroke-width="2"/>
+  <rect x="390" y="311" width="60" height="6" rx="3" fill="#9aa7b2"/>
+  <rect x="562" y="302" width="24" height="24" rx="3" fill="#ffffff" fill-opacity="0.9"/>
+  <path d="M571 309 l6 5 l-6 5" stroke="#31363b" stroke-width="2" fill="none"/>
+  <!-- Power buttons with their labels: sleep, restart, shut down, other. -->
+  <g stroke="#ffffff" stroke-width="2.5" fill="none" opacity="0.9">
+    <circle cx="390" cy="455" r="12"/>
+    <circle cx="450" cy="455" r="12"/>
+    <circle cx="510" cy="455" r="12"/>
+    <circle cx="570" cy="455" r="12"/>
+  </g>
+  <g fill="#ffffff" opacity="0.75">
+    <rect x="374" y="478" width="32" height="6" rx="3"/>
+    <rect x="434" y="478" width="32" height="6" rx="3"/>
+    <rect x="490" y="478" width="40" height="6" rx="3"/>
+    <rect x="554" y="478" width="32" height="6" rx="3"/>
+  </g>
+</svg>

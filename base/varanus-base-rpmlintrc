@@ -14,3 +14,8 @@ addFilter("explicit-lib-dependency libnss_usrfiles2")
 # TPM unlock, PCR measurements); udev only Recommends them, so no soname dependency
 # pulls them in (docs/research/recommends-drift.md).
 addFilter("explicit-lib-dependency libtss2-(rc0|tcti-device0)")
+# The check wants packages to require the generic plymouth-branding and grub2-branding, so
+# the distribution's flavor is picked through Supplements. Varanus has no Supplements
+# (solver.onlyRequires), and from the generic capability the solver may pick Tumbleweed's
+# flavor: requiring ours is what makes it the one installed (decisions.md "Branding packages").
+addFilter("branding-requires-specific-flavor .*(plymouth|grub2)-branding-varanus")

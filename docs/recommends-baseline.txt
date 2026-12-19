@@ -98,7 +98,6 @@ kuiviewer optional service or tool, installable later
 lrzip optional service or tool, installable later
 lzop optional service or tool, installable later
 phononsettings-qt6 optional service or tool, installable later
-plymouth-dracut Plymouth comes with the branding change (Phase 5)
 
 # Translations (docs/research/lang-onlyrequires.md): these provide locale(<pkg>:<lang>),
 # so onlyRequires still installs them for the user's languages. The audit solves in
@@ -112,6 +111,7 @@ desktop-translations installed through locale() for the user's languages
 konsole-part-lang installed through locale() for the user's languages
 phonon4qt5-lang installed through locale() for the user's languages
 phonon-vlc-lang installed through locale() for the user's languages
+plymouth-lang installed through locale() for the user's languages
 
 # Required by varanus-base as "(X if Y)", where Y isn't in the Varanus install. Stale
 # (delete it) once Y is installed and X comes with it.

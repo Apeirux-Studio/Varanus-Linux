@@ -56,11 +56,13 @@ Tumbleweed behavior this relies on, read 2026-12-18 with `tools/tw-pkg` and the 
 `branding/varanus-branding.spec` (noarch, `:Core`) builds:
 - `plymouth-branding-varanus`: `Provides: plymouth-branding` and `Conflicts: plymouth-branding`,
   as Tumbleweed's own branding packages declare it (a package's conflict with its own provide is
-  ignored, so only one provider can be installed). It ships `plymouthd.defaults`
+  ignored, so only one provider can be installed). It also obsoletes `plymouth-branding-openSUSE`
+  and `-upstream` (user, 2026-12-19): with the conflict alone, zypper asks which to keep and
+  `zypper -n` cancels, so an unattended update would stop (task 3.5). It ships `plymouthd.defaults`
   (`Theme=varanus`) and the theme in `/usr/share/plymouth/themes/varanus/`.
 - `grub2-branding-varanus`: the theme in `/usr/share/grub2/themes/varanus/` and the activation
-  script (D4). `Provides: grub2-branding` and `Conflicts: grub2-branding`, so it replaces
-  `grub2-branding-openSUSE`. `grub2-branding-upstream` may stay installed: it isn't part of that
+  script (D4). `Provides: grub2-branding`, `Conflicts: grub2-branding` and
+  `Obsoletes: grub2-branding-openSUSE`, so it replaces that package without asking. `grub2-branding-upstream` may stay installed: it isn't part of that
   scheme and doesn't set `GRUB_THEME`.
 - `varanus-wallpapers`: `/usr/share/wallpapers/Varanus/` (D5) and the plain backgrounds in
   `/usr/share/varanus/backgrounds/`.
@@ -112,8 +114,9 @@ The theme uses the `two-step` plugin, as Tumbleweed's `spinner` does:
 - no progress bar.
 
 two-step already draws the password prompt, messages, shutdown, reboot and offline-update modes.
-The prompt font is Noto Sans (`Font=Noto Sans 12`), which `varanus-base` installs (decisions.md
-"Fonts"). plymouth-dracut copies the font file that `Font=` names into the initrd, and only that
+The prompt font is Noto Sans (`Font=Noto Sans 12`). `plymouth-branding-varanus` Requires
+`google-noto-sans-fonts`: no Varanus package requires it by name (decisions.md "Fonts" covers the
+other scripts; Noto Sans itself came in indirectly). plymouth-dracut copies the font file that `Font=` names into the initrd, and only that
 one (`NotoSans-Regular.ttf`; task 1.2). Unlike `plymouth-theme-spinner`, the theme doesn't need
 Cantarell. The package regenerates the initrd once in `%posttrans`
 with `%regenerate_initrd_posttrans`, as Tumbleweed's kernel module packages do.
@@ -181,7 +184,8 @@ desktops, and writes the choice into the user's config).
 
 ### D6. SDDM: a `varanus` theme that reuses Breeze's QML
 `/usr/share/sddm/themes/varanus/` has its own `metadata.desktop` (with a `Screenshot=` preview
-for the Login Screen KCM) and `theme.conf` (`background=` the plain background, `type=image`,
+for the Login Screen KCM: a mock of the login screen drawn by `branding/art/render`, shipped in
+`varanus-wallpapers` under `/usr/share/varanus/` and linked from the theme; user, 2026-12-19) and `theme.conf` (`background=` the plain background, `type=image`,
 and `logo=`, which Breeze's `Main.qml` reads even when the logo is hidden). Breeze's `Main.qml`,
 `Login.qml`, `Background.qml`, `KeyboardButton.qml`, `SessionButton.qml` and `faces` are
 relative links to `../breeze/` (task 1.7). `50-varanus-theme.conf` names `Current=varanus`. The

@@ -5,8 +5,9 @@
 # wait_for, greeter_up, plasma_up, W, USERNAME, USERPW, a QMP socket at $W/qmp.sock, a USB
 # controller with id xhci, and the screenshot $W/<name>-plasma.ppm taken after the login with no
 # app open.
-# look_check <name>: $1 names the boot in messages and screenshots. With Brave installed it ends
-# with look_brave (openspec add-brave task 4.2), which logs the user out and in again.
+# look_check <name>: $1 names the boot in messages and screenshots. Then look_branding (openspec
+# add-branding, specs/desktop-kde-look). With Brave installed it ends with look_brave (openspec
+# add-brave task 4.2), which logs the user out and in again.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 
 # look_kwin_script <name> <file>: run a KWin script in the user's session; its print() lines
@@ -137,7 +138,64 @@ EOF
   echo "  CHECK the screenshots $W/$n-plasma.ppm, $n-maximized.ppm and $n-dock-back.ppm: pills, clock in the center, dock"
   python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" $((sw / 2)) $((sh / 2)) $((sw / 2)) $((sh / 2)) 0.2
   g "systemctl --user -M $USERNAME@ stop test-look-konsole" </dev/null >/dev/null 2>&1
+  look_branding "$n" "$panels"
   [[ " $want " == *" brave-browser.desktop "* ]] && look_brave "$n" "$pins" "$sw" "$sh"
+}
+
+# How many of the user's sessions are locked.
+look_locked() {
+  g "for s in \$(loginctl list-sessions --no-legend | awk '\$3 == \"$USERNAME\" {print \$1}'); do
+       loginctl show-session \$s -p LockedHint --value; done" </dev/null | grep -c yes
+}
+# shellcheck disable=SC2329  # called through wait_for
+look_is_locked() { [ "$(look_locked)" -gt 0 ]; }
+# shellcheck disable=SC2329
+look_is_unlocked() { [ "$(look_locked)" = 0 ]; }
+
+# look_branding <name> <panels>: the Varanus splash, lock screen, About page and launcher mark
+# as the new user's session reads them (design.md D5, D7), and screenshots of the lock screen
+# and the About page. <panels> is look_vm.py's panels output.
+look_branding() {
+  local n=$1 panels=$2 out want
+  g 'cat > /var/tmp/varanus-brand-read.sh; chmod 755 /var/tmp/varanus-brand-read.sh' <<'EOF'
+r() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
+echo "splash=$(r ksplashrc KSplash Theme)" \
+  "lock=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image)" \
+  "logo=$(r kcm-about-distrorc General LogoPath)"
+EOF
+  out=$(as_user bash /var/tmp/varanus-brand-read.sh)
+  # The values of desktop-kde/look-and-feel-defaults, kscreenlockerrc and kcm-about-distrorc.
+  want="splash=io.github.nwyfre.varanus.desktop lock=file:///usr/share/varanus/backgrounds/background-3840x2160.png logo=/usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png"
+  [ "$out" = "$want" ] && ok "$n: Varanus Plasma splash, lock screen background and About logo" \
+    || bad "$n: branding settings: $out (want $want)"
+  g "test -s /usr/share/varanus/backgrounds/background-3840x2160.png" \
+    && ok "$n: the lock screen's background is installed" || bad "$n: no lock screen background file"
+  g "test -s /usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png" && ok "$n: the About logo's image is installed" \
+    || bad "$n: no /usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png"
+  grep -qx 'icon: org.kde.plasma.kickoff varanus-launcher' <<<"$panels" \
+    && ok "$n: the launcher button shows varanus-launcher" \
+    || bad "$n: launcher icons: $(grep '^icon: ' <<<"$panels" | tr '\n' ' ')"
+  g "cat /usr/share/icons/hicolor/scalable/apps/varanus-launcher.svg" | cmp -s - desktop-kde/varanus-launcher.svg \
+    && ok "$n: varanus-launcher.svg is the repo's simplified mark" \
+    || bad "$n: the installed varanus-launcher.svg differs from desktop-kde/varanus-launcher.svg"
+
+  # The lock screen: lock, screenshot, then unlock by typing the password (a first key shows
+  # the password field).
+  g "loginctl lock-sessions"
+  if wait_for 20 look_is_locked; then
+    sleep 5; shot "$n-lock"; magick "$W/$n-lock.ppm" "$W/$n-lock.png" 2>/dev/null
+    keys shift; sleep 2; typetext "$USERPW"; keys ret
+    wait_for 30 look_is_unlocked && ok "$n: the session locks and unlocks with the password" \
+      || { bad "$n: the session is still locked after typing the password"; shot "$n-lock-stuck"; g "loginctl unlock-sessions"; }
+  else
+    bad "$n: loginctl lock-sessions didn't lock the session"
+  fi
+
+  # System Settings > About this System.
+  g "systemd-run --user -M $USERNAME@ -q --unit=test-look-about -- systemsettings kcm_about-distro" </dev/null >/dev/null 2>&1
+  sleep 12; shot "$n-about"; magick "$W/$n-about.ppm" "$W/$n-about.png" 2>/dev/null
+  g "systemctl --user -M $USERNAME@ stop test-look-about" </dev/null >/dev/null 2>&1
+  echo "  CHECK the screenshots $W/$n-plasma.ppm, $n-lock.png and $n-about.png: wallpaper, lock screen, About logo"
 }
 
 # Brave's windows in the user's session, one "class | caption" line each, from a KWin script.

@@ -562,3 +562,35 @@ with the command in `tests/varanus-desktop-kde/install-test.sh`'s header (150 ch
   order: `varanus` with the look, `breeze` after `zypper rm beautyline-icon-theme` removes the
   look. `zypper rm varanus-wallpapers` would remove only it, the look and the meta-package.
 - `kinfocenter6` (System Settings' About page) comes with the desktop.
+
+## VM test dry run (task 4.4, 2026-12-19)
+
+The new boot and look checks (`tests/installer/boot-check.sh`, `look_branding` in
+`tests/installer/look-check.sh`, `desktop_check` in `agama-vm-test.sh`) run against the look VM
+(`build-out/` RPMs: branding 0.1.0, `varanus-base` 0.8.0, `varanus-desktop-kde` 0.4.0) at
+1920×1080 through the `SCREEN` device (`-vga none -device VGA,edid=on,xres=1920,yres=1080`). A
+new user `wbrand`. The password path was a stand-in: a unit before the display manager ran
+`systemd-ask-password` twice under the splash. The harness was a throwaway script, not kept.
+Screenshots: `build-out/vm/look/boot-dry-boot1/`, `dry-boot1-*.png`.
+
+| Check | Result |
+|---|---|
+| GRUB menu themed (colors in the screenshot) | pass, 31611 colors |
+| Splash frames (navy `#060b12` ≥ 50 %) | pass; the SDDM greeter scores 0.00, so it isn't counted |
+| Password field found (fill `#1a2836`, 9653 px), wrong one, then right one | pass: the answers were `wrongpassword`, then the password |
+| Plymouth theme in the initrd, `GRUB_THEME` | pass |
+| Login theme `varanus`, Plasma splash frames after the login | pass, 10 frames |
+| Splash, lock screen and About settings, launcher icon and SVG | pass |
+| Lock, screenshot, unlock by typing | pass |
+| Splash at `systemctl reboot` | pass, 3 frames |
+| About page logo | **fail by eye**: Ubuntu's logo |
+
+- The About page drew BeautyLine's `distributor-logo.svg` (a link to
+  `distributor-logo-ubuntu.svg`) for `LogoPath=distributor-logo-varanus`. KDE's icon loader
+  tries the shorter name in the theme before it looks in hicolor (inferred from the result).
+  Fix in `varanus-desktop-kde` 0.4.0: `LogoPath=` the 256 px image's path. Checked by hand in
+  the VM: the SVG path shows the teal mark, the 256 px PNG the head on its navy plate (kept).
+- After the wrong password the field never went away before the second question, so
+  `boot_check` moves on after 10 s.
+- GRUB's highlighted entry was the "Advanced options" submenu (saved entry): Enter would open
+  the submenu. `boot_check` presses no key and lets the timeout boot.

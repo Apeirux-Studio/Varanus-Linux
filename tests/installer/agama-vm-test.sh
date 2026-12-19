@@ -20,6 +20,10 @@
 #     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
 #   - Look (openspec add-kde-look, tests/installer/look-check.sh): theme, panels, pins, a
 #     maximized window and the dock, in the same session; no core dumps.
+#   - Branding (openspec add-branding, tests/installer/boot-check.sh): screenshots of GRUB's
+#     menu, the splash and the login screen at each boot of the installed system, the splash
+#     at the reboot, the Varanus login theme and Plasma splash; in look-check.sh the
+#     wallpaper, lock screen, splash and launcher settings, the lock screen and About page.
 # Inputs: build-out/installer/varanus-installer-*.noarch.rpm, build-out/vm/agama/agama.iso (agama-installer.x86_64-openSUSE.iso, see the research
 # note), build-out/vm/ovmf/ (as tests/lib/vm.sh). Needs network (packages come from
 # download.opensuse.org; our OBS repos can be as slow as 40 KB/s). Takes 20 min to 2 h.
@@ -44,6 +48,10 @@
 #   installs Brave itself after the first boot.
 #   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
 #   that zypp's requested locales on the installed system follow it.
+#   ENCRYPT=1: the root partition encrypted (LUKS2, Agama's default key function), with the
+#   user's password. The first boot types a wrong password at the splash, then the right one.
+#   SCREEN=1920x1080: the installed system's screen size (a VGA device whose EDID prefers it;
+#   the installer keeps -vga std). Design D8 uses 1024x768, 1920x1080, 2560x1080, 3840x2160.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -63,6 +71,9 @@ MIRROR=${MIRROR:-0}
 LOCAL_RPMS=${LOCAL_RPMS:-}
 LOCALE=${LOCALE:-}
 KEYMAP=${KEYMAP:-}
+ENCRYPT=${ENCRYPT:-0}
+SCREEN=${SCREEN:-}
+[[ -z $SCREEN || $SCREEN =~ ^[0-9]+x[0-9]+$ ]] || { echo "SCREEN must be WIDTHxHEIGHT"; exit 1; }
 TW_MIRROR=${TW_MIRROR:-}; TW_MIRROR=${TW_MIRROR%/}
 BRAVE=${BRAVE:-on}
 case $BRAVE in on|off|unreachable) ;; *) echo "BRAVE must be on, off or unreachable"; exit 1 ;; esac
@@ -70,6 +81,8 @@ BRAVE_HOST='brave-browser-rpm-release.s3.brave.com'
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 [ "$BRAVE" = on ] || W=$W-brave-$BRAVE
+[ "$ENCRYPT" = 1 ] && W=$W-enc
+[ -n "$SCREEN" ] && W=$W-$SCREEN
 USERNAME=gamer
 # First user's password, also the MOK password; throwaway VM only. Letters only: the SDDM login
 # types it by key position, and KEYMAP=de moves the punctuation.
@@ -86,6 +99,8 @@ case "$(basename "$(realpath "$ISO")")" in varanus-installer*)
 . tests/lib/vm.sh
 # shellcheck source=tests/installer/look-check.sh
 . tests/installer/look-check.sh
+# shellcheck source=tests/installer/boot-check.sh
+. tests/installer/boot-check.sh
 [ -f "$ISO" ] || { echo "missing $ISO"; exit 1; }
 # Our own ISO (images/, built on OBS) already carries varanus-installer and loads the profile
 # at boot; the stock Agama ISO gets the RPM over ssh.
@@ -100,13 +115,16 @@ if [ "$SB" = 1 ]; then
 else
   code=$OVMF/ovmf-x86_64-4m-code.bin vars=$OVMF/ovmf-x86_64-4m-vars.bin
 fi
+# The display: -vga std, or with SCREEN a VGA device whose EDID prefers that size (installed
+# system only, set before its boot).
+VGA=(-vga std)
 qemu_up() {   # $@: extra drives
   qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 6G \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$W/vars.bin" \
     -drive file="$W/disk.qcow2",if=virtio "$@" \
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
-    -display none -vga std -serial file:"$W/serial.log" \
+    -display none "${VGA[@]}" -serial file:"$W/serial.log" \
     -monitor unix:"$W/mon.sock",server,nowait -qmp unix:"$W/qmp.sock",server,nowait \
     -daemonize -pidfile "$W/qemu.pid"
 }
@@ -240,11 +258,24 @@ desktop_check() {
     || { bad "$n: no SDDM greeter: $(g "systemctl is-active display-manager.service")"; shot "$n-no-greeter"
          g "journalctl -b -u 'display-manager*' --no-pager" > "$W/$n-dm.log" 2>&1; return; }
   sleep 15; shot "$n-sddm"
-  # SDDM's built-in theme (qrc:/theme) covers the password field with an on-screen keyboard.
+  # The Varanus login theme (openspec add-branding D6). SDDM's built-in theme (qrc:/theme)
+  # would cover the password field with an on-screen keyboard.
   out=$(g "journalctl -b --no-pager -o cat -t sddm-greeter-qt6" | grep 'Loading theme configuration from' | tail -1)
-  [[ $out == *'/usr/share/sddm/themes/breeze/'* ]] && ok "$n: login screen uses the Breeze theme" \
+  [[ $out == *'/usr/share/sddm/themes/varanus/'* ]] && ok "$n: login screen uses the Varanus theme" \
     || bad "$n: login theme: ${out:-no theme line in the journal}"
   typetext "$USERPW"; sleep 1; shot "$n-sddm-typed"; keys ret
+  # Plasma's splash (design D7): navy frames between the login and the desktop.
+  local d=$W/$n-plasma-splash i cls splash=0 _
+  rm -rf "$d"; mkdir -p "$d"
+  for ((i = 0; i < 20; i++)); do
+    read -r cls _ <<<"$(boot_frame "$d" "$i")"
+    echo "$i $cls" >> "$d/frames.txt"
+    [ "$cls" = splash ] && splash=$((splash + 1))
+    [ "$splash" -gt 0 ] && [ "$cls" != splash ] && break
+    sleep 0.5
+  done
+  [ "$splash" -gt 0 ] && ok "$n: Plasma's splash shows after the login ($splash frames)" \
+    || bad "$n: no splash frame after the login ($d)"
   if wait_for 180 plasma_up; then
     ok "$n: $USERNAME logged in at SDDM: Wayland session with plasmashell"
     echo "    session: $(wayland_session)"
@@ -342,10 +373,11 @@ EOF
   # Test settings, loaded after the package's profile: the repos (only when they differ from
   # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
   python3 - installer/profile.json "$REPO_URL" "$MIRROR" \
-    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" > "$W/test.json" 2> "$W/nrepos" <<'EOF'
-import json, sys
+    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" "$ENCRYPT" "$USERPW" \
+    > "$W/test.json" 2> "$W/nrepos" <<'EOF' || { echo "test settings: $(cat "$W/nrepos")"; exit 1; }
+import copy, json, sys
 profile = json.load(open(sys.argv[1]))
-url, mirror, local, locale, keymap, brave = sys.argv[2:8]
+url, mirror, local, locale, keymap, brave, encrypt, password = sys.argv[2:10]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
@@ -361,6 +393,16 @@ if mirror == "1" or local:
 # Brave unchecked, as a user unchecks it on the software page (seen in task 3.5).
 if brave == "off":
     cfg.setdefault("software", {})["patterns"] = {"remove": ["varanus_brave"]}
+# An encrypted root: the profile's storage, with LUKS2 on the "/" partition. A load replaces
+# the whole storage section, so all of it is repeated here.
+if encrypt == "1":
+    storage = copy.deepcopy(profile["storage"])
+    roots = [p for d in storage["drives"] for p in d.get("partitions", [])
+             if p.get("filesystem", {}).get("path") == "/"]
+    if len(roots) != 1:
+        sys.exit(f"ENCRYPT=1: {len(roots)} root partitions in the profile's storage")
+    roots[0]["encryption"] = {"luks2": {"password": password}}
+    cfg["storage"] = storage
 l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap)) if v}
 if l10n:
     cfg["l10n"] = l10n
@@ -471,7 +513,9 @@ print("  config: product", c.get("product", {}).get("id"),
       "| post scripts", len(c.get("scripts", {}).get("post", [])),
       "| user", u.get("userName"), "| password shown in plain text:",
       bool(u.get("password")) and not u.get("hashedPassword"),
-      "| l10n", c.get("l10n", c.get("localization")))'
+      "| l10n", c.get("l10n", c.get("localization")),
+      "| encrypted:", sorted({k for d in c.get("storage", {}).get("drives", [])
+                              for p in d.get("partitions", []) for k in p.get("encryption", {})}) or "no")'
 
   if [ -n "$LOCAL_RPMS" ]; then
     # allowUnsigned covers repo metadata only: zypp still asks about each unsigned package,
@@ -573,6 +617,11 @@ echo hello > "$W/hello.txt"
 mkfs.vfat -n USBSTICK "$W/usb.img" >/dev/null && mcopy -i "$W/usb.img" "$W/hello.txt" ::hello.txt || exit 1
 # desktop_check plugs the disk in later, so the firmware never sees it at the first boot.
 # Absolute path: QEMU opens it again at the hot-plug, and -daemonize has changed its cwd to /.
+[ -n "$SCREEN" ] && VGA=(-vga none -device "VGA,edid=on,xres=${SCREEN%x*},yres=${SCREEN#*x},vgamem_mb=128")
+# decisions.md "Default boot kernel": under Secure Boot the cert isn't enrolled at install
+# time, so the post script's varanus-secureboot run picks kernel-default; kernel-cachyos
+# follows from the next boot (checked at the end). Without Secure Boot, kernel-cachyos now.
+first=cachyos; [ "$SB" = 1 ] && first=default
 qemu_up -device qemu-xhci,id=xhci -drive if=none,id=usbstick,format=raw,file="$(realpath "$W/usb.img")" || exit 1
 if [ "$SB" = 1 ]; then
   # First boot: shim finds the queued key and starts MokManager (see tests/lib/vm.sh reboot_vm).
@@ -588,17 +637,15 @@ else
   sleep 3; shot mok-prompt
   echo "  CHECK the screenshot $W/mok-prompt.ppm: GRUB or the boot, not MokManager"
 fi
-wait_long_ssh || { bad "no ssh into the installed system"; exit 1; }
+# GRUB's menu, the splash (with ENCRYPT=1 a wrong disk password, then the right one) and the
+# login screen, then ssh.
+boot_check "boot1-kernel-$first" 0 wrong || { bad "no ssh into the installed system"; exit 1; }
 ok "installed system boots, ssh up"
 
 echo "== installed system"
 running=$(g uname -r)
 echo "  kernel: $running; cmdline: $(g cat /proc/cmdline)"
-# decisions.md "Default boot kernel": under Secure Boot the cert isn't enrolled at install
-# time, so the post script's varanus-secureboot run picks kernel-default; kernel-cachyos
-# follows from the next boot (checked at the end). Without Secure Boot, kernel-cachyos now.
 echo "  varanus-secureboot state: $(g "cat /var/lib/varanus-secureboot/default-kernel 2>&1" | tr '\n' ' ')"
-first=cachyos; [ "$SB" = 1 ] && first=default
 [[ $running == *-$first ]] && ok "first boot: kernel-$first" || bad "first boot is $running, not kernel-$first"
 state=$(g "timeout 300 systemctl is-system-running --wait")
 [ "$state" = running ] && ok "system running" || { bad "system state: $state"; g "systemctl --failed --no-legend" | sed 's/^/    /'; }
@@ -728,9 +775,17 @@ if [ "$SB" = 1 ]; then
   echo "== reboot: the unit has seen the enrolled cert"
   echo "  post script: $(grep -h '^RESULT default' "$W/post.log")"
   echo "  first boot's unit: $(g "journalctl -b -u varanus-secureboot-default -o cat --no-pager | grep '^default:'" | tr '\n' ' ')"
-  reboot_vm && running=$(g uname -r) && [[ $running == *-cachyos ]] && ok "second boot: kernel-cachyos ($running)" \
+  # The splash at the reboot, then the boot checks again (boot-check.sh).
+  reboot_installed boot2 && running=$(g uname -r) && [[ $running == *-cachyos ]] && ok "second boot: kernel-cachyos ($running)" \
     || bad "second boot: ${running:-no ssh}"
   desktop_check boot2
+else
+  # One reboot for the splash at shutdown and a second look at the boot.
+  echo "== reboot: shutdown splash, boot screens"
+  reboot_installed boot2 || bad "boot2: no ssh after the reboot"
+  wait_for 120 greeter_up && { sleep 15; shot boot2-sddm; magick "$W/boot2-sddm.ppm" "$W/boot2-sddm.png"; } \
+    || bad "boot2: no SDDM greeter after the reboot"
+  echo "  CHECK the screenshot $W/boot2-sddm.png: the Varanus login screen"
 fi
 
 echo "fails: $fails (logs and screenshots in $W)"

@@ -4,7 +4,8 @@
 #   look_vm.py panels < plasma-org.kde.plasma.desktop-appletsrc
 #       one line per panel: "<edge>: <widget> <widget> ...", in the panel's order, then
 #       "launchers: <desktop file> ..." for each task manager with a launchers key (none for
-#       "launchers: "); and "desktop: <plugin>" for each desktop (a containment with an activity)
+#       "launchers: "), "icon: <widget> <icon>" for each widget with an icon key (the launcher's
+#       button), and "desktop: <plugin>" for each desktop (a containment with an activity)
 #   look_vm.py pills <file.ppm>
 #       the top bar's pills: "row <y>", the first row from the top with a teal line of 10 px or
 #       more (the pills' top border), then "pill <x0> <x1>" for each such line on it, and
@@ -49,11 +50,17 @@ def panels(text):
         ids = [i for i in order.split(";") if i]
         names = [groups.get(g + ("Applets", i), {}).get("plugin", "?") for i in ids]
         print(f"{EDGES.get(keys.get('location'), keys.get('location'))}: {' '.join(names)}")
+        icons = []
         for i in ids:
             conf = groups.get(g + ("Applets", i, "Configuration", "General"), {})
             if "launchers" in conf:
                 pins = [p.removeprefix("applications:") for p in conf["launchers"].split(",") if p]
                 print(f"launchers: {' '.join(pins)}")
+            if "icon" in conf:
+                icons.append(f"icon: {groups.get(g + ('Applets', i), {}).get('plugin', '?')} {conf['icon']}")
+        # After the launchers line, which look-check.sh reads as the line after the panel's.
+        for line in icons:
+            print(line)
 
 
 def ppm(path):

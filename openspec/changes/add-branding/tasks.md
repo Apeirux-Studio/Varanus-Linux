@@ -45,7 +45,7 @@
 
   Verify `tools/local-build desktop-kde` (rpmlint clean)
 - [x] 4.3 `tests/varanus-desktop-kde/install-test.sh`: the SDDM theme's files and links resolve, `Splash.qml` loads (`qml` tool with `QT_FORCE_STDERR_LOGGING=1`, no errors), `kcm-about-distrorc` names an installed icon, and the removal cases in "A removed theme part" still hold with the new Requires. Verify it passes against `build-out/`
-- [ ] 4.4 `look-check.sh` and `agama-vm-test.sh`:
+- [x] 4.4 `look-check.sh` and `agama-vm-test.sh`:
   - QMP screenshots of the GRUB menu, splash and login screen during boot;
   - the new user's wallpaper, lock screen, splash and launcher settings, and screenshots of the desktop, lock screen and About page;
   - `ENCRYPT=1` (encrypted root, password typed at the splash, a wrong one first);

@@ -3,39 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-ninth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 19 of 28). /opsx:apply: finish 4.4 (see In progress), then 5.1 (look VM
-> from `build-out/` RPMs: tune the Plymouth positions and the GRUB menu height from screenshots;
-> check the SDDM `#` comments in `theme.conf`/`metadata.desktop` parse, the splash and the About
-> logo). 5.2 needs the user's OK.
-> In progress (2026-12-19, twenty-eighth session): task 4.4. Done, lint clean, not wired in and
-> not dry-run: `tests/installer/boot-check.sh` (`boot_check NAME OFFSET [wrong]`: from serial
-> byte OFFSET waits for GRUB's "press 't'", types the password if GRUB asks "Enter passphrase
-> for" with `ENCRYPT=1`, GRUB screenshot themed if 500+ colors, then about one frame a second in
-> `$W/boot-NAME/` until ssh and the greeter; password at the splash found by 3000+ pixels of the
-> field's fill `#1a2836` in the 70 to 95% band (ask1, wrong, gap, ask2); then theme, initrd,
-> `GRUB_THEME`, and with `ENCRYPT=1` / on crypt and a refused password in the cryptsetup journal.
-> `reboot_installed NAME`: frames until the firmware restarts, then `boot_check`) and
-> `look_vm.py frame` (class splash/dark/other, navy share, prompt pixels). Left: in
-> `agama-vm-test.sh` source it; `SCREEN=WxH` (`-vga none -device
-> VGA,edid=on,xres=,yres=,vgamem_mb=128`, installed boots only, own `W` suffix); `ENCRYPT=1`
-> (test.json gets the profile's storage with `"encryption": {"luks2": {"password": ...}}` on the
-> `/` partition, Agama's default key function; schema in
-> `build-out/vm/agama/extract/openapi/nightly/schemas/config.schema.json`; `W` suffix `-enc`);
-> first boot through `boot_check "boot1-kernel-$first" 0 wrong` (set `first=` earlier); the Secure
-> Boot reboot through `reboot_installed boot2`; with `SECUREBOOT=0` one last `reboot_installed`
-> and a login screen shot; `desktop_check` expects `/usr/share/sddm/themes/varanus/` and takes a
-> Plasma splash shot right after the login. In `look-check.sh` a `look_branding` before
-> `look_brave`: `ksplashrc` Theme, `kscreenlockerrc` Image, `kcm-about-distrorc` LogoPath and its
-> icon, kickoff `icon=varanus-launcher` and the installed SVG equal to
-> `desktop-kde/varanus-launcher.svg`, lock screen shot (`loginctl lock-sessions`, unlock by
-> typing), About page shot (`systemsettings kcm_about-distro`). How to read the new user's
-> wallpaper default: find it in the dry run (what `~/.config/kdedefaults` gets from
-> `[Wallpaper]`, or plasmashell `evaluateScript`). Dry run: the look VM, with a held-splash unit
-> that runs `systemd-ask-password` twice for the prompt path. Look VM (stopped): overlay reset
-> 2026-12-19, then the `build-out/` RPMs installed (branding 0.1.0, `varanus-base` 0.8.0,
-> `varanus-desktop-kde` 0.4.0), not rebooted since; `GRUB_TIMEOUT=8`, `GRUB_TERMINAL=gfxterm`.
-> Usable as is for the dry run and 5.1.
+> Next (2026-12-19, thirtieth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 20 of 28). /opsx:apply: first rebuild `varanus-desktop-kde` 0.4.0 with
+> the About logo fix (`tools/local-build desktop-kde -- --repository /work/build-out/branding`)
+> and rerun `tests/varanus-desktop-kde/install-test.sh` (its logo check now wants a file path).
+> Then 5.1 (look VM from `build-out/` RPMs: install the rebuilt `-look`, screenshots at
+> 1024×768, 1920×1080, 2560×1080 and 3840×2160; tune the Plymouth positions and the GRUB menu
+> height; check the SDDM `#` comments in `theme.conf`/`metadata.desktop` parse). 5.2 needs the
+> user's OK.
+> Done 2026-12-19 (twenty-ninth session): 4.4. `agama-vm-test.sh` sources `boot-check.sh`;
+> `SCREEN=WxH` (VGA device with EDID, installed boots only, `W` suffix) and `ENCRYPT=1` (the
+> profile's storage with LUKS2 on `/` in test.json, `W` suffix `-enc`); first boot through
+> `boot_check`, the Secure Boot reboot through `reboot_installed boot2`, with `SECUREBOOT=0` one
+> `reboot_installed` plus a login screen shot; `desktop_check` wants the `varanus` SDDM theme and
+> counts Plasma splash frames; `look_branding` in `look-check.sh` (settings, launcher icon and
+> SVG, lock and unlock, About shot); `look_vm.py panels` prints `icon:` lines. `boot_check` no
+> longer presses Enter at GRUB (the saved entry can be in a submenu): the timeout boots. Dry run
+> on the look VM at 1920×1080 passed but for the expected (no real LUKS, USB stub) and found the
+> About page showing BeautyLine's Ubuntu logo: `kcm-about-distrorc` now names
+> `/usr/share/icons/hicolor/256x256/apps/distributor-logo-varanus.png` (design.md D7,
+> docs/research/branding.md "VM test dry run"). Not yet rebuilt. Look VM (stopped): new user
+> `wbrand` (SDDM preselects it, logged in once), `dry-ask.service` disabled but still in
+> `/etc/systemd/system/`, `GRUB_TIMEOUT=8`. Usable for 5.1; screenshots in `build-out/vm/look/`.
 > Done 2026-12-19 (twenty-seventh session): 4.2 and 4.3. `varanus-desktop-kde` 0.4.0: the SDDM
 > theme, `kscreenlockerrc`, `kcm-about-distrorc` and `Splash.qml` are in `-look`, which Requires
 > `varanus-wallpapers` and `varanus-logos`. User choice: the login theme lives in `-look` with its

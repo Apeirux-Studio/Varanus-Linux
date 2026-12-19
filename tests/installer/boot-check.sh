@@ -50,8 +50,10 @@ boot_check() {
   # A plain text menu has a handful of colors; the theme's background has thousands.
   [ "${colors:-0}" -ge 500 ] && ok "$n: GRUB's menu is themed ($colors colors)" \
     || bad "$n: GRUB's menu has ${colors:-no} colors: plain text menu? ($W/$n-grub.png)"
-  keys ret
+  # No key here: GRUB's timeout boots the default entry. Enter on a saved entry inside a
+  # submenu would only open the submenu, and any key stops the countdown.
   # The splash, and with ENCRYPT=1 its password field: ask1 -> (wrong) gap -> ask2 -> unlocked.
+  # GRUB's menu timeout counts in this time.
   end=$(($(date +%s) + 240))
   for ((i = 0; ; i++)); do
     read -r cls navy prompt <<<"$(boot_frame "$d" "$i")"
@@ -100,6 +102,7 @@ boot_check() {
         || bad "$n: no refused password in the cryptsetup journal ($W/$n-cryptsetup.log)"
     fi
   fi
+  return 0
 }
 
 reboot_installed() {

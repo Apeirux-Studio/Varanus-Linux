@@ -41,8 +41,9 @@ Rectangle {
         height: size
         x: (root.width - width) / 2
         y: root.height - (root.height - (root.height + logo.paintedHeight) / 2) / 2 - height / 2
-        layer.enabled: true
-        layer.samples: 4
+        // Smooth edges without a multisampled layer: with `layer.samples: 4` ksplashqml drew no
+        // spinner at all in the VM (llvmpipe). Plain rendering draws it jagged.
+        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: "#12a4bc"

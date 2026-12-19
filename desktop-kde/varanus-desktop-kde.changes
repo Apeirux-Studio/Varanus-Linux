@@ -8,7 +8,8 @@ Sat Dec 19 19:11:30 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
     own wallpaper wins
   * the lock screen on the Varanus background
     (/usr/etc/xdg/kscreenlockerrc)
-  * a Varanus Plasma splash: the logo and a spinner on navy
+  * a Varanus Plasma splash: the logo and a spinner on navy (the
+    spinner without a multisampled layer, which hid it in a VM)
   * the login screen theme "varanus": Breeze's login form, linked
     from Breeze's theme, on the Varanus background
     (/usr/lib/sddm/sddm.conf.d/60-varanus-look.conf). Removing the

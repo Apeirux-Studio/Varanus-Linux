@@ -3,27 +3,27 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-sixth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 12 of 28). /opsx:apply: 3.5, `tests/varanus-branding/install-test.sh`
-> (container, from `build-out/branding`; checks in tasks.md 3.5, now with the Tumbleweed
-> `GRUB_THEME` case). The install test needs `gawk` and `kernel-default-base` installed first
-> (the base image has no awk; the scriptlets Require it). Whether `%regenerate_initrd_posttrans`
-> runs dracut in a container is unknown: check, else run `dracut -f` and note it. Then tick 3.2,
-> 3.3 and 3.4 once 3.5 passes, and go on with 4.1. Fix design.md D3: no Varanus spec requires
-> `google-noto-sans-fonts` (it came in indirectly), so `plymouth-branding-varanus` now Requires it.
-> Open for 4.2: the SDDM `Screenshot=` preview.
-> In progress: 3.2 to 3.4 are built (`tools/local-build branding`, rpmlint clean), not ticked
-> until 3.5 passes. 3.2: `branding/varanus.plymouth` (two-step; watermark `.45`, spinner and
-> password field `.82`, update titles `.94`, navy, `Font=Noto Sans 12`, `TitleFont=Noto Sans 30`,
-> `UseEndAnimation=false`, no progress bar), `branding/plymouthd.defaults` (`Theme=varanus`,
-> `ShowDelay=0`, `DeviceTimeout=8`); tune positions from 5.1's screenshots. 3.3:
-> `branding/theme.txt` (Unifont 16 only, wordmark at 10%, 840×380 menu at 30%, text-only
-> countdown, `@KEYMAP_SHORT@` footer) and `branding/activate-theme` (sh + awk, installed in
-> `/usr/libexec/grub2-branding-varanus/`; `%post` install, `%preun` remove, `%postun` refreshes
-> on removal, update-bootloader macros); menu height still to check in 5.1. 3.4:
-> `branding/wallpaper-metadata.json` (Id `Varanus`); the full logo ships in `varanus-logos` as
-> `/usr/share/varanus/logos/varanus-logo-full.png` (for D7's splash and SDDM); no icon cache
-> scriptlet (gtk3-tools' file trigger does it). Nothing of `branding/` is pushed to OBS yet.
+> Next (2026-12-19, twenty-seventh session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 17 of 28). /opsx:apply: 4.2, `varanus-desktop-kde` 0.4.0 (task list in
+> tasks.md 4.2; design.md D5 to D7): the `varanus` SDDM theme with `Current=varanus` and
+> `Screenshot=` linking `/usr/share/varanus/sddm/preview.png` (`varanus-wallpapers`), Plasma
+> splash from `/usr/share/varanus/logos/varanus-logo-full.png` (`varanus-logos`),
+> `[Wallpaper] Image=Varanus`, `kscreenlockerrc`, launcher mark, `kcm-about-distrorc`, `-look`
+> Requires `varanus-wallpapers` and `varanus-logos`. Then 4.3, 4.4, and 5.1 (look VM from the
+> `build-out/` RPMs: tune the Plymouth positions and the GRUB menu height from screenshots).
+> Nothing of `branding/` is pushed to OBS yet (5.2 needs the user's OK).
+> Done 2026-12-19 (twenty-sixth session): 3.2 to 3.5 ticked, 4.1 and the SDDM preview.
+> `tests/varanus-branding/install-test.sh` (81 checks; run command in docs/research/branding.md
+> "Package install test"; no `--privileged`; needs an empty `/etc/fstab` or
+> `regenerate-initrd-posttrans` skips dracut). User choice: both boot packages `Obsoletes`
+> Tumbleweed's branding (Provides+Conflicts alone makes `zypper -n` stop on a prompt;
+> decisions.md "Branding packages", D1). `varanus-base` 0.8.0 Requires `plymouth`,
+> `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2-common)`
+> (install test 143 checks; `-bls` doesn't pull the GRUB theme; drift `review=0 stale=0`,
+> `plymouth-lang` in the baseline). User choice: the SDDM preview is rendered
+> (`branding/art/sddm-preview.svg`, `sddm/preview.png`, D6). design.md D3 now says
+> `plymouth-branding-varanus` Requires `google-noto-sans-fonts`. rpmlint filters carry reasons;
+> `tools/check` still prints 3 warnings for the unversioned Obsoletes (on purpose).
 > Done 2026-12-19 (twenty-fifth session): 3.3 and 3.4 code (above). User choice 2026-12-19:
 > `activate-theme` also replaces a `GRUB_THEME` naming `grub2-branding-openSUSE`'s theme (D4,
 > decisions.md "Branding packages", new boot-branding scenario). docs/research/branding.md

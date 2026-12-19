@@ -4,15 +4,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > Next (2026-12-19, thirty-second session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 21 of 28). Task 5.2 (user OK 2026-12-19): (user action) osc in the
-> tools container has no working OBS credentials (it prompts for a password; `tools/tw osc
-> whois` fails): run `tools/tw osc -A https://api.opensuse.org ls home:johnny_swingdice` in
-> your own terminal and pick the config-file credentials option. Then apply
-> `obs/packages/varanus-branding.meta.xml` (command in its header), and only after that add a
-> `varanus-branding` `trigger_services` step to `.obs/workflows.yml`, push, and check that
+> (4/4 artifacts, tasks 21 of 28). Task 5.2 (user OK 2026-12-19): check that
 > `varanus-branding`, `varanus-base` 0.8.0 (Requires the branding packages) and
-> `varanus-desktop-kde` 0.4.0 (BuildRequires `varanus-wallpapers`) build and publish in `:Core`.
-> In progress: 5.2. The meta file is written and pushed; nothing applied on OBS yet.
+> `varanus-desktop-kde` 0.4.0 (BuildRequires `varanus-wallpapers`) build and publish in `:Core`
+> (`tools/tw osc results home:johnny_swingdice:Varanus:Core`), then tick 5.2.
+> In progress: 5.2. The `varanus-branding` meta is applied and its `trigger_services` step is
+> in `.obs/workflows.yml` (pushed 2026-12-19); builds not checked yet.
 > Done 2026-12-19 (thirty-first session): 5.1. `tests/branding/vm-look-sizes.sh` at four sizes,
 > 72 pass, 0 fail, every shot checked. GRUB menu now 760×332 px, 8 entries: OVMF gave GRUB
 > 800×600 for a 2560×1080 screen and the old 840×380 menu didn't fit (design.md D4). The

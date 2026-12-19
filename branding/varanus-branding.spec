@@ -23,6 +23,9 @@ Source0:        LICENSE
 Source1:        CC-BY-SA-4.0.txt
 Source2:        plymouthd.defaults
 Source3:        varanus.plymouth
+Source4:        theme.txt
+Source5:        activate-theme
+Source6:        wallpaper-metadata.json
 Source99:       varanus-branding-rpmlintrc
 # art/ (a folder, so no Source tag): the layers and branding/art/render, which makes every
 # PNG at build time (openspec/changes/add-branding/design.md D2). OBS's scm bridge packs it
@@ -46,6 +49,8 @@ BuildRequires:  plymouth
 # this package when that one changes.
 BuildRequires:  plymouth-theme-spinner
 BuildRequires:  rsvg-convert
+# %%update_bootloader_check_type_refresh_post and %%update_bootloader_posttrans.
+BuildRequires:  update-bootloader-rpm-macros
 BuildArch:      noarch
 
 %description
@@ -77,6 +82,17 @@ with plymouth-set-default-theme. Installing it rebuilds the initrd.
 %package -n grub2-branding-varanus
 Summary:        Varanus OS boot menu theme
 License:        MIT AND CC-BY-SA-4.0
+# As grub2-branding-openSUSE: GRUB itself and /etc/default/grub.
+Requires:       (grub2 or grub2-common)
+# activate-theme (sh, awk, sed, grep, coreutils) in %%post and %%preun.
+Requires(post): coreutils
+Requires(post): gawk
+Requires(post): grep
+Requires(post): sed
+Requires(preun): coreutils
+Requires(preun): gawk
+Requires(preun): grep
+Requires(preun): sed
 # As grub2-branding-openSUSE: provide the capability and conflict with it, so this package
 # replaces it. grub2-branding-upstream is not part of that scheme (task 1.2).
 Conflicts:      grub2-branding
@@ -84,7 +100,9 @@ Provides:       grub2-branding = %{version}
 
 %description -n grub2-branding-varanus
 The Varanus OS theme for the GRUB boot menu: the Varanus background and
-wordmark, and a menu list with a scrollbar.
+wordmark, and a menu list with a scrollbar. Installing it sets GRUB_THEME
+in %{_sysconfdir}/default/grub unless the administrator chose another
+theme there.
 
 %package -n varanus-wallpapers
 Summary:        Varanus OS wallpapers
@@ -104,7 +122,8 @@ Requires:       hicolor-icon-theme
 %description -n varanus-logos
 The Varanus OS logos as hicolor icons: distributor-logo-varanus (the mark at
 small sizes, the lizard head on navy from 64 px up) and varanus-logo (the
-mark at every size).
+mark at every size). Also the full logo with the wordmark, 1600 px wide,
+for splash and login screens.
 
 %prep
 cp %{SOURCE0} %{SOURCE1} .
@@ -123,8 +142,13 @@ install -pm 0644 %{SOURCE3} %{buildroot}%{plytheme}/varanus.plymouth
 install -pm 0644 %{_datadir}/plymouth/themes/spinner/keymap-render.png %{buildroot}%{plytheme}/
 install -pm 0644 %{SOURCE2} %{buildroot}%{_datadir}/plymouth/plymouthd.defaults
 cp -r out/grub2/varanus %{buildroot}%{grubtheme}
+install -pm 0644 %{SOURCE4} %{buildroot}%{grubtheme}/theme.txt
+install -Dpm 0755 %{SOURCE5} %{buildroot}%{_libexecdir}/grub2-branding-varanus/activate-theme
 cp -r out/wallpapers/Varanus %{buildroot}%{_datadir}/wallpapers/
+install -pm 0644 %{SOURCE6} %{buildroot}%{_datadir}/wallpapers/Varanus/metadata.json
 cp -r out/backgrounds %{buildroot}%{_datadir}/varanus/
+# The full logo for splash and login screens of any desktop (Plasma's: design.md D7).
+install -Dpm 0644 out/logo/logo-1600.png %{buildroot}%{_datadir}/varanus/logos/varanus-logo-full.png
 cp -r out/icons/hicolor %{buildroot}%{_datadir}/icons/
 find %{buildroot}%{_datadir} -type d -exec chmod 0755 {} +
 find %{buildroot}%{_datadir} -type f -exec chmod 0644 {} +
@@ -146,8 +170,9 @@ for s in 1920x1080 2560x1440 3840x2160 1920x1200 2560x1600 3840x2400 2560x1080 3
 done
 [ "$(ls "$w" | wc -l)" = 9 ] || fail "$w: $(ls "$w" | wc -l) files, want 9"
 size %{buildroot}%{_datadir}/varanus/backgrounds/background-3840x2160.png 3840 2160
-# The full logo for the Plasma splash; which package ships it is decided in task 3.4.
-size out/logo/logo-1600.png 1600 867
+size %{buildroot}%{_datadir}/varanus/logos/varanus-logo-full.png 1600 867
+# The wallpaper's metadata names its folder, so Image=Varanus finds it (design.md D5).
+grep -q '"Id": "Varanus"' %{buildroot}%{_datadir}/wallpapers/Varanus/metadata.json
 # Plymouth: the watermark sized for 1080p, 30 throbber and 36 animation frames, the prompt.
 size %{buildroot}%{plytheme}/watermark.png 800 434
 for i in $(seq -w 1 30); do size %{buildroot}%{plytheme}/throbber-00$i.png 32 32; done
@@ -183,7 +208,16 @@ for p in frame thumb; do
   size "$g/scrollbar_${p}_c.png" 8 1
   size "$g/scrollbar_${p}_s.png" 8 4
 done
-[ "$(ls "$g" | wc -l)" = 20 ] || fail "grub: want 20 images"
+[ "$(ls "$g" | wc -l)" = 21 ] || fail "grub: want 20 images and theme.txt"
+# Every file theme.txt names is there (the timeout_*.png pattern names none on purpose), and
+# its only font is GRUB's built-in one.
+for f in $(sed -n 's/.*\(file\|desktop-image\|_style\|scrollbar_frame\|scrollbar_thumb\|terminal-box\)[ :=]*"\([^"]*\)".*/\2/p' "$g/theme.txt" \
+           | grep -v '^timeout_'); do
+  ls $g/$f >/dev/null 2>&1 || fail "theme.txt names $f, not in the theme"
+done
+[ "$(grep -o '"[^"]*Regular [0-9]*"' "$g/theme.txt" | sort -u)" = '"Gnu Unifont Mono Regular 16"' ] \
+  || fail "theme.txt names a font other than Unifont 16"
+sh -n %{buildroot}%{_libexecdir}/grub2-branding-varanus/activate-theme
 # Icons: both names at every hicolor size, and scalable.
 i=%{buildroot}%{_datadir}/icons/hicolor
 for s in 16 22 24 32 48 64 128 256 512; do
@@ -207,12 +241,33 @@ done
 %dir %{_datadir}/plymouth/themes
 %{plytheme}/
 
+%post -n grub2-branding-varanus
+%{_libexecdir}/grub2-branding-varanus/activate-theme install
+%update_bootloader_check_type_refresh_post grub2 grub2-efi
+
+%preun -n grub2-branding-varanus
+# On removal only, and before the files go: %%postun runs after activate-theme is erased.
+if [ "$1" = 0 ]; then
+  %{_libexecdir}/grub2-branding-varanus/activate-theme remove
+fi
+
+%postun -n grub2-branding-varanus
+# On removal only. A removed package's %%posttrans doesn't run, so grub.cfg is rewritten here.
+if [ "$1" = 0 ]; then
+  %update_bootloader_check_type_refresh_post grub2 grub2-efi
+  %{update_bootloader_posttrans}
+fi
+
+%posttrans -n grub2-branding-varanus
+%{update_bootloader_posttrans}
+
 %files -n grub2-branding-varanus
 %license LICENSE CC-BY-SA-4.0.txt
 # Co-owned, as grub2-branding-openSUSE does.
 %dir %{_datadir}/grub2
 %dir %{_datadir}/grub2/themes
 %{grubtheme}/
+%{_libexecdir}/grub2-branding-varanus/
 
 %files -n varanus-wallpapers
 %license CC-BY-SA-4.0.txt
@@ -225,5 +280,8 @@ done
 %license CC-BY-SA-4.0.txt
 %{_datadir}/icons/hicolor/*/apps/distributor-logo-varanus.*
 %{_datadir}/icons/hicolor/*/apps/varanus-logo.*
+# Co-owned with varanus-wallpapers.
+%dir %{_datadir}/varanus
+%{_datadir}/varanus/logos/
 
 %changelog

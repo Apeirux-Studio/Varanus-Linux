@@ -1,0 +1,84 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Turn the Varanus GRUB theme on or off (openspec/changes/add-branding/design.md D4). Run by
+# grub2-branding-varanus's scriptlets; the package asks update-bootloader to rewrite
+# grub.cfg afterwards.
+#
+#   activate-theme install   copy the theme to /boot/grub2/themes/varanus and set
+#                            GRUB_THEME, unless the administrator set their own
+#   activate-theme remove    delete that copy, and GRUB_THEME if it still names it
+#
+# Unlike Tumbleweed's activate-theme, it touches only its own folder under
+# /boot/grub2/themes, and it leaves GRUB_THEME alone when it names another theme: it sets the
+# line only when it is missing, commented out, already ours, or names grub2-branding-openSUSE's
+# theme, which that package wrote and which goes when this package replaces it (user,
+# 2026-12-19). GRUB_BACKGROUND is never touched: the theme draws its own background.
+set -eu
+
+SRC=/usr/share/grub2/themes/varanus
+DEST=/boot/grub2/themes/varanus
+OURS=$DEST/theme.txt
+TUMBLEWEED=/boot/grub2/themes/openSUSE/theme.txt
+CONF=/etc/default/grub
+
+# The GRUB_THEME value GRUB would use: the last line that sets it, unquoted.
+current_theme() {
+  sed -n 's/^[[:space:]]*GRUB_THEME=//p' "$CONF" | tail -n 1 | sed "s/^[\"']//; s/[\"'][[:space:]]*\$//"
+}
+
+# rewrite AWK_PROGRAM: run it over $CONF and write the result back in place, so the file
+# keeps its owner, mode and SELinux label. In the program, value(line) is the GRUB_THEME
+# value of a line that sets it, unquoted, or "" for any other line.
+rewrite() {
+  tmp=$(mktemp "$CONF.XXXXXX")
+  lib='function value(l) {
+    if (!sub(/^[[:space:]]*GRUB_THEME=/, "", l)) return ""
+    gsub(/^["'\'']|["'\''][[:space:]]*$/, "", l)
+    return l
+  }'
+  if ! awk -v ours="$OURS" -v tw="$TUMBLEWEED" "$lib $1" "$CONF" > "$tmp"; then
+    rm -f "$tmp"
+    echo "activate-theme: could not edit $CONF, GRUB_THEME unchanged" >&2
+    return 1
+  fi
+  cat "$tmp" > "$CONF"
+  rm -f "$tmp"
+}
+
+install_theme() {
+  if [ -d /boot/grub2 ] && [ -f "$SRC/theme.txt" ]; then
+    mkdir -p "${DEST%/*}"
+    rm -rf "$DEST.new"
+    cp -R "$SRC" "$DEST.new"
+    rm -rf "$DEST"
+    mv "$DEST.new" "$DEST"
+  fi
+  [ -f "$CONF" ] || return 0
+  if grep -q '^[[:space:]]*GRUB_THEME=' "$CONF"; then
+    # Tumbleweed's theme becomes ours. Anything else is ours already or the administrator's
+    # own choice, and stays.
+    [ "$(current_theme)" = "$TUMBLEWEED" ] || return 0
+    # shellcheck disable=SC2016 # an awk program: $0 is awk's
+    rewrite '{ if (value($0) == tw) print "GRUB_THEME=\"" ours "\""; else print }'
+    return 0
+  fi
+  # Missing or commented out: the first commented line becomes ours, or a new line is added.
+  rewrite '
+    !done && /^[[:space:]]*#[[:space:]]*GRUB_THEME=/ { print "GRUB_THEME=\"" ours "\""; done = 1; next }
+    { print }
+    END { if (!done) print "GRUB_THEME=\"" ours "\"" }'
+}
+
+remove_theme() {
+  rm -rf "$DEST" "$DEST.new"
+  [ -f "$CONF" ] || return 0
+  [ "$(current_theme)" = "$OURS" ] || return 0
+  # shellcheck disable=SC2016 # an awk program: $0 is awk's
+  rewrite '{ if (value($0) != ours) print }'
+}
+
+case "${1:-}" in
+  install) install_theme ;;
+  remove) remove_theme ;;
+  *) echo "usage: $0 install|remove" >&2; exit 2 ;;
+esac

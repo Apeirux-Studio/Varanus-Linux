@@ -471,3 +471,27 @@ Breeze's QML loads by relative path. `Current=vtest` in
 - Test gotcha: SDDM reads every file in `sddm.conf.d/`, whatever its extension, in name order.
   A backup `50-varanus-theme.conf.orig` there won over the real file.
 - Choice for design.md D6: the links. `install-test.sh` checks that every link resolves.
+
+## GRUB theme package (task 3.3, 2026-12-19)
+
+Read 2026-12-19 (no test of the package yet; task 3.5 adds it):
+- An installed Varanus system (look VM base, 2026-12-15 install) has no `GRUB_THEME` or
+  `GRUB_BACKGROUND` line in `/etc/default/grub` and no `/boot/grub2/themes/`;
+  `GRUB_TERMINAL="gfxterm"`, `GRUB_GFXMODE="auto"`, `LOADER_TYPE="grub2-efi"`,
+  `update-bootloader` 1.28.
+- `grub2-branding-openSUSE` 84.87.20240405-5.8 (`rpm -qp --scripts`): `%post` runs its Perl
+  `activate-theme`, which deletes all of `/boot/grub2/themes`, copies its theme there and always
+  rewrites `GRUB_THEME` and `GRUB_BACKGROUND`; then
+  `%update_bootloader_check_type_refresh_post grub2 grub2-efi`. `%postun` removes its folder;
+  `%posttrans` is `%update_bootloader_posttrans`. The macros are in
+  `update-bootloader-rpm-macros` (`/usr/lib/rpm/macros.d/macros.update-bootloader`).
+- GRUB 2.16 `grub-core/gfxmenu` (Tumbleweed's source RPM): missing box pixmaps are ignored and
+  draw nothing; only `progress_bar` shows the countdown (`id = "__timeout__"`); labels translate
+  `@KEYMAP_LONG@`, `@KEYMAP_MIDDLE@` and `@KEYMAP_SHORT@`.
+- `%icon_theme_cache_post` expands to nothing; `gtk3-tools` 3.24.52 has a file trigger on
+  `/usr/share/icons` that runs `gtk-update-icon-cache`.
+- The `opensuse/tumbleweed` container image has no awk.
+
+`activate-theme`'s `GRUB_THEME` cases, run by hand in a container 2026-12-19 (the script alone,
+not the package): missing and commented become ours; ours stays; the admin's own and an empty
+value stay; Tumbleweed's becomes ours; removal deletes only our line and folder.

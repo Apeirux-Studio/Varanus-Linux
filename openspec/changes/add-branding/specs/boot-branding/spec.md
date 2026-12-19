@@ -114,6 +114,10 @@ Verified by: not yet (`tests/varanus-branding/install-test.sh` in a container, d
 - **WHEN** an administrator sets `GRUB_THEME` to another theme in `/etc/default/grub` and later updates the system
 - **THEN** `GRUB_THEME` still names their theme
 
+#### Scenario: Replacing Tumbleweed's GRUB theme
+- **WHEN** the Varanus GRUB branding replaces Tumbleweed's on a system whose `GRUB_THEME` names Tumbleweed's theme
+- **THEN** `GRUB_THEME` names the Varanus theme
+
 #### Scenario: Removed branding
 - **WHEN** an administrator removes the GRUB branding package
 - **THEN** GRUB shows its plain menu and the system still boots

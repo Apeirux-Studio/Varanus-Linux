@@ -3,20 +3,31 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-fifth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 12 of 28). /opsx:apply: 3.3 (`grub2-branding-varanus`: `theme.txt`,
-> `activate-theme`, `%post`/`%postun`/`%posttrans`, `Requires: (grub2 or grub2-common)`), 3.4
-> (`metadata.json`; decide where `logo/logo-1600.png` goes, now only checked in `%check` from
-> `out/`), then 3.5's install test; tick 3.2 after 3.5 passes. Fix design.md D3: no Varanus spec
-> requires `google-noto-sans-fonts` (it came in indirectly), so `plymouth-branding-varanus`
-> now Requires it. Open for 4.2: the SDDM `Screenshot=` preview.
-> In progress: 3.2's package side is built (rpmlint clean) but not ticked: `branding/varanus.plymouth`
-> (two-step; watermark `.45`, spinner and password field `.82`, update titles `.94`, navy,
-> `Font=Noto Sans 12`, `TitleFont=Noto Sans 30`, `UseEndAnimation=false` in every mode as
-> Tumbleweed's spinner, no progress bar, the spinner's update strings so Plymouth's
-> translations apply), `branding/plymouthd.defaults` (`Theme=varanus`, `ShowDelay=0`,
-> `DeviceTimeout=8`), `%regenerate_initrd_post`/`_posttrans`. Tune the positions from 5.1's
-> screenshots. Nothing of `branding/` is pushed to OBS yet.
+> Next (2026-12-19, twenty-sixth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 12 of 28). /opsx:apply: 3.5, `tests/varanus-branding/install-test.sh`
+> (container, from `build-out/branding`; checks in tasks.md 3.5, now with the Tumbleweed
+> `GRUB_THEME` case). The install test needs `gawk` and `kernel-default-base` installed first
+> (the base image has no awk; the scriptlets Require it). Whether `%regenerate_initrd_posttrans`
+> runs dracut in a container is unknown: check, else run `dracut -f` and note it. Then tick 3.2,
+> 3.3 and 3.4 once 3.5 passes, and go on with 4.1. Fix design.md D3: no Varanus spec requires
+> `google-noto-sans-fonts` (it came in indirectly), so `plymouth-branding-varanus` now Requires it.
+> Open for 4.2: the SDDM `Screenshot=` preview.
+> In progress: 3.2 to 3.4 are built (`tools/local-build branding`, rpmlint clean), not ticked
+> until 3.5 passes. 3.2: `branding/varanus.plymouth` (two-step; watermark `.45`, spinner and
+> password field `.82`, update titles `.94`, navy, `Font=Noto Sans 12`, `TitleFont=Noto Sans 30`,
+> `UseEndAnimation=false`, no progress bar), `branding/plymouthd.defaults` (`Theme=varanus`,
+> `ShowDelay=0`, `DeviceTimeout=8`); tune positions from 5.1's screenshots. 3.3:
+> `branding/theme.txt` (Unifont 16 only, wordmark at 10%, 840×380 menu at 30%, text-only
+> countdown, `@KEYMAP_SHORT@` footer) and `branding/activate-theme` (sh + awk, installed in
+> `/usr/libexec/grub2-branding-varanus/`; `%post` install, `%preun` remove, `%postun` refreshes
+> on removal, update-bootloader macros); menu height still to check in 5.1. 3.4:
+> `branding/wallpaper-metadata.json` (Id `Varanus`); the full logo ships in `varanus-logos` as
+> `/usr/share/varanus/logos/varanus-logo-full.png` (for D7's splash and SDDM); no icon cache
+> scriptlet (gtk3-tools' file trigger does it). Nothing of `branding/` is pushed to OBS yet.
+> Done 2026-12-19 (twenty-fifth session): 3.3 and 3.4 code (above). User choice 2026-12-19:
+> `activate-theme` also replaces a `GRUB_THEME` naming `grub2-branding-openSUSE`'s theme (D4,
+> decisions.md "Branding packages", new boot-branding scenario). docs/research/branding.md
+> "GRUB theme package (task 3.3)".
 > Done 2026-12-19 (twenty-fourth session): 3.1. `branding/varanus-branding.spec` 0.1.0 (four
 > subpackages, `%check` checks every image's size and that it is truecolor, `%fdupes`;
 > `varanus-branding-rpmlintrc` filters `branding-supplements-missing`, no `branding-varanus`

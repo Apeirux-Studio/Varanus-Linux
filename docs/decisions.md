@@ -1010,8 +1010,9 @@ and `varanus-logos`. `varanus-base` Requires `plymouth`, `plymouth-dracut`,
 `plymouth-branding-varanus` and `(grub2-branding-varanus if grub2-common)` (was `if grub2`
 until 2026-12-18: no installed package provides `grub2`, which on x86_64 is BIOS GRUB), so every
 install boots with the Varanus splash. The GRUB package sets `GRUB_THEME` in `/etc/default/grub` from `%post`, as
-Tumbleweed's `grub2-branding-openSUSE` does, but only when the line is missing, commented out or
-already ours: an admin's own theme stays. KDE-only pieces (login theme, Plasma splash, wallpaper
+Tumbleweed's `grub2-branding-openSUSE` does, but only when the line is missing, commented out,
+already ours, or names `grub2-branding-openSUSE`'s own theme (added 2026-12-19, user: that
+package wrote it, and ours replaces it): an admin's own theme stays. KDE-only pieces (login theme, Plasma splash, wallpaper
 default, launcher mark, About page) go in `varanus-desktop-kde` ("Desktop").
 Details: `openspec/changes/add-branding/design.md` D1, D3, D4.
 Reason: Tumbleweed's own packages pick a provider of `plymouth-branding` and read

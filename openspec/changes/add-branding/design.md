@@ -141,12 +141,16 @@ The theme has:
 
 `%post` runs our own `activate-theme` (MIT, a short shell script, not a copy of openSUSE's Perl):
 - it copies the theme to `/boot/grub2/themes/varanus/`;
-- it sets `GRUB_THEME` only when the line is missing, commented out or already ours. An
-  admin's own theme stays;
-- `update-bootloader --refresh` runs in `%posttrans`.
+- it sets `GRUB_THEME` only when the line is missing, commented out, already ours, or names
+  `grub2-branding-openSUSE`'s theme (`/boot/grub2/themes/openSUSE/theme.txt`): that package
+  wrote it, and its folder goes when ours replaces it (user, 2026-12-19). An admin's own theme
+  stays;
+- `update-bootloader --refresh` runs in `%posttrans` (Tumbleweed's
+  `%update_bootloader_check_type_refresh_post` and `%update_bootloader_posttrans` macros).
 
-`%postun` on removal deletes the copy and `GRUB_THEME` if it is still ours. On systemd-boot and
-grub2-bls nothing reads `GRUB_THEME`.
+`%preun` on removal deletes the copy and `GRUB_THEME` if it is still ours (in `%postun` the
+script is already gone), and `%postun` refreshes `grub.cfg`, since a removed package's
+`%posttrans` doesn't run. On systemd-boot and grub2-bls nothing reads `GRUB_THEME`.
 Alternatives considered: setting `GRUB_THEME` in the installer's post script only (existing
 installs never get it; decisions.md "GRUB menu" kept `GRUB_DEFAULT` there because a package
 trigger runs too early, which doesn't apply to a theme); always overwriting it, as openSUSE does.
@@ -202,7 +206,7 @@ a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasm
 ### D8. Tests
 - `tests/varanus-branding/install-test.sh` (container): the provides and conflicts; that the
   theme files and `plymouthd.defaults` are in place; that `lsinitrd` lists the theme; that the
-  `GRUB_THEME` cases (missing, commented, ours, admin's own) are handled; and that removal
+  `GRUB_THEME` cases (missing, commented, ours, Tumbleweed's, admin's own) are handled; and that removal
   cleans up.
 - `tests/installer/agama-vm-test.sh`:
   - QMP screenshots during boot: GRUB menu, splash, login screen. Secure Boot on (kernel-default

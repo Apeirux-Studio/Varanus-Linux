@@ -26,7 +26,7 @@
 - [ ] 3.5 `tests/varanus-branding/install-test.sh` (privileged container, from `build-out/branding`):
   - the provides and conflicts against the openSUSE and upstream branding packages;
   - `plymouth-set-default-theme` prints `varanus`, and `lsinitrd` lists the theme and its font;
-  - the `GRUB_THEME` cases (missing, commented, ours, admin's own) after install and after update;
+  - the `GRUB_THEME` cases (missing, commented, ours, Tumbleweed's, admin's own) after install and after update;
   - removal deletes `/boot/grub2/themes/varanus` and our `GRUB_THEME` only;
   - an admin's `plymouth-set-default-theme -R spinner` survives a reinstall.
 

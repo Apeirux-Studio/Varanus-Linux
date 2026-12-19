@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Varanus OS"
+            }
+        ],
+        "Description": "The Varanus OS logo on the Varanus background",
+        "Id": "Varanus",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Varanus"
+    }
+}

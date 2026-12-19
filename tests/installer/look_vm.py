@@ -13,6 +13,10 @@
 #       the pill's middle.
 #   look_vm.py colors <file.ppm> <half-width> <height>
 #       how many colors the box at the bottom center has (2*half-width by height pixels)
+#   look_vm.py frame <file.ppm>
+#       a boot screenshot's class (splash: half the screen or more is the splash navy #060b12;
+#       dark: 90% or more black; else other), the navy share, and the pixels of the splash's
+#       password field fill (#1a2836) in the band from 70% to 95% of the height
 #   look_vm.py pointer <qmp.sock> <width> <height> <x0> <y0> <x1> <y1> <seconds>
 #       moves the absolute pointer (a USB tablet) from x0,y0 to x1,y1 in pixels, smoothly
 #   look_vm.py click <qmp.sock> <width> <height> <x> <y>
@@ -95,6 +99,16 @@ def colors(path, half_width, height):
     print(len(seen))
 
 
+def frame(path):
+    w, h, px = ppm(path)
+    # bytes.count is fast at 4K; a misaligned match is possible but rare for these colors.
+    navy = px.count(b"\x06\x0b\x12") / (w * h)
+    black = px.count(b"\x00\x00\x00") / (w * h)
+    band = px[int(h * 0.70) * w * 3:int(h * 0.95) * w * 3]
+    cls = "splash" if navy >= 0.5 else "dark" if black >= 0.9 else "other"
+    print(f"{cls} {navy:.2f} {band.count(bytes.fromhex('1a2836'))}")
+
+
 def qmp(sock):
     s = socket.socket(socket.AF_UNIX)
     s.connect(sock)
@@ -142,6 +156,8 @@ if __name__ == "__main__":
         pills(a[1])
     elif a[:1] == ["colors"] and len(a) == 4:
         colors(a[1], int(a[2]), int(a[3]))
+    elif a[:1] == ["frame"] and len(a) == 2:
+        frame(a[1])
     elif a[:1] == ["pointer"] and len(a) == 9:
         pointer(a[1], *map(int, a[2:8]), float(a[8]))
     elif a[:1] == ["click"] and len(a) == 6:

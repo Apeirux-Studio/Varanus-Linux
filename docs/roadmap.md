@@ -3,17 +3,39 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-eighth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 19 of 28). /opsx:apply: 4.4, `tests/installer/look-check.sh` and
-> `agama-vm-test.sh` (tasks.md 4.4; design.md D8): QMP screenshots of GRUB, splash and login
-> during boot (GRUB prints "press 't'" on serial once its menu is up, see
-> `tests/branding/vm-grub-theme.sh`; splash frames as in `tests/branding/vm-plymouth.sh`
-> `boot_shots`); the new user's wallpaper, lock screen, splash and launcher settings plus
-> screenshots of desktop, lock screen and About page; `ENCRYPT=1`; `SCREEN=WxH`. Also fix
-> `desktop_check`'s "login screen uses the Breeze theme" check: it must now expect
-> `/usr/share/sddm/themes/varanus/`. Then 5.1 (look VM from `build-out/` RPMs: tune the Plymouth
-> positions and the GRUB menu height from screenshots; check the SDDM `#` comments in
-> `theme.conf`/`metadata.desktop` parse, the splash and the About logo). 5.2 needs the user's OK.
+> Next (2026-12-19, twenty-ninth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 19 of 28). /opsx:apply: finish 4.4 (see In progress), then 5.1 (look VM
+> from `build-out/` RPMs: tune the Plymouth positions and the GRUB menu height from screenshots;
+> check the SDDM `#` comments in `theme.conf`/`metadata.desktop` parse, the splash and the About
+> logo). 5.2 needs the user's OK.
+> In progress (2026-12-19, twenty-eighth session): task 4.4. Done, lint clean, not wired in and
+> not dry-run: `tests/installer/boot-check.sh` (`boot_check NAME OFFSET [wrong]`: from serial
+> byte OFFSET waits for GRUB's "press 't'", types the password if GRUB asks "Enter passphrase
+> for" with `ENCRYPT=1`, GRUB screenshot themed if 500+ colors, then about one frame a second in
+> `$W/boot-NAME/` until ssh and the greeter; password at the splash found by 3000+ pixels of the
+> field's fill `#1a2836` in the 70 to 95% band (ask1, wrong, gap, ask2); then theme, initrd,
+> `GRUB_THEME`, and with `ENCRYPT=1` / on crypt and a refused password in the cryptsetup journal.
+> `reboot_installed NAME`: frames until the firmware restarts, then `boot_check`) and
+> `look_vm.py frame` (class splash/dark/other, navy share, prompt pixels). Left: in
+> `agama-vm-test.sh` source it; `SCREEN=WxH` (`-vga none -device
+> VGA,edid=on,xres=,yres=,vgamem_mb=128`, installed boots only, own `W` suffix); `ENCRYPT=1`
+> (test.json gets the profile's storage with `"encryption": {"luks2": {"password": ...}}` on the
+> `/` partition, Agama's default key function; schema in
+> `build-out/vm/agama/extract/openapi/nightly/schemas/config.schema.json`; `W` suffix `-enc`);
+> first boot through `boot_check "boot1-kernel-$first" 0 wrong` (set `first=` earlier); the Secure
+> Boot reboot through `reboot_installed boot2`; with `SECUREBOOT=0` one last `reboot_installed`
+> and a login screen shot; `desktop_check` expects `/usr/share/sddm/themes/varanus/` and takes a
+> Plasma splash shot right after the login. In `look-check.sh` a `look_branding` before
+> `look_brave`: `ksplashrc` Theme, `kscreenlockerrc` Image, `kcm-about-distrorc` LogoPath and its
+> icon, kickoff `icon=varanus-launcher` and the installed SVG equal to
+> `desktop-kde/varanus-launcher.svg`, lock screen shot (`loginctl lock-sessions`, unlock by
+> typing), About page shot (`systemsettings kcm_about-distro`). How to read the new user's
+> wallpaper default: find it in the dry run (what `~/.config/kdedefaults` gets from
+> `[Wallpaper]`, or plasmashell `evaluateScript`). Dry run: the look VM, with a held-splash unit
+> that runs `systemd-ask-password` twice for the prompt path. Look VM (stopped): overlay reset
+> 2026-12-19, then the `build-out/` RPMs installed (branding 0.1.0, `varanus-base` 0.8.0,
+> `varanus-desktop-kde` 0.4.0), not rebooted since; `GRUB_TIMEOUT=8`, `GRUB_TERMINAL=gfxterm`.
+> Usable as is for the dry run and 5.1.
 > Done 2026-12-19 (twenty-seventh session): 4.2 and 4.3. `varanus-desktop-kde` 0.4.0: the SDDM
 > theme, `kscreenlockerrc`, `kcm-about-distrorc` and `Splash.qml` are in `-look`, which Requires
 > `varanus-wallpapers` and `varanus-logos`. User choice: the login theme lives in `-look` with its

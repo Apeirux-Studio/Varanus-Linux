@@ -3,15 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-seventh session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 17 of 28). /opsx:apply: 4.2, `varanus-desktop-kde` 0.4.0 (task list in
-> tasks.md 4.2; design.md D5 to D7): the `varanus` SDDM theme with `Current=varanus` and
-> `Screenshot=` linking `/usr/share/varanus/sddm/preview.png` (`varanus-wallpapers`), Plasma
-> splash from `/usr/share/varanus/logos/varanus-logo-full.png` (`varanus-logos`),
-> `[Wallpaper] Image=Varanus`, `kscreenlockerrc`, launcher mark, `kcm-about-distrorc`, `-look`
-> Requires `varanus-wallpapers` and `varanus-logos`. Then 4.3, 4.4, and 5.1 (look VM from the
-> `build-out/` RPMs: tune the Plymouth positions and the GRUB menu height from screenshots).
-> Nothing of `branding/` is pushed to OBS yet (5.2 needs the user's OK).
+> Next (2026-12-19, twenty-eighth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 19 of 28). /opsx:apply: 4.4, `tests/installer/look-check.sh` and
+> `agama-vm-test.sh` (tasks.md 4.4; design.md D8): QMP screenshots of GRUB, splash and login
+> during boot (GRUB prints "press 't'" on serial once its menu is up, see
+> `tests/branding/vm-grub-theme.sh`; splash frames as in `tests/branding/vm-plymouth.sh`
+> `boot_shots`); the new user's wallpaper, lock screen, splash and launcher settings plus
+> screenshots of desktop, lock screen and About page; `ENCRYPT=1`; `SCREEN=WxH`. Also fix
+> `desktop_check`'s "login screen uses the Breeze theme" check: it must now expect
+> `/usr/share/sddm/themes/varanus/`. Then 5.1 (look VM from `build-out/` RPMs: tune the Plymouth
+> positions and the GRUB menu height from screenshots; check the SDDM `#` comments in
+> `theme.conf`/`metadata.desktop` parse, the splash and the About logo). 5.2 needs the user's OK.
+> Done 2026-12-19 (twenty-seventh session): 4.2 and 4.3. `varanus-desktop-kde` 0.4.0: the SDDM
+> theme, `kscreenlockerrc`, `kcm-about-distrorc` and `Splash.qml` are in `-look`, which Requires
+> `varanus-wallpapers` and `varanus-logos`. User choice: the login theme lives in `-look` with its
+> own `60-varanus-look.conf` (`Current=varanus`), after `-settings`' `50-varanus-theme.conf`
+> (`Current=breeze`), so removing the look brings back Breeze, not SDDM's built-in theme (D6).
+> User choice: the launcher mark keeps the bar's amber-to-magenta gradient. BuildRequires
+> `plasma6-desktop` and `varanus-wallpapers` (`brp-25-symlink` needs link targets); build with
+> `tools/local-build desktop-kde -- --repository /work/build-out/branding`. Install test 150
+> checks pass (needs `build-out/branding`). Notes in docs/research/branding.md (end of "Package
+> install test"). Follow-up, not in tasks: the theme has no `contents/previews/splash.png` for
+> the Splash Screen KCM tile.
 > Done 2026-12-19 (twenty-sixth session): 3.2 to 3.5 ticked, 4.1 and the SDDM preview.
 > `tests/varanus-branding/install-test.sh` (81 checks; run command in docs/research/branding.md
 > "Package install test"; no `--privileged`; needs an empty `/etc/fstab` or

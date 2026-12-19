@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Varanus global theme. Plasma copies these to ~/.config/kdedefaults/ as a defaults layer,
-# so a user's own settings win. The login screen, splash, cursor and wallpaper stay Plasma's.
+# so a user's own settings win. The cursor stays Plasma's. The login screen and lock screen
+# are set outside the theme (design.md D5, D6).
 [kdeglobals][KDE]
 widgetStyle=Klassy
 
@@ -20,8 +21,14 @@ cursorTheme=breeze_cursors
 library=org.kde.klassy
 theme=Klassy
 
+# This theme's own splash (contents/splash/Splash.qml, design.md D7).
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Theme=io.github.nwyfre.varanus.desktop
+
+# The Varanus wallpaper (varanus-wallpapers). Plasma reads it as a default for the desktop and
+# the lock screen and writes nothing to the user's config (docs/research/branding.md, task 1.6).
+[Wallpaper]
+Image=Varanus
 
 # A plain desktop with no icons, in place of the shell's folder view. Plasma reads this for
 # new desktops only (plasma-workspace 6.8, ShellCorona::defaultContainmentPlugin).

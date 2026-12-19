@@ -188,7 +188,13 @@ for the Login Screen KCM: a mock of the login screen drawn by `branding/art/rend
 `varanus-wallpapers` under `/usr/share/varanus/` and linked from the theme; user, 2026-12-19) and `theme.conf` (`background=` the plain background, `type=image`,
 and `logo=`, which Breeze's `Main.qml` reads even when the logo is hidden). Breeze's `Main.qml`,
 `Login.qml`, `Background.qml`, `KeyboardButton.qml`, `SessionButton.qml` and `faces` are
-relative links to `../breeze/` (task 1.7). `50-varanus-theme.conf` names `Current=varanus`. The
+relative links to `../breeze/` (task 1.7). The theme is in `varanus-desktop-kde-look`, with its
+own `/usr/lib/sddm/sddm.conf.d/60-varanus-look.conf` naming `Current=varanus`. It comes after
+`-settings`' `50-varanus-theme.conf` (`Current=breeze`), so removing the look brings back Breeze,
+not SDDM's built-in theme with its on-screen keyboard over the password field (user,
+2026-12-19). The package BuildRequires `plasma6-desktop` and `varanus-wallpapers`: Tumbleweed's
+`brp-25-symlink` fails a build whose link targets are missing, and OBS rebuilds the package
+when Breeze changes, so a renamed Breeze file fails the build. The
 login form, clock, keyboard layout and session picker stay KDE's, and Breeze fixes reach us
 with Plasma updates. If Breeze's QML later loads a new file by relative path, the theme gains a
 link for it; `install-test.sh` fails if a linked file disappears.

@@ -544,3 +544,21 @@ come with it, `plymouth-branding-openSUSE` doesn't. `grub2-branding-varanus` sta
 `grub2-branding-kalpa` 1.0 (the same provide and conflict; no Plymouth one); not obsoleted, as a
 Varanus system doesn't get it. The drift audit's one new item, `plymouth-lang`, provides
 `locale(plymouth:...)` and goes in the baseline's translations.
+
+`varanus-desktop-kde` 0.4.0 (tasks 4.2 and 4.3, 2026-12-19): built with
+`tools/local-build desktop-kde -- --repository /work/build-out/branding` (rpmlint clean), tested
+with the command in `tests/varanus-desktop-kde/install-test.sh`'s header (150 checks, all pass).
+- Tumbleweed's `brp-25-symlink` fails `%install` when a link's target is in neither the build
+  root nor the build system ("link target doesn't exist ... Add the package providing the target
+  to BuildRequires"). The SDDM theme's links need `plasma6-desktop` and `varanus-wallpapers` as
+  BuildRequires.
+- rpm adds `qt6qmlimport()` Requires for `Splash.qml`: `QtQuick`, `QtQuick.Shapes` (from
+  `qtdeclarative-imports-provides-qt6`) and `org.kde.kirigami` (`kf6-kirigami-imports`).
+- Qt 6.12's `qml6` has no `--quit` (`--quit-after <n>` instead). The test loads `Splash.qml`
+  through a small wrapper (`Loader`, then stage 5, then `Qt.exit`), offscreen with
+  `QT_QUICK_BACKEND=software`: no warning, and a broken import exits 2 with "module ... is not
+  installed". This shows the QML loads, not how it looks (task 5.1).
+- The effective login theme is the last `Current=` of `/usr/lib/sddm/sddm.conf.d/*.conf` in name
+  order: `varanus` with the look, `breeze` after `zypper rm beautyline-icon-theme` removes the
+  look. `zypper rm varanus-wallpapers` would remove only it, the look and the meta-package.
+- `kinfocenter6` (System Settings' About page) comes with the desktop.

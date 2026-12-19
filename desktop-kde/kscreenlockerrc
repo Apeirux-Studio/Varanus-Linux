@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS lock screen: the Varanus background without the logo (design.md D5). The lock
+# screen reads this through XDG_CONFIG_DIRS; a global theme's defaults can't set it
+# (docs/research/branding.md, task 1.6). A user's own lock screen wallpaper wins.
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/varanus/backgrounds/background-3840x2160.png

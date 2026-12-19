@@ -11,7 +11,7 @@
 %define lnf_id io.github.nwyfre.varanus.desktop
 %define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.3.0
+Version:        0.4.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -32,8 +32,18 @@ Source12:       Varanus.profile
 Source13:       konsolerc
 Source14:       varanus-launcher.svg
 Source15:       baloofilerc
+Source16:       look-and-feel-splash.qml
+Source17:       sddm-metadata.desktop
+Source18:       sddm-theme.conf
+Source19:       60-varanus-look.conf
+Source20:       kscreenlockerrc
+Source21:       kcm-about-distrorc
 # Owns the launcher icon's directories, for the build's file list check.
 BuildRequires:  hicolor-icon-theme
+# The login theme's links must resolve at build time (brp-25-symlink): Breeze's QML files and
+# the preview. OBS rebuilds this package when Breeze changes, so a renamed file fails here.
+BuildRequires:  plasma6-desktop
+BuildRequires:  varanus-wallpapers
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns (docs/decisions.md "Patterns and recommends"). spec-cleaner sorts the list
 # below, so the reasons are collected here. Sources and triage: docs/research/desktop-kde.md.
@@ -188,14 +198,16 @@ System-wide defaults for KDE Plasma on Varanus OS:
 - KWallet is off. Each user can turn it on in System Settings.
 - File search indexes file names only, and never the folders games are
   installed in. Each user can change both in System Settings > File Search.
-- The SDDM login screen uses the Breeze theme.
+- The SDDM login screen uses the Breeze theme, unless the Varanus look
+  (varanus-desktop-kde-look) sets its own.
 
 This is separate from varanus-desktop-kde, which goes away when a default app is
 removed. The defaults stay.
 
 %package look
 Summary:        Varanus OS look for the KDE Plasma desktop
-# The theme's preview picture is artwork: CC-BY-SA-4.0 (docs/decisions.md "License").
+# The theme's preview picture and the launcher icon are artwork: CC-BY-SA-4.0
+# (docs/decisions.md "License").
 License:        MIT AND CC-BY-SA-4.0
 # Panel Colorizer is built for x86-64-v3, so it comes through the CPU marker
 # (docs/decisions.md "CPU check"). The look requires the parts it can't do without, so
@@ -204,7 +216,10 @@ License:        MIT AND CC-BY-SA-4.0
 # without it only the app style and title bars fall back to Breeze. Also what the theme
 # and the layout name: the bar's widgets (plasma6-workspace and plasma6-desktop), the
 # CPU, GPU and memory sensors (ksystemstats6) and the cursors. Not plasma6-systemmonitor,
-# the System Monitor app: removing a default app must leave the look in place.
+# the System Monitor app: removing a default app must leave the look in place. The
+# wallpaper, the backgrounds of the login and lock screens and the logos of the splash and
+# About page are varanus-branding's (openspec add-branding, design.md D1); the login theme
+# links to Breeze's QML in plasma6-desktop.
 Requires:       (plasma-panel-colorizer if varanus-needs-x86-64-v3-cpu)
 Requires:       beautyline-icon-theme
 Requires:       breeze6-cursors
@@ -213,8 +228,10 @@ Requires:       hicolor-icon-theme
 Requires:       ksystemstats6
 Requires:       plasma6-desktop
 Requires:       plasma6-workspace
+Requires:       varanus-logos
 Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       varanus-plasma-theme
+Requires:       varanus-wallpapers
 
 %description look
 The default look of KDE Plasma on Varanus OS, as a global theme named Varanus:
@@ -222,6 +239,9 @@ The default look of KDE Plasma on Varanus OS, as a global theme named Varanus:
 - The Varanus color scheme (navy, teal and amber) and panel theme
 - BeautyLine icons
 - Konsole in the Varanus colors
+- The Varanus wallpaper, lock screen, login screen and Plasma splash
+- The Varanus logo on the app launcher and in System Settings > About this
+  System
 - A plain desktop with no icons
 - A top bar of floating pills: app launcher, clock, CPU, GPU and memory use,
   and the system tray
@@ -229,8 +249,8 @@ The default look of KDE Plasma on Varanus OS, as a global theme named Varanus:
   Brave, Steam, Lutris, Discord, Konsole and Dolphin, if installed
 
 It is the default for users who haven't picked a global theme, and only a new
-user's first login sets up the panels. Users can pick another theme in System
-Settings.
+user's first login sets up the panels. Users can pick another theme, wallpaper
+and splash in System Settings, and administrators another login screen.
 
 %prep
 cp %{SOURCE0} %{SOURCE10} .
@@ -252,6 +272,18 @@ install -Dpm 0644 %{SOURCE11} %{buildroot}%{_datadir}/konsole/Varanus.colorschem
 install -Dpm 0644 %{SOURCE12} %{buildroot}%{_datadir}/konsole/Varanus.profile
 install -Dpm 0644 %{SOURCE13} %{buildroot}%{_distconfdir}/xdg/konsolerc
 install -Dpm 0644 %{SOURCE14} %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/varanus-launcher.svg
+install -Dpm 0644 %{SOURCE16} %{buildroot}%{lnf_dir}/contents/splash/Splash.qml
+install -Dpm 0644 %{SOURCE20} %{buildroot}%{_distconfdir}/xdg/kscreenlockerrc
+install -Dpm 0644 %{SOURCE21} %{buildroot}%{_distconfdir}/xdg/kcm-about-distrorc
+# The login theme (design.md D6): its own metadata and theme.conf, Breeze's QML files as
+# relative links, so Breeze fixes reach it, and the preview from varanus-wallpapers.
+install -Dpm 0644 %{SOURCE17} %{buildroot}%{_datadir}/sddm/themes/varanus/metadata.desktop
+install -Dpm 0644 %{SOURCE18} %{buildroot}%{_datadir}/sddm/themes/varanus/theme.conf
+for f in Main.qml Login.qml Background.qml KeyboardButton.qml SessionButton.qml faces; do
+  ln -s ../breeze/$f %{buildroot}%{_datadir}/sddm/themes/varanus/$f
+done
+ln -s ../../../varanus/sddm/preview.png %{buildroot}%{_datadir}/sddm/themes/varanus/preview.png
+install -Dpm 0644 %{SOURCE19} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/60-varanus-look.conf
 
 %check
 # The vendor file, the theme's Id and its directory name must agree, the theme's
@@ -261,10 +293,16 @@ grep -qx 'LookAndFeelPackage=%{lnf_id}' %{buildroot}%{_distconfdir}/xdg/kdegloba
 grep -q '"Id": "%{lnf_id}"' %{buildroot}%{lnf_dir}/metadata.json
 grep -q '"Version": "%{version}"' %{buildroot}%{lnf_dir}/metadata.json
 for line in widgetStyle=Klassy ColorScheme=Varanus Theme=BeautyLine name=Varanus \
-            library=org.kde.klassy; do
+            library=org.kde.klassy Theme=%{lnf_id} Image=Varanus; do
   grep -qx "$line" %{buildroot}%{lnf_dir}/contents/defaults
 done
 grep -qx 'Name=Varanus' %{buildroot}%{_datadir}/color-schemes/Varanus.colors
+# The login theme: its Id is the directory's, and the look names it. The images it and the lock screen name are varanus-branding's; the install
+# test checks that they and the links resolve.
+grep -qx 'Theme-Id=varanus' %{buildroot}%{_datadir}/sddm/themes/varanus/metadata.desktop
+grep -qx 'Current=varanus' %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/60-varanus-look.conf
+grep -q '^Image=file://%{_datadir}/varanus/backgrounds/' %{buildroot}%{_distconfdir}/xdg/kscreenlockerrc
+grep -qx 'LogoPath=distributor-logo-varanus' %{buildroot}%{_distconfdir}/xdg/kcm-about-distrorc
 # konsolerc names the profile, and the profile names the color scheme.
 grep -qx 'DefaultProfile=Varanus.profile' %{buildroot}%{_distconfdir}/xdg/konsolerc
 grep -qx 'ColorScheme=Varanus' %{buildroot}%{_datadir}/konsole/Varanus.profile
@@ -293,6 +331,15 @@ grep -q '^exclude folders\[\$e\]=\$HOME/Games/,' %{buildroot}%{_distconfdir}/xdg
 %{_datadir}/konsole/Varanus.colorscheme
 %{_datadir}/konsole/Varanus.profile
 %{_datadir}/icons/hicolor/scalable/apps/varanus-launcher.svg
+%{_distconfdir}/xdg/kscreenlockerrc
+%{_distconfdir}/xdg/kcm-about-distrorc
+# SDDM's directories, owned here too because the look doesn't require sddm-qt6.
+%dir %{_datadir}/sddm
+%dir %{_datadir}/sddm/themes
+%{_datadir}/sddm/themes/varanus/
+%dir %{_prefix}/lib/sddm
+%dir %{_prefix}/lib/sddm/sddm.conf.d
+%{_prefix}/lib/sddm/sddm.conf.d/60-varanus-look.conf
 
 %files settings
 %license LICENSE
@@ -305,7 +352,7 @@ grep -q '^exclude folders\[\$e\]=\$HOME/Games/,' %{buildroot}%{_distconfdir}/xdg
 %dir %{_distconfdir}/xdg
 %{_distconfdir}/xdg/baloofilerc
 # SDDM's vendor directory, owned here too because this package doesn't require sddm-qt6.
-# The theme itself is in plasma6-desktop.
+# Breeze is in plasma6-desktop; the look's 60-varanus-look.conf names its own theme after this.
 %dir %{_prefix}/lib/sddm
 %dir %{_prefix}/lib/sddm/sddm.conf.d
 %{_prefix}/lib/sddm/sddm.conf.d/50-varanus-theme.conf

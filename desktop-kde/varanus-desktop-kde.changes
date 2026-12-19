@@ -1,4 +1,23 @@
 -------------------------------------------------------------------
+Sat Dec 19 19:11:30 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.4.0
+- varanus-desktop-kde-look: the Varanus branding, from the new
+  varanus-wallpapers and varanus-logos packages, which it requires:
+  * the Varanus wallpaper as the global theme's default; a user's
+    own wallpaper wins
+  * the lock screen on the Varanus background
+    (/usr/etc/xdg/kscreenlockerrc)
+  * a Varanus Plasma splash: the logo and a spinner on navy
+  * the login screen theme "varanus": Breeze's login form, linked
+    from Breeze's theme, on the Varanus background
+    (/usr/lib/sddm/sddm.conf.d/60-varanus-look.conf). Removing the
+    look brings back Breeze
+  * the Varanus mark on the app launcher button
+  * the Varanus logo and website in System Settings > About this
+    System (/usr/etc/xdg/kcm-about-distrorc)
+
+-------------------------------------------------------------------
 Fri Dec 18 12:00:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0

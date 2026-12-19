@@ -6,11 +6,11 @@
                 "Name": "Varanus OS contributors"
             }
         ],
-        "Description": "Varanus OS: Klassy, the Varanus colors and panel theme, BeautyLine icons, a top bar and a dock",
+        "Description": "Varanus OS: Klassy, the Varanus colors and panel theme, BeautyLine icons, the Varanus wallpaper and splash, a top bar and a dock",
         "Id": "io.github.nwyfre.varanus.desktop",
         "License": "MIT AND CC-BY-SA-4.0",
         "Name": "Varanus",
-        "Version": "0.3.0",
+        "Version": "0.4.0",
         "Website": "https://github.com/Nwyfre/Varanus-Linux"
     },
     "X-Plasma-APIVersion": "2"

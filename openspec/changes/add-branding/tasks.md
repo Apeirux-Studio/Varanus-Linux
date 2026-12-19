@@ -35,8 +35,8 @@
 ## 4. `varanus-base` and `varanus-desktop-kde`
 
 - [x] 4.1 `varanus-base`: Requires `plymouth`, `plymouth-dracut`, `plymouth-branding-varanus`, `(grub2-branding-varanus if grub2-common)` (check that `grub2-x86_64-efi-bls` doesn't also pull it in); new minor version and `.changes`. Remove `plymouth-dracut` from the drift on-hold list. Verify `tools/local-build base`, its install test, and `tools/recommends-drift --local build-out/base --local build-out/branding` (`review=0 stale=0`)
-- [ ] 4.2 `varanus-desktop-kde` 0.4.0:
-  - the `varanus` SDDM theme and `Current=varanus` (D6, per 1.7);
+- [x] 4.2 `varanus-desktop-kde` 0.4.0:
+  - the `varanus` SDDM theme and `Current=varanus` in the look's `60-varanus-look.conf` (D6, per 1.7);
   - `contents/splash/Splash.qml` and `[ksplashrc] Theme=` (D7);
   - `[Wallpaper] Image=Varanus` in the theme's defaults and `/usr/etc/xdg/kscreenlockerrc` for the lock screen (D5, task 1.6);
   - `varanus-launcher.svg` replaced with the simplified mark;
@@ -44,7 +44,7 @@
   - `-look` Requires `varanus-wallpapers` and `varanus-logos`.
 
   Verify `tools/local-build desktop-kde` (rpmlint clean)
-- [ ] 4.3 `tests/varanus-desktop-kde/install-test.sh`: the SDDM theme's files and links resolve, `Splash.qml` loads (`qml` tool with `QT_FORCE_STDERR_LOGGING=1`, no errors), `kcm-about-distrorc` names an installed icon, and the removal cases in "A removed theme part" still hold with the new Requires. Verify it passes against `build-out/`
+- [x] 4.3 `tests/varanus-desktop-kde/install-test.sh`: the SDDM theme's files and links resolve, `Splash.qml` loads (`qml` tool with `QT_FORCE_STDERR_LOGGING=1`, no errors), `kcm-about-distrorc` names an installed icon, and the removal cases in "A removed theme part" still hold with the new Requires. Verify it passes against `build-out/`
 - [ ] 4.4 `look-check.sh` and `agama-vm-test.sh`:
   - QMP screenshots of the GRUB menu, splash and login screen during boot;
   - the new user's wallpaper, lock screen, splash and launcher settings, and screenshots of the desktop, lock screen and About page;

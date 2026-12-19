@@ -3,8 +3,8 @@
 # Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
 # image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
 # Run from the repo root after tools/local-build for settings, secureboot, base, cpu-check,
-# needs-x86-64-v3-cpu, desktop-kde and the look's parts (klassy, plasma-panel-colorizer,
-# beautyline-icon-theme, plasma-theme):
+# needs-x86-64-v3-cpu, branding, desktop-kde and the look's parts (klassy,
+# plasma-panel-colorizer, beautyline-icon-theme, plasma-theme):
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # Needs network: Brave comes from Brave's own repo (brave-browser-rpm-release.s3.brave.com).
@@ -26,6 +26,10 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/settings/varanus-settings-[0-9]*.noarch.rpm \
   /rpms/secureboot/varanus-secureboot-[0-9]*.noarch.rpm \
   /rpms/base/varanus-base-[0-9]*.noarch.rpm \
+  /rpms/branding/plymouth-branding-varanus-[0-9]*.noarch.rpm \
+  /rpms/branding/grub2-branding-varanus-[0-9]*.noarch.rpm \
+  /rpms/branding/varanus-wallpapers-[0-9]*.noarch.rpm \
+  /rpms/branding/varanus-logos-[0-9]*.noarch.rpm \
   /rpms/cpu-check/varanus-cpu-check-[0-9]*.noarch.rpm \
   /rpms/needs-x86-64-v3-cpu/varanus-needs-x86-64-v3-cpu-[0-9]*.x86_64.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-settings-[0-9]*.noarch.rpm \
@@ -64,9 +68,27 @@ check "default display manager is sddm" \
 check "libinput X driver for the SDDM greeter" test -e /usr/lib64/xorg/modules/input/libinput_drv.so
 check "a Plasma Wayland session file" test -e /usr/share/wayland-sessions/plasmawayland.desktop
 # With no theme, SDDM's built-in one hides the password field (docs/research/desktop-kde.md).
-theme=$(sed -n 's/^Current=//p' /usr/lib/sddm/sddm.conf.d/*.conf)
-check "login theme is breeze (got: $theme)" test "$theme" = breeze
-check "and it is installed" test -s /usr/share/sddm/themes/breeze/Main.qml
+# SDDM reads the files in name order and the last Current= wins: the look's 60-varanus-look.conf
+# names varanus over the settings' Breeze (openspec add-branding, design.md D6).
+login_theme() { cat /usr/lib/sddm/sddm.conf.d/*.conf | sed -n 's/^Current=//p' | tail -1; }
+theme=$(login_theme)
+check "login theme is varanus (got: $theme)" test "$theme" = varanus
+check "the settings' fallback is breeze" \
+  grep -qx 'Current=breeze' /usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf
+check "and Breeze is installed" test -s /usr/share/sddm/themes/breeze/Main.qml
+sddm=/usr/share/sddm/themes/varanus
+check "the varanus theme's Id matches its directory" grep -qx 'Theme-Id=varanus' "$sddm/metadata.desktop"
+check "its main script is there" test -s "$sddm/$(sed -n 's/^MainScript=//p' "$sddm/metadata.desktop")"
+dangling=$(find "$sddm" -xtype l | tr '\n' ' ')
+check "every link in it resolves${dangling:+ (dangling: $dangling)}" test -z "$dangling"
+check "it links each Breeze QML file Breeze's Main.qml loads" bash -c \
+  "for f in Main.qml Login.qml Background.qml KeyboardButton.qml SessionButton.qml faces; do test -e $sddm/\$f || exit 1; done"
+check "its preview is varanus-wallpapers' image" \
+  test "$(rpm -qf --qf '%{NAME}' "$(readlink -f "$sddm/preview.png")")" = varanus-wallpapers
+for k in background logo; do
+  v=$(sed -n "s/^$k=//p" "$sddm/theme.conf")
+  check "theme.conf $k= is on disk (${v:-none})" test -n "$v" -a -s "$v"
+done
 check "pam_kwallet in SDDM's PAM stack" \
   quiet grep -rqs pam_kwallet /etc/pam.d /usr/lib/pam.d --include='sddm*' --include='common-*'
 
@@ -137,6 +159,37 @@ check "the Varanus profile uses the Varanus colors" \
 check "the Varanus Konsole color scheme" test -s /usr/share/konsole/Varanus.colorscheme
 check "the layout's launcher icon is installed" \
   test -s /usr/share/icons/hicolor/scalable/apps/varanus-launcher.svg
+# Spec desktop-kde-look "Varanus lock screen" and "Varanus logo in the launcher and About page".
+lock=$(sed -n 's|^Image=file://||p' /usr/etc/xdg/kscreenlockerrc)
+check "the lock screen's background is on disk (${lock:-none})" test -n "$lock" -a -s "$lock"
+check "System Settings' About page is installed (kinfocenter6)" quiet rpm -q kinfocenter6
+logo=$(sed -n 's/^LogoPath=//p' /usr/etc/xdg/kcm-about-distrorc)
+check "kcm-about-distrorc names an installed icon (${logo:-none})" \
+  quiet compgen -G "/usr/share/icons/hicolor/*/apps/$logo.*"
+check "and the Varanus website" grep -qx 'Website=https://github.com/Nwyfre/Varanus-Linux' \
+  /usr/etc/xdg/kcm-about-distrorc
+# Spec desktop-kde-look "Varanus login splash": the theme's splash loads in Qt's qml tool with
+# no warning (offscreen, software rendering, so no GPU is needed), and its logo is on disk.
+splash=$lnf_dir/contents/splash/Splash.qml
+zypper -n -q in --no-recommends qt6-declarative-tools >/dev/null || { echo "FAIL: install qt6-declarative-tools"; fail=1; }
+# A wrapper loads it at 1920x1080, moves it to the last stage (the spinner fades out) and
+# exits 0 only if it loaded; any QML warning, a missing image included, shows in the output.
+qml_dir=$(mktemp -d)
+cat > "$qml_dir/run.qml" <<EOF
+import QtQuick
+Item {
+    width: 1920; height: 1080
+    Loader { id: splash; anchors.fill: parent; source: "file://$splash"
+             onStatusChanged: if (status == Loader.Error) Qt.exit(2) }
+    Timer { interval: 3000; running: true
+            onTriggered: { splash.item.stage = 5; Qt.exit(splash.status == Loader.Ready ? 0 : 3) } }
+}
+EOF
+qml_out=$(LC_ALL=C.UTF-8 QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+  timeout 60 /usr/bin/qml6 "$qml_dir/run.qml" 2>&1); rc=$?
+check "Splash.qml loads with no warning (rc $rc${qml_out:+: $qml_out})" test "$rc" = 0 -a -z "$qml_out"
+img=$(sed -n 's|.*source: "file://\([^"]*\)".*|\1|p' "$splash")
+check "the splash's logo is on disk (${img:-none})" test -n "$img" -a -s "$img"
 check "and the layout names it" grep -q '"icon", "varanus-launcher"' \
   "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js"
 # Every name in the theme's defaults must be on disk, or Plasma falls back without a word.
@@ -154,7 +207,8 @@ while IFS= read -r line; do
     '[kwinrc][org.kde.kdecoration2]/library') f=/usr/lib64/qt6/plugins/org.kde.kdecoration3/$v.so ;;
     # The decoration's theme name: Klassy has one theme, inside its plugin.
     '[kwinrc][org.kde.kdecoration2]/theme') f=/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.${v,,}.so ;;
-    '[ksplashrc][KSplash]/Theme') f=/usr/share/plasma/look-and-feel/$v ;;
+    '[ksplashrc][KSplash]/Theme') f=/usr/share/plasma/look-and-feel/$v/contents/splash/Splash.qml ;;
+    '[Wallpaper]/Image') f=/usr/share/wallpapers/$v/metadata.json ;;
     # The desktop containment, a compiled or a QML-only Plasma applet.
     '[Desktop][org.kde.plasma.desktop]/Containment')
       f=$(compgen -G "/usr/lib64/qt6/plugins/plasma/applets/$v.so" ||
@@ -183,6 +237,11 @@ rm_plan=$(zypper -n rm -D beautyline-icon-theme 2>&1 | sed -n '/REMOVED:/,/^$/p'
   tr -s ' \n' '\n' | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
 check "zypper rm beautyline-icon-theme would remove only the look and the meta-package (got: $rm_plan)" \
   test "$rm_plan" = "beautyline-icon-theme varanus-desktop-kde varanus-desktop-kde-look "
+# The art is a part of the look too (openspec add-branding, design.md D1).
+rm_plan=$(zypper -n rm -D varanus-wallpapers 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 |
+  tr -s ' \n' '\n' | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
+check "zypper rm varanus-wallpapers would remove only it, the look and the meta-package (got: $rm_plan)" \
+  test "$rm_plan" = "varanus-desktop-kde varanus-desktop-kde-look varanus-wallpapers "
 # Panel Colorizer only Recommends Spectacle (design.md D8 of add-kde-look): removing the
 # default app takes the meta-package, as for any default app, but not the widget or the look.
 rm_plan=$(zypper -n rm -D spectacle 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
@@ -221,8 +280,7 @@ check "removing kate removes only Kate and varanus-desktop-kde (got: $gone)" \
   test "$gone" = "kate kate-plugins varanus-desktop-kde "
 check "KWallet stays off after that" grep -qx 'Enabled=false' /etc/xdg/kwalletrc
 check "and file search still skips content" test "$(baloo contentIndexing)" = no
-check "and the login theme stays breeze" \
-  grep -qx 'Current=breeze' /usr/lib/sddm/sddm.conf.d/50-varanus-theme.conf
+check "and the login theme stays varanus" test "$(login_theme)" = varanus
 dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
 check "a dry-run dup after that solves" test "$rc" = 0
 check "and doesn't bring kate back" not grep -qw kate <<<"$dup"
@@ -245,7 +303,9 @@ check "removing beautyline-icon-theme removes only it and the look (got: $gone)"
   test "$gone" = "beautyline-icon-theme varanus-desktop-kde-look "
 check "and the vendor theme files with it" \
   not test -e /usr/etc/xdg/kdeglobals -o -e /usr/etc/xdg/klassy/klassyrc -o -e "$lnf_dir" \
-  -o -e /usr/etc/xdg/konsolerc
+  -o -e /usr/etc/xdg/konsolerc -o -e /usr/etc/xdg/kscreenlockerrc -o -e /usr/etc/xdg/kcm-about-distrorc
+check "the login theme falls back to breeze, not SDDM's built-in one (got: $(login_theme))" \
+  test "$(login_theme)" = breeze -a ! -e "$sddm"
 for p in "${apps[@]}"; do
   [[ $p = kate ]] && continue  # removed above on purpose
   check "still installed: $p" quiet rpm -q "$p"

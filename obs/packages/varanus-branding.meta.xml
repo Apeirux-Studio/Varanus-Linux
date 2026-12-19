@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after branding/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-branding.meta.xml home:johnny_swingdice:Varanus:Core varanus-branding -->
+<package name="varanus-branding" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-branding</title>
+  <description>Varanus OS artwork: boot splash, GRUB theme, wallpapers and logos. Built from branding/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=branding#main</scmsync>
+</package>

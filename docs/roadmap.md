@@ -3,17 +3,24 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, thirty-first session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 20 of 28). /opsx:apply, task 5.1: run `tests/branding/vm-look-sizes.sh`
-> (all four sizes; about 8 min each) and check the screenshots in `build-out/vm/look/sizes/`
-> (GRUB, splash, login, Plasma splash with its spinner, desktop, lock, About). Then the open
-> items listed at the end of docs/research/branding.md "Look VM at four screen sizes" (GRUB menu
-> height, Plymouth positions, SDDM `#` comments), fix and rebuild. 5.2 needs the user's OK.
-> In progress: 5.1. 1024×768 done but for the desktop, lock and About shots (the harness then
-> used `env.sh`'s `U=gamer`; now `LOOK_USER`, default `wsize`). The look VM (stopped) has the
-> rebuilt `varanus-desktop-kde` 0.4.0 (About logo by path, spinner fix), user `wsize`
-> (password as `agama-vm-test.sh`'s, SDDM preselects it, already logged in, so no longer a
-> first login), `dry-ask.service` removed.
+> Next (2026-12-19, thirty-second session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 21 of 28). Task 5.2 (user OK 2026-12-19): (user action) osc in the
+> tools container has no working OBS credentials (it prompts for a password; `tools/tw osc
+> whois` fails): run `tools/tw osc -A https://api.opensuse.org ls home:johnny_swingdice` in
+> your own terminal and pick the config-file credentials option. Then apply
+> `obs/packages/varanus-branding.meta.xml` (command in its header), and only after that add a
+> `varanus-branding` `trigger_services` step to `.obs/workflows.yml`, push, and check that
+> `varanus-branding`, `varanus-base` 0.8.0 (Requires the branding packages) and
+> `varanus-desktop-kde` 0.4.0 (BuildRequires `varanus-wallpapers`) build and publish in `:Core`.
+> In progress: 5.2. The meta file is written and pushed; nothing applied on OBS yet.
+> Done 2026-12-19 (thirty-first session): 5.1. `tests/branding/vm-look-sizes.sh` at four sizes,
+> 72 pass, 0 fail, every shot checked. GRUB menu now 760×332 px, 8 entries: OVMF gave GRUB
+> 800×600 for a 2560×1080 screen and the old 840×380 menu didn't fit (design.md D4). The
+> spinner check moved from the login frames to `look_spinner` (`ksplashqml --test`; waits up to
+> 60 s for `plasma_waitforname org.kde.KSplash`, which hands a stale call to the first splash
+> started after a login). `varanus-branding` rebuilt, install test 81 pass. Look VM stopped;
+> final shots in `build-out/vm/look/sizes/`. docs/research/branding.md "Look VM at four screen
+> sizes".
 > Done 2026-12-19 (thirtieth session): `varanus-desktop-kde` 0.4.0 rebuilt with the About logo
 > path; install test 150 checks pass. `tests/branding/vm-look-sizes.sh` (new harness for 5.1);
 > `look_login` moved from `agama-vm-test.sh`'s `desktop_check` into `look-check.sh`. Found the

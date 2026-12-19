@@ -20,12 +20,17 @@ terminal-box: "menu_*.png"
   file = "wordmark.png"
 }
 
-# About 10 entries: 12 px frame, then 36 px an entry (32 px item, 4 px spacing).
+# 8 entries, sized so that the menu, the countdown and the key hint fit in 800x600, the mode
+# GRUB got from the firmware for a 2560x1080 screen in the VM (docs/research/branding.md,
+# task 5.1). GRUB shows (height + spacing - 2 * padding - frame top - frame bottom) /
+# (item_height + spacing) entries (gui_list.c): (332 + 4 - 24 - 12 - 12) / 36 = 8, leaving
+# 24 px above the first and below the last. At 600 px: menu 180-512, countdown 524-548, key
+# hint 560-584.
 + boot_menu {
-  left = 50%-420
+  left = 50%-380
   top = 30%
-  width = 840
-  height = 380
+  width = 760
+  height = 332
   menu_pixmap_style = "menu_*.png"
   item_font = "Gnu Unifont Mono Regular 16"
   selected_item_font = "Gnu Unifont Mono Regular 16"
@@ -51,9 +56,9 @@ terminal-box: "menu_*.png"
 # nothing, so neither the bar nor its frame shows.
 + progress_bar {
   id = "__timeout__"
-  left = 50%-420
-  top = 30%+392
-  width = 840
+  left = 50%-380
+  top = 30%+344
+  width = 760
   height = 24
   font = "Gnu Unifont Mono Regular 16"
   text_color = "#8aa3b5"

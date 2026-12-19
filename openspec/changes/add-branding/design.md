@@ -134,7 +134,9 @@ The theme has:
 - `theme.txt` with navy and the swoosh background (`desktop-image-scale-method: crop`);
 - the wordmark at the top, as its own image component (560 px wide) placed by percentage, so the
   `crop` of the background to a smaller mode never cuts it;
-- a menu list with a scrollbar that shows about 10 entries;
+- a menu list with a scrollbar that shows 8 entries, 760 px wide, so that the menu, the
+  countdown and the key hint fit in 800×600: the VM's firmware gave GRUB that mode for a
+  2560×1080 screen (task 5.1);
 - teal highlight pixmaps;
 - text in GRUB's built-in font, `Gnu Unifont Mono Regular 16`, with no `.pf2` files. With
   Secure Boot on, Tumbleweed's signed GRUB refuses every font file ("prohibited by secure boot
@@ -257,6 +259,5 @@ grub2-branding-varanus` (plain menu) and `plymouth-set-default-theme -R text`.
 
 ## Open Questions
 
-- The GRUB menu height, set from screenshots in task 5.1 (Unifont 16, task 1.5).
 - Whether the tagline font matches the reference closely enough. If not, the tagline is drawn
   as outlines by hand like the wordmark.

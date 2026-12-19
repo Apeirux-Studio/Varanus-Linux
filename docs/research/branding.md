@@ -595,34 +595,71 @@ Screenshots: `build-out/vm/look/boot-dry-boot1/`, `dry-boot1-*.png`.
 - GRUB's highlighted entry was the "Advanced options" submenu (saved entry): Enter would open
   the submenu. `boot_check` presses no key and lets the timeout boot.
 
-## Look VM at four screen sizes (task 5.1, started 2026-12-19)
+## Look VM at four screen sizes (task 5.1, 2026-12-19)
 
 Run it yourself (look VM powered off, with the `build-out/` RPMs of branding 0.1.0,
 `varanus-base` 0.8.0 and `varanus-desktop-kde` 0.4.0, and a user that SDDM preselects):
-`tests/branding/vm-look-sizes.sh` (`SIZES=`, `LOOK_USER=`; default user `wsize`, new
-2026-12-19). It reuses `boot_check` and `reboot_installed` (`tests/installer/boot-check.sh`) and
+`tests/branding/vm-look-sizes.sh` (`SIZES=`, `LOOK_USER=`; default user `wsize`; about 8 min a
+size). It reuses `boot_check` and `reboot_installed` (`tests/installer/boot-check.sh`) and
 `look_login` and `look_branding` (`tests/installer/look-check.sh`). Shots go to
-`build-out/vm/look/sizes/<size>/`.
+`build-out/vm/look/sizes/<size>/`. Last run 2026-12-19: 72 pass, 0 fail, every shot checked by
+eye.
 
-| Size | GRUB | Boot splash | Login | Plasma splash | Desktop, lock, About |
+| Size (GRUB's mode) | GRUB | Boot splash | Login | Plasma splash | Desktop, lock, About |
 |---|---|---|---|---|---|
-| 1024×768 | themed, 9 entries visible, scrollbar | logo and spinner, not cropped | Varanus theme, password field clear | logo, **no spinner** (fixed, below) | not run (harness used the wrong user) |
-| 1920×1080, 2560×1080, 3840×2160 | not yet | | | | |
+| 1024×768 (1024×768) | themed, 8 entries, scrollbar | logo and spinner, not cropped | Varanus theme | logo, spinner turns | wallpaper, lock background, About logo |
+| 1920×1080 (1920×1080) | same | same | same | same | same |
+| 2560×1080 (800×600) | same, all fits | same | same | same | same |
+| 3840×2160 (1280×800) | same | logo 800 px wide (scale 1, task 1.4) | same, small | same | same, small |
 
-- Boot at 1024×768: `systemd-analyze` 4.853 s (0.700 kernel, 1.357 initrd, 2.795 userspace);
-  cachyos initrd 42,221,389 B (spinner theme in task 1.3: 42,213,089 B). The splash also shows
-  at the reboot.
-- The watermark is 800×434 px, so it fits on any screen 800 px wide or more.
-- The Plasma splash drew no spinner, here and in the task 4.4 dry run (all splash frames had
-  the same pixels). `ksplashqml <theme> --test` in the session with three variants of
+- Boot: `systemd-analyze` 4.6 to 4.8 s at every size (about 0.68 kernel, 1.35 initrd, 2.7
+  userspace); cachyos initrd 42,221,389 B (spinner theme in task 1.3: 42,213,089 B). The splash
+  also shows at the reboot.
+- The watermark is 800×434 px, so it fits on any screen 800 px wide or more. Plymouth positions
+  kept: at 1024×768 the spinner is about 40 px under the tagline, at 1080 lines about 160 px;
+  the Plasma splash puts its spinner at about the same height (middle of the space under the
+  logo), so the two splashes line up.
+- GRUB's mode is the firmware's: OVMF has no 2560×1080 or 4K mode, so GRUB got 800×600 and
+  1280×800 (task 1.5). Real firmware can fall back the same way, so the theme must fit 800×600.
+  With the first menu (840×380 px) the menu was wider than 800 px and its countdown overlapped
+  the key hint. Now 760×332 px: GRUB shows `(height + item_spacing - 2 * item_padding - frame
+  top - frame bottom) / (item_height + item_spacing)` entries (`gui_list.c`
+  `get_num_shown_items`), the frame pads being the heights of `menu_n.png` and `menu_s.png`
+  (12 px each): (332 + 4 - 24 - 24) / 36 = 8, with 24 px above the first entry and below the
+  last. 380 px gave 9.33, so 9 entries and 26 px more space under the last one (the 1024×768
+  shot before the change matched the formula).
+- Logins and desktops at 3840×2160 are at scale 1 (small text): QEMU's EDID gives about 100 DPI,
+  so that is the expected scale for that monitor. Real 4K is task 5.5.
+- SDDM's `#` comments: the login screen shows the clock (`showClock=true`) and the background,
+  and `metadata.desktop`'s `ConfigFile=` and `Name=` take effect (the theme loads its config
+  and is listed in the KCM, task 1.7). A `#` line could at worst be a key named `#...`, which
+  nothing reads.
+- The About page and GRUB say "openSUSE Tumbleweed": that is os-release, out of this change's
+  scope (proposal.md "Not in scope").
+- The Plasma splash drew no spinner, at 1024×768 and in the task 4.4 dry run (all splash frames
+  had the same pixels). `ksplashqml <theme> --test` in the session with three variants of
   `Splash.qml`: with `layer.enabled: true` and `layer.samples: 4` no spinner; without the
   layer, a jagged spinner; without the layer and with `preferredRendererType:
   Shape.CurveRenderer`, a smooth one (`build-out/vm/look/shots/spin/`). The journal shows that
   EGL failed for ksplashqml (`ZINK: failed to choose pdev`). Offscreen software rendering in a
   container drew all three, so the install test can't catch it. Fixed in
-  `varanus-desktop-kde` 0.4.0 (CurveRenderer, no layer). `look_login` now fails when all splash
-  frames have the same pixels.
-- GRUB at 3840×2160 shows 1280×800 in the VM (task 1.5); real 4K is task 5.5.
-- Open from the task: the GRUB menu height (one more entry would fit at 380 px), the Plymouth
-  positions, and whether SDDM parses the `#` comments in `theme.conf` and `metadata.desktop`
-  (the theme loads with its background, so `theme.conf` parses; not checked key by key).
+  `varanus-desktop-kde` 0.4.0 (CurveRenderer, no layer).
+- The splash after a login can't show whether the spinner turns: with a user who logged in
+  before, the spinner shows for under a second before stage 5 fades it, and frames come about
+  1.3 s apart. In the first run it passed at 1024×768 only because one frame caught the fade and
+  failed at the other three sizes. `look_spinner` (end of `look_branding`) runs
+  `ksplashqml io.github.nwyfre.varanus.desktop --test` instead (a stage every 2 s) and takes four
+  screenshots 0.3 s apart: they differ at every size.
+- Found doing that: right after the login splash quits, something in the session calls
+  `org.kde.KSplash`. D-Bus activation then runs `plasma_waitforname org.kde.KSplash`
+  (`/usr/share/dbus-1/services/org.kde.KSplash.service`), which waits 60 s ("Service was not
+  registered within timeout"). A ksplashqml started in that time gets the call, fades the
+  spinner and quits early (seen once, 22 s after the login; later runs and runs after the 60 s
+  passed fine). `look_spinner` waits for `plasma_waitforname` to end. The same may hit the
+  Splash Screen page's preview in System Settings in the first minute after a login, with any
+  theme (upstream, not tested with Breeze).
+- At 3840×2160 the reboot splash once came out blue and magenta: the background was exactly
+  `(11,6,255)`, which is navy `#060b12` as XRGB8888 bytes read as BGRX, with the padding byte
+  as blue. The splash was drawn; QEMU's VGA showed it with the wrong byte order (the next run
+  had the right colors). VM only, not a Varanus problem; `reboot_installed` then finds no navy
+  frame.

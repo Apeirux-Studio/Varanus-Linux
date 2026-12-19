@@ -166,12 +166,41 @@ look_login() {
   done
   [ "$splash" -gt 0 ] && ok "$n: Plasma's splash shows after the login ($splash frames)" \
     || bad "$n: no splash frame after the login ($d)"
-  # The spinner turns, so splash frames differ; with only the logo drawn they are all alike
-  # (a multisampled layer hid the spinner in the VM, add-branding task 5.1).
+}
+
+# look_spinner <name>: Plasma's splash spinner turns (design.md D7). After a login the spinner
+# shows for under a second before stage 5 fades it, too short for frames about 1.3 s apart
+# (add-branding task 5.1), so this runs `ksplashqml --test`, which raises the stage every 2 s:
+# quick screenshots in the first stages differ when the spinner turns and are alike when only
+# the logo is drawn (a multisampled layer hid the spinner in the VM). Frames in
+# $W/<name>-splash-test/.
+# A call to org.kde.KSplash just after the login splash quits starts `plasma_waitforname
+# org.kde.KSplash` through D-Bus activation, which waits 60 s for a new owner of the name; a
+# ksplashqml started in that time gets the call, jumps stages, fades the spinner and quits
+# (task 5.1). So this waits for plasma_waitforname to give up first.
+look_ksplash_idle() { ! g "pgrep -f 'plasma_waitforname org.kde.KSplash'" >/dev/null 2>&1; }
+look_spinner() {
+  local n=$1 d=$W/$1-splash-test i f cls splash=0 out _
+  rm -rf "$d"; mkdir -p "$d"
+  wait_for 75 look_ksplash_idle || echo "  $n: plasma_waitforname org.kde.KSplash still runs after 75 s"
+  g "systemd-run --user -M $USERNAME@ -q --collect --unit=test-look-splash -- ksplashqml io.github.nwyfre.varanus.desktop --test" </dev/null >/dev/null 2>&1
+  sleep 3
+  for ((i = 0; i < 4; i++)); do mon screendump "$(realpath "$d")/$(printf %03d "$i").ppm"; sleep 0.3; done
+  sleep 2
+  g "systemctl --user -M $USERNAME@ stop test-look-splash" </dev/null >/dev/null 2>&1
+  for ((i = 0; i < 4; i++)); do
+    f=$(printf '%s/%03d' "$d" "$i")
+    read -r cls _ <<<"$(python3 -I "$BOOT_PY" frame "$f.ppm")"
+    echo "$i $cls" >> "$d/frames.txt"
+    [ "$cls" = splash ] && splash=$((splash + 1))
+    magick "$f.ppm" "$f.png" 2>/dev/null && rm -f "$f.ppm"
+  done
   if [ "$splash" -ge 2 ]; then
     out=$(awk '$2 == "splash" {printf "%s/%03d.png\n", d, $1}' d="$d" "$d/frames.txt" | xargs magick identify -format "%#\\n" | sort -u | wc -l)
     [ "$out" -ge 2 ] && ok "$n: the splash's spinner turns ($out different frames of $splash)" \
       || bad "$n: all $splash splash frames are alike: no spinner? ($d)"
+  else
+    bad "$n: ksplashqml --test showed the splash on $splash of 4 frames ($d)"
   fi
 }
 
@@ -186,8 +215,8 @@ look_is_locked() { [ "$(look_locked)" -gt 0 ]; }
 look_is_unlocked() { [ "$(look_locked)" = 0 ]; }
 
 # look_branding <name> <panels>: the Varanus splash, lock screen, About page and launcher mark
-# as the new user's session reads them (design.md D5, D7), and screenshots of the lock screen
-# and the About page. <panels> is look_vm.py's panels output.
+# as the new user's session reads them (design.md D5, D7), the splash's spinner (look_spinner),
+# and screenshots of the lock screen and the About page. <panels> is look_vm.py's panels output.
 look_branding() {
   local n=$1 panels=$2 out want
   g 'cat > /var/tmp/varanus-brand-read.sh; chmod 755 /var/tmp/varanus-brand-read.sh' <<'EOF'
@@ -228,6 +257,7 @@ EOF
   g "systemd-run --user -M $USERNAME@ -q --unit=test-look-about -- systemsettings kcm_about-distro" </dev/null >/dev/null 2>&1
   sleep 12; shot "$n-about"; magick "$W/$n-about.ppm" "$W/$n-about.png" 2>/dev/null
   g "systemctl --user -M $USERNAME@ stop test-look-about" </dev/null >/dev/null 2>&1
+  look_spinner "$n"
   echo "  CHECK the screenshots $W/$n-plasma.ppm, $n-lock.png and $n-about.png: wallpaper, lock screen, About logo"
 }
 

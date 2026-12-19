@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# The check wants a branding package to Supplement "(X and branding-<flavor>)", as
+# Tumbleweed's do with branding-openSUSE. Varanus has no branding-varanus package, and
+# Supplements do nothing on Varanus (solver.onlyRequires): varanus-base Requires these
+# packages (openspec/changes/add-branding/design.md D1).
+addFilter("branding-supplements-missing")
+# varanus-logos needs only hicolor's directories. hicolor-icon-theme is the one package
+# that provides them; its -branding- packages add icons on top of it.
+addFilter("branding-requires-unversioned hicolor-icon-theme")

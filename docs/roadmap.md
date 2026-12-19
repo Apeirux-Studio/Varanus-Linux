@@ -3,16 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-fourth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 11 of 28). /opsx:apply: 3.1, /new-package `branding/` ->
-> `varanus-branding` 0.1.0: copy `LICENSE` and `CC-BY-SA-4.0.txt` from `desktop-kde/`
-> (legal-file hook asks); `%prep` `cp -r %{_sourcedir}/art .` (`tools/local-build` packs
-> `art/` as `art.obscpio`, as the installer's `vendor-repos/`); `%build` `bash art/render out`;
-> `BuildRequires: rsvg-convert gawk hicolor-icon-theme`; `%check` the sizes (`file -b`); four
-> `%package -n` subpackages per design.md D1 with the rendered files. Theme configs and
-> scripts follow in 3.2-3.4. Open for 3.2: `keymap-render.png` (Tumbleweed's spinner draws it
-> from a font, 8495×50; does two-step work without it?). Open for 3.4/4.2: the SDDM
-> `Screenshot=` preview, and which package ships `logo/logo-1600.png` (Plasma splash, D7).
+> Next (2026-12-19, twenty-fifth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 12 of 28). /opsx:apply: 3.3 (`grub2-branding-varanus`: `theme.txt`,
+> `activate-theme`, `%post`/`%postun`/`%posttrans`, `Requires: (grub2 or grub2-common)`), 3.4
+> (`metadata.json`; decide where `logo/logo-1600.png` goes, now only checked in `%check` from
+> `out/`), then 3.5's install test; tick 3.2 after 3.5 passes. Fix design.md D3: no Varanus spec
+> requires `google-noto-sans-fonts` (it came in indirectly), so `plymouth-branding-varanus`
+> now Requires it. Open for 4.2: the SDDM `Screenshot=` preview.
+> In progress: 3.2's package side is built (rpmlint clean) but not ticked: `branding/varanus.plymouth`
+> (two-step; watermark `.45`, spinner and password field `.82`, update titles `.94`, navy,
+> `Font=Noto Sans 12`, `TitleFont=Noto Sans 30`, `UseEndAnimation=false` in every mode as
+> Tumbleweed's spinner, no progress bar, the spinner's update strings so Plymouth's
+> translations apply), `branding/plymouthd.defaults` (`Theme=varanus`, `ShowDelay=0`,
+> `DeviceTimeout=8`), `%regenerate_initrd_post`/`_posttrans`. Tune the positions from 5.1's
+> screenshots. Nothing of `branding/` is pushed to OBS yet.
+> Done 2026-12-19 (twenty-fourth session): 3.1. `branding/varanus-branding.spec` 0.1.0 (four
+> subpackages, `%check` checks every image's size and that it is truecolor, `%fdupes`;
+> `varanus-branding-rpmlintrc` filters `branding-supplements-missing`, no `branding-varanus`
+> exists). `tools/local-build branding` writes `build-out/branding/`. The wallpapers RPM is 21 MB.
+> User choice 2026-12-19: `keymap-render.png` (keyboard layout names at the password prompt,
+> at offsets compiled into Plymouth) is copied at build time from `plymouth-theme-spinner`;
+> the subpackage's License adds GPL-2.0-or-later and ships `COPYING.plymouth`. Read in Plymouth
+> 4bd41a3 `ply-keymap-icon.c` (not tested): without it the keyboard icon and layout name aren't
+> drawn and caps lock still shows.
 > Done 2026-12-19 (twenty-third session): 2.4. `branding/art/render OUT` (bash, awk,
 > `rsvg-convert` only; about 10 s, 123 files; layout and sizes in docs/research/branding.md
 > "Render (task 2.4, 2026-12-19)"); `--compare OUT` writes the difference with the reference

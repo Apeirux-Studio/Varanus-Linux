@@ -19,7 +19,7 @@
 
 ## 3. `varanus-branding` package
 
-- [ ] 3.1 /new-package `branding/` → `varanus-branding` 0.1.0 (noarch, `License: MIT AND CC-BY-SA-4.0`, SPDX headers) with the four subpackages of D1. `%build` runs `branding/art/render`, and `%check` checks every listed size exists. Verify `tools/local-build branding` (rpmlint clean)
+- [x] 3.1 /new-package `branding/` → `varanus-branding` 0.1.0 (noarch, `License: MIT AND CC-BY-SA-4.0`, SPDX headers) with the four subpackages of D1. `%build` runs `branding/art/render`, and `%check` checks every listed size exists. Verify `tools/local-build branding` (rpmlint clean)
 - [ ] 3.2 `plymouth-branding-varanus`: `plymouthd.defaults`, the `varanus` theme (D3: watermark, navy, spinner frames, Noto Sans prompt font), `Requires: plymouth-plugin-two-step` (or the script plugin per 1.4), and `%regenerate_initrd_posttrans`. Verify 3.5's checks for it
 - [ ] 3.3 `grub2-branding-varanus`: `theme.txt`, the backgrounds, highlight and scrollbar pixmaps (truecolor PNGs), the built-in Unifont 16 (no `.pf2`, task 1.5), and `activate-theme` (D4). Verify 3.5's checks for it
 - [ ] 3.4 `varanus-wallpapers` (D5 sizes, `metadata.json`) and `varanus-logos` (hicolor sizes, `%icon_theme_cache_post` if needed). Verify 3.5's checks for them

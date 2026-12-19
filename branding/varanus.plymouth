@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS boot splash (openspec/changes/add-branding/design.md D3): the full logo as
+# two-step's watermark, centered on navy, the teal spinner below it, no progress bar.
+# two-step draws images at their pixel size times the device scale, never scaled to the
+# screen; watermark.png is sized for 1920x1080 (docs/research/branding.md, task 1.4).
+# Positions are fractions of the screen: the watermark's and the dialog's top at
+# (screen - image) * alignment, the spinner's center at screen * alignment.
+[Plymouth Theme]
+Name=Varanus
+Description=The Varanus OS logo on navy, with a spinner.
+ModuleName=two-step
+
+[two-step]
+# Noto Sans comes with this package's Requires; plymouth-dracut copies the font that Font=
+# names into the initrd, and only that one (task 1.2).
+Font=Noto Sans 12
+TitleFont=Noto Sans 30
+ImageDir=/usr/share/plymouth/themes/varanus
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.45
+HorizontalAlignment=.5
+VerticalAlignment=.82
+# The password field takes the spinner's place, under the logo (the spinner stops while it
+# shows); the prompt text and the keyboard layout and caps lock icons go below it.
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.82
+# Update screens: their title and subtitle go under the spinner.
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.94
+MessageBelowAnimation=true
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x060b12
+BackgroundEndColor=0x060b12
+
+# No end animation, as Tumbleweed's spinner theme: two-step starts it from a boot progress
+# estimate, so it can end the spinner early.
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+# The texts are Plymouth's own spinner theme's, so its translations apply.
+[updates]
+SuppressMessages=true
+UseProgressBar=false
+UseEndAnimation=false
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+UseProgressBar=false
+UseEndAnimation=false
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+UseProgressBar=false
+UseEndAnimation=false
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer

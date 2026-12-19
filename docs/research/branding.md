@@ -369,8 +369,11 @@ Findings:
 
 Not made by the render (for task 3.2 and 4.2):
 - `keymap-render.png`: in Tumbleweed's spinner it is an 8495×50 sheet of keyboard layout names
-  drawn from a font, not geometry. Whether two-step works without it, or which other source to
-  use, is for task 3.2.
+  drawn from a font, not geometry. Read 2026-12-19 in Plymouth 4bd41a3 (Tumbleweed's build),
+  `src/libply-splash-graphics/ply-keymap-icon.c`, not tested: Plymouth's binary holds each
+  layout name's offset in that sheet, so it can't be redrawn. Without it the keyboard icon and
+  layout name aren't drawn; the caps lock icon still shows. The package copies it from
+  `plymouth-theme-spinner` at build time (user, 2026-12-19; GPL-2.0-or-later).
 - A `Screenshot=` preview for the SDDM theme (design.md D6), and which package ships
   `logo-1600.png` for the Plasma splash: tasks 3.4 and 4.2.
 

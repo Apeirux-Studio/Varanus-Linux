@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Varanus OS Plymouth defaults (openspec/changes/add-branding/design.md D3). An admin's
+# /etc/plymouth/plymouthd.conf wins over this file, as `plymouth-set-default-theme` writes it.
+[Daemon]
+Theme=varanus
+# As Tumbleweed's plymouth-branding-openSUSE: show the splash at once, and wait at most
+# 8 seconds for a graphics device before falling back to text.
+ShowDelay=0
+DeviceTimeout=8

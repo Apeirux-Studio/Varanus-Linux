@@ -1,0 +1,17 @@
+-------------------------------------------------------------------
+Sat Dec 19 12:43:19 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0: the Varanus OS artwork rendered at build
+  time from the layers in branding/art/ with rsvg-convert, in four
+  subpackages:
+  * plymouth-branding-varanus: the "varanus" two-step boot splash
+    (logo on navy, spinner, password prompt, shutdown and update
+    screens) and plymouthd.defaults naming it; rebuilds the initrd
+    once. The keyboard layout sheet is copied from Tumbleweed's
+    spinner theme (GPL-2.0-or-later).
+  * grub2-branding-varanus: the boot menu background, wordmark and
+    menu pixmaps.
+  * varanus-wallpapers: the wallpaper for 16:9, 16:10, 21:9 and 4:3
+    screens up to 4K, and the plain background.
+  * varanus-logos: distributor-logo-varanus and varanus-logo as
+    hicolor icons.

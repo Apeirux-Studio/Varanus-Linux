@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Varanus OS full logo: head, wordmark and tagline (design.md D2, task 2.4). The frame is
+     the 1672x941 splash reference, so the logo sits where the reference has it; the logo
+     itself spans x 275.85-1396.75, y 97.5-705.2 (docs/research/branding.md "All layers
+     together and the render choices"). branding/art/render crops it with a view box. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+  <image href="head.png" x="410" y="97.5" width="786.25" height="362" preserveAspectRatio="none"/>
+  <image href="wordmark.svg" x="275.85" y="465.268" width="1120.896" height="194.544"/>
+  <image href="tagline.svg" x="433.3" y="670.9" width="806.4" height="34.272"/>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- GRUB menu frame. branding/art/render cuts it into the nine menu_*.png pieces: 12 px corners and edges, 1 px middles. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="10" fill="#0b1520" fill-opacity="0.82"
+        stroke="#12a4bc" stroke-opacity="0.55" stroke-width="1.5"/>
+</svg>

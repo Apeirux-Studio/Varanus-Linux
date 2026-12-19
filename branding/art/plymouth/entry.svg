@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Plymouth password field (two-step entry.png, the same size as Tumbleweed's spinner theme). Surface fill, teal border. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="305" height="34" viewBox="0 0 305 34">
+  <rect x="1" y="1" width="303" height="32" rx="6" fill="#1a2836" stroke="#12a4bc" stroke-width="2"/>
+</svg>

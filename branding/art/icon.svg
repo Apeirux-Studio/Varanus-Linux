@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Varanus OS logo icon for 64 px and up: the full-color head on a navy rounded plate
+     (the head's gaps are transparent, so it needs the plate on light themes; user choice
+     2026-12-19, docs/research/branding.md "All layers together and the render choices"). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect x="8" y="8" width="496" height="496" rx="96" fill="#060b12" stroke="#1a2836" stroke-width="8"/>
+  <image href="head.png" x="40" y="156.5" width="432" height="199" preserveAspectRatio="none"/>
+</svg>

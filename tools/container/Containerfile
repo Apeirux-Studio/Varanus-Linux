@@ -19,7 +19,7 @@ RUN zypper -n refresh \
       hostname sudo bsdtar ca-certificates openssh-clients diffstat git-lfs \
       rpm-build rpmlint spec-cleaner quilt \
       ShellCheck libxml2-tools jq git-core rsync curl tar gzip xz zstd which \
-      python3-kiwi createrepo_c squashfs e2fsprogs \
+      python3-kiwi createrepo_c squashfs e2fsprogs rsvg-convert gawk \
  && zypper -n clean -a
 
 # actionlint isn't packaged in Tumbleweed. Pinned release, verified by checksum.

@@ -333,6 +333,47 @@ files`) ships `throbber-0001..0030.png`, `animation-0001..0036.png`, `bullet.png
 `capslock.png`, `entry.png`, `keyboard.png`, `keymap-render.png`, `lock.png` and
 `spinner.plymouth`.
 
+### Render (task 2.4, 2026-12-19)
+
+Run it yourself: `tools/tw bash -c 'branding/art/render /work/build-out/art-render'` (about
+10 s, 123 files), and `branding/art/render --compare build-out/art-cmp2` on the host after
+`branding/art/cut-layers` (needs `build-out/art-work/splash-src.png`). Checked in the tools
+container (`rsvg-convert` 2.63.4, GNU Awk 5.4.2, both added to `tools/container/Containerfile`)
+from a copy of the tree with no `build-out/`.
+
+| Output (under the render folder) | Size | Made from |
+|---|---|---|
+| `wallpapers/Varanus/contents/images/WxH.png` | the nine D5 sizes | `background.svg` (slice) + `logo.svg` (meet) |
+| `backgrounds/background-3840x2160.png` | 3840×2160 | `background.svg` |
+| `logo/logo-1600.png` | 1600×867 | `logo.svg` cut to its box (for D7's Plasma splash) |
+| `plymouth/varanus/watermark.png` | 800×434 | the same |
+| `plymouth/varanus/throbber-0001..0030.png`, `animation-0001..0036.png` | 32×32 | an awk-drawn arc, 12° a frame; the animation fades out |
+| `plymouth/varanus/{bullet,capslock,entry,keyboard,lock}.png` | as Tumbleweed's spinner | `plymouth/*.svg` |
+| `grub2/varanus/background.png` | 1920×1080 | `background.svg` |
+| `grub2/varanus/wordmark.png` | 560×97 | `wordmark.svg` |
+| `grub2/varanus/menu_*.png` (9), `select_{w,c,e}.png`, `scrollbar_{frame,thumb}_{n,c,s}.png` | 12, 8 and 1 px slices | `grub/*.svg` cut by view boxes |
+| `icons/hicolor/NxN/apps/{distributor-logo-varanus,varanus-logo}.png` | 16-512 | teal `mark.svg` (16-48), `icon.svg` (64-512) |
+| `icons/hicolor/scalable/apps/*.svg` | | teal `mark.svg` |
+
+Findings:
+- With `preserveAspectRatio="xMidYMid slice"` alone, the last row of a 1920×1080 or
+  2560×1440 render was partly transparent (alpha 216 and 237). The background is now drawn
+  1 px larger on each side over navy: every screen is opaque.
+- `rsvg-convert` writes 8-bit RGB when an image is fully opaque and RGBA otherwise; never a
+  palette or grayscale PNG, which GRUB skips (task 1.5).
+- A GRUB mock put together from the slices, stretched as GRUB stretches them, joins without
+  seams. GRUB itself is checked in task 5.1.
+- `--compare`'s `diff.png` shows the same edges as the 2026-12-19 check above (layers unmoved).
+  `marks-1x.png` and `marks-2x.png` show the teal and neutral mark and the plate icon on dark and
+  light, checked by eye.
+
+Not made by the render (for task 3.2 and 4.2):
+- `keymap-render.png`: in Tumbleweed's spinner it is an 8495×50 sheet of keyboard layout names
+  drawn from a font, not geometry. Whether two-step works without it, or which other source to
+  use, is for task 3.2.
+- A `Screenshot=` preview for the SDDM theme (design.md D6), and which package ships
+  `logo-1600.png` for the Plasma splash: tasks 3.4 and 4.2.
+
 ## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
 
 Run it yourself (look VM running on a reset overlay): `tests/branding/vm-grub-theme.sh`.

@@ -93,9 +93,13 @@ for the wallpaper (the KDE folder layout works as plain image files for other de
   way to 3840 px wide.
 - `mark.svg`: the simplified mark for 16 to 48 px, from the gray one-color variant.
 
-Compositions (`logo.svg`, `wallpaper.svg`, `background.svg`, `grub.svg`) embed these layers and
-take the output size as a parameter. `branding/art/render` makes every PNG in `%build` with
-`rsvg-convert` (`BuildRequires: rsvg-convert`). The upscaler runs only on the developer's machine;
+Three committed compositions embed these layers: `logo.svg` (head, wordmark and tagline) and
+`background.svg` (navy, swoosh, hexagons), both in the 1672×941 reference frame, and `icon.svg`
+(the head on a navy plate). The small UI images are their own SVGs (`plymouth/`, `grub/`).
+`branding/art/render` (bash, awk, `rsvg-convert`) writes a small wrapper SVG per output size and
+makes every PNG in `%build` (`BuildRequires: rsvg-convert`): a screen is the background
+covering it (`xMidYMid slice`) with the logo contained in the same frame (`meet`), and the
+logo and GRUB wordmark are cut from their frames by a view box. The upscaler runs only on the developer's machine;
 its version and command go in docs/research/branding.md, and its output is committed.
 Alternatives considered: committing the rendered PNGs (every size edited by hand); rendering
 with Inkscape on OBS (large build dependency); upscaling on OBS (GPU tool, model weights).
@@ -125,7 +129,8 @@ our logo (shows the firmware's logo instead).
 ### D4. GRUB theme: activated like Tumbleweed's, but the admin's `GRUB_THEME` wins
 The theme has:
 - `theme.txt` with navy and the swoosh background (`desktop-image-scale-method: crop`);
-- the wordmark at the top;
+- the wordmark at the top, as its own image component (560 px wide) placed by percentage, so the
+  `crop` of the background to a smaller mode never cuts it;
 - a menu list with a scrollbar that shows about 10 entries;
 - teal highlight pixmaps;
 - text in GRUB's built-in font, `Gnu Unifont Mono Regular 16`, with no `.pf2` files. With

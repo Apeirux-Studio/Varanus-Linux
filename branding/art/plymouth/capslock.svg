@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Plymouth Caps Lock warning (two-step capslock.png): an arrow over a bar. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="28" viewBox="0 0 24 28">
+  <path d="M 12,2 L 22,13 H 16.5 V 19 H 7.5 V 13 H 2 Z" fill="#dae4ec"/>
+  <rect x="7.5" y="22" width="9" height="3.5" fill="#dae4ec"/>
+</svg>

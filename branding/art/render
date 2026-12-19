@@ -1,0 +1,229 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Render every branding PNG from the layers in branding/art/ (design.md D2, task 2.4). Needs
+# only bash, awk and rsvg-convert, so it runs in the package's %build on OBS.
+#
+#   branding/art/render OUT              # all outputs, laid out under OUT as listed below
+#   branding/art/render --compare OUT    # developer-only checks in OUT/compare/ (see there)
+#
+# Outputs (sizes and choices: design.md D1, D3, D4, D5 and docs/research/branding.md "All
+# layers together and the render choices"):
+#   wallpapers/Varanus/contents/images/WxH.png   the wallpaper at each size of D5
+#   backgrounds/background-3840x2160.png        the background without the logo
+#   logo/logo-1600.png                          the full logo, 1600 px wide
+#   plymouth/varanus/                           watermark, throbber and animation frames, UI
+#   grub2/varanus/                              background, wordmark, menu pixmaps
+#   icons/hicolor/                              distributor-logo-varanus, varanus-logo
+#
+# rsvg-convert loads an <image> only from the SVG's own folder or below, so the layers are
+# copied into OUT/.work/ and every size is a small wrapper SVG written next to them.
+set -euo pipefail
+
+ART=$(cd "$(dirname "$0")" && pwd)
+
+usage() { echo "usage: $0 [--compare] OUT" >&2; exit 2; }
+COMPARE=0
+[[ ${1:-} == --compare ]] && { COMPARE=1; shift; }
+[[ $# -eq 1 ]] || usage
+mkdir -p "$1"
+OUT=$(cd "$1" && pwd)
+command -v rsvg-convert >/dev/null || { echo "render: rsvg-convert not found" >&2; exit 1; }
+
+WORK=$OUT/.work
+rm -rf "$WORK"
+mkdir -p "$WORK"
+cp -R "$ART"/*.svg "$ART"/*.png "$ART"/plymouth "$ART"/grub "$WORK"/
+
+# Colors (docs/branding/README.md "Palette"). The OS teal of the wordmark is the spinner's.
+TEAL='#12a4bc'
+SPIN='#00bedb'
+# The logo's box in the 1672x941 reference frame of logo.svg and background.svg.
+LOGO_BOX='275.85 97.5 1120.9 607.7'
+FRAME_W=1672 FRAME_H=941
+
+# The second number of a "W H" pair scaled to width $1: round($1 * h / w).
+height_for() { awk -v w="$1" -v bw="$2" -v bh="$3" 'BEGIN { printf "%d", w * bh / bw + 0.5 }'; }
+
+# svg NAME W H VIEWBOX BODY: write $WORK/NAME.svg.
+svg() {
+  printf '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s">\n%s\n</svg>\n' \
+    "$2" "$3" "$4" "$5" > "$WORK/$1.svg"
+}
+# png NAME DEST: render $WORK/NAME.svg at its own size.
+png() {
+  mkdir -p "$(dirname "$2")"
+  rsvg-convert -o "$2" "$WORK/$1.svg"
+}
+# crop SRC SRC_W SRC_H "X Y W H" OUT_W OUT_H DEST: the box of SRC filled into OUT_W x OUT_H.
+# SRC is drawn at SRC_W x SRC_H with its top left at 0 0, whatever its own view box, so the
+# box is in those units.
+crop() {
+  local name
+  name=crop-$(basename "$7" .png)
+  svg "$name" "$5" "$6" "$4" \
+    "<image href=\"$1\" width=\"$2\" height=\"$3\"/>"
+  sed -i 's|viewBox=|preserveAspectRatio="none" viewBox=|' "$WORK/$name.svg"
+  png "$name" "$7"
+}
+# screen W H DEST LOGO: the background covering W x H; with LOGO=1 the logo on top, kept at
+# its place in the reference frame and contained in the screen. The background is drawn 1 px
+# larger on each side over navy: with "slice" alone rsvg-convert 2.63.4 left the last row
+# partly transparent.
+screen() {
+  local body="<rect width=\"$1\" height=\"$2\" fill=\"#060b12\"/>
+<image href=\"background.svg\" x=\"-1\" y=\"-1\" width=\"$(($1 + 2))\" height=\"$(($2 + 2))\" preserveAspectRatio=\"xMidYMid slice\"/>"
+  [[ $4 == 1 ]] && body+="
+<image href=\"logo.svg\" width=\"$1\" height=\"$2\"/>"
+  svg "screen-$1x$2-$4" "$1" "$2" "0 0 $1 $2" "$body"
+  png "screen-$1x$2-$4" "$3"
+}
+
+# --- Developer-only comparison -------------------------------------------------------------
+if [[ $COMPARE == 1 ]]; then
+  # The reference as a PNG, written by branding/art/cut-layers (rsvg-convert may not read WebP).
+  REF=${SPLASH_SRC:-$ART/../../build-out/art-work/splash-src.png}
+  [[ -f $REF ]] || { echo "render: $REF missing: run branding/art/cut-layers first" >&2; exit 1; }
+  cp "$REF" "$WORK/splash-src.png"
+  CMP=$OUT/compare
+  mkdir -p "$CMP"
+  layers='<image href="background.svg" width="1672" height="941"/>
+<image href="logo.svg" width="1672" height="941"/>'
+  # all.png: every layer in the reference frame. diff.png: its difference with the reference
+  # (black where they match). all-2x.png: the same at 2x, for the edges.
+  svg all "$FRAME_W" "$FRAME_H" "0 0 $FRAME_W $FRAME_H" "$layers"
+  png all "$CMP/all.png"
+  rsvg-convert -z 2 -o "$CMP/all-2x.png" "$WORK/all.svg"
+  svg diff "$FRAME_W" "$FRAME_H" "0 0 $FRAME_W $FRAME_H" \
+    "<rect width=\"$FRAME_W\" height=\"$FRAME_H\"/>
+<image href=\"splash-src.png\" width=\"$FRAME_W\" height=\"$FRAME_H\"/>
+<g style=\"mix-blend-mode:difference\">$layers</g>"
+  png diff "$CMP/diff.png"
+
+  # marks-1x.png and marks-2x.png: the mark at 16, 24, 32 and 48 px and the plate icon at 64
+  # and 128 px, on a dark (#161921) and a light (#eff0f1) panel color, in teal and in a
+  # neutral fill (light on dark, #2a3a48 on light). View them at 100 %, never enlarged.
+  sed "s/#c2d3df/$TEAL/" "$WORK/mark.svg" > "$WORK/mark-teal.svg"
+  sed 's/#c2d3df/#2a3a48/' "$WORK/mark.svg" > "$WORK/mark-dark.svg"
+  body=''
+  row=0
+  for bg in '#161921 mark.svg' '#eff0f1 mark-dark.svg'; do
+    read -r color neutral <<< "$bg"
+    y=$((row * 220))
+    body+="<rect y=\"$y\" width=\"360\" height=\"220\" fill=\"$color\"/>"
+    x=12
+    for fill in mark-teal.svg "$neutral"; do
+      for s in 16 24 32 48; do
+        body+="<image href=\"$fill\" x=\"$x\" y=\"$((y + 12))\" width=\"$s\" height=\"$s\"/>"
+        x=$((x + s + 12))
+      done
+    done
+    body+="<image href=\"icon.svg\" x=\"12\" y=\"$((y + 140))\" width=\"64\" height=\"64\"/>"
+    body+="<image href=\"icon.svg\" x=\"96\" y=\"$((y + 76))\" width=\"128\" height=\"128\"/>"
+    row=$((row + 1))
+  done
+  svg marks 360 440 "0 0 360 440" "$body"
+  png marks "$CMP/marks-1x.png"
+  rsvg-convert -z 2 -o "$CMP/marks-2x.png" "$WORK/marks.svg"
+  echo "render: compare files in $CMP"
+  exit 0
+fi
+
+# --- Wallpapers and backgrounds (D5) -------------------------------------------------------
+for size in 1920x1080 2560x1440 3840x2160 1920x1200 2560x1600 3840x2400 2560x1080 3440x1440 \
+            1600x1200; do
+  screen "${size%x*}" "${size#*x}" "$OUT/wallpapers/Varanus/contents/images/$size.png" 1
+done
+screen 3840 2160 "$OUT/backgrounds/background-3840x2160.png" 0
+
+# --- Full logo (D3 watermark, D7 Plasma splash) --------------------------------------------
+read -r _ _ lw lh <<< "$LOGO_BOX"
+crop logo.svg "$FRAME_W" "$FRAME_H" "$LOGO_BOX" 1600 "$(height_for 1600 "$lw" "$lh")" \
+  "$OUT/logo/logo-1600.png"
+
+# --- Plymouth (D3) -------------------------------------------------------------------------
+PLY=$OUT/plymouth/varanus
+# The watermark is the full logo 800 px wide, sized for 1920x1080 (user, 2026-12-19).
+crop logo.svg "$FRAME_W" "$FRAME_H" "$LOGO_BOX" 800 "$(height_for 800 "$lw" "$lh")" \
+  "$PLY/watermark.png"
+for f in bullet capslock entry keyboard lock; do
+  png "plymouth/$f" "$PLY/$f.png"
+done
+# Spinner frames, 32x32 like Tumbleweed's spinner theme: an arc of 270 degrees fading from
+# its head to its tail, turning 12 degrees a frame. throbber-0001..0030 loop during boot;
+# animation-0001..0036 are the end animation (the arc keeps turning and fades out).
+spinner() {   # spinner FRAME OPACITY DEST
+  local body
+  body=$(awk -v frame="$1" -v color="$SPIN" -v op="$2" 'BEGIN {
+    pi = atan2(0, -1); cx = 16; cy = 16; r = 11; n = 27; step = 10
+    head = -90 + frame * 12
+    printf "<g fill=\"none\" stroke=\"%s\" stroke-width=\"4\" opacity=\"%.3f\">", color, op
+    for (i = 0; i < n; i++) {
+      a1 = (head - i * step) * pi / 180; a2 = (head - (i + 1) * step) * pi / 180
+      printf "<path d=\"M %.3f,%.3f A %d,%d 0 0 0 %.3f,%.3f\" stroke-opacity=\"%.3f\"/>",
+        cx + r * cos(a1), cy + r * sin(a1), r, r, cx + r * cos(a2), cy + r * sin(a2),
+        1 - i * 0.95 / (n - 1)
+    }
+    a = head * pi / 180
+    printf "</g><circle cx=\"%.3f\" cy=\"%.3f\" r=\"2\" fill=\"%s\" opacity=\"%.3f\"/>",
+      cx + r * cos(a), cy + r * sin(a), color, op
+  }')
+  svg spinner 32 32 "0 0 32 32" "$body"
+  png spinner "$3"
+}
+for i in $(seq 1 30); do
+  spinner $((i - 1)) 1 "$PLY/$(printf 'throbber-%04d.png' "$i")"
+done
+for i in $(seq 1 36); do
+  spinner $((i - 1)) "$(awk -v i="$i" 'BEGIN { printf "%.3f", 1 - (i - 1) / 35 }')" \
+    "$PLY/$(printf 'animation-%04d.png' "$i")"
+done
+
+# --- GRUB (D4) -----------------------------------------------------------------------------
+GRUB=$OUT/grub2/varanus
+# The background at 1920x1080 (desktop-image-scale-method: crop); the wordmark is a separate
+# image in theme.txt, so a crop to a smaller mode never cuts it.
+screen 1920 1080 "$GRUB/background.png" 0
+GRUB_WORDMARK_W=560
+crop wordmark.svg 1112 193 '0 0 1112 193' "$GRUB_WORDMARK_W" \
+  "$(height_for "$GRUB_WORDMARK_W" 1112 193)" "$GRUB/wordmark.png"
+# Nine-slice menu frame from grub/menu.svg (48x48): 12 px corners and edges, 1 px middles.
+C=12 M=36
+crop grub/menu.svg 48 48 "0 0 $C $C" $C $C "$GRUB/menu_nw.png"
+crop grub/menu.svg 48 48 "$C 0 1 $C" 1 $C "$GRUB/menu_n.png"
+crop grub/menu.svg 48 48 "$M 0 $C $C" $C $C "$GRUB/menu_ne.png"
+crop grub/menu.svg 48 48 "0 $C $C 1" $C 1 "$GRUB/menu_w.png"
+crop grub/menu.svg 48 48 "$C $C 1 1" 1 1 "$GRUB/menu_c.png"
+crop grub/menu.svg 48 48 "$M $C $C 1" $C 1 "$GRUB/menu_e.png"
+crop grub/menu.svg 48 48 "0 $M $C $C" $C $C "$GRUB/menu_sw.png"
+crop grub/menu.svg 48 48 "$C $M 1 $C" 1 $C "$GRUB/menu_s.png"
+crop grub/menu.svg 48 48 "$M $M $C $C" $C $C "$GRUB/menu_se.png"
+# Selected entry from grub/select.svg (48x32): 8 px ends, a 1 px middle.
+crop grub/select.svg 48 32 '0 0 8 32' 8 32 "$GRUB/select_w.png"
+crop grub/select.svg 48 32 '8 0 1 32' 1 32 "$GRUB/select_c.png"
+crop grub/select.svg 48 32 '40 0 8 32' 8 32 "$GRUB/select_e.png"
+# Scrollbar track and thumb (8x32): 4 px round ends, a 1 px middle.
+for part in frame thumb; do
+  crop "grub/scrollbar-$part.svg" 8 32 '0 0 8 4' 8 4 "$GRUB/scrollbar_${part}_n.png"
+  crop "grub/scrollbar-$part.svg" 8 32 '0 4 8 1' 8 1 "$GRUB/scrollbar_${part}_c.png"
+  crop "grub/scrollbar-$part.svg" 8 32 '0 28 8 4' 8 4 "$GRUB/scrollbar_${part}_s.png"
+done
+
+# --- Icons (D1 varanus-logos; user choice 2026-12-19) --------------------------------------
+# distributor-logo-varanus: the teal mark at 16-48 px and scalable, the head on its navy
+# plate (icon.svg) at 64 px and up. varanus-logo: the teal mark at every size.
+ICONS=$OUT/icons/hicolor
+sed "s/#c2d3df/$TEAL/" "$WORK/mark.svg" > "$WORK/mark-teal.svg"
+for s in 16 22 24 32 48 64 128 256 512; do
+  dir=$ICONS/${s}x${s}/apps
+  if ((s <= 48)); then logo=mark-teal; else logo=icon; fi
+  svg "icon-$s-a" "$s" "$s" "0 0 $s $s" "<image href=\"$logo.svg\" width=\"$s\" height=\"$s\"/>"
+  png "icon-$s-a" "$dir/distributor-logo-varanus.png"
+  svg "icon-$s-b" "$s" "$s" "0 0 $s $s" "<image href=\"mark-teal.svg\" width=\"$s\" height=\"$s\"/>"
+  png "icon-$s-b" "$dir/varanus-logo.png"
+done
+mkdir -p "$ICONS/scalable/apps"
+cp "$WORK/mark-teal.svg" "$ICONS/scalable/apps/distributor-logo-varanus.svg"
+cp "$WORK/mark-teal.svg" "$ICONS/scalable/apps/varanus-logo.svg"
+
+rm -rf "$WORK"
+echo "render: $(find "$OUT" -type f | wc -l) files in $OUT"

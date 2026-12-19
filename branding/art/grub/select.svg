@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- GRUB highlight of the selected entry, teal (navy text on it). branding/art/render cuts select_w, select_c and select_e from it; its height is the menu's item height. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
+  <rect width="48" height="32" rx="6" fill="#12a4bc"/>
+</svg>

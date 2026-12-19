@@ -3,31 +3,30 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, twenty-third session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 10 of 28). /opsx:apply: 2.4, `branding/art/render` (bash, awk,
-> `rsvg-convert` only; runs in `%build`). Plan: committed compositions in `branding/art/`
-> (`logo.svg` = head + wordmark + tagline in the reference frame, x 275.85-1396.75,
-> y 97.5-705.2; `background.svg` = navy + swoosh + hexagons, 1672×941; `grub.svg` =
-> background + wordmark at the top), each output a small wrapper SVG per size: background
-> `xMidYMid slice` (cover), logo in a nested 1672×941 `meet` frame (keeps its reference place).
-> Outputs: wallpapers at the D5 sizes; one 3840×2160 plain background (lock screen, SDDM);
-> GRUB 1920×1080 background plus `select_*`, `menu_*` and scrollbar pixmaps; Plymouth
-> watermark 800 px wide and teal throbber/animation frames (spinner ships 30 and 36, plus
-> `bullet`, `capslock`, `entry`, `keyboard`, `keymap-render`, `lock`); icons per the user's
-> choice. `--compare` (developer-only) writes the layers-over-reference difference and the mark
-> at 16-48 px, 1x and 2x, on dark and light. All placements and the user's choices (2026-12-19:
-> watermark 800 px, cover-and-crop aspects, head-on-navy-plate icons 64+ with the teal mark
-> below) are in docs/research/branding.md "All layers together and the render choices".
-> Done 2026-12-19 (twenty-second session): 2.3 (`branding/art/mark.svg`, four carved pieces;
-> the first blob version was rejected by the user as blurry; accepted 2026-12-19); all layers
-> checked together against the reference (only edges and deliberate changes differ).
-> Gotcha: `rsvg-convert` loads an `<image>` only from the SVG's own folder or below, so the
-> overlay copies the layers and `build-out/art-work/splash-src.png` into one work folder
-> (`build-out/art-cmp/`, with `all.svg`); `mix-blend-mode:difference` works in rsvg 2.63.4.
-> Rerun `branding/art/cut-layers` if `build-out/` is gone. `rsvg-convert` is on the host;
-> Inkscape only through `branding/art/inkscape`. Preview small icons at true size or render
-> them larger from the vector, never nearest-neighbor blown up (that is what looked blurry).
-> Don't raise Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
+> Next (2026-12-19, twenty-fourth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 11 of 28). /opsx:apply: 3.1, /new-package `branding/` ->
+> `varanus-branding` 0.1.0: copy `LICENSE` and `CC-BY-SA-4.0.txt` from `desktop-kde/`
+> (legal-file hook asks); `%prep` `cp -r %{_sourcedir}/art .` (`tools/local-build` packs
+> `art/` as `art.obscpio`, as the installer's `vendor-repos/`); `%build` `bash art/render out`;
+> `BuildRequires: rsvg-convert gawk hicolor-icon-theme`; `%check` the sizes (`file -b`); four
+> `%package -n` subpackages per design.md D1 with the rendered files. Theme configs and
+> scripts follow in 3.2-3.4. Open for 3.2: `keymap-render.png` (Tumbleweed's spinner draws it
+> from a font, 8495×50; does two-step work without it?). Open for 3.4/4.2: the SDDM
+> `Screenshot=` preview, and which package ships `logo/logo-1600.png` (Plasma splash, D7).
+> Done 2026-12-19 (twenty-third session): 2.4. `branding/art/render OUT` (bash, awk,
+> `rsvg-convert` only; about 10 s, 123 files; layout and sizes in docs/research/branding.md
+> "Render (task 2.4, 2026-12-19)"); `--compare OUT` writes the difference with the reference
+> and the icon sheets (needs `cut-layers` first). New sources: `logo.svg`, `background.svg`,
+> `icon.svg`, `plymouth/*.svg`, `grub/*.svg`. The GRUB wordmark is its own theme image
+> (design.md D4). The tools image now has `rsvg-convert` and gawk. The user checked every
+> preview 2026-12-19 (wallpapers, splash, GRUB mock, icons): accepted. Current outputs:
+> `build-out/art-render/`, `build-out/art-cmp2/compare/`; Tumbleweed's spinner theme files in
+> `build-out/spinner-ref/`.
+> Gotcha: `rsvg-convert` loads an `<image>` only from the SVG's own folder or below (the
+> render copies the layers into `OUT/.work/`). Rerun `branding/art/cut-layers` if `build-out/`
+> is gone. Inkscape only through `branding/art/inkscape`. Preview small icons at true size or
+> render them larger from the vector, never nearest-neighbor blown up. Don't raise
+> Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
 > Look VM (stopped): its overlay has test users (`wlnf`, `wvendor`, `wsddm`, `wl2`), the `VTest`
 > wallpaper, a `vtest` SDDM theme with `Current=vtest`, a `vtest` GRUB theme and
 > `GRUB_TIMEOUT=-1`: reset it before reuse (`qemu-img create -f qcow2 -b

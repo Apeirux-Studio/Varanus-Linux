@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Varanus OS background: navy, the swooshes and the hexagon field, no logo (design.md D2,
+     task 2.4). The frame is the 1672x941 splash reference; branding/art/render covers any
+     screen with it (preserveAspectRatio="xMidYMid slice"). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+  <rect width="1672" height="941" fill="#060b12"/>
+  <image href="swoosh.png" x="0" y="0.25" width="1672" height="940.5" preserveAspectRatio="none"/>
+  <image href="hexagons.svg" x="0" y="0" width="1672" height="941"/>
+</svg>

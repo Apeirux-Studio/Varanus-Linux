@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Plymouth lock icon left of the password field (two-step lock.png). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="35" height="34" viewBox="0 0 35 34">
+  <rect x="1" y="1" width="33" height="32" rx="6" fill="#1a2836" stroke="#12a4bc" stroke-width="2"/>
+  <path d="M 13,15 V 12 A 4.5,4.5 0 0 1 22,12 V 15" fill="none" stroke="#dae4ec" stroke-width="2.4"/>
+  <rect x="10.5" y="15" width="14" height="10" rx="1.5" fill="#dae4ec"/>
+</svg>

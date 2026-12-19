@@ -14,7 +14,7 @@
 
 - [x] 2.1 (user OK) Install the art tools on the host or in a throwaway container: Real-ESRGAN (ncnn-vulkan release), Inkscape, an OFL display font for the tagline. Verify the versions and licenses are in docs/research/branding.md
 - [x] 2.2 `branding/art/head.png` and `swoosh.png` (design.md D2): cut from `docs/branding/splash-2026-12.webp`, upscaled 4× with `realesrgan-x4plus`, cleaned (alpha edge, amber eye, logo area of the swoosh filled with navy). Verify by eye at 100% in a 3840×2160 render, and that the exact commands are in the research note
-- [ ] 2.3 `branding/art/wordmark.svg`, `tagline.svg` (outlines), `mark.svg`, and `make-hexagons.py` → `hexagons.svg`. Verify by an overlay render against the reference at the same scale (`branding/art/render --compare`) and by `mark.svg` rendered at 16, 24, 32 and 48 px, with each size readable by eye
+- [x] 2.3 `branding/art/wordmark.svg`, `tagline.svg` (outlines), `mark.svg`, and `make-hexagons.py` → `hexagons.svg`. Verify by an overlay render against the reference at the same scale (`branding/art/render --compare`) and by `mark.svg` rendered at 16, 24, 32 and 48 px, with each size readable by eye
 - [ ] 2.4 `branding/art/render`: the compositions (`logo.svg`, `wallpaper.svg` per aspect, `background.svg`, `grub.svg`) and every PNG size from design.md D1, D3, D4, D5, with `rsvg-convert` only. Verify that it runs in the tools container from a clean tree, that `tools/check branding/` passes (shellcheck or ruff), and that no rendered PNG is committed
 
 ## 3. `varanus-branding` package

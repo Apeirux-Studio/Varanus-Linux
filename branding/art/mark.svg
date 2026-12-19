@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<!-- Varanus OS mark: the simplified lizard head for 16 to 48 px (design.md D2, task 2.3).
+     Drawn by hand from the gray one-color head on docs/branding/concept-2026-12.png, in that
+     sheet's pixels (the head spans about x 634-834, y 266-378), with the brow, snout and
+     carved style of branding/art/head.png. Four solid pieces with gaps of 6 to 9 px: the head
+     (mouth open at the snout, eye), the neck, the upper fin, and the lower fin running into
+     the strip under the neck. The view box is the square around it. One color; a composition
+     may change the fill. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="214" viewBox="626 218 214 214">
+  <g fill="#c2d3df" fill-rule="evenodd">
+    <path id="head" d="M 729,266.6 C 748,265 764,267.5 772,270.5 L 815,287.5
+             C 824,291.5 830,297 831,303 L 831,304.5
+             C 812,304.5 780,300 752,296.3 C 745,295.4 740,294.5 736,292.5
+             C 746,297 762,300.5 790,305.5 C 808,308.5 822,309 829.5,309.5
+             C 830,314 825,318 812,320 L 786,323.5
+             C 776,326 770,330 767,337
+             C 749,329 732,320 727,308 C 722,295 724,280 729,266.6 Z
+             M 759,278 C 765,276 773,279 778,286.5 C 770,287.5 763,285 759,278 Z"/>
+    <path id="neck" d="M 703,276 C 709,272 715,269.5 722,268
+             C 716,282 713,300 719,314 C 727,330 744,339 762,345
+             C 763,349 766,351 770,353 L 797,367
+             C 776,362 750,354 728,347 C 710,341 696,338 689,332
+             C 680,322 682,302 689,291 C 694,283 698,279 703,276 Z"/>
+    <path id="upper-fin" d="M 640,334 C 651,309 670,286 696,275 C 682,289 673,302 669,316
+             C 659,319 648,326 640,334 Z"/>
+    <path id="lower-fin" d="M 634,369 C 645,349 658,333 672,322 C 674,333 679,340 688,345
+             C 712,353 760,367 808,378 C 762,374 722,364 700,357 C 680,350 655,352 634,369 Z"/>
+  </g>
+</svg>

@@ -283,6 +283,56 @@ at (1473.5, 108), lines about 2.5 px, teal `#00c4e2`. The brightness peaks near
 (1525, 190) at about 69 % and halves about 125 px out; a radial mask (1.1× taller than wide)
 fades it to nothing at 480 px. The reference's lines are embossed; ours are plain.
 
+Mark (`branding/art/mark.svg`, drawn by hand 2026-12-18 and 2026-12-19): the gray one-color
+head on `docs/branding/concept-2026-12.png` (sheet pixels, about x 634-834, y 266-378), redrawn
+as four solid pieces with gaps of 6 to 9 px: head, neck (the light stripe behind it merged in),
+upper fin, and lower fin running into the strip under the neck. The brow corner, straight
+snout slope and slanted eye follow `branding/art/head.png`. The mouth is part of the head's
+outline and opens at the snout.
+- First try (2026-12-18): one head-and-neck blob with thin inner cuts (eye dot, mouth, a cut
+  behind the jaw). The user found it blurry and low quality: soft and round at large sizes, and
+  the inner cuts fall between pixels at small sizes. A mouth cut drawn past the outline with
+  `fill-rule="evenodd"` also left a sliver at the snout (outside plus inside the cut = filled).
+- Cutting the head from the neck all the way through, so every piece ends in sharp points like
+  the fins, is what made it read as the reference's carved style.
+- The reference head itself, scaled down, is mush below 48 px (too many inner lines).
+- The mark is wide (200 × 112): in a square icon it fills 56 % of the height.
+- Checked by eye at 16, 24, 32 and 48 px, at 1x and 2x, on dark `#161921` (fill `#c2d3df`) and
+  light `#eff0f1` (fill `#2a3a48`); accepted by the user 2026-12-19. At 16 px at 1x it is a
+  small head shape; the eye and gaps show from 24 px.
+
+## All layers together and the render choices (task 2.4, 2026-12-19)
+
+Layer placement in the 1672×941 reference frame, checked by composing all layers with
+`rsvg-convert` (`build-out/art-cmp/all.svg`) and taking the difference with
+`build-out/art-work/splash-src.png`. Only thin edges differ, plus the deliberate changes (no
+progress bar or dots, plain hexagons, the respaced A-R-A-N):
+- `swoosh.png`: x 0, y 0.25, 1672 × 940.5 (3840×2160 is the reference scaled by 2.2967 and
+  cropped in height).
+- `hexagons.svg`: the frame itself (0, 0, 1672 × 941).
+- `head.png`: x 410, y 97.5, 786.25 × 362. `cut-layers` crops (410, 85, 800×380) at 4× and
+  trims it; the trim box from `build-out/art-work/head-alpha-x4.png` is (0, 50, 3145 × 1448)
+  at 4×, and 1448 × 1600 / 3145 = 736.7 matches the stored 737 px height.
+- `wordmark.svg`: x 275.85, y 465.268, 1120.896 × 194.544 (its view box times 1.008 from
+  axis 836.5, top 469.3). `tagline.svg`: x 433.3, y 670.9, 806.4 × 34.272.
+- The full logo (head, wordmark, tagline) spans x 275.85-1396.75, y 97.5-705.2.
+- `rsvg-convert` 2.63.4 draws an SVG embedded with `<image>` as vectors: sharp at 2×.
+
+Choices (user, 2026-12-19):
+- Plymouth watermark: the full logo 800 px wide (about 434 px tall) for a 1920×1080 screen.
+- Wallpapers at 16:10, 21:9 and 4:3: the background covers the screen and is cropped
+  (`preserveAspectRatio="xMidYMid slice"`); the logo keeps its place in the 16:9 frame,
+  contained (`meet`), so it is never cut or stretched.
+- Logo icons: `distributor-logo-varanus` is the full-color head on a navy rounded plate at
+  64-512 px and the mark in teal at 16-48 px (and scalable); `varanus-logo` is the mark alone
+  at every size. Open for 3.4 (inferred, check in 5.1): a scalable mark in
+  `distributor-logo-varanus` may be picked over the head at sizes between the fixed ones.
+
+Tumbleweed's `plymouth-theme-spinner` (22.02.122+94, read 2026-12-19 with `tools/tw-pkg
+files`) ships `throbber-0001..0030.png`, `animation-0001..0036.png`, `bullet.png`,
+`capslock.png`, `entry.png`, `keyboard.png`, `keymap-render.png`, `lock.png` and
+`spinner.plymouth`.
+
 ## GRUB theme fonts and Secure Boot (task 1.5, 2026-12-18)
 
 Run it yourself (look VM running on a reset overlay): `tests/branding/vm-grub-theme.sh`.

@@ -3,24 +3,30 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-18, twenty-second session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 9 of 28). /opsx:apply: finish 2.3 (`mark.svg`), then 2.4
-> (`branding/art/render`, including the `--compare` overlay that 2.3's check names).
-> In progress: 2.3. Done 2026-12-18 (twenty-first session): `branding/art/wordmark.svg` (by
-> hand), `tagline-src.svg` + `make-tagline` -> `tagline.svg` (Saira width 125, weight 400;
-> Exo 2 was too narrow), `make-hexagons.py` -> `hexagons.svg`; fits and choices in
-> docs/research/branding.md "Wordmark, tagline and hexagons". Left: `mark.svg`, the small mark
-> for 16-48 px, from the gray one-color head on `docs/branding/concept-2026-12.png` (about x
-> 630-840, y 258-383), checked by eye at 16, 24, 32, 48 px; then tick 2.3. Frames: the wordmark
-> and tagline use units with VARANUS cap height 100 (place them in the reference with
-> `translate(836.5,469.3) scale(1.008)`; wordmark box x -556 y -4 w 1112 h 193, tagline
-> viewBox -400 200 800 34); hexagons use the 1672×941 reference pixels, like `swoosh.png`.
-> Not yet checked: all layers together (swoosh, hexagons, head, wordmark, tagline).
+> Next (2026-12-19, twenty-third session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 10 of 28). /opsx:apply: 2.4, `branding/art/render` (bash, awk,
+> `rsvg-convert` only; runs in `%build`). Plan: committed compositions in `branding/art/`
+> (`logo.svg` = head + wordmark + tagline in the reference frame, x 275.85-1396.75,
+> y 97.5-705.2; `background.svg` = navy + swoosh + hexagons, 1672×941; `grub.svg` =
+> background + wordmark at the top), each output a small wrapper SVG per size: background
+> `xMidYMid slice` (cover), logo in a nested 1672×941 `meet` frame (keeps its reference place).
+> Outputs: wallpapers at the D5 sizes; one 3840×2160 plain background (lock screen, SDDM);
+> GRUB 1920×1080 background plus `select_*`, `menu_*` and scrollbar pixmaps; Plymouth
+> watermark 800 px wide and teal throbber/animation frames (spinner ships 30 and 36, plus
+> `bullet`, `capslock`, `entry`, `keyboard`, `keymap-render`, `lock`); icons per the user's
+> choice. `--compare` (developer-only) writes the layers-over-reference difference and the mark
+> at 16-48 px, 1x and 2x, on dark and light. All placements and the user's choices (2026-12-19:
+> watermark 800 px, cover-and-crop aspects, head-on-navy-plate icons 64+ with the teal mark
+> below) are in docs/research/branding.md "All layers together and the render choices".
+> Done 2026-12-19 (twenty-second session): 2.3 (`branding/art/mark.svg`, four carved pieces;
+> the first blob version was rejected by the user as blurry; accepted 2026-12-19); all layers
+> checked together against the reference (only edges and deliberate changes differ).
 > Gotcha: `rsvg-convert` loads an `<image>` only from the SVG's own folder or below, so the
 > overlay copies the layers and `build-out/art-work/splash-src.png` into one work folder
-> (this session: `build-out/art-cmp/`); `mix-blend-mode:difference` works in rsvg 2.63.4.
+> (`build-out/art-cmp/`, with `all.svg`); `mix-blend-mode:difference` works in rsvg 2.63.4.
 > Rerun `branding/art/cut-layers` if `build-out/` is gone. `rsvg-convert` is on the host;
-> Inkscape only through `branding/art/inkscape`.
+> Inkscape only through `branding/art/inkscape`. Preview small icons at true size or render
+> them larger from the vector, never nearest-neighbor blown up (that is what looked blurry).
 > Don't raise Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
 > Look VM (stopped): its overlay has test users (`wlnf`, `wvendor`, `wsddm`, `wl2`), the `VTest`
 > wallpaper, a `vtest` SDDM theme with `Current=vtest`, a `vtest` GRUB theme and

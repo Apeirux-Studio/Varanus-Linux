@@ -39,19 +39,20 @@ Verified by: not yet (VM screenshots at 1024×768, 1920×1080, 2560×1080 and 38
 - **WHEN** the system boots on a 3840×2160 screen at a device scale of 1
 - **THEN** the logo's edges are as sharp as on a 1920×1080 screen, at the same size in pixels
 
-### Requirement: Disk password on the splash
-When the root file system is encrypted, the splash SHALL ask for the password with a field
-under the logo, and the typed password SHALL unlock the disk. A wrong password SHALL let the user
-try again.
-Verified by: not yet (needs an encrypted install in the VM test, design.md D8).
+### Requirement: Disk password at boot
+When the root file system is encrypted (Agama's layout, with `/boot` inside it), GRUB SHALL ask
+for the password once, before its menu, and that password SHALL unlock the disk for the whole
+boot: the splash SHALL NOT ask again. A wrong password SHALL let the user try again.
+Verified by: `ENCRYPT=1` in tests/installer/agama-vm-test.sh, 187 pass, 0 fail, 2026-12-20
+(docs/research/branding.md "VM tests from the published repos").
 
 #### Scenario: Encrypted root
 - **WHEN** a system installed with an encrypted root file system boots
-- **THEN** the splash shows a password field, and the correct password continues the boot to the login screen
+- **THEN** GRUB asks for the password before the Varanus boot menu, and after the correct password the menu and the splash follow with no password field, and the boot continues to the login screen
 
 #### Scenario: Wrong password
-- **WHEN** the user types a wrong password
-- **THEN** the splash asks again
+- **WHEN** the user types a wrong password at GRUB's prompt
+- **THEN** GRUB asks again
 
 ### Requirement: Shutdown and update screens
 The splash SHALL show the Varanus logo during shutdown and reboot, and during an offline update

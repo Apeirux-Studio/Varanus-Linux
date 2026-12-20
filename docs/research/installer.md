@@ -419,6 +419,20 @@ Cause, checked with `osc log` and `osc cat -r 47|48 openSUSE:Factory agama-insta
 - Build15.3 (2026-12-17, varanus-installer 0.2.6-5.1, the build in `:Core` now) stays
   published.
 
+Fixed 2026-12-20 by carrying Factory r48's kiwi changes into ours, once the snapshot had
+Agama 26 (`tools/tw-pkg info agama-autoyast-schema`: 26-1.1; `agama` 26+0.27cf40837-61.1). No
+pin was needed: the gap lasted from 2026-12-18 to at most 2026-12-20.
+- `images/agama-installer.kiwi`: `agama-autoyast-schema` for `yast2-schema`, `brltty` in the
+  base list, Orca, `at-spi2-core`, `speech-dispatcher` (+ `-module-espeak`), `alsa`,
+  `alsa-utils` and `alsa-ucm-conf` in the kiosk list (no `arch=`: our file is x86_64 only).
+  The package names left that differ from Factory's file are the ones its header lists.
+- Pushed with `tools/push-images` (`:Images` r3); ISO Build4.1 succeeded. Its `.packages`
+  has agama 26+0.27cf40837, `agama-autoyast-schema` 26, `brltty` 6.9.1, `orca` 51.2, no
+  `yast2-schema`, and varanus-installer 0.2.6-5.1.
+- So the window repeats with each Agama release Factory accepts before the snapshot. Check:
+  when an ISO rebuild fails in `config.sh`, compare `osc log openSUSE:Factory agama-installer`
+  with the snapshot's `agama` version before changing anything.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

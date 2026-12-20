@@ -3,20 +3,26 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-20, thirty-third session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 22 of 28). Two choices for the user (asked 2026-12-19, not answered):
-> 1. Task 5.3's VM runs: on the published Build15.3 ISO now (varanus-installer 0.2.6-5.1, the
->    same as `:Core`; local copy `build-out/vm/varanus-iso/15.3/`), or wait for a fixed ISO.
->    Runs: `MIRROR=1 ISO=build-out/vm/varanus-iso/15.3/*.iso tests/installer/agama-vm-test.sh`,
->    then with `SECUREBOOT=0`, then `ENCRYPT=1`. Mirror refreshed 2026-12-19 (has base 0.8.0,
->    desktop-kde 0.4.0-3.1, the branding packages).
-> 2. The ISO build fix (docs/research/installer.md "ISO rebuild fails while Factory's Agama is
->    ahead of the snapshot"). Recommended: pin `images/_link` to the Factory revision that
->    matches the snapshot (r47, Agama 25), and move the pin with a kiwi re-sync when the snapshot
->    gets Agama 26 (decisions.md "ISO sources" change via /decide; `rev=` on a link unverified;
->    push is an OBS write). Or port the Agama 26 kiwi changes now (keep `yast2-schema`), or wait.
-> In progress: 5.3. Rebuild requested 2026-12-19 (user OK), failed in `config.sh` on
-> `/etc/brltty.conf`; Build15.3 still published.
+> Next (2026-12-21, thirty-fourth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 23 of 28).
+> 1. Task 5.4 in the look VM (`build-out/vm/look/`, `. build-out/vm/look/env.sh`, `up`,
+>    `login.sh` helpers; method as docs/research/desktop-look.md "Scenarios by hand"): admin's
+>    own Plymouth theme (`plymouth-set-default-theme -R spinner`), own `GRUB_THEME`, own SDDM
+>    theme; user's own wallpaper and own splash (Breeze, None). Then `zypper dup` from a local
+>    repo with `varanus-branding` and `varanus-desktop-kde` rebuilt at a higher release (local
+>    builds are `-0` in `build-out/branding/`, `build-out/desktop-kde/`; find how to raise the
+>    release). Results in docs/research/branding.md.
+> 2. Task 5.5 (user action): the splash on an NVIDIA system, splash, GRUB and wallpaper on a
+>    real 4K screen; then group 6 (Verified-by lines, docs/branding/README.md, system-config).
+> Done 2026-12-20 (thirty-third session): 5.3. Tumbleweed got Agama 26, so no pin: Factory
+> r48's kiwi packages ported (`agama-autoyast-schema` for `yast2-schema`, `brltty`, Orca,
+> speech-dispatcher, ALSA), pushed (`:Images` r3), ISO Build4.1 built
+> (`build-out/vm/varanus-iso/4.1/`). VM runs from the published repos: Secure Boot 178 pass,
+> `SECUREBOOT=0` 122 pass, `ENCRYPT=1` 187 pass, every shot checked (docs/research/branding.md
+> "VM tests from the published repos"). User choice: on an encrypted install GRUB asks for the
+> password once (plain text, before its theme) and the splash doesn't ask; spec requirement now
+> "Disk password at boot", `boot_check` types it at GRUB. How the initrd gets the key is
+> unknown (crypttab `none`, no key file). Roadmap follow-up "Encrypted boot look".
 > Done 2026-12-19 (thirty-second session): 5.2. All 14 `:Core` packages built and published:
 > `varanus-branding` 0.1.0 (grub2-, plymouth-branding-varanus, `varanus-logos`,
 > `varanus-wallpapers`), `varanus-base` 0.8.0, `varanus-desktop-kde` 0.4.0-3.1.
@@ -666,6 +672,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       GRUB theme). Art: the AI-generated images, rebuilt in layers for 4K, `CC-BY-SA-4.0`
       (decisions.md "Branding art", 2026-12-18). Needs on the host or in a container: an AI
       upscaler (Real-ESRGAN), Inkscape or potrace, an OFL display font (install with the user's OK)
+- [ ] Encrypted boot look: on an encrypted install (Agama's layout, `/boot` inside the encrypted
+      root) GRUB asks for the disk password as plain text over the firmware logo, before it can
+      read its theme, and the splash never asks (user chose to keep this layout, 2026-12-20;
+      add-branding spec "Disk password at boot"). Options for a later change: a separate
+      unencrypted `/boot` so Plymouth asks, or a BLS/systemd-boot setup with TPM unlock
 - [ ] Release package
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

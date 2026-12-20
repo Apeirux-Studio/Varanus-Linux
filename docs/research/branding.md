@@ -663,3 +663,42 @@ eye.
   as blue. The splash was drawn; QEMU's VGA showed it with the wrong byte order (the next run
   had the right colors). VM only, not a Varanus problem; `reboot_installed` then finds no navy
   frame.
+
+## VM tests from the published repos (task 5.3, 2026-12-20)
+
+ISO Build4.1 (`:Images` r3, the kiwi file with Factory r48's Agama 26 packages,
+docs/research/installer.md "ISO rebuild fails while Factory's Agama is ahead of the snapshot";
+varanus-installer 0.2.6-5.1, agama 26+0.27cf40837), downloaded to
+`build-out/vm/varanus-iso/4.1/` (sha256 OK). Packages from the published `:Core` repos only,
+through the mirror (refreshed 2026-12-19: `varanus-branding` 0.1.0, `varanus-base` 0.8.0,
+`varanus-desktop-kde` 0.4.0-3.1); no `LOCAL_RPMS`.
+`MIRROR=1 ISO=build-out/vm/varanus-iso/4.1/*.iso tests/installer/agama-vm-test.sh`, then with
+`SECUREBOOT=0`, then with `ENCRYPT=1`. Logs `build-out/vm/varanus-iso/4.1/run*.log`, shots in
+`build-out/vm/agama-run`, `-nosb` and `-enc`; every CHECK shot looked at.
+
+| Run | Boots | Result |
+|---|---|---|
+| Secure Boot on | kernel-default, then kernel-cachyos after the MOK reboot | 178 pass, 0 fail |
+| `SECUREBOOT=0` | kernel-cachyos, then a reboot to the login screen | 122 pass, 0 fail |
+| `ENCRYPT=1` (LUKS2 on `/`, Secure Boot on) | kernel-default with a wrong password first, then kernel-cachyos | 187 pass, 0 fail |
+
+- Every boot: the themed GRUB menu (8 entries), the Varanus splash with its spinner, the
+  `varanus` SDDM theme, the Plasma splash, wallpaper, lock screen and About logo. GRUB's
+  entries and the About page say "openSUSE Tumbleweed" (os-release, out of scope).
+- Encrypted root, as Agama lays it out (`/boot` inside the encrypted btrfs root): GRUB asks
+  for the passphrase (`Enter passphrase for hd0,gpt2 (<uuid>):`) as plain text over the
+  firmware logo, before it can read its theme. A wrong one gives `Invalid passphrase.` and the
+  prompt again. After it the menu and splash are themed, and the splash never shows a password
+  field (prompt pixels 0 on every frame). systemd-cryptsetup then unlocks root with no prompt
+  (`Set cipher aes, mode xts-plain64, key size 512 bits`, `Finished Cryptography Setup for
+  root`). `/etc/crypttab`: `root UUID=<uuid> none x-initrd.attach`, so no key file. How the
+  initrd gets the key is not established (nothing in the serial log or the unit's journal).
+- The first `ENCRYPT=1` run followed the old spec (the splash asks): it waited for a field that
+  never came, and the passwords it typed at the end went to SDDM and logged the user in, so
+  the greeter checks failed too (7 fails, `run3-enc-splash-expected.log`). The user chose to
+  keep Agama's layout, with GRUB asking (2026-12-20); the spec is now "Disk password at boot"
+  and `boot_check` types the password at GRUB. A second run also checked for a key file in
+  crypttab and the initrd (2 fails, `run3-enc-keyfile-check.log`); that check now only logs
+  crypttab. Roadmap follow-up: "Encrypted boot look".
+- `ENCRYPT=1` NOTE on both boots: one `xdg-desktop-portal-kde` core dump with no display after
+  a logout, the known case (docs/research/brave.md "Dock, links and logout").

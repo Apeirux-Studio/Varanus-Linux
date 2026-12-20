@@ -48,7 +48,7 @@
 - [x] 4.4 `look-check.sh` and `agama-vm-test.sh`:
   - QMP screenshots of the GRUB menu, splash and login screen during boot;
   - the new user's wallpaper, lock screen, splash and launcher settings, and screenshots of the desktop, lock screen and About page;
-  - `ENCRYPT=1` (encrypted root, password typed at the splash, a wrong one first);
+  - `ENCRYPT=1` (encrypted root, password typed at GRUB's prompt, a wrong one first; the splash doesn't ask: changed 2026-12-20, design.md D8);
   - `SCREEN=WxH`.
 
   Verify by `bash -n`, `tools/check tests/`, and a dry run against the look VM
@@ -57,7 +57,7 @@
 
 - [x] 5.1 Look VM from the `build-out/` RPMs before pushing: install `varanus-branding`'s packages and the new `varanus-base` and `varanus-desktop-kde`, then reboot. Verify by screenshots: GRUB, splash, login, Plasma splash, desktop, lock screen and About page, at 1024×768, 1920×1080, 2560×1080 and 3840×2160. Results in the research note; fix and rebuild before 5.2
 - [x] 5.2 (user OK) `obs/packages/varanus-branding.meta.xml`, the workflow step, and pushing `varanus-branding`, `varanus-base` and `varanus-desktop-kde`. Verify all three build and publish in `:Core`
-- [ ] 5.3 (user OK) Request an ISO rebuild (roadmap "ISO rebuilds"). Verify `tests/installer/agama-vm-test.sh` from the published repos passes three runs: Secure Boot on (both kernels), `SECUREBOOT=0`, and `ENCRYPT=1`
+- [x] 5.3 (user OK) Request an ISO rebuild (roadmap "ISO rebuilds"). Verify `tests/installer/agama-vm-test.sh` from the published repos passes three runs: Secure Boot on (both kernels), `SECUREBOOT=0`, and `ENCRYPT=1`
 - [ ] 5.4 VM by hand: the "admin's choice" and "user's choice" scenarios (own GRUB theme, own Plymouth theme, own wallpaper, own splash, own login theme), each followed by a `zypper dup` with a rebuilt package of a higher release. Verify each choice stays, with results in the research note
 - [ ] 5.5 (hardware) The splash on an NVIDIA system with `varanus-nvidia`, and the splash, GRUB and wallpaper on a real 4K screen. Verify each by the user's report in the research note, or marked "not yet"
 

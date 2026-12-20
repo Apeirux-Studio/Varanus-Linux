@@ -224,8 +224,10 @@ a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasm
 - `tests/installer/agama-vm-test.sh`:
   - QMP screenshots during boot: GRUB menu, splash, login screen. Secure Boot on (kernel-default
     and kernel-cachyos) and off.
-  - A new `ENCRYPT=1` mode (an encrypted root in the Agama profile) types the password at the
-    splash.
+  - A new `ENCRYPT=1` mode (an encrypted root in the Agama profile) types the password at
+    GRUB's prompt, a wrong one first, and checks that the splash doesn't ask again (user,
+    2026-12-20; the first real run found that GRUB asks and the initrd unlocks root without
+    a prompt, docs/research/branding.md "VM tests from the published repos").
   - `SCREEN=WxH` boots the installed VM at 1024×768, 1920×1080, 2560×1080 and 3840×2160.
 - `look-check.sh`: the wallpaper, lock screen, splash and launcher settings of the new user; the
   About page file; screenshots of the desktop and the lock screen.

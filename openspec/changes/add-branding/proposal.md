@@ -13,8 +13,9 @@ AI-generated Varanus art, rebuilt in layers so it stays sharp up to 4K (docs/dec
 ## What Changes
 
 - **Boot splash:** Plymouth shows the full Varanus logo (lizard, wordmark, tagline) centered
-  on navy, with a small teal spinner below it (user, 2026-12-18). It also asks for a disk
-  password and shows shutdown and offline updates. It has no progress bar and no live text.
+  on navy, with a small teal spinner below it (user, 2026-12-18). It also shows shutdown and
+  offline updates. On an encrypted install GRUB asks for the disk password before its menu,
+  and the splash doesn't ask again (user, 2026-12-20). It has no progress bar and no live text.
 - **Boot menu:** GRUB on an installed system uses a Varanus theme: navy background, the
   wordmark, a menu list that fits every kernel in the flat layout. A plain-text menu is the
   fallback where the theme can't load.
@@ -39,7 +40,7 @@ AI-generated Varanus art, rebuilt in layers so it stays sharp up to 4K (docs/dec
 
 ### New Capabilities
 - `boot-branding`: what the user sees from the boot menu to the login screen, on any desktop:
-  the themed GRUB menu, the Plymouth splash and its password and shutdown screens.
+  the themed GRUB menu, the disk password at boot, the Plymouth splash and its shutdown screens.
 
 ### Modified Capabilities
 - `desktop-kde`: "Graphical login into Plasma" names the Breeze login screen; it becomes the

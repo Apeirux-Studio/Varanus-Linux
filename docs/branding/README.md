@@ -1,7 +1,8 @@
-# Branding concept (reference only)
+# Varanus branding art
 
-Both images are references for the branding change. They are not shipped, and no package
-or image may use them directly.
+The shipped art is rebuilt in layers in `branding/art/` and rendered when `varanus-branding`
+builds ("Layers" below). The two concept images here are references only: they are not
+shipped, and no package or image may use them directly.
 
 - `concept-2026-12.png` (1536×1024, saved 2026-12-17): the logo and Plymouth splash concept
   sheet. It shows the full logo with the tagline "Engineered for performance.", a horizontal
@@ -44,18 +45,46 @@ teal for the accent.
 - No live text. Plymouth draws text with the font in the initrd, so the tagline, if kept, is
   part of the logo image, and "Initializing system..." is dropped.
 - States the mock lacks: password prompt (encrypted disk), shutdown/reboot, offline update.
-- The swoosh background is drawn for 3:2. It must not crop or stretch on 16:9, ultrawide
-  and 4K: make it a separate layer, or use plain navy with the logo centered.
+- The swoosh background is drawn for 3:2. It must not crop or stre## Layers (design.md D2)
 
-## Before any asset ships
+All in `branding/art/`, committed:
 
-- Rebuild in layers (decisions.md "Branding art"): wordmark, tagline and hexagons as SVG
-  geometry (the wordmark's "A" has no crossbar, so outlines, not a font); the lizard head
-  upscaled and cleaned (about 800 px wide in the splash, about 300 px on the sheet); the
-  swoosh as its own background layer.
-- A simplified mark for 16–48 px (start-menu icon, favicon, tray); the detailed head does
-  not read at that size. The gray variant is the closest starting point.
-- License: artwork is `CC-BY-SA-4.0` (README.md "License"), covering whatever copyright
-  exists in it. Copyright in AI-generated images is doubtful (see "Origin"); the name and
-  logo are protected by TRADEMARKS.md. Decided 2026-12-18 (docs/decisions.md "Branding art"):
-  ship this art, rebuilt in layers for 4K, rather than wait for a human redraw.
+| Layer | What | Made by (developer only) |
+|---|---|---|
+| `head.png` | the lizard head, 1600×737, edges filled, hexagon lines removed | `cut-layers` (Real-ESRGAN 4× from `splash-2026-12.webp`, `fill-holes.py`) |
+| `swoosh.png` | the swoosh background, 3840×2160, logo area navy | `cut-layers` |
+| `wordmark.svg` | "VARANUS", "OS" and the side rules as geometry (the "A" has no crossbar) | drawn by hand |
+| `tagline.svg` | "ENGINEERED FOR PERFORMANCE." as outlines (Saira, OFL) | `make-tagline` from `tagline-src.svg` |
+| `hexagons.svg` | the fading hexagon pattern | `make-hexagons.py` |
+| `mark.svg` | the simplified mark for 16 to 48 px (launcher) | drawn by hand |
+
+Compositions: `logo.svg` (head, wordmark, tagline) and `background.svg` (navy, swoosh, hexagons)
+in the 1672×941 reference frame, `icon.svg` (the head on a navy plate), `sddm-preview.svg`, and
+the small UI images in `plymouth/` and `grub/`. License: `CC-BY-SA-4.0` (`branding/LICENSE`).
+
+## Re-render
+
+- `branding/art/render OUT` writes every PNG (wallpapers at each size, the lock and login
+  background, the splash watermark and spinner, the GRUB theme, icons) with only bash, awk and
+  `rsvg-convert`; it is what the package's `%build` runs. In the tools container:
+  `tools/tw bash -c 'branding/art/render /work/build-out/art-render'`. About 10 s, 123 files.
+- `branding/art/render --compare OUT` (on the host, after `cut-layers`) also writes a comparison with the
+  reference and icon sheets to `OUT/compare/`.
+- Changing a raster layer: `branding/art/get-tools` once (Real-ESRGAN, fonts, the `varanus-art`
+  Inkscape image), then `branding/art/cut-layers`; Inkscape only through `branding/art/inkscape`.
+  `rsvg-convert` loads an `<image>` only from the SVG's own folder or below.
+- Check small icons at their real size, or rendered larger from the vector, never blown up
+  pixel by pixel. Then `tools/local-build branding` (its `%check` checks every image's size and
+  that it is truecolor).
+
+Sizes, render choices and test results: docs/research/branding.md.
+
+## Splash choice (design.md D3)
+
+A Plymouth `two-step` theme, as Tumbleweed's spinner: the full logo as the watermark on plain
+navy with a teal spinner, no progress bar. two-step already draws the password, message,
+shutdown, reboot and offline-update screens. It draws the watermark at its own pixel size, sized
+for 1920×1080: a 4K screen at device scale 1 shows it sharp at half the relative size, one at
+scale 2 (above 160 DPI) at the 1080p size, a little soft (accepted 2026-12-18). The swooshes stay
+off the boot splash, since two-step tiles a background image rather than scaling it. Rejected: a
+`script` theme (every screen to write and test), `bgrt` (shows the firmware's logo).

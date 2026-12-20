@@ -702,3 +702,81 @@ through the mirror (refreshed 2026-12-19: `varanus-branding` 0.1.0, `varanus-bas
   crypttab. Roadmap follow-up: "Encrypted boot look".
 - `ENCRYPT=1` NOTE on both boots: one `xdg-desktop-portal-kde` core dump with no display after
   a logout, the known case (docs/research/brave.md "Dock, links and logout").
+
+## Admin's and user's choices across an update (task 5.4, 2026-12-20)
+
+By hand in the look VM (`build-out/vm/look/`, 1280×800, `SB=0`; the 5.1 overlay with
+`varanus-branding` 0.1.0-0, `varanus-desktop-kde` 0.4.0-0, `varanus-base` 0.8.0-0). Helpers:
+`env.sh`, `login.sh`, and `ownboot.sh` there (`ownboot NAME`: reboot with shots of GRUB, the
+boot and the login screen; `loginshots NAME USER`: an SDDM login with a shot every 0.4 s).
+Shots in `build-out/vm/look/own/` (`*-sheet.png` are contact sheets); every sheet looked at.
+
+The update: both packages rebuilt at release 5 with obs-build's `--release`
+(`tools/local-build branding -- --release 5`, then `tools/local-build desktop-kde -- --release 5
+--repository /work/build-out/branding`; RPMs in `build-out/rel5/`, the `-0` builds kept in
+`build-out/rel0/` and copied back to `build-out/branding/` and `build-out/desktop-kde/`). Served
+as a repo (`createrepo_c`, `python3 -m http.server` on port 8089, the VM's `varanus-local`), then
+`zypper -n --no-gpg-checks dup --from varanus-local`: 7 packages from `-0` to `-5`, rc 0,
+`rpm -V` clean. The same files as before (only the release changed), so this tests that an
+update doesn't reset a choice, not a changed Varanus wallpaper.
+
+Choices made before the update:
+
+| Who | Choice | How |
+|---|---|---|
+| admin | GRUB theme | `zypper in grub2-theme-breeze`; `GRUB_THEME="/boot/grub2/themes/breeze/breeze/theme.txt"` in `/etc/default/grub` (the package nests its theme one folder down); `grub2-mkconfig -o /boot/grub2/grub.cfg` |
+| admin | splash theme | `zypper in plymouth-theme-spinner`; `plymouth-set-default-theme -R spinner` |
+| admin | login theme | `/etc/sddm.conf.d/kde_settings.conf` with `[Theme] Current=breeze`, written by hand: the file the Login Screen page's helper writes (`kcmsddm_authhelper` names only `/etc/sddm.conf.d/` and `kde_settings.conf`); the page then shows Breeze as current (`shots/kcm-sddm-after.png`) |
+| user `wown1` | wallpaper | `plasma-apply-wallpaperimage /usr/share/wallpapers/Next` (Plasma's "Hanabi"), and the lock screen's `Image=` in `~/.config/kscreenlockerrc` |
+| user `wown1` | splash Breeze | Splash Screen page (`kcmshell6 kcm_splashscreen`), Breeze, OK: writes `[KSplash] Theme=org.kde.breeze.desktop` |
+| user `wown2` | splash None | same page, None, OK: writes `Engine=none`, `Theme=None` |
+
+| Check | Before the update | After the update and a reboot |
+|---|---|---|
+| `GRUB_THEME`, grub.cfg | Breeze, grub.cfg loads it | same; no `themes/varanus` in grub.cfg |
+| GRUB menu | Breeze theme (`admin1/grub.png`) | Breeze theme (`admin2/grub.png`) |
+| Plymouth | `spinner`; the spinner at boot | `spinner`; the spinner at boot |
+| initrds | cachyos: spinner; kernel-default: still varanus | both spinner (rebuilt 2026-12-20 16:58 by the update's `regenerate-initrd-posttrans`) |
+| SDDM | greeter runs `--theme /usr/share/sddm/themes/breeze` | same |
+| `wown1` login | Breeze splash, then Hanabi | same (`wown1-after-sheet.png`) |
+| `wown2` login | no splash, black then the desktop | same (`wown2-after-sheet.png`) |
+
+- `plymouth-set-default-theme -R` rebuilds only the running kernel's initrd, so kernel-default
+  kept the Varanus splash until the next initrd rebuild (stock Tumbleweed behavior, not ours).
+  Our update's posttrans rebuilds all initrds, which then follow the admin's
+  `/etc/plymouth/plymouthd.conf` over our `/usr/share/plymouth/plymouthd.defaults`.
+- The splash id is the look-and-feel package id (`org.kde.breeze.desktop`, the kcfg's default in
+  `/usr/share/config.kcfg/splashscreensettings.kcfg`). A wrong id written by hand
+  (`org.kde.Breeze`) gave the Varanus splash: Plasma fell back to `~/.config/kdedefaults/ksplashrc`
+  (`Theme=io.github.nwyfre.varanus.desktop`). The page writes `Theme=org.kde.breeze.desktop` even
+  though it equals the kcfg default, so the pick wins over the Varanus default.
+- The Splash Screen page shows the Varanus tile without a preview (`shots/kcm-splash-1.png`),
+  the known follow-up (no `contents/previews/splash.png`).
+- On `wown1`'s first login one shot (`wown1-first/022.png`) shows the Varanus splash drawn
+  smaller and lower; not looked into.
+- The VM's old local mirror repos (`mirror-varanus-core`, `-gaming`, `-kernel`, port 8089)
+  failed to refresh and `zypper dup` stops then, so they were disabled with `zypper mr -d`. The
+  overlay now has users `wown1` and `wown2`, both Tumbleweed themes and the admin's picks: reset
+  it before reuse.
+
+## More boot and look checks in the look VM (task 6.1, 2026-12-20)
+
+The same overlay as task 5.4, by hand, for spec scenarios no test had covered yet. Shots in
+`build-out/vm/look/own/` and `shots/`.
+
+| Scenario | What was done | Result |
+|---|---|---|
+| Wallpaper picker | `wown2` (Varanus wallpaper): right-click on the desktop, Desktop and Wallpaper | the Images list shows "Varanus", by "Varanus OS", next to Plasma's "Hanabi" (`shots/wallpaper-picker.png`) |
+| About page link | the 5.1 shot `sizes/1920x1080/1920x1080-about.png` | Varanus logo and `https://github.com/Nwyfre/Varanus-Linux` under the OS name |
+| Many boot entries | `GRUB_THEME` back to Varanus, 12 `menuentry "Test entry NN" { true }` in `/etc/grub.d/40_custom`, `grub2-mkconfig` (23 entries in the top menu); at the menu, Down 15 times, then Up 3 times | the list scrolls, the highlighted entry stays visible, the scrollbar's thumb moves, the countdown stops at the first key (`own/many-sheet.png`); `40_custom` restored after |
+| No display | the VM started with `-vga none` (no display device, no `/dev/dri`), serial console only | ssh 21 s after the start (GRUB's 8 s timeout included); `graphical.target` after 2.65 s in userspace, 4.61 s in all; with a display the same kernel took 5.41 s. `plymouth-start` and `plymouth-quit-wait` finished; the display manager is up with no greeter, as there is no screen |
+| Removed branding | `zypper -n rm grub2-branding-varanus` (`GRUB_THEME` was ours), reboot | removes `grub2-branding-varanus`, `varanus-base`, `varanus-desktop-kde` and `varanus-gaming` (the meta-packages require it); the `GRUB_THEME` line and both theme folders are gone, `grub.cfg` loads no theme; GRUB shows its plain menu ("GNU GRUB version 2.16", `own/removed/grub.png`) and the system boots to the login screen |
+
+- Removing the GRUB branding takes the meta-packages with it, as with any package they
+  require. The other packages stay installed; the meta-packages come back with
+  `zypper in varanus-base` (not run).
+- The menu with no theme also lists "Start bootloader from a read-only snapshot" (snapper),
+  as the themed one does after the UEFI entries.
+- Not covered here: the splash during an offline update, and the splash and menu with
+  `grub2-bls` or systemd-boot (only the package level: `grub2-branding-varanus` stays out with
+  `grub2-x86_64-efi-bls`, "Package install test" above).

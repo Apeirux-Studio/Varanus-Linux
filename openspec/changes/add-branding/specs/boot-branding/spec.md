@@ -11,7 +11,11 @@ and a Plymouth boot splash with the Varanus logo, including its password and shu
 An installed system SHALL show a boot splash from the initrd until the login screen: the Varanus
 logo centered on a navy background with a spinner below it, and no boot text. It SHALL show on
 kernel-cachyos and on kernel-default, with Secure Boot on and off.
-Verified by: not yet (the VM install test gets screenshots during boot, design.md D8).
+Verified by: `tests/installer/agama-vm-test.sh` from the published repos, 2026-12-20: splash frames
+on every boot, kernel-default and kernel-cachyos with Secure Boot on, kernel-cachyos with it off
+(docs/research/branding.md "VM tests from the published repos"). Esc:
+`tests/branding/vm-plymouth.sh` (`PART=esc`), 2026-12-18 (docs/research/branding.md "Plymouth in a
+VM"). Not yet on hardware (task 5.5).
 
 #### Scenario: Normal boot
 - **WHEN** the installed system boots with the default kernel command line
@@ -29,7 +33,10 @@ Verified by: not yet (the VM install test gets screenshots during boot, design.m
 The splash logo SHALL be centered and SHALL keep its proportions on any screen size and aspect
 ratio and SHALL not be cropped. It SHALL be drawn without scaling at a device scale of 1, up to
 3840×2160. At a device scale of 2 it is drawn at its 1920×1080 size, upscaled.
-Verified by: not yet (VM screenshots at 1024×768, 1920×1080, 2560×1080 and 3840×2160, design.md D8).
+Verified by: `tests/branding/vm-look-sizes.sh` at 1024×768, 1920×1080, 2560×1080 and 3840×2160, 72
+pass, 2026-12-19, shots checked by eye (docs/research/branding.md "Look VM at four screen sizes");
+scale 2 upscaling: `tests/branding/vm-plymouth-scale.sh` (docs/research/branding.md "Watermark
+scaling in two-step"). Not yet on a real 4K screen (task 5.5).
 
 #### Scenario: Ultrawide screen
 - **WHEN** the system boots on a 21:9 screen
@@ -57,7 +64,9 @@ Verified by: `ENCRYPT=1` in tests/installer/agama-vm-test.sh, 187 pass, 0 fail, 
 ### Requirement: Shutdown and update screens
 The splash SHALL show the Varanus logo during shutdown and reboot, and during an offline update
 that runs at boot.
-Verified by: not yet (VM screenshot during `systemctl reboot`).
+Verified by: `reboot_installed` in `tests/installer/boot-check.sh` (splash frames during `systemctl
+reboot`), in `agama-vm-test.sh` 2026-12-20 and `vm-look-sizes.sh` 2026-12-19. The offline update
+screen: not yet (no offline update was run).
 
 #### Scenario: Reboot
 - **WHEN** the user reboots from the desktop
@@ -67,8 +76,9 @@ Verified by: not yet (VM screenshot during `systemctl reboot`).
 On a GPU with no graphics driver loaded in the initrd, such as the NVIDIA driver before it
 starts, the boot SHALL NOT stop or wait for the splash. It SHALL show the splash once a driver
 is up, or plain text boot messages.
-Verified by: not yet (hardware; the VM test with a serial console and no display checks that boot
-completes).
+Verified by: no display device, by hand in the look VM 2026-12-20: `graphical.target` with no added
+delay (docs/research/branding.md "More boot and look checks in the look VM"). NVIDIA: not yet
+(hardware, task 5.5).
 
 #### Scenario: No display
 - **WHEN** the system boots with no display device
@@ -83,8 +93,11 @@ On an installed system with GRUB, the boot menu SHALL use the Varanus theme: the
 background and wordmark and a menu list that shows every entry of the flat layout, scrolling
 when the entries don't fit. The saved kernel SHALL stay highlighted. This SHALL work with Secure
 Boot on and off.
-Verified by: not yet (VM screenshot of the GRUB menu with two kernel flavors and two versions,
-Secure Boot on and off, design.md D8).
+Verified by: `boot_check` (`tests/installer/boot-check.sh`) in `agama-vm-test.sh` 2026-12-20, Secure
+Boot on and off, and in `vm-look-sizes.sh` at four sizes; scrolling with 23 entries by hand in the
+look VM 2026-12-20 (docs/research/branding.md "More boot and look checks in the look VM"). Other
+bootloaders: only that `grub2-branding-varanus` stays out with `grub2-x86_64-efi-bls`
+(docs/research/branding.md "Package install test"); not yet booted.
 
 #### Scenario: Menu shows
 - **WHEN** the installed system starts and GRUB shows its menu
@@ -105,7 +118,11 @@ Secure Boot on and off, design.md D8).
 ### Requirement: The admin's choice wins
 The Varanus GRUB theme and splash theme SHALL be defaults. A theme an administrator picks SHALL
 stay across package updates.
-Verified by: not yet (`tests/varanus-branding/install-test.sh` in a container, design.md D8).
+Verified by: `tests/varanus-branding/install-test.sh` in a container, 81 pass
+(docs/research/branding.md "Package install test"); own splash, GRUB and login theme across a
+`zypper dup` and a reboot, by hand in the look VM 2026-12-20 (docs/research/branding.md "Admin's and
+user's choices across an update"); removal by hand in the look VM (docs/research/branding.md "More
+boot and look checks in the look VM").
 
 #### Scenario: Own splash theme
 - **WHEN** an administrator runs `plymouth-set-default-theme -R spinner` and later updates the system

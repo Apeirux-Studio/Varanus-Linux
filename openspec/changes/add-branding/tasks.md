@@ -58,11 +58,11 @@
 - [x] 5.1 Look VM from the `build-out/` RPMs before pushing: install `varanus-branding`'s packages and the new `varanus-base` and `varanus-desktop-kde`, then reboot. Verify by screenshots: GRUB, splash, login, Plasma splash, desktop, lock screen and About page, at 1024×768, 1920×1080, 2560×1080 and 3840×2160. Results in the research note; fix and rebuild before 5.2
 - [x] 5.2 (user OK) `obs/packages/varanus-branding.meta.xml`, the workflow step, and pushing `varanus-branding`, `varanus-base` and `varanus-desktop-kde`. Verify all three build and publish in `:Core`
 - [x] 5.3 (user OK) Request an ISO rebuild (roadmap "ISO rebuilds"). Verify `tests/installer/agama-vm-test.sh` from the published repos passes three runs: Secure Boot on (both kernels), `SECUREBOOT=0`, and `ENCRYPT=1`
-- [ ] 5.4 VM by hand: the "admin's choice" and "user's choice" scenarios (own GRUB theme, own Plymouth theme, own wallpaper, own splash, own login theme), each followed by a `zypper dup` with a rebuilt package of a higher release. Verify each choice stays, with results in the research note
+- [x] 5.4 VM by hand: the "admin's choice" and "user's choice" scenarios (own GRUB theme, own Plymouth theme, own wallpaper, own splash, own login theme), each followed by a `zypper dup` with a rebuilt package of a higher release. Verify each choice stays, with results in the research note
 - [ ] 5.5 (hardware) The splash on an NVIDIA system with `varanus-nvidia`, and the splash, GRUB and wallpaper on a real 4K screen. Verify each by the user's report in the research note, or marked "not yet"
 
 ## 6. Docs
 
-- [ ] 6.1 Fill each "Verified by:" in the three delta specs from 5.1 to 5.5, or "not yet" with the reason; verify `openspec validate add-branding --strict`
-- [ ] 6.2 docs/branding/README.md: the layers, how to re-render, and the D3 splash choice; README.md layout table (`branding/`); verify `tools/check docs/ README.md`
+- [x] 6.1 Fill each "Verified by:" in the three delta specs from 5.1 to 5.5, or "not yet" with the reason; verify `openspec validate add-branding --strict`
+- [x] 6.2 docs/branding/README.md: the layers, how to re-render, and the D3 splash choice; README.md layout table (`branding/`); verify `tools/check docs/ README.md`
 - [ ] 6.3 docs/system-config.md: tick the login screen, splash and wallpaper items; docs/roadmap.md: tick the branding follow-up, and move the ISO boot menu theme to the KIWI ISO item. Verify `tools/check docs/`

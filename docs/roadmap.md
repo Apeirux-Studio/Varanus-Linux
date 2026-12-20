@@ -3,17 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-fourth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 23 of 28).
-> 1. Task 5.4 in the look VM (`build-out/vm/look/`, `. build-out/vm/look/env.sh`, `up`,
->    `login.sh` helpers; method as docs/research/desktop-look.md "Scenarios by hand"): admin's
->    own Plymouth theme (`plymouth-set-default-theme -R spinner`), own `GRUB_THEME`, own SDDM
->    theme; user's own wallpaper and own splash (Breeze, None). Then `zypper dup` from a local
->    repo with `varanus-branding` and `varanus-desktop-kde` rebuilt at a higher release (local
->    builds are `-0` in `build-out/branding/`, `build-out/desktop-kde/`; find how to raise the
->    release). Results in docs/research/branding.md.
-> 2. Task 5.5 (user action): the splash on an NVIDIA system, splash, GRUB and wallpaper on a
->    real 4K screen; then group 6 (Verified-by lines, docs/branding/README.md, system-config).
+> Next (2026-12-21, thirty-fifth session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 26 of 28).
+> 1. Task 6.3: docs/system-config.md, tick the login screen, splash and wallpaper items;
+>    docs/roadmap.md, tick the branding follow-up and move the ISO boot menu theme to the KIWI
+>    ISO item; `tools/check docs/`.
+> 2. Task 5.5 (user action): the splash on an NVIDIA system with `varanus-nvidia`; splash, GRUB
+>    and wallpaper on a real 4K screen. Record the user's report in docs/research/branding.md and
+>    update the "not yet (task 5.5)" parts of the Verified-by lines (boot-branding: boot splash,
+>    fits the screen, no splash where it can't draw; desktop-kde-look: wallpaper). Then archive
+>    the change (/opsx:archive) once 5.5 is done or the user accepts it as "not yet".
+> Done 2026-12-20 (thirty-fourth session): 5.4, 6.1, 6.2. Admin's picks (Breeze GRUB theme,
+> spinner splash, Breeze SDDM via `/etc/sddm.conf.d/kde_settings.conf`) and users' picks
+> (wallpaper, Breeze and None splash through the Splash Screen page) all stayed across
+> `zypper dup` to release-5 rebuilds (obs-build `--release`: `tools/local-build branding --
+> --release 5`; RPMs in `build-out/rel5/`, `-0` kept in `build-out/rel0/`) and a reboot. Extra
+> VM checks for 6.1: wallpaper picker, GRUB scrolling with 23 entries, boot with no display,
+> removing the GRUB branding (takes `varanus-base`, `-desktop-kde`, `-gaming` with it). Not
+> covered: offline update screen, `grub2-bls`/systemd-boot in a VM. docs/research/branding.md
+> "Admin's and user's choices across an update" and "More boot and look checks in the look
+> VM"; docs/branding/README.md now describes the layers, re-render and the D3 choice.
+> Look VM (stopped): overlay has users `wown1`, `wown2`, `grub2-theme-breeze`,
+> `plymouth-theme-spinner` (still the Plymouth default), Breeze SDDM `kde_settings.conf`, no
+> GRUB branding or meta-packages, `mirror-varanus-*` repos disabled: reset before reuse.
 > Done 2026-12-20 (thirty-third session): 5.3. Tumbleweed got Agama 26, so no pin: Factory
 > r48's kiwi packages ported (`agama-autoyast-schema` for `yast2-schema`, `brltty`, Orca,
 > speech-dispatcher, ALSA), pushed (`:Images` r3), ISO Build4.1 built
@@ -104,11 +116,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > is gone. Inkscape only through `branding/art/inkscape`. Preview small icons at true size or
 > render them larger from the vector, never nearest-neighbor blown up. Don't raise
 > Real-ESRGAN's tile size (`-t 1024` reset the GPU's Vulkan context).
-> Look VM (stopped): its overlay has test users (`wlnf`, `wvendor`, `wsddm`, `wl2`), the `VTest`
-> wallpaper, a `vtest` SDDM theme with `Current=vtest`, a `vtest` GRUB theme and
-> `GRUB_TIMEOUT=-1`: reset it before reuse (`qemu-img create -f qcow2 -b
-> "$PWD/build-out/vm/look/base.qcow2" -F qcow2 build-out/vm/look/disk.qcow2`). Its base has
-> `varanus-desktop-kde` 0.2.0 (desktop icons; the plain desktop came later).
 > `build-out/vm/look/vars-sb.bin` is the Secure Boot (Microsoft keys) firmware store, keep it.
 > Done 2026-12-18 (twentieth session): 2.2. `branding/art/cut-layers` writes `head.png`
 > (1600×737) and `swoosh.png` (3840×2160), both committed; the logo is filled from its edges by

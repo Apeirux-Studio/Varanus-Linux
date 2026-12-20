@@ -16,9 +16,9 @@
 #
 # needssslcertforbuild
 
-%define cachy_tag cachyos-7.3.8-1
+%define cachy_tag cachyos-7.3.10-1
 # Kernel version (make kernelrelease without LOCALVERSION) and CachyOS tag release.
-%define kver 7.3.8
+%define kver 7.3.10
 %define cachy_rel 1
 %define flavor cachyos
 # Release bookkeeping, same scheme as SUSE's kernel-spec-macros (own implementation):
@@ -52,9 +52,9 @@ Summary:        CachyOS kernel built for Varanus Linux
 License:        GPL-2.0-only
 Group:          System/Kernel
 URL:            https://github.com/CachyOS/linux-cachyos
-#!RemoteAsset: sha256:4e144ec0e94322a50a2fb8d68febef8dd3c940eee5ee2250e2e4f83bcfcf138d
+#!RemoteAsset: sha256:b894c1f27a8698f5679a2e2b92f5cba5474be528d4511257f7e09dbef83d978a
 Source0:        https://github.com/CachyOS/linux/releases/download/%{cachy_tag}/%{cachy_tag}.tar.gz
-#!RemoteAsset: sha256:2b0930f9d2db161fdb8a0e46634b36663e4c4f75e1d080bbbd8c84e431a4e97b
+#!RemoteAsset: sha256:ea13503cc7d5e63df363e7a676c7392713b62736118a8ae683892b39bce01a72
 Source1:        https://github.com/CachyOS/linux/releases/download/%{cachy_tag}/%{cachy_tag}.tar.gz.asc
 # Peter Jung E8B9AA39F054E30E8290D492C3C4820857F654FE, Eric Naim E18447AC260021D31F3FF6C4C8A2A4774B8B63C4
 Source2:        cachyos.keyring

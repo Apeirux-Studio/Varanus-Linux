@@ -3,49 +3,31 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-ninth session): active change `openspec/changes/add-iso-branding/`
-> (the ISO's GRUB menu and live splash get the Varanus look; 6/11 tasks done, 3.2 in progress).
-> 1. Task 3.2 fix, part 2 (cause found, fix tested by hand, below): in varanus-installer add
->    `/usr/lib/systemd/system/gdm.service.d/50-varanus-splash.conf`, named to sort before Agama's
->    `/etc/systemd/system/gdm.service.d/plymouth-workaround.conf` so it runs first (Agama's
->    `-/usr/bin/plymouth quit --retain-splash` then finds no daemon and no-ops):
->    `ExecStartPre=-/bin/sh -c "TERM=linux /usr/bin/setterm --clear all --cursor off > /dev/tty1; /usr/bin/plymouth quit"`
->    (no `--retain-splash`). Plus `/usr/lib/issue.d/<name>.issue` holding `\e[?25h\e[?0c`, which
->    gives tty1 its cursor back when agetty prints the issue (check agetty reads `/usr/lib/issue.d`
->    with Agama's `/run/issue.d`; the ISO has `/usr/lib/issue.d/70-network.issue`). setterm is
->    util-linux. Bump, build, install test. Write docs/research/installer.md "ISO boot look" (the
->    findings below; logs `build-out/vm/iso-look-exp{A,B,C,D,E,E2}.log`).
-> 2. User accepted 2026-12-20 the ~15 s of black from the splash to the installer (tty2 from the
->    autologin session at ~10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at ~25 s);
->    the delta spec "Installer boot splash" now says no boot text, black allowed. Then (user OK) commit, push varanus-installer and `tools/push-images`, new ISO,
->    rerun `tests/branding/vm-iso-look.sh` with Secure Boot on and off (all three boots); it must
->    pass "no text frame from the splash to the kiosk". Then 3.3 (`MIRROR=1 ISO=...
->    tests/installer/agama-vm-test.sh`), 3.4, 4.1, 4.2.
-> 3. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
+> Next (2026-12-21, fortieth session): no active change. `add-iso-branding` archived
+> 2026-12-20 (`openspec/changes/archive/2026-12-20-add-iso-branding/`; its two requirements
+> are in `openspec/specs/boot-branding/spec.md`). Pick the next item from the roadmap with
+> the user.
+> 1. (user action, open) Boot ISO Build6.1 from a USB stick on a real machine with Secure Boot
+>    on (`build-out/vm/varanus-iso/6.1/`, sha256 `14ab52d3...e511c57`); "not yet" in the
+>    boot-branding spec ("Installer boot menu", "Installer boot splash"). Record it in
+>    docs/research/installer.md "ISO boot look" and update those two Verified-by lines.
+> 2. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
 >    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
 >    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
 >    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
-> In progress: 3.2. Part 1 done this session: `quiet` on the ISO's "Install" entry (decisions.md
-> "ISO sources" Changed 2026-12-20; design.md D2; `tests/images/fix-bootconfig-test.sh` 11 pass);
-> lands with the next ISO. Part 2 findings on Build5.1 (`SECUREBOOT=0`): the text after the
-> splash is the console's old pre-splash pixels, shown again when plymouthd lets go of DRM (no
-> `/dev/fb0` to wipe); not getty (B: `systemd.mask=getty@tty1.service` changed nothing; the kiosk
-> is on tty2 anyway). With `quiet` one line is left: Agama's `initrd-kernel-check.service`
-> (`StandardOutput=journal+console`) prints "The initrd matches the kernel" at 1.2 s, before
-> Plymouth (1.9 s). C: dropping Agama's early quit (gh#agama-project/agama#4217, boot speed) lets
-> GDM quit Plymouth at 21.7 s, but its `plymouth deactivate` at 9.9 s shows the text all the same:
-> no gain, keep Agama's. D: clearing tty1 before the retain-splash quit leaves ~1 s of the old line
-> until getty's TTYReset repaints. E: clear, then quit without retain: only a cursor on black.
-> E2 (the fix above, given as an SMBIOS credential drop-in): 0 text frames. `setterm --cursor
-> off` sends `ESC[?25l ESC[?1c` (`?1c` = invisible shape), so `?25h` alone doesn't bring the
-> cursor back; `ESC[?25h ESC[?0c` from an issue.d file and `agetty --reload` did (live test).
-> Harness: `vm-iso-look.sh` has `CMDLINE=` (adds kernel args in GRUB's editor; editor shot
-> `default-edit.png`) and `QEMU_EXTRA=` (e.g. `-smbios type=11,value=io.systemd.credential.binary:
-> systemd.unit-dropin.gdm.service~NAME=<base64>`, which lands in `/run/systemd/generator.early`;
-> systemd 262). Earlier Build5.1 runs (`build-out/vm/varanus-iso/5.1/look-*`): themed menu, splash
-> with logo and spinner, Failsafe text, plain menu after `t`, all checked by eye. Build4.1 dry
-> run: initrd `Theme=spinner` with only details and text (for the 3.4 note). The kiosk showed
-> "Product not found" in boot-only runs (probably masking `agama-autoinstall` mid-run; check in 3.3).
+> Done 2026-12-20 (thirty-ninth session): add-iso-branding 3.2 to 4.2 (4.2 "not yet", user
+> OK), change archived. varanus-installer 0.2.7 (gdm
+> drop-in `50-varanus-splash.conf` clears tty1 and quits Plymouth before Agama's retain-splash
+> quit; `/usr/lib/issue.d/05-varanus-cursor.issue` brings tty1's cursor back; install test 50
+> pass), `:Core` 0.2.7-1.1; `:Images` r5 (`quiet` on the Install entry); ISO Build6.1
+> (`build-out/vm/varanus-iso/6.1/`, 963,876,864 B). `vm-iso-look.sh` with Secure Boot on and
+> off: 0 text frames from the splash to the kiosk (a text frame must now also be dark: the
+> kiosk's faded first paint had 63 colors). After the splash: ~6 s black, ~9 s gnome-kiosk
+> gray, then the installer; user accepted black and gray (spec reworded). Full install with
+> Secure Boot on: 180 pass, 0 fail. Findings and tables: docs/research/installer.md "ISO boot
+> look". Installed GRUB entries still say "openSUSE Tumbleweed" (os-release, "Release
+> package"). `build-out/vm/varanus-iso/6.1/install-sb/` is a 6.7 GB copy of `agama-run`
+> (disk images included); delete when not needed.
 > Done 2026-12-20 (thirty-seventh session): 3.1. `tools/push-images -n` clean (no drift),
 > pushed `:Images` r4, OBS built Build5.1 by itself (`build-out/vm/varanus-iso/5.1/`, sha256
 > OK, build.log, .packages). The build log rsyncs `themes/varanus`; the ISO has
@@ -392,8 +374,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is
    fine (CC BY-SA 4.0). Plasma 6.8 behavior of each part: checked in a VM 2026-12-14.
    Login screen, splash, wallpaper and the installed system's GRUB theme came with the
-   branding change (`add-branding`, published 2026-12-19). The ISO boot menu theme is under the KIWI ISO
-   item. Later, each through an OpenSpec change: packages on
+   branding change (`add-branding`, published 2026-12-19); the ISO's boot menu and splash with
+   `add-iso-branding` (ISO Build6.1, 2026-12-20). Later, each through an OpenSpec change: packages on
    the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked
    "Verified by: not yet": kernel-default sorting above kernel-cachyos, a user zypp override,
    Plasma notification on hardware.
@@ -765,9 +747,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] Profile vs a user's `inst.auto`/OEMDRV profile: its `scripts` replace ours; post script
         now by file:// URL, users repeat that entry (decisions.md "Installer post script",
         2026-12-13; varanus-installer 0.2.0)
-  - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`). Factory's script
-        makes grub.cfg name the `openSUSE` theme, but the ISO has only `starfield`, so the menu
-        is plain text. In progress: `openspec/changes/add-iso-branding/` (menu and live splash)
+  - [x] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`), the Varanus GRUB
+        theme and live splash, no boot text from the splash to the installer
+        (`openspec/changes/archive/2026-12-20-add-iso-branding/`; ISO Build6.1, `:Images` r5, varanus-installer
+        0.2.7, 2026-12-20; docs/research/installer.md "ISO boot look"). Real hardware: task 4.2
   - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
         `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
         after the rebuild)

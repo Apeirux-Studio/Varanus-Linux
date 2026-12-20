@@ -43,6 +43,9 @@ KEEP=${KEEP:-0}
 CMDLINE=${CMDLINE:-}
 read -ra qemu_extra <<<"${QEMU_EXTRA:-}"
 TEXT_COLORS=64   # a text screen (GRUB's console menu, fbcon) has a handful of colors
+# ...and is nearly black: mean (all channels) at most 0.055 on Build5.1's boot text and the
+# Failsafe frames; the kiosk fading in (Build6.1, 63 colors) is 0.55.
+TEXT_MEAN=0.25
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
 # shellcheck disable=SC1091  # boot_frame and serial_since; sourced from the repo root
@@ -119,20 +122,23 @@ menu() {
 }
 # frames NAME SECS UNTIL: a frame about every second into $W/boot-NAME/ until the command
 # UNTIL succeeds (tried every third frame) or SECS pass; frames.txt gets class, navy share,
-# prompt pixels, colors and the host time. Sets nframes, nsplash, ntext (text frames: not
-# splash, 2 to TEXT_COLORS-1 colors), before and after (text frames before and after the first
-# splash frame) and reached.
+# prompt pixels, colors, mean and the host time. Sets nframes, nsplash, ntext (text
+# frames: not splash, 2 to TEXT_COLORS-1 colors, mean below TEXT_MEAN), before and after
+# (text frames before and after the first splash frame) and reached.
 frames() {
-  local d=$W/boot-$1 end=$(($(date +%s) + $2)) i cls navy prompt colors t
+  local d=$W/boot-$1 end=$(($(date +%s) + $2)) i cls navy prompt colors mean t f
   rm -rf "$d"; mkdir -p "$d"
   nsplash=0 ntext=0 before=0 after=0 reached=0
   for ((i = 0; ; i++)); do
     t=$EPOCHREALTIME
     read -r cls navy prompt <<<"$(boot_frame "$d" "$i")"
-    colors=$(magick "$(printf '%s/%03d.png' "$d" "$i")" -format %k info: 2>/dev/null)
-    echo "$i $cls navy=$navy prompt=$prompt colors=$colors t=$t" >> "$d/frames.txt"
-    # Text: a console with a few colors, black ("dark") or not; a one-color screen isn't.
-    [ "$cls" != splash ] && [ "${colors:-0}" -ge 2 ] && [ "${colors:-0}" -lt "$TEXT_COLORS" ] && cls=text
+    f=$(printf '%s/%03d.png' "$d" "$i")
+    read -r colors mean <<<"$(magick "$f" -format '%k %[fx:mean]' info: 2>/dev/null)"
+    echo "$i $cls navy=$navy prompt=$prompt colors=$colors mean=$mean t=$t" >> "$d/frames.txt"
+    # Text: a console with a few colors on black; a one-color screen isn't, nor is a bright
+    # screen with few colors (the kiosk's first, faded paint).
+    [ "$cls" != splash ] && [ "${colors:-0}" -ge 2 ] && [ "${colors:-0}" -lt "$TEXT_COLORS" ] &&
+      awk -v m="${mean:-1}" -v x="$TEXT_MEAN" 'BEGIN { exit !(m < x) }' && cls=text
     case $cls in
       splash) nsplash=$((nsplash + 1)) ;;
       text) ntext=$((ntext + 1)); [ "$nsplash" = 0 ] && before=$((before + 1)) || after=$((after + 1)) ;;

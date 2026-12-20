@@ -473,10 +473,11 @@ Findings:
 - `setterm --cursor off` sends `ESC[?25l ESC[?1c` (`?1c`: invisible cursor shape), so
   `ESC[?25h` alone doesn't bring the cursor back at the tty1 login. `ESC[?25h ESC[?0c` from
   an issue.d file did (live test with `agetty --reload`).
-- From the splash to the kiosk the screen is black for about 15 s: the autologin session on
+- From the splash to the kiosk the screen is blank for about 15 s: the autologin session on
   tty2 at about 10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at about 25 s.
-  Plymouth can't cover it (the session takes the screen before it draws). Accepted by the
-  user 2026-12-20 (spec "Installer boot splash").
+  Plymouth can't cover it (the session takes the screen before it draws). Black, then
+  gnome-kiosk's plain gray (Build6.1 below): both accepted by the user 2026-12-20 (spec
+  "Installer boot splash").
 - How E2 was given to the VM: `QEMU_EXTRA="-smbios type=11,value=io.systemd.credential.binary:systemd.unit-dropin.gdm.service~NAME=<base64>"`
   (systemd 262 puts it in `/run/systemd/generator.early`).
 
@@ -488,7 +489,42 @@ holds `\e[?25h\e[?0c`. agetty from util-linux 2.42.4 reads `/etc`, `/run` and
 `/usr/lib/issue.d` together, sorted by file name (a name in `/run` hides the same name in
 `/usr/lib`), also when `/etc/issue` exists, and turns `\e` into ESC (checked 2026-12-20 in
 the tools container with `script -qc 'agetty --show-issue' /dev/null`). Install test:
-`tests/installer/install-test.sh` (50 pass). Not yet run from a built ISO.
+`tests/installer/install-test.sh` (50 pass).
+
+**ISO Build6.1** (2026-12-20, `:Images` r5 with `quiet` on the Install entry, varanus-installer
+0.2.7-1.1, 963,876,864 B, `build-out/vm/varanus-iso/6.1/`). Run:
+`ISO=build-out/vm/varanus-iso/6.1/varanus-installer*.iso [SECUREBOOT=0] tests/branding/vm-iso-look.sh`
+(results copied to `6.1/look-sb/`, `6.1/look-nosb/`):
+
+| Check | Secure Boot on | Secure Boot off |
+|-------|----------------|-----------------|
+| ISO: theme in grub.cfg and on the ISO, no starfield, `/.signature`, live initrd `Theme=varanus` | pass | pass |
+| Themed menu (21190 colors) | pass | pass |
+| Splash frames on the default entry | 4 of 39 | 2 of 39 |
+| Text frames from the splash to the kiosk | 0 | 0 |
+| Text frames before the splash | 1 ("The initrd matches the kernel") | 0 |
+| Failsafe: no splash, text, `nomodeset` | pass | pass |
+| Plain menu after `t` (2 colors) | pass | pass |
+
+What shows after the splash, by frame (about 1 s each): black for 5 to 6 frames with no cursor,
+then plain gray (`gray(128)`, gnome-kiosk's background, the mouse pointer in the middle) for
+8 to 9 frames, then the installer, its first frame faded in. The first run with Secure Boot
+on (`6.1/look-sb-run1/`) failed on that faded frame (63 colors, counted as text); the test
+now also needs a dark frame (mean below 0.25; boot text and Failsafe frames are at most
+0.055, the faded frame 0.55) and both reruns passed. Every shot checked by eye.
+
+Full install from Build6.1 with Secure Boot on (task 3.3, 2026-12-20):
+`MIRROR=1 ISO=build-out/vm/varanus-iso/6.1/varanus-installer*.iso tests/installer/agama-vm-test.sh`,
+log `build-out/vm/varanus-iso/6.1/install-sb.log`, files `build-out/vm/agama-run/` (a copy
+in `6.1/install-sb/`). 180 pass, 0 fail, among them the ISO's theme checks (grub.cfg names
+`themes/varanus/theme.txt`, the ISO has the theme), varanus-installer 0.2.7-1.1 on the live
+system, MokManager, and the installed system's themed GRUB and splash in both boots (shots
+`boot1-kernel-default-grub.png`, `boot2-grub.png`, checked by eye). The installer loaded the
+Varanus product; the boot-only runs' "Product not found" didn't show up. The installed GRUB's
+entries still read "openSUSE Tumbleweed" (from os-release; the roadmap's "Release package").
+
+Real hardware (USB stick, Secure Boot on): not yet. The user accepted the change without it
+2026-12-20; the boot-branding spec says "Real hardware: not yet".
 
 Live initrd of Build4.1 (before this change): `Theme=spinner` in `plymouthd.defaults` but only
 the `details` and `text` themes in the initrd, so no graphical splash.

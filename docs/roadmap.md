@@ -3,26 +3,43 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-seventh session): active change `openspec/changes/add-iso-branding/`
-> (the ISO's GRUB menu and live splash get the Varanus look; 5/11 tasks done, user chose menu and
-> splash 2026-12-20).
-> 1. Task 3.1 (user OK): `tools/push-images -n`, then `tools/push-images`, OBS rebuild of
->    `:Images` `agama-installer:Varanus_KDE`, download the ISO and check its file list.
-> 2. Task 3.2: write `tests/branding/vm-iso-look.sh`. Reuse `agama-vm-test.sh`'s `qemu_up` and its
->    OEMDRV pre script for ssh; after ssh, mask `agama-autoinstall` as that test does (the OEMDRV
->    profile would start an install that stops on noAuth). Then 3.3 to 4.2.
-> In progress: 1.1 to 2.4 done. decisions.md "ISO sources" widened (Changed 2026-12-20);
-> `images/config-cdroot/` (Factory r48's `fix_bootconfig.x86_64`, only `theme="varanus"` changed,
-> `.signature`, `UPSTREAM` hashes); `tests/images/fix-bootconfig-test.sh` 10 pass (Factory's
-> script fails 3); `tools/push-images` packs the folder reproducibly and stops on drift (tested
-> from a copy without the commit guard: clean, wrong or short hash, changed file list); kiwi
-> uses `grub2-`/`plymouth-branding-varanus` and `bootloader-theme` `varanus`. Finding for 3.4:
-> Build4.1's live initrd has `Theme=spinner` but only the details and text themes, so today's
-> live ISO has no graphical splash. `osc/factory-agama/` (gitignored) has Factory r48's sources.
+> Next (2026-12-21, thirty-eighth session): active change `openspec/changes/add-iso-branding/`
+> (the ISO's GRUB menu and live splash get the Varanus look; 6/11 tasks done). User chose
+> 2026-12-20 to fix both stretches of boot text on the ISO's default entry ("Fix both").
+> 1. Task 3.2 fix, part 1: /decide to widen decisions.md "ISO sources" (D2 allows only the
+>    theme line): add `quiet` to the "Install" entry of `images/config-cdroot/fix_bootconfig.x86_64`
+>    (Factory's has `splash=silent` only, so 1-2 s of kernel/systemd text shows before the
+>    splash). Update design.md D2, tasks.md and `tests/images/fix-bootconfig-test.sh`.
+> 2. Task 3.2 fix, part 2: keep the splash until the kiosk paints. Plymouth quits when GDM
+>    starts (monotonic 11.06 s), then the console shows its stale pre-Plymouth text for about
+>    6 s until gnome-kiosk paints. The live ISO has `/etc/systemd/system/gdm.service.d/
+>    plymouth-workaround.conf` (`ExecStartPre=-/usr/bin/plymouth quit --retain-splash`; its
+>    source isn't in `osc/factory-agama/`, maybe `live-root.tar.xz`: unverified) and
+>    getty@tty1 starts right after the quit. Find why retain-splash still shows text (fbcon
+>    redraw, tty1 getty) and fix it, most likely with a drop-in in varanus-installer. Look
+>    around with `BOOTS=default KEEP=1 SECUREBOOT=0 ISO=... tests/branding/vm-iso-look.sh`.
+>    Then (user OK) commit, `tools/push-images`, new ISO, rerun vm-iso-look.sh with Secure
+>    Boot on and off; it must pass "no text frame from the splash to the kiosk". Then 3.3
+>    (`MIRROR=1 ISO=... tests/installer/agama-vm-test.sh`; its theme log lines are now checks,
+>    not yet run), 3.4, 4.1, 4.2.
+> In progress: 3.2. `tests/branding/vm-iso-look.sh` (new; `BOOTS`, `KEEP=1`; frames.txt with
+> host times, `default-enter.txt`, `default-journal.log` in monotonic time). Build5.1 runs
+> (`build-out/vm/varanus-iso/5.1/look-sb/`, `look-nosb/`, `look-*.log`, from before the text
+> check was made stricter): themed menu (21190 colors), splash frames with logo and spinner,
+> Failsafe text with no splash, plain menu after `t`: all pass, checked by eye. Dry run on
+> Build4.1: plain gfxterm menu (2 colors), initrd `Theme=spinner` with only details and text
+> (a finding for the 3.4 note). Also seen in the boot-only runs: the kiosk shows "Product not
+> found" (probably from masking `agama-autoinstall` mid-run with no disk; check in 3.3).
 > 3. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
 >    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
 >    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
 >    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
+> Done 2026-12-20 (thirty-seventh session): 3.1. `tools/push-images -n` clean (no drift),
+> pushed `:Images` r4, OBS built Build5.1 by itself (`build-out/vm/varanus-iso/5.1/`, sha256
+> OK, build.log, .packages). The build log rsyncs `themes/varanus`; the ISO has
+> `boot/grub2/themes/varanus/theme.txt` and `/.signature`, no starfield; live initrd has
+> `Theme=varanus`, the varanus theme and `two-step.so`. Size 963,352,576 B (Build4.1
+> 947,380,224 B, +16 MB). Mirror refreshed (kernel-cachyos 7.3.8.1-1.9 and its KMPs).
 > Done 2026-12-20 (thirty-fifth session): 6.3 (system-config and roadmap ticked), 5.5 accepted as
 > "not yet" by the user, change archived and delta specs synced to the main specs.
 > Done 2026-12-20 (thirty-fourth session): 5.4, 6.1, 6.2. Admin's picks (Breeze GRUB theme,

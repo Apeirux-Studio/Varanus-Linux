@@ -405,8 +405,15 @@ EOF
     xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/grub.cfg "$W/iso-grub.cfg" >/dev/null 2>&1
     grep -q 'menuentry "Install Varanus KDE (x86_64)"' "$W/iso-grub.cfg" 2>/dev/null \
       && ok "ISO boot menu: Install Varanus KDE (x86_64)" || bad "ISO boot menu entry missing (see $W/iso-grub.cfg)"
-    echo "  ISO grub theme lines: $(grep -E 'set theme=|themes/' "$W/iso-grub.cfg" | head -2 | tr -s ' ' | tr '\n' ';')"
-    echo "  ISO themes dir: $(xorriso -indev "$ISO" -ls /boot/grub2/themes 2>/dev/null | grep -v '^xorriso' | tr '\n' ' ')"
+    # The Varanus theme (openspec add-iso-branding, design.md D4); the boot look itself is
+    # tests/branding/vm-iso-look.sh.
+    # shellcheck disable=SC2016  # $root is GRUB's, matched literally
+    grep -qF 'set theme=($root)/boot/grub2/themes/varanus/theme.txt' "$W/iso-grub.cfg" \
+      && ok "ISO grub.cfg sets the theme themes/varanus/theme.txt" \
+      || bad "ISO grub.cfg theme lines: $(grep -E 'set theme=' "$W/iso-grub.cfg" | tr -s ' ' | tr '\n' ';')"
+    out=$(xorriso -indev "$ISO" -ls /boot/grub2/themes/varanus/theme.txt 2>/dev/null | grep -c "theme.txt")
+    [ "$out" -ge 1 ] && ok "ISO has boot/grub2/themes/varanus/theme.txt" \
+      || bad "ISO themes: $(xorriso -indev "$ISO" -ls /boot/grub2/themes 2>/dev/null | grep -v '^xorriso' | tr '\n' ' ')"
   fi
 
   echo "== boot the Agama ISO ($(basename "$(realpath "$ISO")")), secure boot: $SB"

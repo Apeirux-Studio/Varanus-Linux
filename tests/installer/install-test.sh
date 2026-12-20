@@ -4,9 +4,10 @@
 # Varanus). Run from the repo root after tools/local-build installer:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
-# Checks the files, the presets, the CPU check (with a stub loader) and what load-profile
-# hands to `agama config load` (with a stub agama in front of the real one). Agama itself
-# runs only on the ISO (tests/installer/agama-vm-test.sh, cpu-vm-test.sh).
+# Checks the files, the presets, the splash drop-in and issue file, the CPU check (with a
+# stub loader) and what load-profile hands to `agama config load` (with a stub agama in front
+# of the real one). Agama itself runs only on the ISO (tests/installer/agama-vm-test.sh,
+# cpu-vm-test.sh).
 set -uo pipefail
 fail=0
 # check <description> <command...>: PASS if the command succeeds.
@@ -146,5 +147,28 @@ check "v2-only CPU: flag and console message written, exit 0" \
   bash -c "VARANUS_LD=/tmp/ld-v2 $cc 2>/dev/null && test -e \$VARANUS_CPU_FLAG && grep -q 'x86-64-v3 CPUs' \$VARANUS_CPU_ISSUE && grep -q \"can't run Varanus OS\" \$VARANUS_CPU_ISSUE"
 check "back on this CPU: flag and message removed" bash -c "$cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG && ! test -e \$VARANUS_CPU_ISSUE"
 check "unreadable loader output: installer starts" bash -c "VARANUS_LD=/bin/false $cc >/dev/null && ! test -e \$VARANUS_CPU_FLAG"
+# End of the boot splash (openspec boot-branding "Installer boot splash"): the gdm drop-in
+# must sort before Agama's plymouth-workaround.conf (systemd sorts a unit's drop-ins by file
+# name across all folders), so its plain `plymouth quit` runs before Agama's --retain-splash.
+# The order itself shows only on the ISO (tests/branding/vm-iso-look.sh); here the names.
+sp=/usr/lib/systemd/system/gdm.service.d/50-varanus-splash.conf
+check "splash drop-in installed" test -f "$sp"
+check "splash drop-in sorts before Agama's plymouth-workaround.conf" \
+  test "$(printf '%s\n' plymouth-workaround.conf "${sp##*/}" | LC_ALL=C sort | head -1)" = "${sp##*/}"
+check "splash drop-in: clears tty1, hides its cursor, quits Plymouth without --retain-splash" \
+  grep -qxF 'ExecStartPre=-/usr/bin/bash -c "TERM=linux /usr/bin/setterm --clear all --cursor off >/dev/tty1; /usr/bin/plymouth quit"' "$sp"
+check "setterm and bash pulled" quiet command -v setterm bash
+# A stub gdm.service with Agama's drop-in next to ours: the unit still parses.
+mkdir -p /etc/systemd/system/gdm.service.d
+printf '[Unit]\nDescription=stub\n[Service]\nExecStart=/usr/bin/true\n' >/etc/systemd/system/gdm.service
+printf '[Service]\nExecStartPre=-/usr/bin/plymouth quit --retain-splash\n' \
+  >/etc/systemd/system/gdm.service.d/plymouth-workaround.conf
+check "systemd-analyze verify (stub gdm.service with both drop-ins)" \
+  quiet systemd-analyze verify --man=no /etc/systemd/system/gdm.service
+rm -rf /etc/systemd/system/gdm.service /etc/systemd/system/gdm.service.d
+# agetty (util-linux 2.42) merges /etc, /run and /usr/lib issue.d by file name and turns \e
+# into ESC: the prompt starts with "show cursor" and "default cursor shape".
+check "agetty prints the cursor codes first" \
+  bash -c "script -qc 'agetty --show-issue' /dev/null | head -c 11 | cmp -s - <(printf '\\033[?25h\\033[?0c')"
 check "rpm -V clean" rpm -V varanus-installer
 exit $fail

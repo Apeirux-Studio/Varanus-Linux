@@ -433,6 +433,66 @@ pin was needed: the gap lasted from 2026-12-18 to at most 2026-12-20.
   when an ISO rebuild fails in `config.sh`, compare `osc log openSUSE:Factory agama-installer`
   with the snapshot's `agama` version before changing anything.
 
+### ISO boot look (2026-12-20)
+The installer ISO's GRUB theme and live splash (openspec change `add-iso-branding`). Test:
+`tests/branding/vm-iso-look.sh` (boot-only runs under QEMU/KVM + OVMF, a frame about every
+second from GRUB until `gdm.service` is active; usage in its header).
+
+ISO Build5.1 (task 3.1, `:Images` r4, `build-out/vm/varanus-iso/5.1/`): the build log rsyncs
+`themes/varanus`; the ISO has `boot/grub2/themes/varanus/theme.txt` and `/.signature`, no
+starfield; the live initrd has `Theme=varanus`, the varanus theme and `two-step.so`. Size
+963,352,576 B (Build4.1: 947,380,224 B). Themed menu, splash with logo and spinner, Failsafe
+in text and the plain menu after `t`: all checked by eye (`build-out/vm/varanus-iso/5.1/look-*`).
+
+**Boot text after the splash.** Build5.1 boots its "Install" entry without `quiet`, so kernel
+and systemd lines showed. With `quiet` (added in GRUB's editor, `CMDLINE=quiet`; now on the
+entry, `tests/images/fix-bootconfig-test.sh`), text still showed between the splash and the
+kiosk. Runs on Build5.1 with `SECUREBOOT=0`, logs `build-out/vm/iso-look-exp*.log`:
+
+| Run | Change | Text frames after the splash |
+|-----|--------|------------------------------|
+| A | `quiet` only | 7 of 39 |
+| B | A + `systemd.mask=getty@tty1.service` | 6 |
+| C | A, without Agama's early `plymouth quit --retain-splash` (GDM quits Plymouth at 21.7 s) | 5 |
+| D | A, tty1 cleared before Agama's retain-splash quit | 3 |
+| E | A, tty1 cleared, then `plymouth quit` without `--retain-splash` | 1 (a cursor on black) |
+| E2 | E + `setterm --cursor off` (the fix below) | 0 |
+
+Findings:
+- The text is tty1's pixels from before the splash, shown again when plymouthd lets go of
+  DRM (the console has no `/dev/fb0` to wipe). It is not getty (B), and the kiosk runs on
+  tty2.
+- With `quiet` one line is still on tty1 before the splash: Agama's
+  `initrd-kernel-check.service` (`StandardOutput=journal+console`) prints "The initrd matches
+  the kernel" at 1.2 s; Plymouth starts at 1.9 s.
+- Agama's `/etc/systemd/system/gdm.service.d/plymouth-workaround.conf` quits Plymouth with
+  `--retain-splash` early (gh#agama-project/agama#4217, boot speed). Dropping it (C) doesn't
+  help: GDM's own `plymouth deactivate` at 9.9 s shows the text all the same. Kept.
+- Clearing tty1 first (D) still leaves about 1 s of the old line until getty's TTYReset
+  repaints. Clearing and quitting without `--retain-splash` (E) leaves only a cursor on black.
+- `setterm --cursor off` sends `ESC[?25l ESC[?1c` (`?1c`: invisible cursor shape), so
+  `ESC[?25h` alone doesn't bring the cursor back at the tty1 login. `ESC[?25h ESC[?0c` from
+  an issue.d file did (live test with `agetty --reload`).
+- From the splash to the kiosk the screen is black for about 15 s: the autologin session on
+  tty2 at about 10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at about 25 s.
+  Plymouth can't cover it (the session takes the screen before it draws). Accepted by the
+  user 2026-12-20 (spec "Installer boot splash").
+- How E2 was given to the VM: `QEMU_EXTRA="-smbios type=11,value=io.systemd.credential.binary:systemd.unit-dropin.gdm.service~NAME=<base64>"`
+  (systemd 262 puts it in `/run/systemd/generator.early`).
+
+The fix, varanus-installer 0.2.7: `/usr/lib/systemd/system/gdm.service.d/50-varanus-splash.conf`
+runs `setterm --clear all --cursor off` on tty1, then `plymouth quit`. It sorts before
+Agama's `plymouth-workaround.conf` (systemd sorts a unit's drop-ins by file name across
+folders), so Agama's quit later finds no Plymouth. `/usr/lib/issue.d/05-varanus-cursor.issue`
+holds `\e[?25h\e[?0c`. agetty from util-linux 2.42.4 reads `/etc`, `/run` and
+`/usr/lib/issue.d` together, sorted by file name (a name in `/run` hides the same name in
+`/usr/lib`), also when `/etc/issue` exists, and turns `\e` into ESC (checked 2026-12-20 in
+the tools container with `script -qc 'agetty --show-issue' /dev/null`). Install test:
+`tests/installer/install-test.sh` (50 pass). Not yet run from a built ISO.
+
+Live initrd of Build4.1 (before this change): `Theme=spinner` in `plymouthd.defaults` but only
+the `details` and `text` themes in the initrd, so no graphical splash.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

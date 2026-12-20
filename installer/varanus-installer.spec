@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.6
+Version:        0.2.7
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -24,6 +24,8 @@ Source6:        80-varanus-installer.preset
 Source7:        cpu-check
 Source8:        varanus-installer-cpu-check.service
 Source9:        50-varanus-cpu-check.conf
+Source10:       50-varanus-splash.conf
+Source11:       05-varanus-cursor.issue
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
 # can add (openspec/changes/add-brave/design.md D3). OBS's scm bridge packs it as
 # vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
@@ -38,15 +40,18 @@ BuildRequires:  pkgconfig(systemd)
 # - agama: reads the product file and runs the web server the unit waits for.
 # - coreutils, gawk, grep: the post script (chroot, timeout, seq, readlink, mktemp; awk;
 #   grep).
+# - bash: the post script, and the gdm drop-in that ends the splash.
 # - agama-cli: `agama config show` / `agama config load` (load-profile, post script).
 # - jq: the post script reads Agama's config.
 # - mokutil: the post script queues the kernel-cachyos certificate.
 # - rpm, zypper: the post script imports a picked vendor's keys into the target and
 #   installs its apps there with --root.
 # - shadow: the post script's `usermod -R /mnt` (the target may have no usermod).
-# - util-linux: mount, umount and mountpoint in the post script.
+# - util-linux: mount, umount and mountpoint in the post script; setterm in the gdm
+#   drop-in; agetty reads the issue file (and owns /usr/lib/issue.d).
 Requires:       agama
 Requires:       agama-cli
+Requires:       bash
 Requires:       coreutils
 Requires:       gawk
 Requires:       grep
@@ -89,6 +94,10 @@ is meant for the ISO only, not for installed systems.
   fingerprints, the pattern that picks it and the packages to install.
 - A CPU check at boot: on a CPU below x86-64-v3 the installer doesn't start
   (gdm and agama-autoinstall are skipped) and the text console explains why.
+- The end of the boot splash: before the installer's display session starts,
+  the text console is cleared and the splash quits, so no boot text shows
+  between the splash and the installer. The console's cursor comes back with
+  its login prompt.
 
 %prep
 cp %{SOURCE0} .
@@ -110,6 +119,12 @@ install -Dpm 0644 %{SOURCE9} %{buildroot}%{_unitdir}/gdm.service.d/50-varanus-cp
 mkdir -p %{buildroot}%{_unitdir}/agama-autoinstall.service.d
 ln -s ../gdm.service.d/50-varanus-cpu-check.conf \
   %{buildroot}%{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
+# Sorts before Agama's /etc/systemd/system/gdm.service.d/plymouth-workaround.conf, so its
+# plymouth quit runs first (comments in the file).
+install -Dpm 0644 %{SOURCE10} %{buildroot}%{_unitdir}/gdm.service.d/50-varanus-splash.conf
+# Escape codes only (show the cursor, default cursor shape), no newline: agetty prints it
+# with its issue text. No comment possible, agetty would print it.
+install -Dpm 0644 %{SOURCE11} %{buildroot}%{_prefix}/lib/issue.d/05-varanus-cursor.issue
 
 # Vendor folders: files 0644, folders 0755, whatever the checkout's modes.
 cp -r %{_sourcedir}/vendor-repos %{buildroot}%{_datadir}/varanus-installer/
@@ -120,6 +135,8 @@ find %{buildroot}%{_datadir}/varanus-installer/vendor-repos -type f -exec chmod 
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/load-profile
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
+# The issue file is exactly the two escape codes in agetty's \e notation, nothing printable.
+[ "$(cat %{SOURCE11})" = '\e[?25h\e[?0c' ] || { echo "05-varanus-cursor.issue changed"; exit 1; }
 # The profile load-profile sends to Agama: valid JSON, and the post script named by a
 # file:// URL to where this package installs it. By URL, not inlined: a user's inst.auto
 # profile that sets any scripts replaces ours, and then needs only this one entry to keep
@@ -184,7 +201,9 @@ done
 %dir %{_unitdir}/gdm.service.d
 %dir %{_unitdir}/agama-autoinstall.service.d
 %{_unitdir}/gdm.service.d/50-varanus-cpu-check.conf
+%{_unitdir}/gdm.service.d/50-varanus-splash.conf
 %{_unitdir}/agama-autoinstall.service.d/50-varanus-cpu-check.conf
 %{_presetdir}/80-varanus-installer.preset
+%{_prefix}/lib/issue.d/05-varanus-cursor.issue
 
 %changelog

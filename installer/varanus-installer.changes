@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Sun Dec 20 21:10:23 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.7:
+  * End the boot splash on a blank screen: a gdm drop-in
+    (50-varanus-splash.conf) clears the text console, hides its
+    cursor and quits Plymouth before Agama's own quit, which kept
+    the splash and so brought back the boot text from before it
+    until the installer appeared.
+  * Ship /usr/lib/issue.d/05-varanus-cursor.issue, which gives
+    the text console its cursor back at the login prompt.
+  * Require bash (post script, gdm drop-in).
+
+-------------------------------------------------------------------
 Wed Dec 16 18:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.6:

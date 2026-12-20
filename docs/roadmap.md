@@ -15,11 +15,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    with Agama's `/run/issue.d`; the ISO has `/usr/lib/issue.d/70-network.issue`). setterm is
 >    util-linux. Bump, build, install test. Write docs/research/installer.md "ISO boot look" (the
 >    findings below; logs `build-out/vm/iso-look-exp{A,B,C,D,E,E2}.log`).
-> 2. Ask the user: from the splash to the installer there are ~15 s of black (tty2 from the
->    autologin session at ~10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at ~25 s),
->    out of Plymouth's reach. Spec "Installer boot splash" says the splash shows "until the
->    installer appears": accept the black and reword the delta spec to "no boot text", or look
->    further. Then (user OK) commit, push varanus-installer and `tools/push-images`, new ISO,
+> 2. User accepted 2026-12-20 the ~15 s of black from the splash to the installer (tty2 from the
+>    autologin session at ~10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at ~25 s);
+>    the delta spec "Installer boot splash" now says no boot text, black allowed. Then (user OK) commit, push varanus-installer and `tools/push-images`, new ISO,
 >    rerun `tests/branding/vm-iso-look.sh` with Secure Boot on and off (all three boots); it must
 >    pass "no text frame from the splash to the kiosk". Then 3.3 (`MIRROR=1 ISO=...
 >    tests/installer/agama-vm-test.sh`), 3.4, 4.1, 4.2.

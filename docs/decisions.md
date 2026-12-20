@@ -816,7 +816,7 @@ The `:Images` ISO package is a `_link` to `openSUSE:Factory/agama-installer`. It
 own `agama-installer.kiwi` (x86_64 only, our profiles and packages, no openSUSE branding),
 which replaces Factory's file, plus an archive of our own files. `config.sh`,
 `fix_bootconfig` and the `live-root` overlay come from Factory, so they always match
-Tumbleweed's Agama packages. scmsync can't merge a `_link` (obs-reference.md "SCM bridge"),
+Tumbleweed's Agama packages. `config-cdroot.tar.xz` is ours (since 2026-12-20, below). scmsync can't merge a `_link` (obs-reference.md "SCM bridge"),
 so this package is the exception to "Source delivery": its files live in `images/` and a
 tools script pushes them with osc, as for the `obs/` metas. Our kiwi file is derived from
 Agama's and carries `SPDX-License-Identifier: GPL-2.0-only`.
@@ -829,6 +829,16 @@ Alternatives considered: a vendored fork of Agama's `live/` (~100 GPL-2.0 files)
 scmsync (re-synced by hand each Agama release, and a newer Tumbleweed Agama could break it
 silently); a `_link` that patches Factory's kiwi file instead of replacing it (breaks whenever
 upstream edits the lines it touches).
+Changed 2026-12-20 (add-iso-branding, design.md D1 and D2): the `_link` also replaces Factory's
+`config-cdroot.tar.xz`. Its source is `images/config-cdroot/`: Factory's
+`fix_bootconfig.x86_64` with `theme="varanus"` as the only code change (Factory's picks `SLE`
+or `openSUSE`), and Factory's `.signature` byte for byte. `tools/push-images` packs it, and it
+stops the push when Factory's copy no longer matches the one recorded in
+`images/config-cdroot/UPSTREAM`, so changes are carried over by hand. Reason: the ISO's boot
+menu needs our theme's name, and only that script sets it. Chosen by the user. Alternatives
+considered: committing the archive (a binary in git); a wrapper hook that patches the
+generated `grub.cfg` (we'd own a copy of `fix_bootconfig` instead, and where KIWI runs the hook
+from isn't known); our theme under the folder name `openSUSE`.
 
 ### Installer post script: named by file:// URL in the image profile; inst.auto profiles repeat it (2026-12-13)
 varanus-installer's `profile.json` names the post script as

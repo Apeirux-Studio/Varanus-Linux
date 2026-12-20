@@ -9,7 +9,9 @@
      - x86_64 only, one profile per desktop (Varanus_KDE), no Leap/SLE profiles.
      - varanus-installer (product file, image profile, post script) instead of
        agama-products-opensuse.
-     - Upstream branding for GRUB, Plymouth and Firefox instead of openSUSE's.
+     - Varanus branding for GRUB (theme varanus) and Plymouth, upstream branding for
+       Firefox, instead of openSUSE's. The boot menu script (config-cdroot) is ours too:
+       images/config-cdroot/, Factory's with our theme (decisions.md "ISO sources").
      - No staging-build-key (Factory staging only) and no nodejs(engine) (openQA only).
      This is the installer's live system, not the installed one: Agama installs from the
      repositories (decisions.md "ISO type"), so Varanus's package rules (no patterns, no
@@ -34,12 +36,12 @@
         <rpm-excludedocs>true</rpm-excludedocs>
         <rpm-check-signatures>false</rpm-check-signatures>
     </preferences>
-    <!-- Factory's comment: without a theme KIWI gives a text mode boot menu. starfield is
-         grub2-branding-upstream's theme. Factory's fix_bootconfig.x86_64 then points
-         grub.cfg at the openSUSE theme, which isn't there, so the menu has no theme
-         (unverified until the ISO boots). Our own theme comes with Varanus branding. -->
+    <!-- Factory's comment: without a theme KIWI gives a text mode boot menu. KIWI copies
+         /usr/share/grub2/themes/varanus (grub2-branding-varanus) to the ISO's
+         boot/grub2/themes/varanus, and our fix_bootconfig.x86_64 (images/config-cdroot/)
+         points grub.cfg at it (openspec add-iso-branding, design.md D3). -->
     <preferences profiles="Varanus_KDE">
-        <bootloader-theme>starfield</bootloader-theme>
+        <bootloader-theme>varanus</bootloader-theme>
     </preferences>
     <!-- the ISO Volume ID is set by the fix_bootconfig script -->
     <preferences arch="x86_64" profiles="Varanus_KDE">
@@ -153,12 +155,13 @@
         <package name="alsa-ucm-conf"/>
     </packages>
 
-    <!-- Varanus: our product and settings, Tumbleweed's keys and repos, upstream branding -->
+    <!-- Varanus: our product and settings, Tumbleweed's keys and repos, Varanus boot
+         branding (the same theme and splash as an installed system, from :Core) -->
     <packages type="image" profiles="Varanus_KDE">
         <package name="varanus-installer"/>
-        <package name="grub2-branding-upstream"/>
+        <package name="grub2-branding-varanus"/>
         <package name="MozillaFirefox-branding-upstream"/>
-        <package name="plymouth-branding-upstream"/>
+        <package name="plymouth-branding-varanus"/>
         <!-- Tumbleweed's signing key, imported by config.sh (the installation repos) -->
         <package name="openSUSE-build-key"/>
         <package name="patterns-openSUSE-base"/>

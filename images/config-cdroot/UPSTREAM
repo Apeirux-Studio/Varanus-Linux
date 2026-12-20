@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# The Factory sources our config-cdroot copy comes from (docs/decisions.md "ISO sources",
+# changed 2026-12-20). tools/push-images unpacks Factory's current config-cdroot.tar.xz and
+# stops when a file below no longer has this sha256, or when the archive's file list changed.
+# After carrying a Factory change into our copy, update the revision and the hashes.
+# Revision: openSUSE:Factory/agama-installer r48 (srcmd5 d28e4ba9e9a538fa09c558182f9ab7d9,
+# 2026-12-18, Agama 26)
+files .signature fix_bootconfig.aarch64 fix_bootconfig.i586 fix_bootconfig.i686 fix_bootconfig.ppc64le fix_bootconfig.riscv64 fix_bootconfig.s390x fix_bootconfig.x86_64
+ded07383ebd10031f4820542b09449d8576eab5aa0cadb90d70c6b2d71f7a0c6  fix_bootconfig.x86_64
+3cf1ac561dd125792bc17b8c1ca27890448b9e303878de48efc1decb6b419b19  .signature

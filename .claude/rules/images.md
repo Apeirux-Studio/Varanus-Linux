@@ -11,6 +11,10 @@ paths:
   type", "ISO sources"). `images/` holds the `_link`, our full `agama-installer.kiwi` (it
   replaces Factory's; SPDX `GPL-2.0-only`) and our own files. Don't copy Factory's
   `config.sh`, `fix_bootconfig` or `live-root.tar.xz` into the repo: they come through the link.
+  The exception is `config-cdroot/` (decisions.md "ISO sources", changed 2026-12-20): Factory's
+  `fix_bootconfig.x86_64` with only the theme line changed, packed by `tools/push-images`.
+  When the push stops on drift, carry Factory's change into our copy and update
+  `config-cdroot/UPSTREAM`. Don't reformat their code.
   The package isn't scmsync: push it with `tools/push-images` after committing `images/`
   (`-n` for a dry run; the push is an OBS write and needs the user's OK).
 - Keep our kiwi file close to Factory's so upstream changes carry over: its header lists

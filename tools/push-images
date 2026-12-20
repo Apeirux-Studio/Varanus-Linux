@@ -9,6 +9,13 @@
 #
 # images/ must be committed first: the repo is the source of truth. The working copy is
 # osc/agama-installer (gitignored, recreated each run).
+#
+# images/config-cdroot/ becomes config-cdroot.tar.xz, which replaces Factory's through the
+# link (decisions.md "ISO sources", changed 2026-12-20). The archive is reproducible: the same
+# files give the same bytes, so an unchanged folder shows no change in osc. Before anything
+# else, both modes fetch Factory's current config-cdroot.tar.xz and stop if its file list or a
+# file our copy comes from no longer matches images/config-cdroot/UPSTREAM: carry Factory's
+# change over by hand, then update UPSTREAM.
 set -euo pipefail
 
 PRJ=home:johnny_swingdice:Varanus:Images
@@ -32,6 +39,44 @@ if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
   echo "push-images: note: $rev is not on origin/main yet" >&2
 fi
 
+# Factory's config-cdroot against the copy recorded in UPSTREAM.
+cdroot=images/config-cdroot
+up=osc/factory-cdroot
+rm -rf "$up"
+mkdir -p "$up/x"
+tools/tw sh -c "osc cat openSUSE:Factory agama-installer config-cdroot.tar.xz > /work/$up/config-cdroot.tar.xz"
+tar -xJf "$up/config-cdroot.tar.xz" -C "$up/x"
+drift=0
+want=$(sed -n 's/^files //p' "$cdroot/UPSTREAM" | tr ' ' '\n' | sort)
+have=$(cd "$up/x" && find . -type f | sed 's#^\./##' | sort)
+if [[ $want != "$have" ]]; then
+  echo "push-images: Factory's config-cdroot files changed:" >&2
+  diff <(echo "$want") <(echo "$have") >&2 || true
+  drift=1
+fi
+nsums=0
+while read -r sum name; do
+  if [[ ! $sum =~ ^[0-9a-f]{64}$ || -z $name || ! -f $up/x/$name ]]; then
+    echo "push-images: bad line in $cdroot/UPSTREAM: $sum $name" >&2
+    exit 1
+  fi
+  nsums=$((nsums + 1))
+  if [[ $(sha256sum < "$up/x/$name" | cut -d' ' -f1) != "$sum" ]]; then
+    echo "push-images: Factory's $name changed since our copy; diff from ours (our header and theme line included):" >&2
+    diff -u "$cdroot/$name" "$up/x/$name" >&2 || true
+    drift=1
+  fi
+done < <(grep -Ev '^(#|files |$)' "$cdroot/UPSTREAM")
+if [[ $nsums -eq 0 || -z $want ]]; then
+  echo "push-images: $cdroot/UPSTREAM has no files line or no sha256 lines" >&2
+  exit 1
+fi
+if [[ $drift -eq 1 ]]; then
+  echo "push-images: carry Factory's change into $cdroot/ and update UPSTREAM; nothing pushed" >&2
+  exit 1
+fi
+echo "push-images: Factory's config-cdroot matches $cdroot/UPSTREAM" >&2
+
 wc=osc/$PKG
 rm -rf "$wc"
 mkdir -p osc
@@ -40,7 +85,12 @@ tools/tw osc checkout -u -o "$wc" "$PRJ" "$PKG"
 
 # Make the working copy match images/: drop files images/ no longer has, copy the rest.
 find "$wc" -maxdepth 1 -type f ! -name '.*' -delete
-cp -p images/* "$wc"/
+find images -maxdepth 1 -type f ! -name '.*' -exec cp -p {} "$wc"/ \;
+# Everything in config-cdroot/ but UPSTREAM, as Factory's archive names it (./NAME), with
+# fixed owner, mtime and order, and modes from git (the script 755, the rest 644).
+mapfile -t members < <(cd "$cdroot" && find . -maxdepth 1 -type f ! -name UPSTREAM | sort)
+tar -C "$cdroot" --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
+  --mode='u+rw,go+r,go-w' -cf - "${members[@]}" | xz -9e -T1 -c > "$wc/config-cdroot.tar.xz"
 
 cd "$wc"
 "$REPO/tools/tw" osc addremove

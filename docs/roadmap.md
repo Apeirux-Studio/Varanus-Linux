@@ -3,12 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-sixth session): no active OpenSpec change. `add-branding` archived
-> 2026-12-20 (`openspec/changes/archive/2026-12-20-add-branding/`; new spec `boot-branding`, specs
-> `desktop-kde-look` and `desktop-kde` updated).
-> 1. Pick the next change with the user. Candidates: the ISO's themed boot menu (own
->    `fix_bootconfig.x86_64`, under the KIWI ISO item), "Encrypted boot look", the Release package.
-> 2. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
+> Next (2026-12-21, thirty-seventh session): active change `openspec/changes/add-iso-branding/`
+> (the ISO's GRUB menu and live splash get the Varanus look; 5/11 tasks done, user chose menu and
+> splash 2026-12-20).
+> 1. Task 3.1 (user OK): `tools/push-images -n`, then `tools/push-images`, OBS rebuild of
+>    `:Images` `agama-installer:Varanus_KDE`, download the ISO and check its file list.
+> 2. Task 3.2: write `tests/branding/vm-iso-look.sh`. Reuse `agama-vm-test.sh`'s `qemu_up` and its
+>    OEMDRV pre script for ssh; after ssh, mask `agama-autoinstall` as that test does (the OEMDRV
+>    profile would start an install that stops on noAuth). Then 3.3 to 4.2.
+> In progress: 1.1 to 2.4 done. decisions.md "ISO sources" widened (Changed 2026-12-20);
+> `images/config-cdroot/` (Factory r48's `fix_bootconfig.x86_64`, only `theme="varanus"` changed,
+> `.signature`, `UPSTREAM` hashes); `tests/images/fix-bootconfig-test.sh` 10 pass (Factory's
+> script fails 3); `tools/push-images` packs the folder reproducibly and stops on drift (tested
+> from a copy without the commit guard: clean, wrong or short hash, changed file list); kiwi
+> uses `grub2-`/`plymouth-branding-varanus` and `bootloader-theme` `varanus`. Finding for 3.4:
+> Build4.1's live initrd has `Theme=spinner` but only the details and text themes, so today's
+> live ISO has no graphical splash. `osc/factory-agama/` (gitignored) has Factory r48's sources.
+> 3. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
 >    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
 >    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
 >    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
@@ -727,7 +738,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         2026-12-13; varanus-installer 0.2.0)
   - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`). Factory's script
         makes grub.cfg name the `openSUSE` theme, but the ISO has only `starfield`, so the menu
-        is plain text. Plan: the Varanus GRUB theme from `grub2-branding-varanus`
+        is plain text. In progress: `openspec/changes/add-iso-branding/` (menu and live splash)
   - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
         `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
         after the rebuild)

@@ -3,16 +3,17 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-fifth session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 26 of 28).
-> 1. Task 6.3: docs/system-config.md, tick the login screen, splash and wallpaper items;
->    docs/roadmap.md, tick the branding follow-up and move the ISO boot menu theme to the KIWI
->    ISO item; `tools/check docs/`.
-> 2. Task 5.5 (user action): the splash on an NVIDIA system with `varanus-nvidia`; splash, GRUB
->    and wallpaper on a real 4K screen. Record the user's report in docs/research/branding.md and
->    update the "not yet (task 5.5)" parts of the Verified-by lines (boot-branding: boot splash,
->    fits the screen, no splash where it can't draw; desktop-kde-look: wallpaper). Then archive
->    the change (/opsx:archive) once 5.5 is done or the user accepts it as "not yet".
+> Next (2026-12-21, thirty-sixth session): no active OpenSpec change. `add-branding` archived
+> 2026-12-20 (`openspec/changes/archive/2026-12-20-add-branding/`; new spec `boot-branding`, specs
+> `desktop-kde-look` and `desktop-kde` updated).
+> 1. Pick the next change with the user. Candidates: the ISO's themed boot menu (own
+>    `fix_bootconfig.x86_64`, under the KIWI ISO item), "Encrypted boot look", the Release package.
+> 2. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
+>    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
+>    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
+>    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
+> Done 2026-12-20 (thirty-fifth session): 6.3 (system-config and roadmap ticked), 5.5 accepted as
+> "not yet" by the user, change archived and delta specs synced to the main specs.
 > Done 2026-12-20 (thirty-fourth session): 5.4, 6.1, 6.2. Admin's picks (Breeze GRUB theme,
 > spinner splash, Breeze SDDM via `/etc/sddm.conf.d/kde_settings.conf`) and users' picks
 > (wallpaper, Breeze and None splash through the Splash Screen page) all stayed across
@@ -350,9 +351,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    KWin's own blur; Kvantum, Darkly and Better Blur out. Four new packages (Klassy, Panel
    Colorizer, Sweet theme, BeautyLine) plus a `Varanus` global theme. Helium's license is
    fine (CC BY-SA 4.0). Plasma 6.8 behavior of each part: checked in a VM 2026-12-14.
-   Login screen, splash and wallpaper stay in the branding change.
-   Later, each through an OpenSpec change: a Varanus GRUB theme (`fix_bootconfig.x86_64`:
-   grub.cfg names the `openSUSE` theme, ISO has only `starfield`: unthemed menu); packages on
+   Login screen, splash, wallpaper and the installed system's GRUB theme came with the
+   branding change (`add-branding`, published 2026-12-19). The ISO boot menu theme is under the KIWI ISO
+   item. Later, each through an OpenSpec change: packages on
    the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked
    "Verified by: not yet": kernel-default sorting above kernel-cachyos, a user zypp override,
    Plasma notification on hardware.
@@ -675,10 +676,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       2026-12-18. Hardware check (task 4.3) "not yet"
 - [x] Baloo default (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 2026-12-18):
       `varanus-desktop-kde` 0.3.0, file names only, game folders excluded
-- [ ] Follow-up changes, each through OpenSpec: branding (login screen, splash, wallpaper,
-      GRUB theme). Art: the AI-generated images, rebuilt in layers for 4K, `CC-BY-SA-4.0`
-      (decisions.md "Branding art", 2026-12-18). Needs on the host or in a container: an AI
-      upscaler (Real-ESRGAN), Inkscape or potrace, an OFL display font (install with the user's OK)
+- [x] Branding (`openspec/changes/archive/2026-12-20-add-branding/`, archived 2026-12-20; spec
+      `openspec/specs/boot-branding/spec.md`): login screen, splash, wallpaper, GRUB theme on
+      the installed system. `varanus-branding` 0.1.0, `varanus-base` 0.8.0,
+      `varanus-desktop-kde` 0.4.0 published in `:Core` (2026-12-19); VM tests from the published
+      repos (docs/research/branding.md). Art: the AI-generated images, rebuilt in layers for 4K,
+      `CC-BY-SA-4.0` (decisions.md "Branding art", 2026-12-18); render steps in
+      docs/branding/README.md. Hardware check (task 5.5) still open
 - [ ] Encrypted boot look: on an encrypted install (Agama's layout, `/boot` inside the encrypted
       root) GRUB asks for the disk password as plain text over the firmware logo, before it can
       read its theme, and the splash never asks (user chose to keep this layout, 2026-12-20;
@@ -721,7 +725,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] Profile vs a user's `inst.auto`/OEMDRV profile: its `scripts` replace ours; post script
         now by file:// URL, users repeat that entry (decisions.md "Installer post script",
         2026-12-13; varanus-installer 0.2.0)
-  - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`)
+  - [ ] Themed boot menu: our own `fix_bootconfig.x86_64` (`config-cdroot`). Factory's script
+        makes grub.cfg name the `openSUSE` theme, but the ISO has only `starfield`, so the menu
+        is plain text. Plan: the Varanus GRUB theme from `grub2-branding-varanus`
   - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
         `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
         after the rebuild)

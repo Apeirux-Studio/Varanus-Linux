@@ -1,6 +1,6 @@
 # Branding: Plymouth, GRUB branding and the initrd (tested 2026-12-18)
 
-Facts for `openspec/changes/add-branding/` (design.md D1, D3, D5, D6). Later tasks (1.3 to 1.7, the art
+Facts for `openspec/changes/archive/2026-12-20-add-branding/` (design.md D1, D3, D5, D6). Later tasks (1.3 to 1.7, the art
 tools) add their sections here.
 
 ## Splash argument, branding provides, initrd contents (task 1.2)
@@ -780,3 +780,14 @@ The same overlay as task 5.4, by hand, for spec scenarios no test had covered ye
 - Not covered here: the splash during an offline update, and the splash and menu with
   `grub2-bls` or systemd-boot (only the package level: `grub2-branding-varanus` stays out with
   `grub2-x86_64-efi-bls`, "Package install test" above).
+
+## Hardware checks (task 5.5, not yet)
+
+Not run: the user accepted these as "not yet" on 2026-12-20, and the change was archived
+without them. Each is marked "not yet (task 5.5)" in the spec it belongs to.
+
+| Check | Spec requirement |
+|---|---|
+| Plymouth splash on an NVIDIA system with `varanus-nvidia` (the splash shows, or it falls back to text with no delay) | boot-branding: boot splash, no splash where it can't draw |
+| Splash and GRUB menu on a real 4K screen (size and scale) | boot-branding: fits the screen |
+| Wallpaper on a real 4K screen | desktop-kde-look: wallpaper |

@@ -59,10 +59,10 @@
 - [x] 5.2 (user OK) `obs/packages/varanus-branding.meta.xml`, the workflow step, and pushing `varanus-branding`, `varanus-base` and `varanus-desktop-kde`. Verify all three build and publish in `:Core`
 - [x] 5.3 (user OK) Request an ISO rebuild (roadmap "ISO rebuilds"). Verify `tests/installer/agama-vm-test.sh` from the published repos passes three runs: Secure Boot on (both kernels), `SECUREBOOT=0`, and `ENCRYPT=1`
 - [x] 5.4 VM by hand: the "admin's choice" and "user's choice" scenarios (own GRUB theme, own Plymouth theme, own wallpaper, own splash, own login theme), each followed by a `zypper dup` with a rebuilt package of a higher release. Verify each choice stays, with results in the research note
-- [ ] 5.5 (hardware) The splash on an NVIDIA system with `varanus-nvidia`, and the splash, GRUB and wallpaper on a real 4K screen. Verify each by the user's report in the research note, or marked "not yet"
+- [x] 5.5 (hardware) The splash on an NVIDIA system with `varanus-nvidia`, and the splash, GRUB and wallpaper on a real 4K screen. Verify each by the user's report in the research note, or marked "not yet". Marked "not yet" (user, 2026-12-20): no hardware run; the specs and docs/research/branding.md "Hardware checks (task 5.5, not yet)" list the open checks
 
 ## 6. Docs
 
 - [x] 6.1 Fill each "Verified by:" in the three delta specs from 5.1 to 5.5, or "not yet" with the reason; verify `openspec validate add-branding --strict`
 - [x] 6.2 docs/branding/README.md: the layers, how to re-render, and the D3 splash choice; README.md layout table (`branding/`); verify `tools/check docs/ README.md`
-- [ ] 6.3 docs/system-config.md: tick the login screen, splash and wallpaper items; docs/roadmap.md: tick the branding follow-up, and move the ISO boot menu theme to the KIWI ISO item. Verify `tools/check docs/`
+- [x] 6.3 docs/system-config.md: tick the login screen, splash and wallpaper items; docs/roadmap.md: tick the branding follow-up, and move the ISO boot menu theme to the KIWI ISO item. Verify `tools/check docs/`

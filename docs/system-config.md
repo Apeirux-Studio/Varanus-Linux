@@ -80,7 +80,14 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   Varanus colors, the Varanus panel theme (Sweet Ambar Blue recolored), BeautyLine icons, a top
   bar of Panel Colorizer pills, a bottom dock, Konsole's Varanus profile. Behavior: openspec
   `desktop-kde-look`; evidence: docs/research/desktop-look.md. Login screen, splash and wallpaper
-  come with branding
+  come with branding (next item)
+- [x] Branding (openspec change `add-branding`, `:Core`, 2026-12-19): the `varanus` SDDM login
+  screen, the Plasma splash, lock screen and About page logo in `varanus-desktop-kde-look`
+  0.4.0; the wallpaper (`varanus-wallpapers`) and logos (`varanus-logos`) from
+  `varanus-branding` 0.1.0; the GRUB theme and Plymouth splash
+  (`grub2-branding-varanus`, `plymouth-branding-varanus`) through `varanus-base` 0.8.0. A user's
+  or admin's own pick stays across updates. Evidence: docs/research/branding.md. Hardware check
+  (NVIDIA splash, real 4K screen) not yet
 - [x] Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
   Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
   trigger indexing I/O (user, 2026-12-12). A vendor `baloofilerc` works from `/usr/etc/xdg` in

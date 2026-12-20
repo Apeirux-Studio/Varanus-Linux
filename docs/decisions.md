@@ -1017,7 +1017,7 @@ obsolete Tumbleweed's (`plymouth-branding-openSUSE`, `-upstream`, `grub2-brandin
 added 2026-12-19, user): the provide-and-conflict pair alone makes zypper ask which to keep,
 which stops an unattended update. KDE-only pieces (login theme, Plasma splash, wallpaper
 default, launcher mark, About page) go in `varanus-desktop-kde` ("Desktop").
-Details: `openspec/changes/add-branding/design.md` D1, D3, D4.
+Details: `openspec/changes/archive/2026-12-20-add-branding/design.md` D1, D3, D4.
 Reason: Tumbleweed's own packages pick a provider of `plymouth-branding` and read
 `GRUB_THEME`, so following its model makes ours the one installed, reaches existing installs
 through `zypper dup`, and lets COSMIC reuse the boot pieces.

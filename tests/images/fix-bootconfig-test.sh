@@ -37,8 +37,12 @@ grep -q 'themes/\(openSUSE\|SLE\)/theme.txt' "$cfg" \
   && ok 'entry "Install Varanus KDE (x86_64)"' || bad "install entry"
 grep -q 'nomodeset 3' <<<"$(grep -A3 '^menuentry "Failsafe -- Install Varanus KDE (x86_64)"' "$cfg")" \
   && ok "Failsafe entry boots with nomodeset, runlevel 3" || bad "Failsafe entry"
-grep -q 'splash=silent' <<<"$(grep -A3 '^menuentry "Install Varanus KDE (x86_64)"' "$cfg")" \
-  && ok "default entry has splash=silent" || bad "default entry lacks splash=silent"
+grep -q ' quiet splash=silent ' <<<"$(grep -A3 '^menuentry "Install Varanus KDE (x86_64)"' "$cfg")" \
+  && ok "default entry has quiet splash=silent (no text before the splash)" \
+  || bad "default entry lacks quiet splash=silent"
+[ "$(grep -c '/loader/linux .*\bquiet\b' "$cfg")" = 1 ] \
+  && ok "only the default entry is quiet (Failsafe, Check Medium, Rescue keep their text)" \
+  || bad "quiet is on more or fewer entries than the default one"
 has 'hiddenentry "Text mode" --hotkey "t" {' && ok 'hidden "Text mode" entry on t' || bad "text mode entry"
 has "Please press 't' to show the boot menu on this console" \
   && ok "EFI hint the VM tests wait for" || bad "press 't' hint missing"

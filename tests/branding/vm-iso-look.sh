@@ -14,7 +14,12 @@
 # ssh comes from the OEMDRV pre script, as in tests/installer/agama-vm-test.sh; after ssh,
 # agama-autoinstall is masked (the OEMDRV profile would start an install).
 # Usage: ISO=build-out/vm/varanus-iso/<build>/varanus-installer*.iso [SECUREBOOT=0] \
-#   [BOOTS="default failsafe text"] [KEEP=1] tests/branding/vm-iso-look.sh
+#   [BOOTS="default failsafe text"] [KEEP=1] [CMDLINE="args"] [QEMU_EXTRA="args"] \
+#   tests/branding/vm-iso-look.sh
+# CMDLINE (for experiments) appends kernel arguments to the default entry in GRUB's editor
+# (e, down to the linux line, End, type, Ctrl-x) instead of pressing Enter; the editor's
+# screen is default-edit.png. QEMU_EXTRA (for experiments, split on spaces) adds QEMU
+# arguments to every boot, e.g. an SMBIOS type 11 systemd credential with a unit drop-in.
 # KEEP=1 leaves the last boot's VM running, for a look around over ssh (port $PORT, key
 # $W/key); stop it with: kill "$(cat $W/qemu.pid)".
 # Results: build-out/vm/iso-look{,-nosb}/: <boot>-menu.png, boot-<boot>/NNN.png and
@@ -35,6 +40,8 @@ PORT=${PORT:-2244}
 W=build-out/vm/iso-look; [ "$SB" = 1 ] || W=$W-nosb
 BOOTS=${BOOTS:-default failsafe text}   # which boots to run
 KEEP=${KEEP:-0}
+CMDLINE=${CMDLINE:-}
+read -ra qemu_extra <<<"${QEMU_EXTRA:-}"
 TEXT_COLORS=64   # a text screen (GRUB's console menu, fbcon) has a handful of colors
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
@@ -97,7 +104,7 @@ iso_up() {
     -drive file="$ISO",media=cdrom,readonly=on \
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
     -display none -vga std -serial file:"$W/serial.log" \
-    -monitor unix:"$W/mon.sock",server,nowait -daemonize -pidfile "$W/qemu.pid"
+    -monitor unix:"$W/mon.sock",server,nowait -daemonize -pidfile "$W/qemu.pid" "${qemu_extra[@]}"
 }
 # menu NAME: wait for GRUB's menu (its EFI line on the serial console, or an entry), then
 # screenshot it to $W/NAME-menu.png; prints its color count.
@@ -149,7 +156,15 @@ iso_up default || exit 1
 colors=$(menu default)
 [ "${colors:-0}" -ge 500 ] && ok "default: GRUB's menu is themed ($colors colors)" \
   || bad "default: GRUB's menu has ${colors:-no} colors: plain text menu? ($W/default-menu.png)"
-echo "$EPOCHREALTIME" > "$W/default-enter.txt"; keys ret
+if [ -n "$CMDLINE" ]; then
+  # The editor's lines: setparams, a blank line, set gfxpayload, echo, linux. typetext knows a-z 0-9 - _ . , / = ! @.
+  keys e; sleep 1; keys down down down down end; typetext " $CMDLINE" || exit 1
+  shot default-edit; magick "$W/default-edit.ppm" "$W/default-edit.png" && rm -f "$W/default-edit.ppm"
+  echo "  default: kernel arguments added in GRUB's editor: $CMDLINE"
+  echo "$EPOCHREALTIME" > "$W/default-enter.txt"; keys ctrl-x
+else
+  echo "$EPOCHREALTIME" > "$W/default-enter.txt"; keys ret
+fi
 frames default 300 kiosk_up
 [ "$reached" = 1 ] && ok "default: the kiosk (gdm.service) is active" || bad "default: no active gdm.service in 300 s"
 no_autoinstall

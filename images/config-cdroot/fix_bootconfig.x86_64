@@ -3,8 +3,8 @@
 # Varanus copy of openSUSE:Factory/agama-installer's config-cdroot.tar.xz
 # fix_bootconfig.x86_64 (Agama's live/ directory, GPL-2.0-only), which this file replaces
 # through images/_link (docs/decisions.md "ISO sources", changed 2026-12-20). The only
-# change to Factory's code is the theme below; keep the rest as theirs, so their changes
-# carry over (the copy's source revision and hashes: UPSTREAM; tools/push-images checks).
+# changes to Factory's code are the theme below and `quiet` on the "Install" entry; keep the
+# rest as theirs, so their changes carry over (the copy's source revision and hashes: UPSTREAM; tools/push-images checks).
 # Factory's lines are left as they are, shellcheck findings included:
 # shellcheck disable=SC2086,SC1091,SC2154  # unquoted $dst; .profile, which KIWI writes, sets kiwi_profiles
 
@@ -111,10 +111,12 @@ if [ "\${grub_platform}" != "efi" ]; then
     }
 fi
 
+# Varanus: quiet, so no kernel or systemd text shows before the splash. Factory's has
+# splash=silent only.
 menuentry "Install $label" --class os --unrestricted {
     set gfxpayload=keep
     echo Loading kernel...
-    linux (\$root)/boot/x86_64/loader/linux \${isoboot} splash=silent \${plymouth} \${live_options}
+    linux (\$root)/boot/x86_64/loader/linux \${isoboot} quiet splash=silent \${plymouth} \${live_options}
     echo Loading initrd...
     initrd (\$root)/boot/x86_64/loader/initrd
 }

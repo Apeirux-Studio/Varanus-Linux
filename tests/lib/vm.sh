@@ -80,7 +80,7 @@ typetext() {
       [a-z0-9]) keys "$c" ;;
       [A-Z]) keys "shift-${c,}" ;;
       -) keys minus ;; _) keys shift-minus ;; .) keys dot ;; ,) keys comma ;;
-      ' ') keys spc ;; /) keys slash ;; '=') keys equal ;; '!') keys shift-1 ;;
+      ' ') keys spc ;; /) keys slash ;; '=') keys equal ;; '!') keys shift-1 ;; @) keys shift-2 ;;
       *) echo "typetext: no key for '$c'" >&2; return 1 ;;
     esac
   done

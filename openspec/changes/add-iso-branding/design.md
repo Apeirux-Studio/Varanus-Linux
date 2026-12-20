@@ -70,10 +70,13 @@ it exists.
 - This widens decisions.md "ISO sources", which keeps `fix_bootconfig` and the
   `config-cdroot` scripts from Factory. Recorded with /decide (task 1.1).
 
-### D2. A one-line change to Factory's script, with a drift check
+### D2. A two-line change to Factory's script, with a drift check
 `fix_bootconfig.x86_64` is Factory's file as of the copy, with an SPDX line
-(`GPL-2.0-only`, Agama's `live/` license) and a header comment added. The only change to the
-code is the theme choice: `theme="varanus"` replaces the `SLE`/`openSUSE` test. The `.pf2`
+(`GPL-2.0-only`, Agama's `live/` license) and a header comment added. The code changes are
+the theme choice, where `theme="varanus"` replaces the `SLE`/`openSUSE` test, and `quiet`
+before `splash=silent` on the "Install" entry (added in task 3.2: without it 1-2 s of kernel
+and systemd text showed before the splash; decisions.md "ISO sources", changed 2026-12-20).
+Failsafe, Check Medium and Rescue keep their text. The `.pf2`
 `loadfont` lines stay. They name files our theme doesn't ship, and their `-f` guards skip
 them. A smaller diff is worth more than tidier lines.
 - Drift: `images/config-cdroot/UPSTREAM` records the Factory source revision and the sha256

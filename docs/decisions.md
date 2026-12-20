@@ -831,7 +831,7 @@ silently); a `_link` that patches Factory's kiwi file instead of replacing it (b
 upstream edits the lines it touches).
 Changed 2026-12-20 (add-iso-branding, design.md D1 and D2): the `_link` also replaces Factory's
 `config-cdroot.tar.xz`. Its source is `images/config-cdroot/`: Factory's
-`fix_bootconfig.x86_64` with `theme="varanus"` as the only code change (Factory's picks `SLE`
+`fix_bootconfig.x86_64` with `theme="varanus"` as its code change (Factory's picks `SLE`
 or `openSUSE`), and Factory's `.signature` byte for byte. `tools/push-images` packs it, and it
 stops the push when Factory's copy no longer matches the one recorded in
 `images/config-cdroot/UPSTREAM`, so changes are carried over by hand. Reason: the ISO's boot
@@ -839,6 +839,13 @@ menu needs our theme's name, and only that script sets it. Chosen by the user. A
 considered: committing the archive (a binary in git); a wrapper hook that patches the
 generated `grub.cfg` (we'd own a copy of `fix_bootconfig` instead, and where KIWI runs the hook
 from isn't known); our theme under the folder name `openSUSE`.
+Changed 2026-12-20 (add-iso-branding task 3.2): a second code change, `quiet` before
+`splash=silent` on the "Install" entry's kernel line. Factory's has `splash=silent` only, so
+1-2 s of kernel and systemd text showed before the splash. Failsafe, Check Medium and Rescue
+keep their text; text mode (`t`) gets `quiet` too, since it only changes GRUB's terminal and
+turns Plymouth off. Reason: the spec's "no boot text" on the default entry. Chosen by the user
+("Fix both"). Alternative considered: a `quiet` variable that text mode clears (more lines
+that differ from Factory's).
 
 ### Installer post script: named by file:// URL in the image profile; inst.auto profiles repeat it (2026-12-13)
 varanus-installer's `profile.json` names the post script as

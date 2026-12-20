@@ -3,37 +3,51 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, thirty-eighth session): active change `openspec/changes/add-iso-branding/`
-> (the ISO's GRUB menu and live splash get the Varanus look; 6/11 tasks done). User chose
-> 2026-12-20 to fix both stretches of boot text on the ISO's default entry ("Fix both").
-> 1. Task 3.2 fix, part 1: /decide to widen decisions.md "ISO sources" (D2 allows only the
->    theme line): add `quiet` to the "Install" entry of `images/config-cdroot/fix_bootconfig.x86_64`
->    (Factory's has `splash=silent` only, so 1-2 s of kernel/systemd text shows before the
->    splash). Update design.md D2, tasks.md and `tests/images/fix-bootconfig-test.sh`.
-> 2. Task 3.2 fix, part 2: keep the splash until the kiosk paints. Plymouth quits when GDM
->    starts (monotonic 11.06 s), then the console shows its stale pre-Plymouth text for about
->    6 s until gnome-kiosk paints. The live ISO has `/etc/systemd/system/gdm.service.d/
->    plymouth-workaround.conf` (`ExecStartPre=-/usr/bin/plymouth quit --retain-splash`; its
->    source isn't in `osc/factory-agama/`, maybe `live-root.tar.xz`: unverified) and
->    getty@tty1 starts right after the quit. Find why retain-splash still shows text (fbcon
->    redraw, tty1 getty) and fix it, most likely with a drop-in in varanus-installer. Look
->    around with `BOOTS=default KEEP=1 SECUREBOOT=0 ISO=... tests/branding/vm-iso-look.sh`.
->    Then (user OK) commit, `tools/push-images`, new ISO, rerun vm-iso-look.sh with Secure
->    Boot on and off; it must pass "no text frame from the splash to the kiosk". Then 3.3
->    (`MIRROR=1 ISO=... tests/installer/agama-vm-test.sh`; its theme log lines are now checks,
->    not yet run), 3.4, 4.1, 4.2.
-> In progress: 3.2. `tests/branding/vm-iso-look.sh` (new; `BOOTS`, `KEEP=1`; frames.txt with
-> host times, `default-enter.txt`, `default-journal.log` in monotonic time). Build5.1 runs
-> (`build-out/vm/varanus-iso/5.1/look-sb/`, `look-nosb/`, `look-*.log`, from before the text
-> check was made stricter): themed menu (21190 colors), splash frames with logo and spinner,
-> Failsafe text with no splash, plain menu after `t`: all pass, checked by eye. Dry run on
-> Build4.1: plain gfxterm menu (2 colors), initrd `Theme=spinner` with only details and text
-> (a finding for the 3.4 note). Also seen in the boot-only runs: the kiosk shows "Product not
-> found" (probably from masking `agama-autoinstall` mid-run with no disk; check in 3.3).
+> Next (2026-12-21, thirty-ninth session): active change `openspec/changes/add-iso-branding/`
+> (the ISO's GRUB menu and live splash get the Varanus look; 6/11 tasks done, 3.2 in progress).
+> 1. Task 3.2 fix, part 2 (cause found, fix tested by hand, below): in varanus-installer add
+>    `/usr/lib/systemd/system/gdm.service.d/50-varanus-splash.conf`, named to sort before Agama's
+>    `/etc/systemd/system/gdm.service.d/plymouth-workaround.conf` so it runs first (Agama's
+>    `-/usr/bin/plymouth quit --retain-splash` then finds no daemon and no-ops):
+>    `ExecStartPre=-/bin/sh -c "TERM=linux /usr/bin/setterm --clear all --cursor off > /dev/tty1; /usr/bin/plymouth quit"`
+>    (no `--retain-splash`). Plus `/usr/lib/issue.d/<name>.issue` holding `\e[?25h\e[?0c`, which
+>    gives tty1 its cursor back when agetty prints the issue (check agetty reads `/usr/lib/issue.d`
+>    with Agama's `/run/issue.d`; the ISO has `/usr/lib/issue.d/70-network.issue`). setterm is
+>    util-linux. Bump, build, install test. Write docs/research/installer.md "ISO boot look" (the
+>    findings below; logs `build-out/vm/iso-look-exp{A,B,C,D,E,E2}.log`).
+> 2. Ask the user: from the splash to the installer there are ~15 s of black (tty2 from the
+>    autologin session at ~10.3 s, gnome-kiosk's modeset at 14.3 s, Firefox paints at ~25 s),
+>    out of Plymouth's reach. Spec "Installer boot splash" says the splash shows "until the
+>    installer appears": accept the black and reword the delta spec to "no boot text", or look
+>    further. Then (user OK) commit, push varanus-installer and `tools/push-images`, new ISO,
+>    rerun `tests/branding/vm-iso-look.sh` with Secure Boot on and off (all three boots); it must
+>    pass "no text frame from the splash to the kiosk". Then 3.3 (`MIRROR=1 ISO=...
+>    tests/installer/agama-vm-test.sh`), 3.4, 4.1, 4.2.
 > 3. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
 >    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
 >    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
 >    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
+> In progress: 3.2. Part 1 done this session: `quiet` on the ISO's "Install" entry (decisions.md
+> "ISO sources" Changed 2026-12-20; design.md D2; `tests/images/fix-bootconfig-test.sh` 11 pass);
+> lands with the next ISO. Part 2 findings on Build5.1 (`SECUREBOOT=0`): the text after the
+> splash is the console's old pre-splash pixels, shown again when plymouthd lets go of DRM (no
+> `/dev/fb0` to wipe); not getty (B: `systemd.mask=getty@tty1.service` changed nothing; the kiosk
+> is on tty2 anyway). With `quiet` one line is left: Agama's `initrd-kernel-check.service`
+> (`StandardOutput=journal+console`) prints "The initrd matches the kernel" at 1.2 s, before
+> Plymouth (1.9 s). C: dropping Agama's early quit (gh#agama-project/agama#4217, boot speed) lets
+> GDM quit Plymouth at 21.7 s, but its `plymouth deactivate` at 9.9 s shows the text all the same:
+> no gain, keep Agama's. D: clearing tty1 before the retain-splash quit leaves ~1 s of the old line
+> until getty's TTYReset repaints. E: clear, then quit without retain: only a cursor on black.
+> E2 (the fix above, given as an SMBIOS credential drop-in): 0 text frames. `setterm --cursor
+> off` sends `ESC[?25l ESC[?1c` (`?1c` = invisible shape), so `?25h` alone doesn't bring the
+> cursor back; `ESC[?25h ESC[?0c` from an issue.d file and `agetty --reload` did (live test).
+> Harness: `vm-iso-look.sh` has `CMDLINE=` (adds kernel args in GRUB's editor; editor shot
+> `default-edit.png`) and `QEMU_EXTRA=` (e.g. `-smbios type=11,value=io.systemd.credential.binary:
+> systemd.unit-dropin.gdm.service~NAME=<base64>`, which lands in `/run/systemd/generator.early`;
+> systemd 262). Earlier Build5.1 runs (`build-out/vm/varanus-iso/5.1/look-*`): themed menu, splash
+> with logo and spinner, Failsafe text, plain menu after `t`, all checked by eye. Build4.1 dry
+> run: initrd `Theme=spinner` with only details and text (for the 3.4 note). The kiosk showed
+> "Product not found" in boot-only runs (probably masking `agama-autoinstall` mid-run; check in 3.3).
 > Done 2026-12-20 (thirty-seventh session): 3.1. `tools/push-images -n` clean (no drift),
 > pushed `:Images` r4, OBS built Build5.1 by itself (`build-out/vm/varanus-iso/5.1/`, sha256
 > OK, build.log, .packages). The build log rsyncs `themes/varanus`; the ISO has

@@ -3,13 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-19, thirty-second session): active change `openspec/changes/add-branding/`
-> (4/4 artifacts, tasks 21 of 28). Task 5.2 (user OK 2026-12-19): check that
-> `varanus-branding`, `varanus-base` 0.8.0 (Requires the branding packages) and
-> `varanus-desktop-kde` 0.4.0 (BuildRequires `varanus-wallpapers`) build and publish in `:Core`
-> (`tools/tw osc results home:johnny_swingdice:Varanus:Core`), then tick 5.2.
-> In progress: 5.2. The `varanus-branding` meta is applied and its `trigger_services` step is
-> in `.obs/workflows.yml` (pushed 2026-12-19); builds not checked yet.
+> Next (2026-12-20, thirty-third session): active change `openspec/changes/add-branding/`
+> (4/4 artifacts, tasks 22 of 28). Two choices for the user (asked 2026-12-19, not answered):
+> 1. Task 5.3's VM runs: on the published Build15.3 ISO now (varanus-installer 0.2.6-5.1, the
+>    same as `:Core`; local copy `build-out/vm/varanus-iso/15.3/`), or wait for a fixed ISO.
+>    Runs: `MIRROR=1 ISO=build-out/vm/varanus-iso/15.3/*.iso tests/installer/agama-vm-test.sh`,
+>    then with `SECUREBOOT=0`, then `ENCRYPT=1`. Mirror refreshed 2026-12-19 (has base 0.8.0,
+>    desktop-kde 0.4.0-3.1, the branding packages).
+> 2. The ISO build fix (docs/research/installer.md "ISO rebuild fails while Factory's Agama is
+>    ahead of the snapshot"). Recommended: pin `images/_link` to the Factory revision that
+>    matches the snapshot (r47, Agama 25), and move the pin with a kiwi re-sync when the snapshot
+>    gets Agama 26 (decisions.md "ISO sources" change via /decide; `rev=` on a link unverified;
+>    push is an OBS write). Or port the Agama 26 kiwi changes now (keep `yast2-schema`), or wait.
+> In progress: 5.3. Rebuild requested 2026-12-19 (user OK), failed in `config.sh` on
+> `/etc/brltty.conf`; Build15.3 still published.
+> Done 2026-12-19 (thirty-second session): 5.2. All 14 `:Core` packages built and published:
+> `varanus-branding` 0.1.0 (grub2-, plymouth-branding-varanus, `varanus-logos`,
+> `varanus-wallpapers`), `varanus-base` 0.8.0, `varanus-desktop-kde` 0.4.0-3.1.
 > Done 2026-12-19 (thirty-first session): 5.1. `tests/branding/vm-look-sizes.sh` at four sizes,
 > 72 pass, 0 fail, every shot checked. GRUB menu now 760×332 px, 8 entries: OVMF gave GRUB
 > 800×600 for a 2560×1080 screen and the old 840×380 menu didn't fit (design.md D4). The

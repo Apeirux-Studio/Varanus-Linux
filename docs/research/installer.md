@@ -397,6 +397,28 @@ the script and so the install never wait on it.
 - "That screen may use a US keyboard layout": MokManager reads keys through the firmware;
   not tested with another layout.
 
+### ISO rebuild fails while Factory's Agama is ahead of the snapshot (2026-12-19)
+Rebuild requested 2026-12-19 (`tools/tw osc rebuild home:johnny_swingdice:Varanus:Images
+agama-installer:Varanus_KDE x86_64_v3 x86_64`). It failed in `config.sh` after 129 s:
+`sed: can't read /etc/brltty.conf: No such file or directory`
+(`tools/tw osc remotebuildlog home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`).
+Cause, checked with `osc log` and `osc cat -r 47|48 openSUSE:Factory agama-installer <file>`:
+- Factory r48 (Agama 26.0.0, accepted 2026-12-18) changed `config.sh`, which reaches us through
+  `images/_link`. It configures brltty, keeps ALSA, drops the tty workaround and the
+  `live-password` label sed, and adds `rm /etc/image-janitor/module.list`, a file in r48's
+  `live-root.tar.xz`.
+- In the same revision, Factory's kiwi file added `brltty`, Orca, `at-spi2-core`,
+  `speech-dispatcher` (+ `-module-espeak`), `alsa`, `alsa-utils` and `alsa-ucm-conf`, and
+  replaced `yast2-schema` with `agama-autoyast-schema`. Our kiwi file lacks these.
+- `:Images` builds from `openSUSE:Factory/snapshot`. The failed build installed
+  `agama-25+727.31ebf67f3` and `yast2-schema-5.0.3`. `agama-autoyast-schema` is not in
+  Tumbleweed yet (`tools/tw-pkg info`, 2026-12-19); the other new packages are.
+- So between Factory accepting an Agama release and the next Tumbleweed snapshot, the link
+  pairs the new image scripts with the old packages. decisions.md "ISO sources" assumed they
+  always match. Factory's kiwi r45 to r47 changed only things our file already has.
+- Build15.3 (2026-12-17, varanus-installer 0.2.6-5.1, the build in `:Core` now) stays
+  published.
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

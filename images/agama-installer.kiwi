@@ -103,7 +103,7 @@
         <package name="checkmedia"/>
         <package name="libtss2-tcti-device0"/>
         <package name="jq"/>
-        <package name="yast2-schema"/>
+        <package name="agama-autoyast-schema"/>
         <package name="qrencode"/>
         <package name="qemu-guest-agent"/>
         <package name="aaa_base-extras"/>
@@ -121,6 +121,8 @@
         <!-- plymouth bsc#1248507 -->
         <package name="plymouth"/>
         <package name="plymouth-dracut"/>
+        <!-- a11y: braille display support -->
+        <package name="brltty"/>
         <!-- the live system's kernel: openSUSE-signed, boots with Secure Boot on. The
              installed system gets kernel-cachyos and kernel-default (installer/varanus.yaml). -->
         <package name="kernel-default"/>
@@ -139,6 +141,16 @@
         <package name="gnome-session-wayland"/>
         <package name="gnome-kiosk"/>
         <package name="spice-vdagent"/>
+        <!-- a11y: desktop tools -->
+        <package name="orca"/>
+        <package name="at-spi2-core"/>
+        <package name="speech-dispatcher"/>
+        <package name="speech-dispatcher-module-espeak"/>
+        <!-- needed for Orca/speech-dispatcher to produce sound, do not rely on
+             them being pulled in transitively by some other package -->
+        <package name="alsa"/>
+        <package name="alsa-utils"/>
+        <package name="alsa-ucm-conf"/>
     </packages>
 
     <!-- Varanus: our product and settings, Tumbleweed's keys and repos, upstream branding -->

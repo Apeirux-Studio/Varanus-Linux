@@ -6,7 +6,20 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Next (2026-12-21, forty-first session): no active OpenSpec change. Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
 > Order agreed 2026-12-21:
-> 1. kernel-cachyos host name (item 5 below) and MOK enrollment docs.
+> 1. kernel-cachyos bump with the host name fix (item 5 below), then MOK enrollment docs.
+>    The bump is blocked: PR #4 (`bump/kernel-cachyos-cachyos-7.3.10-1`, 2026-12-20) fails `%prep`
+>    in `gpgv` ("No public key"). CachyOS signs 7.3.10 with a new key,
+>    `FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F` (Peter Jung <ptr1337@cachyos.org>), which
+>    linux-cachyos-bore's PKGBUILD added to `validpgpkeys`; `kernel-cachyos/cachyos.keyring` has
+>    only `E18447AC...` (Eric Naim) and `E8B9AA39...` (Peter Jung). Check the new key against a
+>    source other than that repo (is it signed by the old key? cachyos-keyring package?), then
+>    (user OK) add it to the keyring and to decisions.md "Kernel" sources. The rest of the
+>    PKGBUILD diff for 7.3.10 is NVIDIA module patches (check whether our nvidia KMP needs
+>    `0006-fix-rmapi-insert-DMA-mapping-before-DevMemoryTable-e.patch`). BORE goes to 7.0.4.
+>    Then `tests/kernel-cachyos/prep-check.sh` on the PR's tree plus the host name line; merging
+>    or pushing starts a full kernel build on OBS (user OK). PR #2 (7.3.9) is superseded.
+>    Upstream released 7.4.0-1 on 2026-12-21 (new series: patches 0001-0007 and `config.varanus`
+>    may need work); do 7.3.10 first. `tools/kernel-bump` now picks 7.4.0, not 7.3.10.
 > 2. First-boot helper (Packman / NVIDIA).
 > 3. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
@@ -18,7 +31,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Secure Boot on 184 pass, off 128 pass, 0 fail; GRUB shots checked by eye. New
 > `tests/installer/recovery-boot-test.sh`: recovery boots with `single nomodeset`; root is
 > locked, so no rescue shell, but Enter goes on to the login screen
-> (docs/research/boot-default.md "Flat menu on installed systems").
+> (docs/research/boot-default.md "Flat menu on installed systems"). Old VM disks and ISOs older
+> than Build6.1 deleted from `build-out/vm/` (logs and shots kept). No VM is running.
 > Done 2026-12-21 (fortieth session): OBS home repos measured at 21 to 27 MB/s (IPv4), so
 > packages on the ISO moved to "Later" (docs/research/mirrors.md "Our OBS repos"); KIWI
 > `config.sh` item closed (both units start by preset); decisions.md "GRUB menu" changed
@@ -37,8 +51,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > gray, then the installer; user accepted black and gray (spec reworded). Full install with
 > Secure Boot on: 180 pass, 0 fail. Findings and tables: docs/research/installer.md "ISO boot
 > look". Installed GRUB entries still say "openSUSE Tumbleweed" (os-release, "Release
-> package"). `build-out/vm/varanus-iso/6.1/install-sb/` is a 6.7 GB copy of `agama-run`
-> (disk images included); delete when not needed.
+> package"). `build-out/vm/varanus-iso/6.1/install-sb/` keeps that run's
+> logs and screenshots (VM disks of all `agama-run*` runs deleted 2026-12-21).
 > Done 2026-12-20 (thirty-seventh session): 3.1. `tools/push-images -n` clean (no drift),
 > pushed `:Images` r4, OBS built Build5.1 by itself (`build-out/vm/varanus-iso/5.1/`, sha256
 > OK, build.log, .packages). The build log rsyncs `themes/varanus`; the ISO has
@@ -181,14 +195,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > (`openspec/changes/archive/2026-12-18-add-baloo-default/`, 12 of 12), pushed; its two
 > requirements are in `openspec/specs/desktop-kde/spec.md`. `varanus-desktop-kde` 0.3.0-1.1
 > published in `:Core`. Full installs from the published repos: Secure Boot on 153 pass,
-> 0 fail; `SECUREBOOT=0` 105 pass, 0 fail (`build-out/vm/baloo-3.3/`, `baloo-3.3-nosb/`, 7 GB
-> each; delete when not needed). Findings (docs/research/baloo.md): turning content indexing on
+> 0 fail; `SECUREBOOT=0` 105 pass, 0 fail (`build-out/vm/baloo-3.3/`, `baloo-3.3-nosb/`;
+> logs and shots, disks deleted 2026-12-21). Findings (docs/research/baloo.md): turning content indexing on
 > only covers new or edited files until `balooctl6 purge` (accepted and documented); a 23-byte
 > one-line text file is indexed garbled (upstream); `heroic-games-launcher` 2.22.4 can't be
 > installed today (needs `libicui18n.so.78`). The test's wait for `agama install` now survives
-> one ssh timeout. No VM is running; `build-out/vm/fonts-4.2/` overlay has test users, reset
-> it before reuse (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F
-> qcow2 build-out/vm/fonts-4.2/disk.qcow2`).
+> one ssh timeout. The `build-out/vm/fonts-4.2/` disks
+> were deleted 2026-12-21 (shots kept).
 > (user action) `add-fonts` task 4.3 is still "not yet": text on a real RGB LCD and an OLED
 > screen, by eye (docs/research/fonts.md "Real screen").
 > Done 2026-12-18 (fifteenth session): `add-fonts` archived
@@ -197,9 +210,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Done 2026-12-18 (fourteenth session): 4.2 to 5.3. 4.2: Konsole (Qt) and Brave grayscale with
 > nothing set and RGB after the user picks it in Plasma's Fonts page; GTK3 forced to X11 gets
 > Plasma's RGB default, kept (user, 2026-12-17); spec and design.md D3 updated. The 4.2 VM
-> (`build-out/vm/fonts-4.2/`, stopped) has test changes in its overlay: reset it before reuse
-> (`qemu-img create -f qcow2 -b "$PWD/build-out/vm/fonts-4.2/base.qcow2" -F qcow2
-> build-out/vm/fonts-4.2/disk.qcow2`) or delete the folder.
+> (`build-out/vm/fonts-4.2/`) had its disks deleted 2026-12-21.
 > Done 2026-12-17 (thirteenth session): 4.1, `SECUREBOOT=0` run 101 pass, 0 fail, no boxes
 > (`build-out/vm/fonts-4.1/`). Done 2026-12-17: 1.1 to 3.1, pushed in
 > 140d157, `varanus-base` 0.7.0-1.1 and `varanus-settings` 0.8.0-1.1 published in `:Core`;
@@ -420,8 +431,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 5. kernel-cachyos host name: with no host name set, a Varanus system is called `cachyos` under
    our kernel (`CONFIG_DEFAULT_HOSTNAME` in `config.cachyos`) and `localhost` under
    kernel-default (found 2026-12-15, docs/research/desktop-look.md "VM test of the look").
-   Override it in `kernel-cachyos/config.varanus` at the next kernel build; check
-   kernel-default's value first.
+   Fix: add `CONFIG_DEFAULT_HOSTNAME="(none)"` to `kernel-cachyos/config.varanus`, kernel-default's
+   value (its `config`, 7.3.9-1.1, 2026-12-21), so systemd picks the fallback under both kernels.
+   The release package can then set `DEFAULT_HOSTNAME=` in os-release for both (not tested yet).
 6. Download speed: MirrorCache sent this machine to mirrors about 65 times slower than
    `ftp.fau.de` (2026-12-16, docs/research/mirrors.md). For Varanus users: /experiment whether a
    `download.min_download_speed` drop-in under `/usr/etc/zypp/zypp.conf.d/` makes zypper move to

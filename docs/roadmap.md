@@ -3,19 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, forty-first session): active change `openspec/changes/add-flat-boot-menu/`
-> (7/11 tasks; `openspec status --change add-flat-boot-menu`). Hardware checks wait until all
-> other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
-> 1. add-flat-boot-menu 4.1 (user OK: commit, push, `:Core` build of varanus-installer 0.2.8,
->    `:Images` rebuild, new ISO), 4.2 (full install from that ISO, Secure Boot on), 5.1 docs,
->    then archive (5.2 is hardware, "not yet").
-> 2. Then, in the order agreed 2026-12-21: kernel-cachyos host name (item 5 below) and MOK
->    enrollment docs; first-boot helper (Packman / NVIDIA); release package (os-release, GRUB
->    titles still say "openSUSE Tumbleweed") with the `varanus-repos` question; QEMU boot test in
->    CI → `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in (item 6);
->    `:Optimized`; Later items.
-> Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 3.3 with the local 0.2.8.
-> Full installs: Secure Boot on 184 pass, off 128 pass, 0 fail; GRUB shots checked by eye. New
+> Next (2026-12-21, forty-first session): no active OpenSpec change. Hardware checks wait until
+> all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
+> Order agreed 2026-12-21:
+> 1. kernel-cachyos host name (item 5 below) and MOK enrollment docs.
+> 2. First-boot helper (Packman / NVIDIA).
+> 3. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
+>    `varanus-repos` question.
+> 4. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
+>    drop-in (item 6); `:Optimized`; Later items.
+> Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 5.1, change archived (5.2
+> hardware "not yet"). `:Core` 0.2.8-1.1, ISO Build6.2 (`build-out/vm/varanus-iso/6.2/`): full
+> install with Secure Boot on 190 pass, 0 fail. With the local 0.2.8 before that:
+> Secure Boot on 184 pass, off 128 pass, 0 fail; GRUB shots checked by eye. New
 > `tests/installer/recovery-boot-test.sh`: recovery boots with `single nomodeset`; root is
 > locked, so no rescue shell, but Enter goes on to the login screen
 > (docs/research/boot-default.md "Flat menu on installed systems").
@@ -25,7 +25,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > (recovery `nomodeset`, the post script writes the settings). add-flat-boot-menu 1.1 to 2.3:
 > `grub2-common` ships `/etc/default/grub` as `%config(noreplace)`; `installer/grub-menu` +
 > post script step 4b; `tests/installer/post-grub-test.sh` 25 pass; varanus-installer 0.2.8
-> local build, rpmlint clean, `install-test.sh` 52 pass. Not yet on OBS.
+> local build, rpmlint clean, `install-test.sh` 52 pass.
 > Done 2026-12-20 (thirty-ninth session): add-iso-branding 3.2 to 4.2 (4.2 "not yet", user
 > OK), change archived. varanus-installer 0.2.7 (gdm
 > drop-in `50-varanus-splash.conf` clears tty1 and quits Plymouth before Agama's retain-splash
@@ -770,10 +770,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
         `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
         after the rebuild)
-- [ ] Flat GRUB menu on installed systems: the installer's post script sets
-      `GRUB_DISABLE_SUBMENU=y` and `GRUB_CMDLINE_LINUX_RECOVERY="single nomodeset"` (Agama
-      already writes `GRUB_DEFAULT=saved`): change `openspec/changes/add-flat-boot-menu/`
-      (proposed 2026-12-21; decisions.md "GRUB menu", changed 2026-12-21)
+- [x] Flat GRUB menu on installed systems, recovery entries with `nomodeset`: varanus-installer
+      0.2.8, ISO Build6.2 (2026-12-21; `openspec/changes/archive/2026-12-21-add-flat-boot-menu/`;
+      docs/research/boot-default.md "Flat menu on installed systems"). Real hardware: not yet
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 

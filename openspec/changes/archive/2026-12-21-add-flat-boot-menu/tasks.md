@@ -18,10 +18,10 @@
 
 ## 4. Publish and ISO
 
-- [ ] 4.1 (user OK) Commit and push; confirm varanus-installer 0.2.8 builds and publishes in `:Core`; request the `:Images` rebuild (`tools/tw osc rebuild home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`) and download the new ISO into `build-out/vm/varanus-iso/<build>/`. Verify the ISO's live root has varanus-installer 0.2.8 (`agama-vm-test.sh ISO=...` logs it)
-- [ ] 4.2 Full install from the new ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`). Verify every check passes, including those from 3.1
+- [x] 4.1 (user OK) Commit and push; confirm varanus-installer 0.2.8 builds and publishes in `:Core`; request the `:Images` rebuild (`tools/tw osc rebuild home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64`) and download the new ISO into `build-out/vm/varanus-iso/<build>/`. Verify the ISO's live root has varanus-installer 0.2.8 (`agama-vm-test.sh ISO=...` logs it)
+- [x] 4.2 Full install from the new ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`). Verify every check passes, including those from 3.1
 
 ## 5. Docs
 
-- [ ] 5.1 docs/roadmap.md: tick "Flat GRUB menu on installed systems", name this change and the ISO build; update Next up. docs/decisions.md "GRUB menu": point "Verified" at the new research section. Verify `tools/check docs/` passes
-- [ ] 5.2 (hardware) The GRUB menu and a recovery boot on a real machine: "not yet" until the hardware round (user, 2026-12-21: hardware checks come after all other work). Leave the spec's lines naming it as not yet
+- [x] 5.1 docs/roadmap.md: tick "Flat GRUB menu on installed systems", name this change and the ISO build; update Next up. docs/decisions.md "GRUB menu": point "Verified" at the new research section. Verify `tools/check docs/` passes
+- [x] 5.2 (hardware) The GRUB menu and a recovery boot on a real machine: "not yet" until the hardware round (user, 2026-12-21: hardware checks come after all other work). Leave the spec's lines naming it as not yet — not yet: part of the hardware round (user, 2026-12-21)

@@ -293,13 +293,17 @@ Booting the unenrolled kernel-cachyos (boot 3, screenshots in the log directory)
   unattended boot working.
 
 ## Flat menu on installed systems (VM, 2026-12-21)
-Decision: decisions.md "GRUB menu". Change: `openspec/changes/add-flat-boot-menu/`.
+Decision: decisions.md "GRUB menu". Change: `openspec/changes/archive/2026-12-21-add-flat-boot-menu/`.
 varanus-installer 0.2.8 from `tools/local-build installer`, loaded into the stock Agama ISO. Its
-post script (step 4b) runs `installer/grub-menu`, then `update-bootloader --refresh`.
+post script (step 4b) runs `installer/grub-menu`, then `update-bootloader --refresh`. The last
+install is from our ISO Build6.2 (`:Images` rebuilt 2026-12-21, 963,745,792 B), which carries
+varanus-installer 0.2.8-1.1 from `:Core`, with every package from the published repos.
 Run (repo root):
 - `docker run --rm -v "$PWD/installer:/i:ro" -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/post-grub-test.sh`
 - `TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`, and the same with
   `SECUREBOOT=0`
+- `ISO=build-out/vm/varanus-iso/6.2/varanus-installer*.iso tests/installer/agama-vm-test.sh`
+  (log: `install-sb.log` next to the ISO)
 - `tests/installer/recovery-boot-test.sh`, and with `SECUREBOOT=0` (uses the finished install's
   disk)
 
@@ -307,12 +311,14 @@ Run (repo root):
 |---|---|---|---|
 | `grub-menu` on scratch roots | | 25 passed, 0 failed | |
 | Full install | on | 184 passed, 0 failed | boot 1 kernel-default, boot 2 (cert enrolled) kernel-cachyos |
+| Full install from ISO Build6.2 | on | 190 passed, 0 failed | boot 1 kernel-default, boot 2 (cert enrolled) kernel-cachyos |
 | Full install | off | 128 passed, 0 failed | kernel-cachyos at both boots |
 | Recovery entry of kernel-cachyos | on and off | 2 passed, 0 failed each | |
 
-Screenshots: `build-out/vm/agama-run/boot1-kernel-default-grub.png` and `boot2-grub.png`,
+Screenshots: `build-out/vm/agama-run-flat-rpm/boot1-kernel-default-grub.png` and `boot2-grub.png`,
 `build-out/vm/agama-run-nosb/boot1-kernel-cachyos-grub.png` and `boot2-grub.png`,
-`build-out/vm/recovery-run/`, `build-out/vm/recovery-run-nosb/`.
+`build-out/vm/recovery-run/`, `build-out/vm/recovery-run-nosb/`,
+`build-out/vm/varanus-iso/6.2/install-sb/`.
 - The menu lists each kernel, then its recovery entry (7.3.9-1-default, then 7.3.8-1-cachyos),
   with no "Advanced options". Firmware entries follow.
 - `grub.cfg` has no submenu. Both recovery entries have `single nomodeset`; no normal entry has

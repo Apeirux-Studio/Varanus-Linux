@@ -10,7 +10,6 @@
 # (cpusched=bore, HZ 1000, tickrate full, preempt full, cc_harder, hugepage always),
 # for the GCC variant (_use_llvm_lto=none, decisions.md "Kernel": GCC). linux-cachyos-bore
 # has the same config as linux-cachyos; it adds patch 0008 (BORE) and SCHED_BORE.
-# Not taken: the DRM panic QR code (its URL is Arch's panic.archlinux.org).
 # Left out because it is a no-op there too: NO_HZ_FULL_NODEF (no such option in the
 # tree; checked against cachyos-7.3.7-2 on 2026-12-05).
 CONFIG_CACHY=y
@@ -53,6 +52,11 @@ CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
 # No built-in host name, as Tumbleweed (CachyOS sets "cachyos"): with none configured,
 # systemd then picks its own fallback under both kernels.
 CONFIG_DEFAULT_HOSTNAME="(none)"
+# Panic screen as Tumbleweed: the kernel log, and a QR code (drm.panic_screen=qr_code) that
+# holds the log itself. From 7.4 CachyOS's config shows the QR code by default and points it
+# at Arch's panic.archlinux.org (before 7.4 its PKGBUILD's prepare() set that).
+CONFIG_DRM_PANIC_SCREEN="kmsg"
+CONFIG_DRM_PANIC_SCREEN_QR_CODE_URL=""
 # Symbol CRCs: needed for ksym(cachyos:...) Provides and KMP Requires (as Tumbleweed).
 CONFIG_MODVERSIONS=y
 CONFIG_GENDWARFKSYMS=y

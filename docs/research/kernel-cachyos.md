@@ -417,16 +417,20 @@ The old key doesn't certify the new one directly. `cachyos-keyring` (20240331) p
   name. The test now reads `CONFIG_DEFAULT_HOSTNAME` from `/usr/lib/modules/<release>/config`
   (the published RPM has `"(none)"`; not rerun in a VM yet).
 
-## 7.4.0-1 dry run (2026-12-21, not committed)
-`tools/kernel-bump` picks cachyos-7.4.0-1 (new series, so the Action opens a PR). The
-`PKGBUILD` diff drops CI-only blocks and the DRM panic QR code step from `prepare()`, because
-the 7.4 config itself now sets `DRM_PANIC_SCREEN="qr_code"` with Arch's
-`panic.archlinux.org` URL. `prep-check.sh` passes (good signature from the new key,
-`7.4.0-0-cachyos`, 8 patches) with two changes:
-- `0005-efi-Add-an-EFI_SECURE_BOOT-flag...patch`: hunk 4 (`include/linux/efi.h`) failed. Take
-  `patches.suse/0002-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch` from
-  openSUSE/kernel-source master 8eabb2d4346d (7.4, context only). 0003, 0004, 0006 and 0007 are
-  identical there.
-- `config.varanus`: `CONFIG_DRM_PANIC_SCREEN="kmsg"` and
-  `# CONFIG_DRM_PANIC_SCREEN_QR_CODE is not set`.
-Not compiled yet, neither the kernel nor the KMPs against 7.4.
+## 7.4.0-1 bump (2026-12-21)
+The daily Action opened no PR: its run that day still saw the 7.3.10-1 PR open, so
+`tools/kernel-bump` was run by hand (cachyos-7.4.0-1, linux-cachyos-bore ed33cfe6810f, new
+series). The `PKGBUILD` diff drops CI-only blocks and the DRM panic QR code step from
+`prepare()`, because the 7.4 config itself now sets `DRM_PANIC_SCREEN="qr_code"` with Arch's
+`panic.archlinux.org` URL; it also adds an nvidia-580xx patch (not ours: we build Factory's
+G07 KMP). Two changes on top:
+- `0005-efi-Add-an-EFI_SECURE_BOOT-flag...patch`: hunk 4 (`include/linux/efi.h`) failed.
+  Replaced by `patches.suse/0002-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch`
+  from openSUSE/kernel-source master 8eabb2d4346d (7.4, context and line numbers only).
+  0003, 0004, 0006 and 0007 are identical there.
+- `config.varanus`: panic screen as Tumbleweed's `config/x86_64/default` at the same commit:
+  `CONFIG_DRM_PANIC_SCREEN="kmsg"`, `CONFIG_DRM_PANIC_SCREEN_QR_CODE_URL=""` (QR code still
+  built, chosen with `drm.panic_screen=qr_code`; with no URL it holds the log itself). The dry
+  run had turned the QR code off; matching Tumbleweed is closer to both configs.
+`prep-check.sh`: PASS (good signature from the new key, `7.4.0-0-cachyos`, 8 patches, overlay
+applied). Not compiled yet, neither the kernel nor the KMPs against 7.4: watch the OBS build.

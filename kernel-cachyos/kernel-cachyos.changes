@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Mon Dec 21 20:20:11 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to CachyOS 7.4.0-1 (CachyOS/linux cachyos-7.4.0-1,
+  linux-cachyos-bore ed33cfe6810f)
+  * config.cachyos: linux-cachyos-bore's config at ed33cfe6810f
+  * 0008-sched-bore-cachy.patch: kernel-patches fa940361a819
+  * 0005-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch:
+    refreshed from kernel-source 8eabb2d4346d (7.4, context only)
+- Panic screen as kernel-default (CONFIG_DRM_PANIC_SCREEN="kmsg", no
+  QR code URL): CachyOS's 7.4 config points the QR code at Arch's
+  panic.archlinux.org
+
+-------------------------------------------------------------------
 Mon Dec 21 17:31:29 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to CachyOS 7.3.10-1 (CachyOS/linux cachyos-7.3.10-1,

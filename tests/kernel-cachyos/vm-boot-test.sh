@@ -91,6 +91,10 @@ if [ "$running" = "$uname_r" ]; then
   # decisions.md "kernel-cachyos scheduler": BORE, on by default
   [ "$(g sysctl -n kernel.sched_bore 2>&1)" = 1 ] && ok "BORE on ($(g "journalctl -k -b -g 'BORE CPU' -o cat -q" | head -1))" \
     || bad "kernel.sched_bore: $(g sysctl -n kernel.sched_bore 2>&1)"
+  # Built-in host name as kernel-default's. (The first journal entry can't show it: dracut
+  # copies /etc/hostname into the installed system's initrd.)
+  grep -qx 'CONFIG_DEFAULT_HOSTNAME="(none)"' <<<"$(g cat "/usr/lib/modules/$uname_r/config")" && ok 'CONFIG_DEFAULT_HOSTNAME="(none)"' \
+    || bad "built-in host name: $(g grep DEFAULT_HOSTNAME "/usr/lib/modules/$uname_r/config")"
   grep -qx Enforcing <<<"$(g getenforce)" && ok "SELinux enforcing" || bad "SELinux: $(g getenforce 2>&1)"
   grep -qx vfat <<<"$(g findmnt -no FSTYPE /boot/efi)" && ok "/boot/efi mounted" || bad "/boot/efi not mounted"
   g "modprobe ntsync && lsmod | grep -q ntsync" && ok "modprobe ntsync (module from the root fs)" || bad "modprobe ntsync"

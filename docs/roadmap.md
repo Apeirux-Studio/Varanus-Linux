@@ -3,28 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, forty-first session): no active OpenSpec change. Hardware checks wait until
+> Next (2026-12-21, forty-second session): no active OpenSpec change. Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
 > Order agreed 2026-12-21:
-> 1. kernel-cachyos bump with the host name fix (item 5 below), then MOK enrollment docs.
->    The bump is blocked: PR #4 (`bump/kernel-cachyos-cachyos-7.3.10-1`, 2026-12-20) fails `%prep`
->    in `gpgv` ("No public key"). CachyOS signs 7.3.10 with a new key,
->    `FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F` (Peter Jung <ptr1337@cachyos.org>), which
->    linux-cachyos-bore's PKGBUILD added to `validpgpkeys`; `kernel-cachyos/cachyos.keyring` has
->    only `E18447AC...` (Eric Naim) and `E8B9AA39...` (Peter Jung). Check the new key against a
->    source other than that repo (is it signed by the old key? cachyos-keyring package?), then
->    (user OK) add it to the keyring and to decisions.md "Kernel" sources. The rest of the
->    PKGBUILD diff for 7.3.10 is NVIDIA module patches (check whether our nvidia KMP needs
->    `0006-fix-rmapi-insert-DMA-mapping-before-DevMemoryTable-e.patch`). BORE goes to 7.0.4.
->    Then `tests/kernel-cachyos/prep-check.sh` on the PR's tree plus the host name line; merging
->    or pushing starts a full kernel build on OBS (user OK). PR #2 (7.3.9) is superseded.
->    Upstream released 7.4.0-1 on 2026-12-21 (new series: patches 0001-0007 and `config.varanus`
->    may need work); do 7.3.10 first. `tools/kernel-bump` now picks 7.4.0, not 7.3.10.
+> 1. kernel-cachyos 7.3.10-1 with the host name fix: pushed 2026-12-21; check that `:Kernel`
+>    built (kernel and all KMPs), then `tests/kernel-cachyos/vm-boot-test.sh` with the published
+>    RPMs. Then 7.4.0-1 (released 2026-12-21, new series: patches 0001-0007 and
+>    `config.varanus` may need work; `tools/kernel-bump` picks it), then MOK enrollment docs.
 > 2. First-boot helper (Packman / NVIDIA).
 > 3. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
 > 4. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
 >    drop-in (item 6); `:Optimized`; Later items.
+> Done 2026-12-21 (forty-second session): CachyOS's new signing key checked against Arch's
+> keyring and added (user OK); kernel-cachyos 7.3.10-1 with BORE 7.0.4 and
+> `CONFIG_DEFAULT_HOSTNAME="(none)"`, `prep-check.sh` PASS; `fix-dma-mapping-freeze.patch` in the
+> NVIDIA KMP (user OK, drop it once Factory or NVIDIA has the fix); `tools/kmp-sync` asks for
+> review on a new version while we carry a patch. docs/research/kernel-cachyos.md "7.3.10-1 bump".
 > Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 5.1, change archived (5.2
 > hardware "not yet"). `:Core` 0.2.8-1.1, ISO Build6.2 (`build-out/vm/varanus-iso/6.2/`): full
 > install with Secure Boot on 190 pass, 0 fail. With the local 0.2.8 before that:
@@ -428,12 +423,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
    On an NVIDIA GPU also install `varanus-nvidia` (needs NVIDIA's repo) and check `nvidia`
    loads. Upstream pesign issue #92 is still open (2026-12-09).
-5. kernel-cachyos host name: with no host name set, a Varanus system is called `cachyos` under
-   our kernel (`CONFIG_DEFAULT_HOSTNAME` in `config.cachyos`) and `localhost` under
-   kernel-default (found 2026-12-15, docs/research/desktop-look.md "VM test of the look").
-   Fix: add `CONFIG_DEFAULT_HOSTNAME="(none)"` to `kernel-cachyos/config.varanus`, kernel-default's
-   value (its `config`, 7.3.9-1.1, 2026-12-21), so systemd picks the fallback under both kernels.
-   The release package can then set `DEFAULT_HOSTNAME=` in os-release for both (not tested yet).
+5. kernel-cachyos host name: fixed in 7.3.10-1 (`CONFIG_DEFAULT_HOSTNAME="(none)"`, as
+   kernel-default; it was `cachyos`). Still to check in a VM: no host name set gives the same
+   name under both kernels. The release package can then set `DEFAULT_HOSTNAME=` in os-release
+   for both (not tested yet).
 6. Download speed: MirrorCache sent this machine to mirrors about 65 times slower than
    `ftp.fau.de` (2026-12-16, docs/research/mirrors.md). For Varanus users: /experiment whether a
    `download.min_download_speed` drop-in under `/usr/etc/zypp/zypp.conf.d/` makes zypper move to

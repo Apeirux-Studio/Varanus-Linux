@@ -196,8 +196,11 @@ the OBS project cert via `pesign-obs-integration`, which users enroll once throu
 Kernel modules (KMPs) must be built against this flavor.
 - **Sources** (2026-12-05): the pre-patched, PGP-signed `CachyOS/linux` release
   tarball (`cachyos-<ver>-<rel>.tar.gz` + `.asc`), fetched server-side on OBS and verified
-  against Peter Jung (E8B9AA39F054E30E8290D492C3C4820857F654FE) and Eric Naim
-  (E18447AC260021D31F3FF6C4C8A2A4774B8B63C4). This is an exception to "Source delivery":
+  against Peter Jung (FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F since 2026-12-20, before that
+  E8B9AA39F054E30E8290D492C3C4820857F654FE) and Eric Naim
+  (E18447AC260021D31F3FF6C4C8A2A4774B8B63C4). A new upstream key is added only after a check
+  that doesn't rest on CachyOS's own repo, with the user's OK; how this one was checked:
+  docs/research/kernel-cachyos.md "CachyOS's new signing key". This is an exception to "Source delivery":
   `obs_scm` would clone the whole kernel history. Alternative: the kernel.org tarball plus a
   patch we derive by diffing CachyOS/linux's tag against the kernel.org tag (large, unsigned,
   and ours to carry).
@@ -745,6 +748,12 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
   sha256 (as kernel-cachyos), so a sync is a version and digest change. A second exception
   to "Source delivery".
 - **NVIDIA:** G07, non-CUDA variant only. G06 (held at 580) and the CUDA flavor are left out.
+- **Our own patches** (2026-12-21): only for a serious bug that Factory hasn't fixed, dropped
+  once Factory or upstream has. So far one: `fix-dma-mapping-freeze.patch` in
+  nvidia-open-driver-G07-signed (620.85.02 freezes the desktop in some Proton games,
+  NVIDIA/open-gpu-kernel-modules#1540; CachyOS carries the same patch). While a package has
+  such a patch, `tools/kmp-sync` opens a pull request for a new version instead of pushing it.
+  Alternative: wait for Factory (nothing to maintain, but a gaming distro ships the freeze).
 - Which package requires the KMPs: see "KMP install" (2026-12-10).
 
 Reason: least packaging work, no vendor or repo-priority questions, and module versions that

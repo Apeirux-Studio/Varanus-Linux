@@ -382,3 +382,28 @@ Run: `tools/kernel-bump [--check]`, then
   with Source tags in the raw spec. `%autosetup` applies patches without output, so the
   check proves them by reversing them in reverse order (later lockdown patches touch
   lines of earlier ones).
+
+## CachyOS's new signing key (checked 2026-12-21)
+Releases from cachyos-7.3.10-1 on are signed by `FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F`
+(Peter Jung <ptr1337@cachyos.org>, ed25519, created 2026-12-08, expires 2031-12-07), which
+linux-cachyos-bore's `validpgpkeys` lists next to the old one.
+
+| Check (`gpg --check-sigs`) | Result |
+|---|---|
+| New key on keyserver.ubuntu.com | certified by Peter Jung's Arch key `D2E95FEC015CF1F911AAAB0C3D4C5008BB5C8D29` |
+| That Arch key in the `archlinux-keyring` 20261204 package (independent of CachyOS) | certified by 5 Arch master keys |
+| That Arch key on `github.com/ptr1337.gpg` | also certified by the old key `E8B9AA39…54FE` |
+| `github.com/ptr1337.gpg` | lists the new, the Arch and the old key |
+
+The old key doesn't certify the new one directly. `cachyos-keyring` (20240331) predates it.
+
+## 7.3.10-1 bump (2026-12-21)
+- `prep-check.sh` with the new key, BORE 7.0.4 and `CONFIG_DEFAULT_HOSTNAME="(none)"`: PASS
+  (good signature from the new key, `7.3.10-0-cachyos`, 8 patches). The config is unchanged.
+- The rest of the `PKGBUILD` diff from 7.3.8-1 is NVIDIA module versions and patches, nothing in
+  `prepare()`. `0006-fix-rmapi-insert-DMA-mapping-before-DevMemoryTable-e.patch` fixes a driver bug
+  in 620.70.06 to 620.85.02, not a kernel incompatibility. Factory (revision 28) doesn't have it
+  and NVIDIA's PR #1542 is open, so our KMP carries it (decisions.md "KMPs for kernel-cachyos").
+  A before/after report with this exact patch on 620.85.02 (RTX 5080, one session each, issue
+  #1540): the freeze is gone, the underlying mapping errors are still logged. Not tested by us
+  on NVIDIA hardware.

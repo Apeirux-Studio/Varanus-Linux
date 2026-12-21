@@ -14,8 +14,8 @@ baseline and target, the tool:
     tarball), the baseline line, and copies Factory's new .changes entries under ours;
   - copies files we carry unchanged from Factory (renaming pci_ids-<version>).
 It asks for review (review= non-empty) when Factory's spec changed beyond the version,
-Factory changed a file we modified, Factory added or dropped a file, or the archives
-differ. Revisions that touch only what we don't carry (the CUDA flavor) change nothing.
+Factory changed a file we modified, Factory added or dropped a file, the archives
+differ, or the version changes while we carry a patch of our own. Revisions that touch only what we don't carry (the CUDA flavor) change nothing.
 Factory is read anonymously from api.opensuse.org/public. Published versions come from a
 throwaway opensuse/tumbleweed container (docker) unless --published is given.
 Prints key=value lines: changed=0|1 old= new= rev= review=<reasons, empty if none>.
@@ -196,6 +196,11 @@ def main():
         if nf != f:
             deletes.append(f)
         notes.append(f"{nf}: Factory's")
+    # Patches Factory doesn't have (ours) may not apply to, or be needed by, a new version.
+    if nv != ov:
+        for f in sorted(p.name for p in d.glob("*.patch")):
+            if f not in old_files:
+                review.append(f"we carry {f}, which Factory doesn't: check it against {nv}")
     old_norm = {norm_name(n) for n in old_files}
     for n in sorted(new_files):
         if norm_name(n) not in old_norm:

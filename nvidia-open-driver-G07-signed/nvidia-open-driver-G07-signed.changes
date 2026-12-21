@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Mon Dec 21 17:49:29 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Add fix-dma-mapping-freeze.patch: a failed DMA mapping corrupted
+  the driver's DevMemoryTable, which froze the desktop or oopsed in
+  some games (NVIDIA/open-gpu-kernel-modules#1540). From CachyOS's
+  kernel-patches, not in Factory yet.
+
+-------------------------------------------------------------------
 Wed Dec  9 21:30:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Copied from openSUSE:Factory/nvidia-open-driver-G07-signed

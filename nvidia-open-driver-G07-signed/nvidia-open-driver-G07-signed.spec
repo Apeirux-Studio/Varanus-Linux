@@ -22,7 +22,7 @@
 # linux-7.4.patch, which Factory applies only to it), aarch64, the -devel, -check and
 # nv-prefer-signed-open-driver-G07 subpackages. NVIDIA's userspace (nvidia-common-G07
 # and its -kmp-meta) comes from NVIDIA's repo at the same version, so Version must
-# equal Factory's.
+# equal Factory's. Added: fix-dma-mapping-freeze.patch, until Factory or NVIDIA has the fix.
 #
 # Factory baseline: revision 28. tools/kmp-sync syncs Factory's later revisions.
 #
@@ -56,6 +56,8 @@ Source12:       pesign-spec-macros
 Source15:       kmp-trigger.sh
 Source17:       kmp-post.sh
 Patch0:         fix-objtool-warnings.patch
+# Ours, not Factory's: desktop freezes in games, NVIDIA/open-gpu-kernel-modules#1540
+Patch100:       fix-dma-mapping-freeze.patch
 BuildRequires:  gcc-c++
 BuildRequires:  kernel-cachyos-devel
 BuildRequires:  kernel-macros
@@ -106,6 +108,7 @@ for user-space driver installation.
 %prep
 %setup -q -n open-gpu-kernel-modules-%{version}
 %patch -P 0 -p1
+%patch -P 100 -p1
 
 set -- *
 mkdir source

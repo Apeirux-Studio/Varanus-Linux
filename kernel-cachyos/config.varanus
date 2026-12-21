@@ -50,6 +50,9 @@ CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,apparmor,selinux,
 CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
 CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y
 CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
+# No built-in host name, as Tumbleweed (CachyOS sets "cachyos"): with none configured,
+# systemd then picks its own fallback under both kernels.
+CONFIG_DEFAULT_HOSTNAME="(none)"
 # Symbol CRCs: needed for ksym(cachyos:...) Provides and KMP Requires (as Tumbleweed).
 CONFIG_MODVERSIONS=y
 CONFIG_GENDWARFKSYMS=y

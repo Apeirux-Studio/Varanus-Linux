@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Mon Dec 21 17:31:29 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to CachyOS 7.3.10-1 (CachyOS/linux cachyos-7.3.10-1,
+  linux-cachyos-bore 710dbc14993d)
+  * 0008-sched-bore-cachy.patch: BORE 7.0.4, kernel-patches fa940361a819
+- cachyos.keyring: add Peter Jung's new signing key FA8F4EED8E0A3C02E087A18E886DC30D41BCA90F
+- Set no built-in host name (CONFIG_DEFAULT_HOSTNAME="(none)"), as
+  kernel-default: systems without a host name were called "cachyos"
+- Summary: "Varanus OS" instead of "Varanus Linux"
+
+-------------------------------------------------------------------
 Wed Dec  9 16:37:47 UTC 2026 - github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
 
 - Update to CachyOS 7.3.8-1 (CachyOS/linux cachyos-7.3.8-1,

@@ -407,3 +407,26 @@ The old key doesn't certify the new one directly. `cachyos-keyring` (20240331) p
   A before/after report with this exact patch on 620.85.02 (RTX 5080, one session each, issue
   #1540): the freeze is gone, the underlying mapping errors are still logged. Not tested by us
   on NVIDIA hardware.
+- OBS build (2026-12-21): kernel-cachyos 7.3.10.1-1.1, nvidia-open 620.85.02_k7.3.10_1-3.1 (with
+  the patch), xone 0.5.8, xpadneo 0.10.5, all published. `signing-check.sh`: 0 fails (6595
+  modules signed and `.ko.zst`, vmlinuz verifies). `vm-boot-test.sh` with
+  `RPMS=build-out/obs-kernel-7.3.10 KMPS=build-out/obs-kmp-7.3.10`, Secure Boot off and on: all
+  pass (lockdown none/integrity, BORE 7.0.4, SELinux, MOK enrolled, every KMP module's signature
+  accepted). A first host name check failed for the wrong reason: dracut copies `/etc/hostname`
+  into the installed system's initrd, so the boot's first journal entry already has the real
+  name. The test now reads `CONFIG_DEFAULT_HOSTNAME` from `/usr/lib/modules/<release>/config`
+  (the published RPM has `"(none)"`; not rerun in a VM yet).
+
+## 7.4.0-1 dry run (2026-12-21, not committed)
+`tools/kernel-bump` picks cachyos-7.4.0-1 (new series, so the Action opens a PR). The
+`PKGBUILD` diff drops CI-only blocks and the DRM panic QR code step from `prepare()`, because
+the 7.4 config itself now sets `DRM_PANIC_SCREEN="qr_code"` with Arch's
+`panic.archlinux.org` URL. `prep-check.sh` passes (good signature from the new key,
+`7.4.0-0-cachyos`, 8 patches) with two changes:
+- `0005-efi-Add-an-EFI_SECURE_BOOT-flag...patch`: hunk 4 (`include/linux/efi.h`) failed. Take
+  `patches.suse/0002-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch` from
+  openSUSE/kernel-source master 8eabb2d4346d (7.4, context only). 0003, 0004, 0006 and 0007 are
+  identical there.
+- `config.varanus`: `CONFIG_DRM_PANIC_SCREEN="kmsg"` and
+  `# CONFIG_DRM_PANIC_SCREEN_QR_CODE is not set`.
+Not compiled yet, neither the kernel nor the KMPs against 7.4.

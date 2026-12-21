@@ -6,10 +6,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Next (2026-12-21, forty-second session): no active OpenSpec change. Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
 > Order agreed 2026-12-21:
-> 1. kernel-cachyos 7.3.10-1 with the host name fix: pushed 2026-12-21; check that `:Kernel`
->    built (kernel and all KMPs), then `tests/kernel-cachyos/vm-boot-test.sh` with the published
->    RPMs. Then 7.4.0-1 (released 2026-12-21, new series: patches 0001-0007 and
->    `config.varanus` may need work; `tools/kernel-bump` picks it), then MOK enrollment docs.
+> 1. kernel-cachyos 7.4.0-1: 7.3.10-1 is published and passed the VM boot test. Take the 7.4.0
+>    PR the daily Action opens (or `tools/kernel-bump`), apply the two changes in
+>    docs/research/kernel-cachyos.md "7.4.0-1 dry run" (refreshed 0005, panic QR code off),
+>    `prep-check.sh`, then push (user OK; a new series can fail at compile time, so watch the
+>    OBS build and the KMPs), then `vm-boot-test.sh` both ways. Then MOK enrollment docs.
 > 2. First-boot helper (Packman / NVIDIA).
 > 3. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
@@ -19,7 +20,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > keyring and added (user OK); kernel-cachyos 7.3.10-1 with BORE 7.0.4 and
 > `CONFIG_DEFAULT_HOSTNAME="(none)"`, `prep-check.sh` PASS; `fix-dma-mapping-freeze.patch` in the
 > NVIDIA KMP (user OK, drop it once Factory or NVIDIA has the fix); `tools/kmp-sync` asks for
-> review on a new version while we carry a patch. docs/research/kernel-cachyos.md "7.3.10-1 bump".
+> review on a new version while we carry a patch. OBS published 7.3.10.1-1.1 and all KMPs;
+> signing check 0 fails; VM boot test with the KMPs passes with Secure Boot off and on
+> (docs/research/kernel-cachyos.md "7.3.10-1 bump"). Commits 6f36842, a496149, 28e3050 lack the
+> Co-Authored-By trailer by mistake; keep adding it. No VM is running.
 > Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 5.1, change archived (5.2
 > hardware "not yet"). `:Core` 0.2.8-1.1, ISO Build6.2 (`build-out/vm/varanus-iso/6.2/`): full
 > install with Secure Boot on 190 pass, 0 fail. With the local 0.2.8 before that:
@@ -424,8 +428,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    On an NVIDIA GPU also install `varanus-nvidia` (needs NVIDIA's repo) and check `nvidia`
    loads. Upstream pesign issue #92 is still open (2026-12-09).
 5. kernel-cachyos host name: fixed in 7.3.10-1 (`CONFIG_DEFAULT_HOSTNAME="(none)"`, as
-   kernel-default; it was `cachyos`). Still to check in a VM: no host name set gives the same
-   name under both kernels. The release package can then set `DEFAULT_HOSTNAME=` in os-release
+   kernel-default; it was `cachyos`; the published RPM's config has it). Still to check in a VM:
+   with no `/etc/hostname` (also not in the initrd: dracut copies it) both kernels give the
+   same name. The release package can then set `DEFAULT_HOSTNAME=` in os-release
    for both (not tested yet).
 6. Download speed: MirrorCache sent this machine to mirrors about 65 times slower than
    `ftp.fau.de` (2026-12-16, docs/research/mirrors.md). For Varanus users: /experiment whether a

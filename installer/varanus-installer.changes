@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Mon Dec 21 12:23:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.8:
+  * Flat GRUB menu on the installed system: the post script sets
+    GRUB_DISABLE_SUBMENU=y and GRUB_CMDLINE_LINUX_RECOVERY="single
+    nomodeset" (and GRUB_DEFAULT=saved if Agama didn't) in its
+    /etc/default/grub with the new grub-menu helper, then rebuilds
+    grub.cfg before it sets the default boot kernel. GRUB then
+    highlights the default kernel instead of "Advanced options".
+  * Require sed (grub-menu).
+
+-------------------------------------------------------------------
 Sun Dec 20 21:10:23 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.7:

@@ -11,7 +11,9 @@ On a system installed from the Varanus ISO, the GRUB menu SHALL list every insta
 both flavors and every version, as a top-level entry, with no "Advanced options" submenu.
 This holds with Secure Boot on and off. It covers classic GRUB, the bootloader the ISO
 installs; grub2-bls and systemd-boot menus are out of scope.
-Verified by: not yet (task 3.1, install test with Secure Boot on and off).
+Verified by: `tests/installer/agama-vm-test.sh` with Secure Boot on and off (VM, 2026-12-21;
+docs/research/boot-default.md "Flat menu on installed systems"); the kernel update by
+`LAYOUT=flat tests/boot-default/vm-update-test.sh` (VM, 2026-12-08). Hardware: not yet.
 
 #### Scenario: Both flavors installed
 - **WHEN** the installed system has kernel-cachyos and kernel-default
@@ -25,7 +27,8 @@ Verified by: not yet (task 3.1, install test with Secure Boot on and off).
 ### Requirement: The default kernel is highlighted
 When the GRUB menu opens, the highlighted entry SHALL be the kernel that boots when the user
 presses nothing, as chosen by the boot-default-kernel rules.
-Verified by: not yet (task 3.1, GRUB screenshots of the first and second boot).
+Verified by: GRUB screenshots of the first and second boot, `tests/installer/agama-vm-test.sh`
+with Secure Boot on and off (VM, 2026-12-21; same note). Hardware: not yet.
 
 #### Scenario: Secure Boot on, cert not yet enrolled
 - **WHEN** the installed system boots for the first time with Secure Boot on
@@ -40,7 +43,8 @@ Each kernel entry SHALL be followed by its recovery entry, and a recovery entry 
 that kernel in single-user mode with kernel mode setting off (`nomodeset`), so a broken GPU
 driver can't leave the repair path with a black screen. Normal entries keep kernel mode
 setting.
-Verified by: not yet (task 3.2, a VM boot of a recovery entry).
+Verified by: `tests/installer/recovery-boot-test.sh` with Secure Boot on and off,
+kernel-cachyos's recovery entry (VM, 2026-12-21; same note). Hardware: not yet.
 
 #### Scenario: Recovery entry booted
 - **WHEN** the user picks a kernel's recovery entry

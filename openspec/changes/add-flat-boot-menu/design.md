@@ -47,6 +47,9 @@ What this relies on, and where it was verified:
 if present, appended if not. Then it runs `update-bootloader --refresh` in the target, with
 `/proc`, `/sys` and `/dev` bound as for step 5, and logs `RESULT grub menu: ...` with the
 three values and whether `grub.cfg` has a `submenu` line.
+The file edit lives in a small helper, `/usr/libexec/varanus-installer/grub-menu <root>`
+(`installer/grub-menu`), so a test can run it on a scratch root (task 2.2); the post script
+calls it on `/mnt` and does the rebuild itself.
 Why before step 5: step 5 (`varanus-secureboot default`) reads `grub.cfg` to pick the entry
 id, and it must see the flat layout, or it saves a submenu path that the flat menu doesn't
 have. Alternatives considered: a package scriptlet (`varanus-base` or `varanus-secureboot`)
@@ -67,15 +70,14 @@ eye, as the existing GRUB screenshots); and one boot of a recovery entry (task 3
 
 ## Risks / Trade-offs
 
-- [A Tumbleweed grub2 update ships a new `/etc/default/grub`] → The file is the admin's and
-  `%config(noreplace)`-style (rpm writes `.rpmnew`), so our lines stay. Not verified for
-  grub2's spec; task 1.1 checks how the file is packaged.
+- [A Tumbleweed grub2 update ships a new `/etc/default/grub`] → The file is
+  `%config(noreplace)` in `grub2-common` (rpm writes `.rpmnew`), so our lines stay
+  (docs/research/boot-default.md "Flat menu", checked 2026-12-21).
 - [Recovery boots on a system with no root password] → Agama lets the first user be the
-  admin and leaves root without a password. Single-user mode then runs `sulogin`, which may
-  refuse a locked root account. What happens next (stop, or carry on to the normal target)
-  is not known; task 3.2 boots a recovery entry with the installer's default settings and
-  records it. If it leaves the user with no shell, that is a follow-up change for recovery
-  access, not a reason to hold back `nomodeset`.
+  admin and leaves root without a password. Single-user mode then runs `sulogin`, which
+  refuses the locked root account: no shell, and Enter continues to the login screen (task 3.2,
+  Open Questions). That covers a broken GPU driver. A shell for systems that can't reach a
+  login would be a follow-up change, not a reason to hold back `nomodeset`.
 - [`nomodeset` on a system whose firmware gives no framebuffer] → Text output needs the
   UEFI GOP framebuffer (`simpledrm`); every UEFI system the ISO boots on has one, since the
   ISO's own GRUB menu uses it. Legacy BIOS is out of scope (the ISO is UEFI-only for Secure
@@ -89,5 +91,6 @@ the same lines by hand and run `sudo update-bootloader --refresh`. Rollback: var
 
 ## Open Questions
 
-- What single-user mode does with a locked root account (Risks). Answered by task 3.2; it
-  doesn't change this change's specs or steps.
+None. Answered by task 3.2 (2026-12-21): with root locked, single-user mode gives no shell;
+`sulogin` offers only "Press Enter to continue", and Enter continues to the normal login screen
+with `nomodeset` still on (docs/research/boot-default.md "Flat menu on installed systems").

@@ -8,6 +8,7 @@
 #   3. queue the kernel-cachyos MOK cert with the user's password (only with Secure Boot on)
 #      and tell the user about the MokManager screen (an Agama question, in the background)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
+#   4b. flat GRUB menu, recovery entries with nomodeset (grub-menu), grub.cfg rebuilt
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
 #   6. install the vendor apps (Brave) the user picked in the software step from their
 #      vendors' repos, with keys from the ISO, and tell the user if that fails; then remove
@@ -97,6 +98,25 @@ if [ "$sb_on" = true ] && [ "$pending" -gt 0 ]; then
     && echo "RESULT mok notice asked" || echo "RESULT mok notice FAIL"
 fi
 echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
+
+# 4b. Flat GRUB menu, recovery entries with nomodeset (decisions.md "GRUB menu"; openspec
+# change add-flat-boot-menu, design.md D1, D2). Before step 5: varanus-secureboot reads
+# grub.cfg to pick the entry id, and must see the flat layout. Agama has already written
+# /etc/default/grub and grub.cfg (its finishing step runs before this script). A failure
+# leaves Tumbleweed's submenu, which varanus-secureboot also handles.
+if out=$(/usr/libexec/varanus-installer/grub-menu /mnt 2>&1); then
+  bind_target
+  if out=$(chroot /mnt update-bootloader --refresh 2>&1); then
+    sub=$(grep -c '^submenu ' /mnt/boot/grub2/grub.cfg)
+    rec=$(grep -c 'linux.* single nomodeset' /mnt/boot/grub2/grub.cfg)
+    echo "RESULT grub menu: $(grep -hE '^GRUB_(DEFAULT|DISABLE_SUBMENU|CMDLINE_LINUX_RECOVERY)=' /mnt/etc/default/grub | tr '\n' ' ')submenus=$sub recovery_nomodeset=$rec"
+  else
+    echo "RESULT grub menu FAIL: update-bootloader --refresh: $(tail -3 <<<"$out" | tr '\n' ' ')"
+  fi
+  unbind_target
+else
+  echo "RESULT grub menu FAIL: $(tr '\n' ' ' <<<"$out")"
+fi
 
 # 5. Default boot kernel (decisions.md "Default boot kernel"). varanus-secureboot's file
 # trigger only starts its unit on a running systemd, and a package trigger is too early

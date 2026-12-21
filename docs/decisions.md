@@ -629,6 +629,11 @@ repos, "Installer"), so the installer's post script writes these settings into t
 `/etc/default/grub` and rebuilds `grub.cfg`. Agama already writes `GRUB_DEFAULT=saved`
 (docs/research/installer.md); `GRUB_DISABLE_SUBMENU` was unset, and ISO Build6.1's installed
 system highlighted "Advanced options" (2026-12-20).
+Verified 2026-12-21 (VM installs with Secure Boot on and off, varanus-installer 0.2.8, not yet
+from the ISO): flat menu, default kernel highlighted, recovery entries boot with `single
+nomodeset`. Root is locked by default, so a recovery entry gives no root shell: Enter goes on
+to the login screen, still without the GPU driver. Evidence: docs/research/boot-default.md
+"Flat menu on installed systems".
 
 ### Firmware: varanus-base Requires the desktop firmware set and CPU microcode (2026-12-07)
 `varanus-base` (0.4.0) Requires every `kernel-firmware-*` subpackage except

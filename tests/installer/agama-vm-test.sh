@@ -565,6 +565,9 @@ case $BRAVE in
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
 grep -q '^RESULT processes left in the target: none' "$W/post.log" || echo "  post: processes were left in the target and stopped"
+# Step 4b (openspec change add-flat-boot-menu): the flat GRUB menu was set and grub.cfg rebuilt.
+grep -q '^RESULT grub menu: .*submenus=0 ' "$W/post.log" && ok "post: flat GRUB menu set, grub.cfg rebuilt" \
+  || bad "post: $(grep -h '^RESULT grub menu' "$W/post.log" || echo 'no grub menu result')"
 if [ "$SB" = 1 ]; then
   grep -q '^RESULT mok import via .* ok' "$W/post.log" && ok "MOK cert queued" || bad "MOK cert not queued"
   # The MokManager notice: an Agama question left pending for the user (installer/varanus-post.sh 3b).
@@ -719,6 +722,43 @@ g "grep -E ' / ' /etc/fstab" | sed 's/^/    fstab: /'
 echo "  btrfs default subvolume: $(g 'btrfs subvolume get-default /')"
 g "snapper --no-dbus list-configs 2>/dev/null | grep -q root" && ok "snapper root config" || bad "no snapper root config"
 echo "  bootloader: $(g "grep -h LOADER_TYPE /etc/sysconfig/bootloader")"
+# The GRUB menu (openspec change add-flat-boot-menu, design.md D3): the three settings, no
+# submenu, every recovery entry with single nomodeset, no normal entry with nomodeset.
+for l in 'GRUB_DEFAULT=saved' 'GRUB_DISABLE_SUBMENU=y' 'GRUB_CMDLINE_LINUX_RECOVERY="single nomodeset"'; do
+  [ "$(g "grep -cxF '$l' /etc/default/grub")" = 1 ] && ok "/etc/default/grub: $l" \
+    || bad "/etc/default/grub: $(g "grep -hE '^GRUB_(DEFAULT|DISABLE_SUBMENU|CMDLINE_LINUX_RECOVERY)=' /etc/default/grub" | tr '\n' ' ')"
+done
+g "cat /boot/grub2/grub.cfg" > "$W/installed-grub.cfg" 2>&1
+python3 - "$W/installed-grub.cfg" > "$W/grub-entries" <<'EOF2'
+import re, sys
+text = open(sys.argv[1]).read()
+subs = len(re.findall(r"^\s*submenu ", text, re.M))
+entries = re.findall(r"^\s*menuentry '([^']*)'.*?\n(.*?)^\s*\}", text, re.M | re.S)
+kern = [(t, b) for t, b in entries if re.search(r"^\s*linux(efi)?\s+/", b, re.M)]
+line = lambda b: re.search(r"^\s*linux(efi)?\s+(.*)$", b, re.M).group(2)
+rec = [(t, line(b)) for t, b in kern if "recovery" in t]
+norm = [(t, line(b)) for t, b in kern if "recovery" not in t]
+print("submenus", subs)
+print("kernels", len(norm), "recovery", len(rec))
+print("rec_ok", sum(1 for t, l in rec if " single" in " " + l and "nomodeset" in l))
+print("norm_nomodeset", sum(1 for t, l in norm if "nomodeset" in l))
+for t, b in kern:
+    print("  entry:", t, "|", line(b), file=sys.stderr)
+EOF2
+read -r _ subs < <(grep '^submenus' "$W/grub-entries")
+read -r _ nk _ nr < <(grep '^kernels' "$W/grub-entries")
+read -r _ rok < <(grep '^rec_ok' "$W/grub-entries")
+read -r _ nnm < <(grep '^norm_nomodeset' "$W/grub-entries")
+[ "$subs" = 0 ] && ok "grub.cfg: no submenu" || bad "grub.cfg: $subs submenus"
+[ "$nk" -ge 2 ] && [ "$nk" = "$nr" ] && ok "grub.cfg: $nk kernel entries, each with a recovery entry" \
+  || bad "grub.cfg: $nk kernel entries, $nr recovery entries (see $W/installed-grub.cfg)"
+[ "$nr" -gt 0 ] && [ "$rok" = "$nr" ] && ok "grub.cfg: every recovery entry has single nomodeset" \
+  || bad "grub.cfg: $rok of $nr recovery entries have single nomodeset"
+[ "$nnm" = 0 ] && ok "grub.cfg: no normal entry has nomodeset" || bad "grub.cfg: $nnm normal entries have nomodeset"
+# Started by preset on the installed system (roadmap: the KIWI config.sh item, closed 2026-12-21).
+for u in scx.service ananicy-cpp.service; do
+  [ "$(g "systemctl is-active $u")" = active ] && ok "$u active" || bad "$u: $(g "systemctl is-active $u")"
+done
 ids=$(g "LC_ALL=C id $USERNAME")
 echo "  $ids"
 for grp in wheel gamemode lact; do

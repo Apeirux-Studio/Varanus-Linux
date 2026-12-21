@@ -3,18 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, fortieth session): no active change. `add-iso-branding` archived
-> 2026-12-20 (`openspec/changes/archive/2026-12-20-add-iso-branding/`; its two requirements
-> are in `openspec/specs/boot-branding/spec.md`). Pick the next item from the roadmap with
-> the user.
-> 1. (user action, open) Boot ISO Build6.1 from a USB stick on a real machine with Secure Boot
->    on (`build-out/vm/varanus-iso/6.1/`, sha256 `14ab52d3...e511c57`); "not yet" in the
->    boot-branding spec ("Installer boot menu", "Installer boot splash"). Record it in
->    docs/research/installer.md "ISO boot look" and update those two Verified-by lines.
-> 2. (user action, open) Branding hardware checks, "not yet" in the specs: the splash on NVIDIA
->    with `varanus-nvidia`; splash, GRUB and wallpaper on a real 4K screen. Record the report in
->    docs/research/branding.md "Hardware checks (task 5.5, not yet)" and update the three
->    "not yet (task 5.5)" Verified-by lines in `openspec/specs/` (boot-branding, desktop-kde-look).
+> Next (2026-12-21, forty-first session): active change `openspec/changes/add-flat-boot-menu/`
+> (7/11 tasks; `openspec status --change add-flat-boot-menu`). Hardware checks wait until all
+> other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
+> 1. add-flat-boot-menu 4.1 (user OK: commit, push, `:Core` build of varanus-installer 0.2.8,
+>    `:Images` rebuild, new ISO), 4.2 (full install from that ISO, Secure Boot on), 5.1 docs,
+>    then archive (5.2 is hardware, "not yet").
+> 2. Then, in the order agreed 2026-12-21: kernel-cachyos host name (item 5 below) and MOK
+>    enrollment docs; first-boot helper (Packman / NVIDIA); release package (os-release, GRUB
+>    titles still say "openSUSE Tumbleweed") with the `varanus-repos` question; QEMU boot test in
+>    CI → `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in (item 6);
+>    `:Optimized`; Later items.
+> Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 3.3 with the local 0.2.8.
+> Full installs: Secure Boot on 184 pass, off 128 pass, 0 fail; GRUB shots checked by eye. New
+> `tests/installer/recovery-boot-test.sh`: recovery boots with `single nomodeset`; root is
+> locked, so no rescue shell, but Enter goes on to the login screen
+> (docs/research/boot-default.md "Flat menu on installed systems").
+> Done 2026-12-21 (fortieth session): OBS home repos measured at 21 to 27 MB/s (IPv4), so
+> packages on the ISO moved to "Later" (docs/research/mirrors.md "Our OBS repos"); KIWI
+> `config.sh` item closed (both units start by preset); decisions.md "GRUB menu" changed
+> (recovery `nomodeset`, the post script writes the settings). add-flat-boot-menu 1.1 to 2.3:
+> `grub2-common` ships `/etc/default/grub` as `%config(noreplace)`; `installer/grub-menu` +
+> post script step 4b; `tests/installer/post-grub-test.sh` 25 pass; varanus-installer 0.2.8
+> local build, rpmlint clean, `install-test.sh` 52 pass. Not yet on OBS.
 > Done 2026-12-20 (thirty-ninth session): add-iso-branding 3.2 to 4.2 (4.2 "not yet", user
 > OK), change archived. varanus-installer 0.2.7 (gdm
 > drop-in `50-varanus-splash.conf` clears tty1 and quits Plymouth before Agama's retain-splash

@@ -48,6 +48,13 @@ for m in 'vendor_dir=/usr/share/varanus-installer/vendor-repos' \
          "'patterns-varanus-*'"; do
   check "post script step 6: $m" grep -qF -- "$m" "$p6"
 done
+# Step 4b (openspec change add-flat-boot-menu): the GRUB menu helper ships executable, the
+# post script runs it and rebuilds grub.cfg before step 5 (tests/installer/post-grub-test.sh
+# tests the helper itself).
+check "grub-menu helper executable" test -x /usr/libexec/varanus-installer/grub-menu
+# shellcheck disable=SC2016  # literal text of the script
+check "post script step 4b runs grub-menu, then update-bootloader --refresh" \
+  awk '/grub-menu \/mnt/ {a=NR} /update-bootloader --refresh/ && a {b=NR} /varanus-secureboot default/ && b {ok=1} END {exit !ok}' "$p6"
 check "post script installs vendor apps before it removes the patterns" \
   test "$(grep -nF 'zypper --root /mnt -n install' "$p6" | cut -d: -f1)" -lt "$(grep -nF "'patterns-varanus-*'" "$p6" | cut -d: -f1)"
 check "product uses the Non-Oss repo (steam, wine-mono)" \

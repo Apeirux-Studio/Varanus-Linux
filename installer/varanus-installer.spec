@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.7
+Version:        0.2.8
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -26,6 +26,7 @@ Source8:        varanus-installer-cpu-check.service
 Source9:        50-varanus-cpu-check.conf
 Source10:       50-varanus-splash.conf
 Source11:       05-varanus-cursor.issue
+Source12:       grub-menu
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
 # can add (openspec/changes/add-brave/design.md D3). OBS's scm bridge packs it as
 # vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
@@ -58,6 +59,7 @@ Requires:       grep
 Requires:       jq
 Requires:       mokutil
 Requires:       rpm
+Requires:       sed
 Requires:       shadow
 Requires:       systemd
 Requires:       util-linux
@@ -81,7 +83,9 @@ is meant for the ISO only, not for installed systems.
   vendor's server can stop an installation.
 - A post-install script: adds the first user to the gamemode and lact groups,
   queues the kernel-cachyos Secure Boot certificate with that user's password
-  for MokManager, sets the default boot kernel with varanus-secureboot, and
+  for MokManager, makes the new system's GRUB menu a flat list of every kernel
+  with recovery entries that start without the GPU driver (nomodeset), sets
+  the default boot kernel with varanus-secureboot, and
   removes the SELinux pattern packages (their contents stay, required by
   varanus-base). If the user picked a vendor's app in the software step
   (Brave), it adds that vendor's repository to the new system with the
@@ -112,6 +116,7 @@ install -Dpm 0755 %{SOURCE4} %{buildroot}%{_libexecdir}/varanus-installer/load-p
 install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/varanus-installer-profile.service
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_presetdir}/80-varanus-installer.preset
 install -Dpm 0755 %{SOURCE7} %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
+install -Dpm 0755 %{SOURCE12} %{buildroot}%{_libexecdir}/varanus-installer/grub-menu
 install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/varanus-installer-cpu-check.service
 # The same drop-in for both: skip the unit when cpu-check flagged the CPU. One file,
 # and a symlink to it (systemd reads drop-ins through symlinks; rpmlint files-duplicate).
@@ -135,6 +140,7 @@ find %{buildroot}%{_datadir}/varanus-installer/vendor-repos -type f -exec chmod 
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/load-profile
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
+bash -n %{buildroot}%{_libexecdir}/varanus-installer/grub-menu
 # The issue file is exactly the two escape codes in agetty's \e notation, nothing printable.
 [ "$(cat %{SOURCE11})" = '\e[?25h\e[?0c' ] || { echo "05-varanus-cursor.issue changed"; exit 1; }
 # The profile load-profile sends to Agama: valid JSON, and the post script named by a

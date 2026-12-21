@@ -138,6 +138,10 @@ and `LAYOUT=submenu ...` (host, QEMU; same setup as above, `varanus-secureboot` 
 - Recovery entries use `GRUB_CMDLINE_LINUX_RECOVERY`, which defaults to `single` (not
   `nomodeset`), plus `GRUB_CMDLINE_LINUX`, without `GRUB_CMDLINE_LINUX_DEFAULT`.
 - `grub2-mkconfig` sources only `/etc/default/grub`; there is no drop-in directory.
+- `/etc/default/grub` belongs to `grub2-common` (2.16-7.1, 2026-12-21) as
+  `%config(noreplace)`: `rpm -qp --qf '[%{FILEFLAGS:fflags} %{FILENAMES}\n]'` prints
+  `cn /etc/default/grub`, and no scriptlet names the file (`rpm -qp --scripts`). So a grub2
+  update keeps local edits and writes any new default as `.rpmnew`.
 - Both layouts: all 24 checks of the unit test pass. In the flat menu GRUB highlights
   the saved kernel itself: kernel-cachyos at boot 5, and kernel-default (the third entry,
   after kernel-cachyos and its recovery entry) at boot 6, after the manual pick.
@@ -287,6 +291,45 @@ Booting the unenrolled kernel-cachyos (boot 3, screenshots in the log directory)
   resets the VM).
 - Either way, the kernel-default default while the cert isn't enrolled is what keeps an
   unattended boot working.
+
+## Flat menu on installed systems (VM, 2026-12-21)
+Decision: decisions.md "GRUB menu". Change: `openspec/changes/add-flat-boot-menu/`.
+varanus-installer 0.2.8 from `tools/local-build installer`, loaded into the stock Agama ISO. Its
+post script (step 4b) runs `installer/grub-menu`, then `update-bootloader --refresh`.
+Run (repo root):
+- `docker run --rm -v "$PWD/installer:/i:ro" -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/post-grub-test.sh`
+- `TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`, and the same with
+  `SECUREBOOT=0`
+- `tests/installer/recovery-boot-test.sh`, and with `SECUREBOOT=0` (uses the finished install's
+  disk)
+
+| Test | Secure Boot | Result | Highlighted in GRUB |
+|---|---|---|---|
+| `grub-menu` on scratch roots | | 25 passed, 0 failed | |
+| Full install | on | 184 passed, 0 failed | boot 1 kernel-default, boot 2 (cert enrolled) kernel-cachyos |
+| Full install | off | 128 passed, 0 failed | kernel-cachyos at both boots |
+| Recovery entry of kernel-cachyos | on and off | 2 passed, 0 failed each | |
+
+Screenshots: `build-out/vm/agama-run/boot1-kernel-default-grub.png` and `boot2-grub.png`,
+`build-out/vm/agama-run-nosb/boot1-kernel-cachyos-grub.png` and `boot2-grub.png`,
+`build-out/vm/recovery-run/`, `build-out/vm/recovery-run-nosb/`.
+- The menu lists each kernel, then its recovery entry (7.3.9-1-default, then 7.3.8-1-cachyos),
+  with no "Advanced options". Firmware entries follow.
+- `grub.cfg` has no submenu. Both recovery entries have `single nomodeset`; no normal entry has
+  `nomodeset`. The varanus-secureboot step after 4b saves an entry of the flat layout.
+- `scx.service` and `ananicy-cpp.service` are active on the installed system.
+
+Recovery entry with the installer's default root account (locked, `passwd -S root` prints `L`):
+- The kernel gets `root=UUID=... single nomodeset`. The text output shows on the firmware's
+  framebuffer (`simpledrm`, `fb0`), and systemd stops at `rescue.target`.
+- **There is no rescue shell.** `sulogin` prints "Cannot open access to console, the root account
+  is locked" and "Press Enter to continue".
+- Enter continues the boot to the normal login screen (`graphical.target`, SDDM), still with
+  `nomodeset`. The user can log in there and repair with `sudo`.
+- So a broken GPU driver can be repaired from a recovery entry. A system that can't reach
+  `graphical.target` or a text login gets no shell from it; a snapshot boot is the way out there.
+- Not tested: a recovery entry with a root password set, a desktop login under `nomodeset` (only
+  the login screen was seen), kernel-default's recovery entry, and real hardware.
 
 ## Still to verify
 - Nothing open for the default boot kernel in VMs. Hardware: roadmap "Boot kernel-cachyos

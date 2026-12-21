@@ -58,6 +58,8 @@ Findings while setting it up:
   carry our packages, or the repos need a faster host. For the test,
   `tests/installer/mirror-repos.py` copies the repos with 16 ranges per file (6.6 min on
   2026-12-10) and `MIRROR=1` serves the copy to the VM.
+  2026-12-21, IPv4 only: the same server gave 21 to 27 MB/s per connection
+  (docs/research/mirrors.md "Our OBS repos"), so the ISO keeps installing from the repos.
 
 ### Results (Secure Boot on, 2026-12-10)
 

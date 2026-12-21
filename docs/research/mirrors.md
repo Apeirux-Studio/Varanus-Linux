@@ -47,6 +47,24 @@ Snapshot20261215, 20 s per try, two tries; log `build-out/mirror-speed-20261217-
   something on those routes or servers limits each connection to about 3 MB/s.
 - MirrorCache still sends this host to `mirror.umd.edu` first.
 
+## Our OBS repos, measured 2026-12-21, IPv4 only
+Home projects aren't mirrored: `download.opensuse.org` redirects each file to
+`downloadcontent2.opensuse.org` (docs/research/installer.md, "Download speed", 37 to 40 KB/s
+on 2026-12-10). The same kind of file from the host, IPv6 still off:
+`curl -sL -o /dev/null --max-time 25 -w '%{url_effective} %{speed_download}\n' <url>`, then
+twice more with `-4` against `downloadcontent2` directly, 20 s each.
+
+| File | Speed, one connection |
+|---|---|
+| `Kernel/x86_64_v3/x86_64/kernel-cachyos-7.3.8.1-1.10.x86_64.rpm` (227 MB) | 21.5 MB/s, whole file in about 11 s |
+| the same, `-4`, two tries | 26.4 to 26.8 MB/s |
+
+- About 650 times faster than on 2026-12-10. A 40 KB/s limit per connection is not there now.
+  Whether IPv6 was the cause on 2026-12-10 is not known: `-6` can't be tried with IPv6 off.
+  One host, one day.
+- So the installer can keep downloading our packages from OBS; carrying them on the ISO is
+  no longer needed for speed (roadmap "Later", decided with the user 2026-12-21).
+
 ## Tools (looked up 2026-12-16, not tried)
 - zypper has no command that ranks mirrors. Mirror choice is server-side: `download.opensuse.org`
   and `cdn.opensuse.org` run MirrorCache, which redirects each file.

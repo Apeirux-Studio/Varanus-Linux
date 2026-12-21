@@ -620,6 +620,15 @@ failsafe); keep Tumbleweed's submenu (no change, misleading highlight).
 Verified 2026-12-07: `tests/boot-default/vm-unit-test.sh` with `LAYOUT=flat` and
 `LAYOUT=submenu` (VM, Secure Boot on), 0 failures each; the flat menu screenshot highlights
 the saved kernel. Evidence: docs/research/boot-default.md "Flat menu".
+Changed 2026-12-21: recovery entries add `nomodeset`: `GRUB_CMDLINE_LINUX_RECOVERY="single
+nomodeset"` (stock: `single`, docs/research/boot-default.md). Reason: a broken GPU driver
+must not black-screen the repair path; a plain framebuffer is enough for repair. Chosen by the
+user. Alternative considered: stock `single` only (the user edits the entry with `e`).
+Also changed 2026-12-21: there is no image for the installed system (Agama installs from the
+repos, "Installer"), so the installer's post script writes these settings into the target's
+`/etc/default/grub` and rebuilds `grub.cfg`. Agama already writes `GRUB_DEFAULT=saved`
+(docs/research/installer.md); `GRUB_DISABLE_SUBMENU` was unset, and ISO Build6.1's installed
+system highlighted "Advanced options" (2026-12-20).
 
 ### Firmware: varanus-base Requires the desktop firmware set and CPU microcode (2026-12-07)
 `varanus-base` (0.4.0) Requires every `kernel-firmware-*` subpackage except

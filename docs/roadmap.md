@@ -375,8 +375,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    fine (CC BY-SA 4.0). Plasma 6.8 behavior of each part: checked in a VM 2026-12-14.
    Login screen, splash, wallpaper and the installed system's GRUB theme came with the
    branding change (`add-branding`, published 2026-12-19); the ISO's boot menu and splash with
-   `add-iso-branding` (ISO Build6.1, 2026-12-20). Later, each through an OpenSpec change: packages on
-   the ISO (OBS home repos ~40 KB/s); then `osc release` to a `:Release` flow. Spec gaps marked
+   `add-iso-branding` (ISO Build6.1, 2026-12-20). Later, through an OpenSpec change: `osc release`
+   to a `:Release` flow. Packages on the ISO: not needed for speed now (2026-12-21, "Later"). Spec gaps marked
    "Verified by: not yet": kernel-default sorting above kernel-cachyos, a user zypp override,
    Plasma notification on hardware.
 1. Name: "Varanus OS" (decisions.md "Name", 2026-12-13). Rename: docs, Claude config and
@@ -570,7 +570,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] sched-ext: varanus-settings 0.3.0 presets `scx.service` (scx_flash) on, with a
       `%triggerin -- scx` for install order; varanus-base 0.2.0 requires `scx`. Local
       builds + both install tests pass; built on OBS `:Core` (2026-12-04; docs/research/sched-ext.md)
-- [ ] KIWI `config.sh`: enable `scx.service` and `ananicy-cpp.service` explicitly (don't rely on scriptlet order)
+- [x] ~~KIWI `config.sh`: enable `scx.service` and `ananicy-cpp.service` explicitly~~ Not
+      needed (2026-12-21): Agama installs from the repos, no image `config.sh`, and both units
+      start on an installed system by preset (ISO Build6.1 install test, boot journals
+      2026-12-20). The flat-menu change adds an install-test check for them
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
 - [ ] x86-64-v3 CPU check (decisions.md "CPU check"; docs/research/cpu-check.md):
@@ -725,7 +728,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       (docs/system-config.md), `compress=zstd:1`, SELinux, the default boot kernel
       (post script step 5; a package trigger runs before Agama writes the bootloader config,
       so it stays in the post script, decided with the user 2026-12-12). Still to do there: decide whether the image profile or a `varanus-repos`
-      package adds our repos; put our packages on the ISO (OBS home repos serve ~40 KB/s)
+      package adds our repos (with "Release package" and `:Release`). Our packages stay on OBS, not
+      on the ISO: the repos gave 21 to 27 MB/s on 2026-12-21 (docs/research/mirrors.md "Our OBS
+      repos"); an offline ISO is under "Later" (user, 2026-12-21)
   - [x] How the ISO loads our image profile without starting an install (2026-12-12,
         installer.md "The ISO's KIWI description and profile loading"): our own unit runs
         `agama config load` after agama-web-server, before agama-autoinstall (source read)
@@ -754,10 +759,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] x86-64-v3 check on the ISO with a clear refusal message (varanus-installer 0.2.0;
         `tests/installer/cpu-vm-test.sh` on the stock ISO passes, 2026-12-13; on our ISO
         after the rebuild)
-- [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
-      (decisions.md "Default boot kernel", "GRUB menu")
-- [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;
-      stock is `single` only), as a failsafe for broken GPU drivers
+- [ ] Flat GRUB menu on installed systems: the installer's post script sets
+      `GRUB_DISABLE_SUBMENU=y` and `GRUB_CMDLINE_LINUX_RECOVERY="single nomodeset"` (Agama
+      already writes `GRUB_DEFAULT=saved`): change `openspec/changes/add-flat-boot-menu/`
+      (proposed 2026-12-21; decisions.md "GRUB menu", changed 2026-12-21)
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 
@@ -766,3 +771,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] COSMIC edition, then other desktops
 - [ ] Own domain in front of the download.opensuse.org repo URLs
 - [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")
+- [ ] (optional) Offline installer ISO that carries our packages as a repo on the medium. Not
+      needed for speed: our OBS repos gave 21 to 27 MB/s on 2026-12-21, against 40 KB/s on
+      2026-12-10 (docs/research/mirrors.md "Our OBS repos"; user, 2026-12-21)

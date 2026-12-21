@@ -1,0 +1,52 @@
+# Spec Delta
+
+## Purpose
+How the GRUB menu of a system installed from the Varanus ISO looks and behaves: which entries
+it lists, which one is highlighted, and how its recovery entries boot.
+
+## ADDED Requirements
+
+### Requirement: Every kernel is a top-level entry
+On a system installed from the Varanus ISO, the GRUB menu SHALL list every installed kernel,
+both flavors and every version, as a top-level entry, with no "Advanced options" submenu.
+This holds with Secure Boot on and off. It covers classic GRUB, the bootloader the ISO
+installs; grub2-bls and systemd-boot menus are out of scope.
+Verified by: not yet (task 3.1, install test with Secure Boot on and off).
+
+#### Scenario: Both flavors installed
+- **WHEN** the installed system has kernel-cachyos and kernel-default
+- **THEN** both appear in the GRUB menu's top-level list
+- **AND** the menu has no "Advanced options" entry
+
+#### Scenario: After a kernel update
+- **WHEN** a newer kernel is installed and the old one is kept
+- **THEN** both versions appear as top-level entries after the next boot menu rebuild
+
+### Requirement: The default kernel is highlighted
+When the GRUB menu opens, the highlighted entry SHALL be the kernel that boots when the user
+presses nothing, as chosen by the boot-default-kernel rules.
+Verified by: not yet (task 3.1, GRUB screenshots of the first and second boot).
+
+#### Scenario: Secure Boot on, cert not yet enrolled
+- **WHEN** the installed system boots for the first time with Secure Boot on
+- **THEN** the highlighted entry is kernel-default
+
+#### Scenario: kernel-cachyos is the default
+- **WHEN** the default boot kernel is kernel-cachyos
+- **THEN** the highlighted entry is the newest kernel-cachyos, not a submenu
+
+### Requirement: Recovery entries boot without the GPU driver
+Each kernel entry SHALL be followed by its recovery entry, and a recovery entry SHALL boot
+that kernel in single-user mode with kernel mode setting off (`nomodeset`), so a broken GPU
+driver can't leave the repair path with a black screen. Normal entries keep kernel mode
+setting.
+Verified by: not yet (task 3.2, a VM boot of a recovery entry).
+
+#### Scenario: Recovery entry booted
+- **WHEN** the user picks a kernel's recovery entry
+- **THEN** that kernel boots with `single` and `nomodeset` on its command line
+- **AND** the screen shows the system's text output on the firmware's framebuffer
+
+#### Scenario: Normal entry booted
+- **WHEN** the user boots a normal kernel entry
+- **THEN** its command line has no `nomodeset`

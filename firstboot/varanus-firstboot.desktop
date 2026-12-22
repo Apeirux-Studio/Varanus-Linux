@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# App menu entry of varanus-firstboot (openspec change add-first-boot-helper, design D2).
+[Desktop Entry]
+Type=Application
+Name=Varanus Setup
+GenericName=Codecs and Drivers
+Comment=Set up media codecs and the NVIDIA driver
+Exec=varanus-firstboot
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=codecs;Packman;NVIDIA;driver;H.264;

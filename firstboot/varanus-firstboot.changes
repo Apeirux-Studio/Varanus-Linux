@@ -1,0 +1,16 @@
+-------------------------------------------------------------------
+Tue Dec 22 16:33:47 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0:
+  * varanus-firstboot: a PyQt6 window that offers media codecs
+    from Packman Essentials and, for an NVIDIA GPU the open G07
+    module supports, NVIDIA's driver with NVIDIA's license text
+    and an "I accept" checkbox. Opens at login (XDG autostart)
+    for wheel members while an offer is left, unless "Show at
+    login" is off; also in the app menu
+  * Root helper /usr/libexec/varanus-firstboot/root, started with
+    pkexec (polkit action org.varanus.firstboot.setup,
+    auth_admin_keep): checks the shipped Packman and NVIDIA keys
+    against their pinned fingerprints before importing them, and
+    switches only the installed codec packages Packman builds
+  * %check runs the root helper's key check on the shipped keys

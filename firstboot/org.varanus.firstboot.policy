@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- varanus-firstboot's root helper (openspec change add-first-boot-helper, design D1).
+     pkexec picks this action by the exec.path annotation. auth_admin_keep: one password
+     covers both offers for a few minutes. Only local active sessions may ask. -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Varanus OS</vendor>
+  <action id="org.varanus.firstboot.setup">
+    <description>Set up media codecs and the NVIDIA driver</description>
+    <message>Authentication is required to add software repositories and install packages</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/varanus-firstboot/root</annotate>
+  </action>
+</policyconfig>

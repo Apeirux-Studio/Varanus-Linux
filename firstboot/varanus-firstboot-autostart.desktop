@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Login entry of varanus-firstboot (openspec change add-first-boot-helper, design D2),
+# installed as /etc/xdg/autostart/varanus-firstboot.desktop. With --autostart the program
+# decides itself: no window for users not in wheel, with "Show at login" off, or when
+# nothing is left to set up. Users can also turn this entry off in their desktop's
+# autostart settings.
+[Desktop Entry]
+Type=Application
+Name=Varanus Setup
+Comment=Set up media codecs and the NVIDIA driver
+Exec=varanus-firstboot --autostart
+Icon=system-software-install
+Terminal=false

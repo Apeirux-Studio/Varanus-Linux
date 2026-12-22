@@ -29,6 +29,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `beautyline-icon-theme/` | `beautyline-icon-theme` icon theme, artwork unmodified (noarch) |
 | `plasma-theme/` | `varanus-plasma-theme` Plasma panel theme: Sweet Ambar Blue recolored to the Varanus palette at build time (noarch) |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
+| `firstboot/` | `varanus-firstboot`: first-login window (PyQt6) and polkit root helper that offer Packman codecs and NVIDIA's driver, with the vendors' pinned keys |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
 | `cpu-check/` | `varanus-cpu-check`: refuses installation on CPUs below x86-64-v3 |

@@ -1,0 +1,138 @@
+#
+# spec file for package varanus-firstboot
+#
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus OS contributors
+# SPDX-License-Identifier: MIT
+#
+# The MIT license above covers this spec file. The License: tag below
+# describes the packaged software.
+#
+
+Name:           varanus-firstboot
+Version:        0.1.0
+Release:        0
+Summary:        First-login helper for media codecs and the NVIDIA driver on Varanus OS
+License:        MIT
+URL:            https://github.com/Nwyfre/Varanus-Linux
+Source0:        LICENSE
+Source1:        varanus-firstboot
+Source2:        root
+Source3:        varanus_firstboot.py
+Source4:        codecs
+Source5:        org.varanus.firstboot.policy
+Source6:        varanus-firstboot.desktop
+Source7:        varanus-firstboot-autostart.desktop
+# vendor-repos/ (a folder, so no Source tag): the Packman and NVIDIA keys and their pinned
+# fingerprints (openspec/changes/add-first-boot-helper/design.md D6). OBS's scm bridge packs
+# it as vendor-repos.obscpio and obs-build unpacks it into the sources; tools/local-build
+# does the same. So the source RPM lacks it: rebuild from git or OBS, not from the source RPM.
+# gpg2, python3-base: %%check runs the root helper's own key check on the shipped keys.
+# desktop-file-utils: %%check validates the desktop entries. It also brings glib, which
+# rpmlint-mini's bundled desktop-file-validate needs (without it every .desktop file shows
+# as invalid-desktopfile).
+BuildRequires:  desktop-file-utils
+BuildRequires:  gpg2
+BuildRequires:  python3-base
+# Requires, not Recommends: Varanus runs with solver.onlyRequires = true.
+# - python3-base, python3-PyQt6: the window (PyQt6 Qt Widgets) and the root helper run
+#   /usr/bin/python3. Both are the primary Python's provides, so the PyQt6 module always
+#   matches the interpreter.
+# - pkexec: the window starts the root helper with it. By name: run0-wrappers also has a
+#   /usr/bin/pkexec, which doesn't read polkit actions.
+# - polkit: reads the action and owns its folder.
+# - zypper, rpm: the root helper's repo, key and package work; the window reads repos and
+#   vendors without root.
+# - gpg2: reads the shipped keys' fingerprints before rpm imports them, and checks the
+#   signature of NVIDIA's repo metadata before the window shows the license text.
+# - ca-certificates-mozilla: the window downloads NVIDIA's license text over HTTPS.
+Requires:       ca-certificates-mozilla
+Requires:       gpg2
+Requires:       pkexec
+Requires:       polkit
+Requires:       python3-PyQt6
+Requires:       python3-base
+Requires:       rpm
+Requires:       zypper
+BuildArch:      noarch
+
+%description
+Varanus OS can't ship media codecs or NVIDIA's driver itself. This helper
+offers them in a small window that opens at login, in any freedesktop
+session, and that is also in the app menu (Varanus Setup).
+
+- Media codecs: adds Packman Essentials with Packman's key as Varanus pins
+  it, switches only the installed codec packages Packman builds (FFmpeg
+  libraries, VLC, libheif, libfdk-aac) plus the GStreamer codec plugins, and
+  installs OpenH264 from Tumbleweed's repo-openh264.
+- NVIDIA driver, offered only for an NVIDIA GPU the open G07 module supports:
+  adds NVIDIA's repo through Tumbleweed's openSUSE-repos-Tumbleweed-NVIDIA
+  with NVIDIA's key as Varanus pins it, shows NVIDIA's license, and installs
+  varanus-nvidia once the user accepts it.
+
+At login it opens only for members of wheel, only while something it
+offers isn't set up, and not after the user turned "Show at login" off.
+Changes need an admin's password (polkit action org.varanus.firstboot.setup);
+the window shows every command it runs, so each step can be done again by
+hand.
+
+%prep
+cp %{SOURCE0} .
+
+%build
+
+%install
+install -Dpm 0755 %{SOURCE1} %{buildroot}%{_bindir}/varanus-firstboot
+install -Dpm 0755 %{SOURCE2} %{buildroot}%{_libexecdir}/varanus-firstboot/root
+install -Dpm 0644 %{SOURCE3} %{buildroot}%{_datadir}/varanus-firstboot/varanus_firstboot.py
+install -Dpm 0644 %{SOURCE4} %{buildroot}%{_datadir}/varanus-firstboot/codecs
+# rpmlint reports polkit-untracked-privilege (badness 10, under the build's threshold): only
+# actions in SUSE's polkit-default-privs are tracked, and openSUSE's rpmlint lets no
+# rpmlintrc filter it. The action's own defaults apply (task 3.4's install test).
+install -Dpm 0644 %{SOURCE5} %{buildroot}%{_datadir}/polkit-1/actions/org.varanus.firstboot.policy
+install -Dpm 0644 %{SOURCE6} %{buildroot}%{_datadir}/applications/varanus-firstboot.desktop
+# varanus-check: allow-etc XDG autostart's default folder; /usr/etc/xdg is seen only where the session's XDG_CONFIG_DIRS names it (docs/decisions.md "First-boot helper").
+install -Dpm 0644 %{SOURCE7} %{buildroot}%{_sysconfdir}/xdg/autostart/varanus-firstboot.desktop
+
+# Vendor folders: files 0644, folders 0755, whatever the checkout's modes.
+cp -r %{_sourcedir}/vendor-repos %{buildroot}%{_datadir}/varanus-firstboot/
+find %{buildroot}%{_datadir}/varanus-firstboot/vendor-repos -type d -exec chmod 0755 {} +
+find %{buildroot}%{_datadir}/varanus-firstboot/vendor-repos -type f -exec chmod 0644 {} +
+
+%check
+data=%{buildroot}%{_datadir}/varanus-firstboot
+desktop-file-validate %{buildroot}%{_datadir}/applications/varanus-firstboot.desktop
+desktop-file-validate %{buildroot}%{_sysconfdir}/xdg/autostart/varanus-firstboot.desktop
+# The Python files parse (no bytecode written).
+python3 -I -B -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' \
+  %{buildroot}%{_bindir}/varanus-firstboot %{buildroot}%{_libexecdir}/varanus-firstboot/root \
+  "$data/varanus_firstboot.py"
+# Keys and pins (design D6), with the root helper's own check: every pinned fingerprint has
+# its key file holding just that key, and every key file is pinned. Exactly the two vendor
+# folders the helper uses.
+[ "$(cd "$data/vendor-repos" && echo *)" = "nvidia packman" ] \
+  || { echo "vendor-repos: want nvidia and packman, have $(ls "$data/vendor-repos")"; exit 1; }
+python3 -I -B -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import varanus_firstboot as vf
+try:
+    for v in ("packman", "nvidia"):
+        for fpr, path in vf.pinned_keys(v, data=sys.argv[1]):
+            print(f"{v}: {fpr} {path.name}")
+except vf.PinError as e:
+    sys.exit(f"vendor-repos: {e}")
+if not vf.codec_globs(data=sys.argv[1]):
+    sys.exit("codecs: no globs")
+' "$data"
+
+%files
+%license LICENSE
+%{_bindir}/varanus-firstboot
+%{_libexecdir}/varanus-firstboot
+%{_datadir}/varanus-firstboot
+%{_datadir}/polkit-1/actions/org.varanus.firstboot.policy
+%{_datadir}/applications/varanus-firstboot.desktop
+%dir %{_sysconfdir}/xdg/autostart
+%config(noreplace) %{_sysconfdir}/xdg/autostart/varanus-firstboot.desktop
+
+%changelog

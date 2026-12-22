@@ -378,6 +378,20 @@ pinned key a non-interactive first refresh stops on an unknown key (docs/researc
 Alternatives considered (user, 2026-12-22): our own `.repo` file (we would maintain the URL);
 no pin (a key question, and `zypper -n` fails on it).
 
+### NVIDIA's license: shown in the helper, accepted with a checkbox (2026-12-22)
+NVIDIA's G07 packages (`nvidia-video-G07`, `nvidia-gl-G07`, `nvidia-compute-G07`, ...) carry
+the EULA "License For Customer Use of NVIDIA Software", and `zypper -n` won't install them
+without `--auto-agree-with-licenses` (docs/research/packman.md "NVIDIA's license"). The window
+shows the license text, read without root from NVIDIA's repo metadata
+(`repodata/susedata.xml.gz`, 280 KB), with an "I accept NVIDIA's license" checkbox; the
+NVIDIA install button stays off until it is ticked. The root helper's verb is `nvidia
+--accept-license`: without the flag it changes nothing, and only with it does it pass
+`--auto-agree-with-licenses`.
+Reason: the user, not Varanus, accepts NVIDIA's license, and sees the text NVIDIA's repo
+actually carries.
+Alternatives considered (user, 2026-12-22): a link to NVIDIA's license page with the checkbox;
+accepting implicitly through the offer's text.
+
 ### Browser: Brave preinstalled from Brave's RPM repo; others offered at first boot (2026-12-12)
 - Brave (`brave-browser`) is preinstalled from Brave's own repo
   (`https://brave-browser-rpm-release.s3.brave.com/x86_64/`, key `brave-core.asc`), the

@@ -3,14 +3,27 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-fifth session): active change `add-first-boot-helper` (planned, 5/22 tasks;
-> group 1 done; start with group 2, pinned key files + `tools/vendor-keys-check`). Hardware checks wait until
-> all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
-> Done in group 1: `rpmkey-packman` is useless (expired 2010 key, no rpm import), dropped; zypper's
-> refresh renews the key by itself (`tests/packman/key-update.sh`); `>= 0x1e00` GPU rule verified
-> (`nvidia-gpus.sh`); D3 steps verified incl. existing `packman` alias; window toolkit is PyQt6
-> (PySide6 = 187 MiB, PyQt6 = 37 MiB; user chose PyQt6). Decisions recorded in decisions.md.
+> Next (2026-12-22, forty-sixth session): active change `add-first-boot-helper` (in progress, 9/22
+> tasks; groups 1 and 2.1-2.2, 3.1-3.2 done). Start with 3.3, the PyQt6 window: it now also shows
+> NVIDIA's license text (from NVIDIA's `repodata/susedata.xml.gz`, unprivileged) with an "I accept"
+> checkbox, and runs `root nvidia --accept-license` (decisions.md "NVIDIA's license", user 2026-12-22).
+> Hardware checks wait until all other work is done (user, 2026-12-21): skip every "(hardware)" /
+> "(user action)" boot item.
+> (user action) Task 2.3: OK to push and run `vendor-keys.yml` by hand on GitHub. From 2026-12-31 the
+> weekly check fails on Packman's key (expires 2027-03-31, 90-day window) until Packman extends it
+> and `firstboot/vendor-repos/packman/keys/` gets the refreshed file: expected, by design.
 > User to settle: PyQt6 is GPL-3.0-only next to our MIT code (task 5.1).
+> Done 2026-12-22 (forty-fifth session): key files `firstboot/vendor-repos/{packman,nvidia}/`
+> (matched the pins); `tools/vendor-keys-check` scans installer/ and firstboot/ folders (repo URL
+> for vendors with no `.repo`; hints "refresh the key file" when the vendor's copy expires later),
+> `tests/installer/vendor-keys-test.sh` 13 pass. Root helper `firstboot/root` + shared module
+> `firstboot/varanus_firstboot.py` + `firstboot/codecs`: `tests/varanus-firstboot/root-test.sh`
+> 42 pass (log `build-out/firstboot-tests/`), `state-test.py` 27 pass. Found: with Packman
+> unreadable, `zypper in --from packman` installs Tumbleweed's build (exit 106), so the helper stops
+> on a failed Packman refresh and checks vendors after; NVIDIA's EULA blocks `zypper -n`
+> (docs/research/packman.md "Root helper", "NVIDIA's license"). No VM is running.
+> Earlier in group 1: `rpmkey-packman` is useless (expired 2010 key), dropped; zypper's refresh
+> renews the key by itself; `>= 0x1e00` GPU rule verified; window toolkit PyQt6 (user).
 > Order agreed 2026-12-21:
 > 1. First-boot helper (Packman / NVIDIA): `openspec/changes/add-first-boot-helper/` (proposed 2026-12-22).
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the

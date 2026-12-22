@@ -1,0 +1,222 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Test varanus-firstboot's state and GPU detection (add-first-boot-helper task 3.2, design
+D5) with sample sysfs trees and zypper and rpm states; standard library only, no root, no
+zypper (the parsers get zypper's real XML, captured 2026-12-22 in a Tumbleweed container).
+Needs gpg for the pinned-key cases.
+  python3 -I tests/varanus-firstboot/state-test.py -v
+"""
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(REPO / "firstboot"))
+import varanus_firstboot as vf  # noqa: E402
+
+PACKMAN = "http://packman.links2linux.de"
+TW = "openSUSE"
+GLOBS = vf.codec_globs(REPO / "firstboot")
+
+REPOS_XML = """<?xml version='1.0'?>
+<stream>
+<repo-list>
+<repo alias="packman" name="packman" type="rpm-md" priority="90" enabled="1" autorefresh="1" gpgcheck="1" repo_gpgcheck="1" pkg_gpgcheck="0">
+<url>https://ftp.fau.de/packman/suse/openSUSE_Tumbleweed/Essentials/</url>
+</repo>
+<repo alias="repo-debug" name="openSUSE-Tumbleweed-Debug" priority="99" enabled="0" autorefresh="1" gpgcheck="1" repo_gpgcheck="1" pkg_gpgcheck="1">
+<url>http://download.opensuse.org/debug/tumbleweed/repo/oss/</url>
+</repo>
+<repo alias="repo-oss" name="openSUSE-Tumbleweed-Oss" type="rpm-md" priority="99" enabled="1" autorefresh="1" gpgcheck="1" repo_gpgcheck="1" pkg_gpgcheck="0">
+<url>http://download.opensuse.org/tumbleweed/repo/oss/</url>
+</repo>
+</repo-list>
+</stream>
+"""
+SEARCH_XML = """<?xml version='1.0'?>
+<stream>
+
+<search-result version="0.0">
+<solvable-list>
+<solvable status="installed" name="libfdk-aac2" summary="A standalone library of the Fraunhofer FDK AAC code from Android" kind="package"/>
+<solvable status="not-installed" name="libfdk-aac2-32bit" summary="A standalone library of the Fraunhofer FDK AAC code from Android" kind="package"/>
+<solvable status="not-installed" name="libfdk-aac2-debuginfo" summary="Debug information for package libfdk-aac2" kind="package"/>
+<solvable status="not-installed" name="ffmpeg" summary="A pattern" kind="pattern"/>
+</solvable-list>
+</search-result>
+</stream>
+"""
+# What Packman Essentials has, as far as these cases need.
+PACKMAN_HAS = {"libavcodec62", "libavcodec62-32bit", "libavcodec63", "vlc", "vlc-qt",
+               "libfdk-aac2", "python313-docutils", "gstreamer-plugins-bad-codecs"}
+
+
+def pci(root, addr, cls, vendor, device):
+    d = Path(root) / "bus/pci/devices" / addr
+    d.mkdir(parents=True)
+    for name, value in (("class", cls), ("vendor", vendor), ("device", device)):
+        (d / name).write_text(value + "\n")
+
+
+class Gpu(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def support(self, *devices):
+        for i, (cls, vendor, device) in enumerate(devices):
+            pci(self.tmp, f"0000:0{i}:00.0", cls, vendor, device)
+        return vf.nvidia_support(self.tmp)
+
+    def test_no_nvidia(self):
+        self.assertEqual(self.support(("0x030000", "0x1002", "0x73bf")), "none")
+
+    def test_pascal_too_old(self):
+        self.assertEqual(self.support(("0x030000", "0x10de", "0x1b80")), "old")
+
+    def test_last_legacy_id(self):
+        self.assertEqual(self.support(("0x030000", "0x10de", "0x1df6")), "old")
+
+    def test_turing(self):
+        self.assertEqual(self.support(("0x030000", "0x10de", "0x1e04")), "supported")
+
+    def test_ampere(self):
+        self.assertEqual(self.support(("0x030000", "0x10de", "0x2204")), "supported")
+
+    def test_intel_plus_nvidia_laptop(self):
+        # The dGPU of a laptop is often a 3D controller (class 0x0302), not VGA.
+        self.assertEqual(self.support(("0x030000", "0x8086", "0x9a49"),
+                                      ("0x030200", "0x10de", "0x25a2")), "supported")
+
+    def test_nvidia_audio_function_only(self):
+        self.assertEqual(self.support(("0x040300", "0x10de", "0x10fa")), "none")
+
+    def test_turing_with_audio_function(self):
+        self.assertEqual(self.support(("0x030000", "0x10de", "0x1e04"),
+                                      ("0x040300", "0x10de", "0x10f8")), "supported")
+
+    def test_no_sysfs(self):
+        self.assertEqual(vf.nvidia_support(self.tmp + "/missing"), "none")
+
+    def test_unreadable_entry_ignored(self):
+        d = Path(self.tmp) / "bus/pci/devices/0000:00:00.0"
+        d.mkdir(parents=True)
+        (d / "class").write_text("garbage\n")
+        self.assertEqual(vf.nvidia_support(self.tmp), "none")
+
+    def test_nvidia_state(self):
+        self.assertEqual(vf.nvidia_state("supported", {}), "offer")
+        self.assertEqual(vf.nvidia_state("supported", {"varanus-nvidia": "Varanus"}), "set-up")
+        self.assertEqual(vf.nvidia_state("old", {}), "old")
+        self.assertEqual(vf.nvidia_state("none", {"varanus-nvidia": "Varanus"}), "none")
+
+
+class Codecs(unittest.TestCase):
+    repos = vf.parse_repos(REPOS_XML)
+
+    def set_up(self, installed, repos=None, key=True, packman=PACKMAN_HAS):
+        return vf.codecs_set_up(self.repos if repos is None else repos, key, installed,
+                                packman, GLOBS)
+
+    def test_globs(self):
+        for n in ("libavcodec62", "libavcodec62-32bit", "vlc", "vlc-qt", "libvlc5",
+                  "ffmpeg-8", "libheif1", "libfdk-aac2-32bit", "libswscale9"):
+            self.assertTrue(vf.is_codec(n, GLOBS), n)
+        for n in ("python313-docutils", "gstreamer-plugins-bad", "vlcfoo", "ffmpeg"):
+            self.assertFalse(vf.is_codec(n, GLOBS), n)
+
+    def test_not_set_up(self):
+        installed = {"libavcodec62": TW, "vlc": TW, "python313-docutils": TW}
+        self.assertFalse(self.set_up(installed, repos=[], key=False))
+        self.assertEqual(vf.codecs_left(installed, PACKMAN_HAS, GLOBS),
+                         ["libavcodec62", "vlc"])
+
+    def test_set_up(self):
+        installed = {"libavcodec62": PACKMAN, "libavcodec62-32bit": PACKMAN, "vlc": PACKMAN,
+                     "python313-docutils": TW, "libheif-tw-only": TW}
+        self.assertTrue(self.set_up(installed))
+
+    def test_codec_library_added_later(self):
+        # An FFmpeg bump: an app pulls in the new soname from Tumbleweed.
+        installed = {"libavcodec62": PACKMAN, "vlc": PACKMAN, "libavcodec63": TW}
+        self.assertFalse(self.set_up(installed))
+        self.assertEqual(vf.codecs_left(installed, PACKMAN_HAS, GLOBS), ["libavcodec63"])
+
+    def test_codec_packman_lacks_stays_set_up(self):
+        installed = {"libavcodec62": PACKMAN, "libheif-tw-only": TW, "libvlc-tw-only": TW}
+        self.assertTrue(self.set_up(installed))
+
+    def test_key_missing(self):
+        self.assertFalse(self.set_up({"libavcodec62": PACKMAN}, key=False))
+
+    def test_repo_missing(self):
+        others = [r for r in self.repos if r["alias"] != "packman"]
+        self.assertFalse(self.set_up({"libavcodec62": PACKMAN}, repos=others))
+
+    def test_packman_never_read(self):
+        # Alias there, but zypper's cache has nothing from it yet.
+        self.assertFalse(self.set_up({"libavcodec62": TW}, packman=set()))
+
+    def test_offers_left(self):
+        self.assertEqual(vf.offers_left({"codecs": False, "nvidia": "offer"}),
+                         ["codecs", "nvidia"])
+        self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "old"}), [])
+        self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "set-up"}), [])
+        self.assertEqual(vf.offers_left({"codecs": False, "nvidia": "none"}), ["codecs"])
+
+
+class Parsers(unittest.TestCase):
+    def test_repos(self):
+        r = vf.parse_repos(REPOS_XML)
+        self.assertEqual([x["alias"] for x in r], ["packman", "repo-debug", "repo-oss"])
+        self.assertEqual(r[0]["url"],
+                         "https://ftp.fau.de/packman/suse/openSUSE_Tumbleweed/Essentials/")
+        self.assertTrue(r[0]["enabled"])
+        self.assertFalse(r[1]["enabled"])
+
+    def test_search(self):
+        self.assertEqual(vf.parse_search_names(SEARCH_XML),
+                         {"libfdk-aac2", "libfdk-aac2-32bit", "libfdk-aac2-debuginfo"})
+
+    def test_garbage(self):
+        self.assertEqual(vf.parse_repos("Repository 'x' not found"), [])
+        self.assertEqual(vf.parse_search_names(""), set())
+
+
+class Keys(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        shutil.copytree(REPO / "firstboot/vendor-repos", self.tmp / "vendor-repos")
+
+    def test_shipped_keys_match_pins(self):
+        for vendor, fpr in (("packman", "F8875B880D518B6B8C530D1345A1D0671ABD1AFB"),
+                            ("nvidia", "2FB03195DECD49492BD1C17AB1D0D788DB27FD5A")):
+            keys = vf.pinned_keys(vendor, self.tmp)
+            self.assertEqual([k[0] for k in keys], [fpr])
+            self.assertEqual(vf.pins(vendor, self.tmp), [fpr])
+
+    def test_wrong_key_under_pinned_name(self):
+        pm = self.tmp / "vendor-repos/packman/keys/F8875B880D518B6B8C530D1345A1D0671ABD1AFB.asc"
+        nv = self.tmp / "vendor-repos/nvidia/keys/2FB03195DECD49492BD1C17AB1D0D788DB27FD5A.asc"
+        shutil.copy(nv, pm)
+        with self.assertRaisesRegex(vf.PinError, "not the pinned key F887"):
+            vf.pinned_keys("packman", self.tmp)
+
+    def test_key_file_removed(self):
+        for f in (self.tmp / "vendor-repos/nvidia/keys").glob("*.asc"):
+            f.unlink()
+        with self.assertRaisesRegex(vf.PinError, "has no key file"):
+            vf.pinned_keys("nvidia", self.tmp)
+
+    def test_unpinned_key_file(self):
+        src = self.tmp / "vendor-repos/nvidia/keys/2FB03195DECD49492BD1C17AB1D0D788DB27FD5A.asc"
+        shutil.copy(src, self.tmp / "vendor-repos/packman/keys/2FB03195DECD49492BD1C17AB1D0D788DB27FD5A.asc")
+        with self.assertRaisesRegex(vf.PinError, "is not pinned"):
+            vf.pinned_keys("packman", self.tmp)
+
+
+if __name__ == "__main__":
+    unittest.main()

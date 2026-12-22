@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Installed packages the codecs offer switches to Packman's build (design add-first-boot-helper
+# D3): one shell-style name glob per line. A -32bit package matches its library's glob.
+# Everything else stays with the vendor it has (docs/research/packman.md, case b).
+libavcodec[0-9]*
+libavdevice*
+libavfilter*
+libavformat*
+libavutil*
+libpostproc*
+libswresample*
+libswscale*
+ffmpeg-[0-9]*
+libfdk-aac*
+libheif*
+vlc
+vlc-*
+libvlc*

@@ -1,0 +1,199 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Root side of varanus-firstboot (openspec change add-first-boot-helper, design D1, D3, D4).
+The window runs it with pkexec; it takes only a verb and works out the rest itself.
+
+  root codecs [--mirror NAME]   Packman Essentials codecs and OpenH264 (D3)
+  root nvidia --accept-license  NVIDIA's repo through Tumbleweed's service package, then
+                                varanus-nvidia (D4); refused without a supported GPU, and
+                                without --accept-license (the user ticked "I accept
+                                NVIDIA's license" in the window; decisions.md "NVIDIA's
+                                license")
+
+Output, one line at a time on stdout: ":: <step>", "$ <command>" (each change can be done
+again by hand with these), the commands' own output, and on failure "!! <reason>".
+Exit codes: EXIT_* in varanus_firstboot.py. Never passes --gpg-auto-import-keys: a key is
+trusted only after its shipped file matched the pin.
+VARANUS_FIRSTBOOT_SYSFS (tests only; pkexec clears the environment) replaces /sys.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/share/varanus-firstboot")
+import varanus_firstboot as vf  # noqa: E402  (path set above)
+
+ENV = {"LC_ALL": "C.UTF-8", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+# zypper exit codes that still mean the transaction went through: 102 reboot needed,
+# 103 restart zypper, 106 some repos skipped (checked afterwards), 107 an rpm scriptlet failed.
+ZYPPER_OK = {0, 102, 103, 106, 107}
+
+
+class Failed(Exception):
+    def __init__(self, code, reason):
+        super().__init__(reason)
+        self.code = code
+        self.reason = reason
+
+
+def step(text):
+    print(f":: {text}", flush=True)
+
+
+def run(cmd, ok=frozenset({0})):
+    """Run a command, echo it and its output; return (exit code, output). Exit codes not in
+    `ok` raise Failed with a reason worked out from the output."""
+    print("$ " + " ".join(quote(c) for c in cmd), flush=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         stdin=subprocess.DEVNULL, env=ENV, text=True, errors="replace")
+    lines = []
+    for line in p.stdout:
+        line = line.rstrip("\n")
+        lines.append(line)
+        print(line, flush=True)
+    rc = p.wait()
+    out = "\n".join(lines)
+    if rc not in ok:
+        raise classify(cmd, rc, out)
+    return rc, out
+
+
+def quote(arg):
+    return arg if re.fullmatch(r"[\w@%+=:,./-]+", arg) else "'" + arg.replace("'", "'\\''") + "'"
+
+
+def classify(cmd, rc, out):
+    """Turn a failed command into Failed with the most specific reason its output gives."""
+    what = os.path.basename(cmd[0])
+    if what == "zypper" and rc == 7:
+        return Failed(vf.EXIT_LOCKED, "another program is installing software; "
+                                      "try again when it has finished")
+    if re.search(r"Signature verification failed|signed with an unknown key|"
+                 r"key .* is not trusted|gpg key .* (is|has) (expired|revoked)", out, re.I):
+        return Failed(vf.EXIT_KEY, "a repository is signed by a key Varanus doesn't trust")
+    m = re.search(r"Download \(curl\) error for '(\w+://[^/']+)", out)
+    if m or re.search(r"Could not resolve host|Connection (failed|timed out|refused)|"
+                      r"Timeout exceeded", out):
+        host = m.group(1).split("://", 1)[1] if m else "the server"
+        return Failed(vf.EXIT_NETWORK, f"couldn't reach {host}")
+    if what == "zypper" and (rc == 104 or re.search(r"^Problem: ", out, re.M)):
+        return Failed(vf.EXIT_SOLVER, "zypper found a dependency problem (see the log)")
+    return Failed(vf.EXIT_ERROR, f"{' '.join(cmd[:3])} failed with exit code {rc}")
+
+
+def trust(vendor):
+    """Check the shipped keys against the pin, then import the ones rpm doesn't have yet.
+    A key rpm already has is left alone: a refresh may have extended it since."""
+    step(f"Checking {vendor}'s shipped key against its pinned fingerprint")
+    try:
+        keys = vf.pinned_keys(vendor)
+    except vf.PinError as e:
+        raise Failed(vf.EXIT_KEY, str(e)) from e
+    for fpr, path in keys:
+        if vf.rpm_has_key(fpr):
+            print(f"key {fpr} is already trusted", flush=True)
+        else:
+            run(["rpm", "--import", str(path)])
+
+
+def zypper(*args, ok=ZYPPER_OK):
+    return run(["zypper", "-n", *args], ok=ok)
+
+
+def codecs(mirror):
+    label, base = vf.MIRRORS[mirror]
+    url = f"{base}/suse/openSUSE_Tumbleweed/Essentials/"
+    trust("packman")
+
+    if any(r["alias"] == vf.PACKMAN_ALIAS for r in vf.repos()):
+        step(f"Using the existing repository '{vf.PACKMAN_ALIAS}' as it is")
+    else:
+        step(f"Adding {vf.PACKMAN_NAME} from {label}")
+        zypper("addrepo", "--refresh", "--priority", str(vf.PACKMAN_PRIORITY),
+               "--name", vf.PACKMAN_NAME, url, vf.PACKMAN_ALIAS, ok={0})
+    step(f"Reading {vf.PACKMAN_NAME}")
+    # Only exit 0: with Packman skipped, `install --from packman` would take Tumbleweed's
+    # builds instead (docs/research/packman.md "Root helper").
+    zypper("refresh", vf.PACKMAN_ALIAS, ok={0})
+
+    globs = vf.codec_globs()
+    have = vf.repo_packages(vf.PACKMAN_ALIAS)
+    switch = sorted(n for n in vf.installed_packages() if vf.is_codec(n, globs) and n in have)
+    missing = [n for n in vf.PACKMAN_EXTRA if n not in have]
+    if missing:
+        raise Failed(vf.EXIT_ERROR, f"{vf.PACKMAN_NAME} has no {', '.join(missing)}")
+    step(f"Switching {len(switch)} installed codec packages to Packman's builds"
+         f" and adding {', '.join(vf.PACKMAN_EXTRA)}")
+    zypper("install", "--from", vf.PACKMAN_ALIAS, *switch, *vf.PACKMAN_EXTRA)
+
+    step("Installing OpenH264 from openSUSE's OpenH264 repository")
+    zypper("install", *vf.OPENH264)
+
+    # A skipped repo lets zypper carry on with another vendor: check what it did.
+    now = vf.installed_packages()
+    wrong = [n for n in switch + vf.PACKMAN_EXTRA
+             if n not in now or not vf.is_packman_vendor(now[n])]
+    if wrong:
+        raise Failed(vf.EXIT_ERROR, "not from Packman afterwards: " + ", ".join(wrong))
+    step("Codecs are set up")
+
+
+def nvidia(accepted):
+    if not accepted:
+        raise Failed(vf.EXIT_LICENSE, "NVIDIA's license wasn't accepted; nothing was changed")
+    sysfs = os.environ.get("VARANUS_FIRSTBOOT_SYSFS", "/sys")
+    support = vf.nvidia_support(sysfs)
+    if support == "none":
+        raise Failed(vf.EXIT_NO_GPU, "this system has no NVIDIA graphics card")
+    if support == "old":
+        raise Failed(vf.EXIT_NO_GPU, "this NVIDIA graphics card is older than the open "
+                                     "driver supports; it keeps the built-in open driver")
+    trust("nvidia")
+
+    step(f"Adding NVIDIA's repository ({vf.NVIDIA_SERVICE_PKG})")
+    zypper("install", vf.NVIDIA_SERVICE_PKG)
+    nv = [r for r in vf.repos() if r["url"].rstrip("/") == vf.NVIDIA_URL]
+    if not nv:
+        raise Failed(vf.EXIT_ERROR, f"{vf.NVIDIA_SERVICE_PKG} added no repository for "
+                                    f"{vf.NVIDIA_URL}")
+    step("Reading NVIDIA's repository")
+    zypper("refresh", *[r["alias"] for r in nv], ok={0})
+
+    step(f"Installing NVIDIA's driver ({vf.NVIDIA_META})")
+    # Only NVIDIA's EULA is in this transaction: the user accepted it in the window.
+    zypper("install", "--auto-agree-with-licenses", vf.NVIDIA_META)
+    if vf.NVIDIA_META not in vf.installed_packages():
+        raise Failed(vf.EXIT_ERROR, f"{vf.NVIDIA_META} is not installed afterwards")
+    step("NVIDIA's driver is installed; it loads after a restart")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="root", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="verb", required=True)
+    c = sub.add_parser("codecs")
+    c.add_argument("--mirror", choices=list(vf.MIRRORS), default=next(iter(vf.MIRRORS)))
+    n = sub.add_parser("nvidia")
+    n.add_argument("--accept-license", action="store_true",
+                   help="the user accepted NVIDIA's license in the window")
+    a = ap.parse_args()
+    if os.geteuid() != 0:
+        print("!! must run as root (the window starts it with pkexec)", flush=True)
+        return vf.EXIT_USAGE
+    try:
+        if a.verb == "codecs":
+            codecs(a.mirror)
+        else:
+            nvidia(a.accept_license)
+    except Failed as e:
+        print(f"!! {e.reason}", flush=True)
+        return e.code
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"!! {e}", flush=True)
+        return vf.EXIT_ERROR
+    return vf.EXIT_OK
+
+
+if __name__ == "__main__":
+    sys.exit(main())

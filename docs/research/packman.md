@@ -48,6 +48,14 @@ Keys:
 | Packman (all of `openSUSE_Tumbleweed/`, Essentials too) | `F887 5B88 0D51 8B6B 8C53 0D13 45A1 D067 1ABD 1AFB`, rsa4096 2006 | **2027-03-31** | FAU and GWDG mirrors give the same key; repomd.xml signature good. Packman's `rpmkey-packman` is in Essentials |
 | NVIDIA `https://download.nvidia.com/opensuse/tumbleweed` | `2FB0 3195 DECD 4949 2BD1 C17A B1D0 D788 DB27 FD5A`, rsa4096 2022 | never | openSUSE wiki SDB:NVIDIA_drivers gives the same fingerprint; repomd.xml signature good |
 
+The key files in `firstboot/vendor-repos/{packman,nvidia}/keys/` are each repo's
+`repodata/repomd.xml.key`, fetched 2026-12-22 (Packman from FAU Essentials; GWDG's copy is
+byte for byte the same) and matched against the fingerprints above. Packman's copy has a
+self-signature of 2026-12-21, still with the 2027-03-31 expiry. `tools/vendor-keys-check`
+watches both (add-first-boot-helper task 2.2; `tests/installer/vendor-keys-test.sh` 13 pass,
+2026-12-22). With the 2010 copy from `rpmkey-packman` as the shipped file, the check fails
+with "expired 2010-09-21 ...; the vendor's copy expires 2027-03-31: refresh the key file".
+
 ## Design D3's steps
 
 Run: `docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh <MODE>`
@@ -125,6 +133,37 @@ Its posttrans runs `zypper addservice` and `refresh-services`, and moves a user'
 `/etc/zypp/repos.d/NVIDIA.repo` (the wiki's name) to `.rpmsave`. Requires
 `openSUSE-repos-Tumbleweed`. `Supplements: namespace:modalias(pci:v000010DEd*sv*sd*bc03sc*i*)`
 (any NVIDIA display controller). `openSUSE-build-key` ships no NVIDIA or Packman key.
+
+## NVIDIA's license
+
+NVIDIA's `repodata/susedata.xml.gz` (280 KB, 19 MB unpacked, 2026-12-13) gives one EULA, "License
+For Customer Use of NVIDIA Software" (5,725 characters), to its G04 to G07 driver packages,
+`nvidia-video-G07`, `nvidia-gl-G07`, `nvidia-compute-G07`, `nvidia-compute-utils-G07`,
+`nvidia-common-G07` and `nvidia-open-driver-G07-signed-kmp-meta` among them. `zypper -n in
+varanus-nvidia` answers "no" to "Do you agree with the terms of the license?" and aborts
+(exit 4) unless `--auto-agree-with-licenses` is given; it doesn't print the text in
+non-interactive mode. Seen in `tests/varanus-firstboot/root-test.sh`'s first run, 2026-12-22.
+Decision: decisions.md "NVIDIA's license".
+
+## Root helper
+
+Facts the root helper (`firstboot/root`) is built on, 2026-12-22, rpm 4.20.1, in throwaway
+`opensuse/tumbleweed` containers:
+
+- `zypper -n refresh packman` with Packman's key not trusted: the key question is answered
+  "reject", "Signature verification failed for repomd.xml", exit 4.
+- Then `zypper -n install --from packman libfdk-aac2` doesn't fail: Packman is skipped and
+  **Tumbleweed's** `libfdk-aac2` is installed, exit 106. So the helper stops when the Packman
+  refresh exits non-zero, and checks each package's vendor afterwards.
+- An unresolvable host: "Download (curl) error for '<url>' ... Could not resolve host", exit 4.
+- `rpm --import` of a key rpm already has: exit 0, no second `gpg-pubkey` entry. rpm refuses
+  the 2010 copy from `rpmkey-packman` ("Unknown critical packet in signature"). The helper
+  imports only when `gpg-pubkey-<short id>` is missing, so it never puts its shipped copy over
+  one a refresh has extended.
+- A bind mount over `/sys/bus/pci/devices` in `docker run` shows an empty directory, so the
+  test gives the helper its sample sysfs tree through `VARANUS_FIRSTBOOT_SYSFS`.
+- All five mirrors of opi's list (FAU, Aachen, GWDG, Karneval, Aliyun) serve Essentials with
+  the pinned key's `repomd.xml.key`.
 
 ## NVIDIA GPU detection
 

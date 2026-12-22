@@ -1,0 +1,272 @@
+# SPDX-License-Identifier: MIT
+"""Shared by the varanus-firstboot window and its root helper (openspec change
+add-first-boot-helper): data paths, the fixed lists the root helper accepts, exit codes,
+pinned keys, the codec list and GPU detection (design D5). Standard library only.
+"""
+import fnmatch
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+DATA = Path("/usr/share/varanus-firstboot")
+ROOT_HELPER = "/usr/libexec/varanus-firstboot/root"
+
+# Packman mirrors (opi's list, design D3), first is the default. Key: the --mirror name.
+# Each serves suse/openSUSE_Tumbleweed/Essentials/ signed with the pinned key (2026-12-22).
+MIRRORS = {
+    "fau": ("ftp.fau.de (Erlangen, Germany)", "https://ftp.fau.de/packman"),
+    "aachen": ("ftp.halifax.rwth-aachen.de (Aachen, Germany)",
+               "https://ftp.halifax.rwth-aachen.de/packman"),
+    "goettingen": ("ftp.gwdg.de (Göttingen, Germany)",
+                   "https://ftp.gwdg.de/pub/linux/misc/packman"),
+    "karneval": ("mirror.karneval.cz (Czech Republic)",
+                 "https://mirror.karneval.cz/pub/linux/packman"),
+    "aliyun": ("mirrors.aliyun.com (China)", "https://mirrors.aliyun.com/packman"),
+}
+PACKMAN_ALIAS = "packman"
+PACKMAN_NAME = "Packman Essentials"
+PACKMAN_PRIORITY = 90
+# Added to the switch list on every codecs run (Packman only).
+PACKMAN_EXTRA = ["gstreamer-plugins-bad-codecs", "gstreamer-plugins-ugly-codecs"]
+# From Tumbleweed and repo-openh264 (the same list as opi codecs).
+OPENH264 = ["mozilla-openh264", "libgstopenh264.so()(64bit)"]
+
+NVIDIA_URL = "https://download.nvidia.com/opensuse/tumbleweed"
+NVIDIA_SERVICE_PKG = "openSUSE-repos-Tumbleweed-NVIDIA"
+NVIDIA_META = "varanus-nvidia"
+NVIDIA_VENDOR_ID = 0x10DE
+# The open G07 module supports device IDs from here on (Turing and newer; checked against
+# supported-gpus.json, docs/research/packman.md "NVIDIA GPU detection").
+NVIDIA_MIN_DEVICE = 0x1E00
+# Written by varanus-secureboot when the signing certificate isn't enrolled yet.
+ENROLL_FLAG = Path("/run/varanus-secureboot/enroll-needed")
+
+# Root helper exit codes; the window turns them into the failure text.
+EXIT_OK = 0
+EXIT_ERROR = 1        # anything else (the log has zypper's message)
+EXIT_USAGE = 2        # bad arguments or not root
+EXIT_NETWORK = 3      # a server couldn't be reached
+EXIT_KEY = 4          # a key doesn't match its pin, or a repo is signed by another key
+EXIT_SOLVER = 5       # zypper reported a dependency problem
+EXIT_NO_GPU = 6       # nvidia: no NVIDIA GPU the open G07 module supports
+EXIT_LOCKED = 7       # another program holds the package manager lock
+EXIT_LICENSE = 8      # nvidia: NVIDIA's license wasn't accepted (--accept-license)
+
+
+class PinError(Exception):
+    """A shipped key doesn't match its pin."""
+
+
+def vendor_dir(vendor, data=DATA):
+    return Path(data) / "vendor-repos" / vendor
+
+
+def pinned_keys(vendor, data=DATA):
+    """[(fingerprint, key file)] for a vendor folder, after checking that every key file
+    holds one key, is named by its fingerprint and is pinned, and that every pin has its
+    file. Raises PinError otherwise."""
+    folder = vendor_dir(vendor, data)
+    try:
+        pins = [ln.strip().upper() for ln in (folder / "fingerprints").read_text().splitlines()
+                if ln.strip() and not ln.lstrip().startswith("#")]
+    except OSError as e:
+        raise PinError(f"{vendor}: can't read the pinned fingerprints: {e}") from e
+    if not pins:
+        raise PinError(f"{vendor}: no pinned fingerprint")
+    files = {p.stem.upper(): p for p in sorted((folder / "keys").glob("*.asc"))}
+    extra = sorted(files.keys() - set(pins))
+    if extra:
+        raise PinError(f"{vendor}: key file {files[extra[0]].name} is not pinned")
+    out = []
+    with tempfile.TemporaryDirectory(prefix="varanus-firstboot-") as home:
+        for pin in pins:
+            kf = files.get(pin)
+            if kf is None:
+                raise PinError(f"{vendor}: pinned key {pin} has no key file")
+            fprs = key_fingerprints(kf, home)
+            if fprs != [pin]:
+                raise PinError(f"{vendor}: {kf.name} holds {', '.join(fprs) or 'no key'}, "
+                                f"not the pinned key {pin}")
+            out.append((pin, kf))
+    return out
+
+
+def key_fingerprints(path, home):
+    """Primary key fingerprints in a key file, read with gpg in a throwaway home."""
+    p = subprocess.run(["gpg", "--homedir", home, "--batch", "--no-tty", "--with-colons",
+                        "--show-keys", str(path)], capture_output=True, text=True, check=False)
+    fprs, want = [], False
+    for line in p.stdout.splitlines():
+        f = line.split(":")
+        if f[0] == "pub":
+            want = True
+        elif f[0] == "sub":
+            want = False
+        elif f[0] == "fpr" and want:
+            fprs.append(f[9].upper())
+            want = False
+    return fprs
+
+
+def rpm_has_key(fingerprint):
+    """Whether the rpm database has the key (rpm names it gpg-pubkey-<short key id>)."""
+    name = f"gpg-pubkey-{fingerprint[-8:].lower()}"
+    return subprocess.run(["rpm", "-q", name], capture_output=True, check=False).returncode == 0
+
+
+def codec_globs(data=DATA):
+    return [ln.strip() for ln in (Path(data) / "codecs").read_text().splitlines()
+            if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def is_codec(name, globs):
+    return any(fnmatch.fnmatchcase(name, g) for g in globs)
+
+
+def installed_packages():
+    """{name: vendor} of installed packages."""
+    p = subprocess.run(["rpm", "-qa", "--qf", "%{NAME}\t%{VENDOR}\n"],
+                       capture_output=True, text=True, check=True)
+    out = {}
+    for line in p.stdout.splitlines():
+        name, _, vendor = line.partition("\t")
+        if name != "gpg-pubkey":
+            out[name] = vendor
+    return out
+
+
+def is_packman_vendor(vendor):
+    return "packman" in vendor.lower()
+
+
+ZYPPER_ENV = {"LC_ALL": "C.UTF-8", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+
+
+def _zypper_xml(*args):
+    p = subprocess.run(["zypper", "-n", "-q", "--no-refresh", "--xmlout", *args],
+                       capture_output=True, text=True, check=False, env=ZYPPER_ENV)
+    return p.stdout
+
+
+def parse_search_names(xml_text):
+    """Package names in `zypper --xmlout search` output."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return set()
+    return {s.get("name") for s in root.iter("solvable")
+            if s.get("kind", "package") == "package" and s.get("name")}
+
+
+def parse_repos(xml_text):
+    """[{alias, name, url, enabled}] from `zypper --xmlout repos` output."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    return [{"alias": r.get("alias", ""), "name": r.get("name", ""),
+             "url": (r.findtext("url") or "").strip(), "enabled": r.get("enabled") == "1"}
+            for r in root.iter("repo")]
+
+
+def repo_packages(alias):
+    """Package names repo `alias` has, from zypper's cache (no refresh, no root needed)."""
+    return parse_search_names(_zypper_xml("search", "-r", alias, "-t", "package"))
+
+
+def repos():
+    """zypper's repos, services' repos included (no root needed)."""
+    return parse_repos(_zypper_xml("repos"))
+
+
+def pins(vendor, data=DATA):
+    """The pinned fingerprints of a vendor folder, unchecked (for state; the root helper
+    uses pinned_keys)."""
+    try:
+        text = (vendor_dir(vendor, data) / "fingerprints").read_text()
+    except OSError:
+        return []
+    return [ln.strip().upper() for ln in text.splitlines()
+            if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+# State (design D5): read from the system each time, no marker file.
+
+def codecs_left(installed, packman_names, globs):
+    """Installed codec packages Packman has that don't come from Packman yet."""
+    return sorted(n for n, vendor in installed.items()
+                  if is_codec(n, globs) and n in packman_names
+                  and not is_packman_vendor(vendor))
+
+
+def codecs_set_up(repo_list, key_trusted, installed, packman_names, globs):
+    """Set up: repo alias packman exists and zypper has read it, Packman's key is in the rpm
+    database, and no installed codec package Packman has is still another vendor's."""
+    if not any(r["alias"] == PACKMAN_ALIAS for r in repo_list):
+        return False
+    if not key_trusted or not packman_names:
+        return False
+    return not codecs_left(installed, packman_names, globs)
+
+
+def nvidia_state(support, installed):
+    """'none' or 'old' (from nvidia_support: nothing to offer), 'offer' or 'set-up'."""
+    if support != "supported":
+        return support
+    return "set-up" if NVIDIA_META in installed else "offer"
+
+
+def system_state(sysfs="/sys", data=DATA):
+    """{'codecs': bool set up, 'nvidia': nvidia_state(...)} read from this system."""
+    installed = installed_packages()
+    repo_list = repos()
+    has_pm = any(r["alias"] == PACKMAN_ALIAS for r in repo_list)
+    packman_names = repo_packages(PACKMAN_ALIAS) if has_pm else set()
+    key = all(rpm_has_key(f) for f in pins("packman", data)) and bool(pins("packman", data))
+    return {
+        "codecs": codecs_set_up(repo_list, key, installed, packman_names, codec_globs(data)),
+        "nvidia": nvidia_state(nvidia_support(sysfs), installed),
+    }
+
+
+def offers_left(state):
+    """The offers still to set up: 'codecs' and 'nvidia'. An NVIDIA GPU that is too old
+    gets an explanation, not an offer, so it doesn't count."""
+    left = [] if state["codecs"] else ["codecs"]
+    if state["nvidia"] == "offer":
+        left.append("nvidia")
+    return left
+
+
+def _read_hex(path):
+    try:
+        return int(Path(path).read_text().strip(), 16)
+    except (OSError, ValueError):
+        return None
+
+
+def nvidia_gpus(sysfs="/sys"):
+    """Device IDs of NVIDIA display controllers (PCI class 0x03xxxx, vendor 0x10de)."""
+    out = []
+    devices = Path(sysfs) / "bus/pci/devices"
+    try:
+        entries = sorted(devices.iterdir())
+    except OSError:
+        return out
+    for dev in entries:
+        cls, vendor, device = (_read_hex(dev / n) for n in ("class", "vendor", "device"))
+        if cls is None or vendor != NVIDIA_VENDOR_ID or device is None:
+            continue
+        if cls >> 16 == 0x03:
+            out.append(device)
+    return out
+
+
+def nvidia_support(sysfs="/sys"):
+    """'none' (no NVIDIA display controller), 'old' (only GPUs the open G07 module doesn't
+    support) or 'supported'."""
+    ids = nvidia_gpus(sysfs)
+    if not ids:
+        return "none"
+    return "supported" if any(i >= NVIDIA_MIN_DEVICE for i in ids) else "old"

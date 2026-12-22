@@ -53,12 +53,13 @@ Tumbleweed behavior relied on, and where it was checked:
 ## Decisions
 
 Recorded in docs/decisions.md "First-boot helper" (D1, D2, D5, D7), "Packman codecs" (D3)
-and "NVIDIA repo" (D4), 2026-12-22.
+and "NVIDIA repo" and "NVIDIA's license" (D4), 2026-12-22.
 
 ### D1. A PyQt6 Qt Widgets window plus a root helper started with pkexec
 `varanus-firstboot` (Python, PyQt6 Qt Widgets) shows the offers and a log pane. For changes it runs
 `pkexec /usr/libexec/varanus-firstboot/root <verb>`, where `<verb>` is `codecs` or `nvidia`
-(plus `--mirror <name>` for codecs, matched against a fixed list). The root helper validates
+(plus `--mirror <name>` for codecs, matched against a fixed list, and `--accept-license`
+for nvidia, D4). The root helper validates
 its arguments, does all zypper and rpm work, and writes plain progress lines to stdout, which
 the window shows. Its polkit action `org.varanus.firstboot.setup` (own domain still "Later" in
 the roadmap) is `auth_admin_keep`, so one password covers both offers.
@@ -104,6 +105,12 @@ The root helper imports NVIDIA's key (checked against the pin), installs
 `openSUSE-repos-Tumbleweed-NVIDIA` from Tumbleweed (its posttrans adds and refreshes the
 `NVIDIA` service), refreshes, then installs `varanus-nvidia`. A repo signed by another key
 fails the refresh, and nothing is installed.
+NVIDIA's G07 packages carry NVIDIA's EULA, which `zypper -n` won't accept by itself. The
+window shows its text (from NVIDIA's `repodata/susedata.xml.gz`, read without root) with an
+"I accept NVIDIA's license" checkbox; the button stays off until it is ticked, and the verb is
+`nvidia --accept-license`. Only with that flag does the root helper pass
+`--auto-agree-with-licenses`; without it, it changes nothing (user, 2026-12-22,
+decisions.md "NVIDIA's license").
 Alternatives (user, 2026-12-22): our own `.repo` file (we would maintain the URL); no pin
 (a key question on the first refresh, and `zypper -n` fails on it).
 

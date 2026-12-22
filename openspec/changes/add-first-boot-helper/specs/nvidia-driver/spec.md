@@ -12,7 +12,9 @@ The helper SHALL offer the NVIDIA driver only when the system has an NVIDIA disp
 that the open G07 kernel module supports. With an older NVIDIA GPU it SHALL say that Varanus
 keeps the built-in open driver for it and offer nothing to install. With no NVIDIA GPU it
 SHALL NOT mention NVIDIA.
-Verified by: not yet (task 3.2 detection test with sample sysfs trees; real GPUs: task 5.3, hardware).
+Verified by: `tests/varanus-firstboot/state-test.py`, 27 pass on 2026-12-22 (detection with sample
+sysfs trees: no NVIDIA, Pascal, Turing, Ampere, Intel plus NVIDIA, NVIDIA audio only). Not yet:
+the window's texts (task 3.3); real GPUs (task 5.3, hardware).
 
 #### Scenario: No NVIDIA GPU
 - **WHEN** the system has only AMD or Intel graphics
@@ -30,11 +32,29 @@ Verified by: not yet (task 3.2 detection test with sample sysfs trees; real GPUs
 Picking the NVIDIA offer SHALL add NVIDIA's Tumbleweed repo and SHALL trust it only with the
 key whose fingerprint Varanus pins, with no key question. If the repo is signed by another
 key, nothing from it SHALL be installed and the helper SHALL say so.
-Verified by: not yet (task 3.1 root helper test).
+Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (NVIDIA's repo added
+and read with no key question, root helper only). Not yet: a repo signed by another key for
+NVIDIA (the same code path as Packman's, tested there).
 
 #### Scenario: Pinned key
 - **WHEN** the user picks the NVIDIA offer
 - **THEN** NVIDIA's repo is added and read with no key question
+
+### Requirement: The user accepts NVIDIA's license
+Before the NVIDIA install, the helper SHALL show the text of NVIDIA's license that NVIDIA's
+packages carry, and SHALL install NVIDIA's packages only after the user accepted it. Without
+that acceptance it SHALL change nothing.
+Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (without
+`--accept-license` exit 8, no key added; with it, no license question). Not yet: the window's
+license text and checkbox (task 3.3).
+
+#### Scenario: License not accepted
+- **WHEN** the user hasn't ticked "I accept NVIDIA's license"
+- **THEN** the NVIDIA install can't be started, and no NVIDIA repo, key or package is added
+
+#### Scenario: License accepted
+- **WHEN** the user ticks "I accept NVIDIA's license" and starts the NVIDIA install
+- **THEN** NVIDIA's packages are installed with no license question
 
 ### Requirement: Driver for the Varanus kernel
 Picking the NVIDIA offer SHALL install NVIDIA's G07 userspace, the open kernel module built

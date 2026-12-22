@@ -20,7 +20,9 @@ Verified by: not yet (task 4.1 VM test).
 The codecs offer SHALL trust Packman's repo only when it is signed with the key whose
 fingerprint Varanus pins, with no key question. If the repo is signed by another key, it SHALL
 install nothing from Packman and say so.
-Verified by: not yet (task 3.1 root helper test).
+Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (pinned key: no key
+question; a pin of another key and a planted wrong key file: exit 4, no Packman package), root
+helper only; not yet through the window (task 4.1).
 
 #### Scenario: Pinned key
 - **WHEN** the user picks the codecs offer and Packman's repo is signed by the pinned key

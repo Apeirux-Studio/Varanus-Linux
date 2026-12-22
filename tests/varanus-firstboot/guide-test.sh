@@ -150,6 +150,7 @@ check "codecs-switch: no other package changed vendor (${moved:-none})" test -z 
 block codecs-openh264
 check "codecs-openh264: mozilla-openh264 installed" rpm -q mozilla-openh264
 check "codecs-openh264: OpenH264 GStreamer plugin installed" rpm -q --whatprovides 'libgstopenh264.so()(64bit)'
+check "codecs-openh264: GStreamer's FFmpeg plugin installed" rpm -q gstreamer-plugins-libav
 check "by hand: the window counts codecs as set up" bash -c 'state | grep -q codecs=True'
 
 block packman-list
@@ -184,6 +185,7 @@ echo "INFO: from Packman before back-remove: $(from_packman | tr '\n' ' ')"
 block back-remove
 check "back-remove: nothing from Packman left" test -z "$(from_packman)"
 check "back-remove: mozilla-openh264 stays" rpm -q mozilla-openh264
+check "back-remove: gstreamer-plugins-libav stays" rpm -q gstreamer-plugins-libav
 # shellcheck disable=SC2086
 check "back-remove: the 23 still installed" rpm -q $OVERLAP $BYSTANDER
 

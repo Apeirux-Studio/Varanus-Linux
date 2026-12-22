@@ -174,7 +174,7 @@ class Codecs(Base):
         self.plan(0, [":: Adding Packman Essentials", ":: Codecs are set up"])
         self.run_helper(w, w.codecs_button)
         self.assertEqual(self.calls(), [["codecs", "--mirror", "aachen"]])
-        self.assertEqual(w.codecs_status.text(), "Codecs are set up.")
+        self.assertEqual(w.codecs_status.text(), fb.CODECS_DONE)
         self.assertTrue(w.codecs_button.isHidden())
         self.assertIn(":: Codecs are set up", w.log.toPlainText())
 

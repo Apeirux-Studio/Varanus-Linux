@@ -21,7 +21,9 @@ This offer:
 - installs GStreamer's codec plugins from Packman (`gstreamer-plugins-bad-codecs` and
   `gstreamer-plugins-ugly-codecs`),
 - installs OpenH264, Cisco's H.264 codec, from openSUSE's OpenH264 repository (for Firefox
-  and GStreamer).
+  and GStreamer),
+- installs GStreamer's FFmpeg plugin (`gstreamer-plugins-libav`), so GStreamer apps decode
+  through Packman's FFmpeg.
 
 Packages that aren't codecs stay Tumbleweed's, even when Packman also has them. Updates keep
 the switched packages on Packman's builds.
@@ -95,11 +97,11 @@ These are the commands Varanus Setup runs. Answer `y` when zypper asks whether t
    sudo zypper install --from packman $(rpm -qa --qf '%{NAME}\n' 'libavcodec[0-9]*' 'libavdevice*' 'libavfilter*' 'libavformat*' 'libavutil*' 'libpostproc*' 'libswresample*' 'libswscale*' 'ffmpeg-[0-9]*' 'libfdk-aac*' 'libheif*' vlc 'vlc-*' 'libvlc*') gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs
    ```
 
-4. Install OpenH264:
+4. Install OpenH264 and GStreamer's FFmpeg plugin:
 
    <!-- test: codecs-openh264 -->
    ```
-   sudo zypper install mozilla-openh264 'libgstopenh264.so()(64bit)'
+   sudo zypper install mozilla-openh264 'libgstopenh264.so()(64bit)' gstreamer-plugins-libav
    ```
 
 To see which packages come from Packman:
@@ -190,8 +192,8 @@ extends its key, zypper picks up the new one by itself at the next refresh.
 
 ## Switching back from Packman
 
-This puts back Tumbleweed's builds, which can't play the patented formats. OpenH264 stays:
-it comes from openSUSE, not Packman.
+This puts back Tumbleweed's builds, which can't play the patented formats. OpenH264 and
+GStreamer's FFmpeg plugin stay: they come from openSUSE, not Packman.
 
 1. Remove Packman Essentials:
 

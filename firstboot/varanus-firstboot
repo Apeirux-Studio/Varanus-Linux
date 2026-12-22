@@ -123,6 +123,10 @@ def failure_text(offer, code, reason):
     return text + " Varanus offers this again at the next login."
 
 
+# The panel's own text already says the codecs are set up.
+CODECS_DONE = "Done. Players you start from now on play these formats."
+
+
 def nvidia_done_text():
     if secure_boot_waits():
         return ("NVIDIA's driver is installed. Secure Boot is on and the Varanus signing "
@@ -226,13 +230,14 @@ class Window(QWidget):
     def apply_state(self):
         if self.state["codecs"]:
             self.codecs_text.setText("Codecs are set up: the codec packages come from "
-                                     "Packman Essentials, and OpenH264 is installed.")
+                                     "Packman Essentials, and OpenH264 and GStreamer's "
+                                     "FFmpeg plugin are installed.")
         else:
             self.codecs_text.setText(
                 "Plays H.264, H.265, AAC and other patented formats: switches the installed "
                 "FFmpeg, VLC and libheif packages to Packman's builds, adds GStreamer's bad "
-                "and ugly codecs from Packman, and installs Cisco's OpenH264. Every other "
-                "package stays as it is.")
+                "and ugly codecs from Packman, and installs Cisco's OpenH264 and GStreamer's "
+                "FFmpeg plugin. Every other package stays as it is.")
         for w in (self.mirror_label, self.mirror, self.codecs_button):
             w.setVisible(not self.state["codecs"])
 
@@ -345,12 +350,14 @@ class Window(QWidget):
         except Exception as e:  # noqa: BLE001 (keep the old state, say why)
             self.log_line(f"!! couldn't read the system's state: {e}")
         if code == vf.EXIT_OK:
-            text = "Codecs are set up." if offer == "codecs" else nvidia_done_text()
+            text = CODECS_DONE if offer == "codecs" else nvidia_done_text()
         else:
             text = failure_text(offer, code, reason)
         self.log_line(f"(exit code {code})")
         self.apply_state()
         (self.codecs_status if offer == "codecs" else self.nvidia_status).setText(text)
+        bar = self.log.verticalScrollBar()
+        bar.setValue(bar.maximum())   # end on the result, whatever the layout change did
 
     def log_line(self, line):
         self.log.appendPlainText(line)

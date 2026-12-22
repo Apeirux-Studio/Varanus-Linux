@@ -83,7 +83,8 @@ if [ "$MODE" != cases ]; then
   show "$MODE step 4 dry run: zypper in --from packman <list> ${extra[*]}" \
     zypper -n in -D --from packman "${list[@]}" "${extra[@]}"
   zypper -n -q in --from packman "${list[@]}" "${extra[@]}" >/dev/null 2>&1 || echo "!! step 4 failed"
-  zypper -n -q in mozilla-openh264 'libgstopenh264.so()(64bit)' >/dev/null 2>&1 || echo "!! step 5 failed"
+  zypper -n -q in mozilla-openh264 'libgstopenh264.so()(64bit)' gstreamer-plugins-libav >/dev/null 2>&1 \
+    || echo "!! step 5 failed"
   vendors
   for p in "${extra[@]}" mozilla-openh264 "$(rpm -q --whatprovides 'libgstopenh264.so()(64bit)' --qf '%{NAME}')"; do
     echo "   $p: $(rpm -q --qf '%{VERSION}-%{RELEASE} %{VENDOR}' "$p" 2>&1)"

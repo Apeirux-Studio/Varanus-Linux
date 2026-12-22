@@ -90,8 +90,11 @@ The package ships `codecs`, a list of name globs: the FFmpeg libraries (`libavco
 3. takes installed packages that match `codecs` and that Packman has, and adds
    `gstreamer-plugins-bad-codecs` and `gstreamer-plugins-ugly-codecs`;
 4. runs one `zypper -n install --from packman <all of them>`;
-5. runs `zypper -n install mozilla-openh264 'libgstopenh264.so()(64bit)'` (Tumbleweed and
-   `repo-openh264`; same list as `opi codecs`).
+5. runs `zypper -n install mozilla-openh264 'libgstopenh264.so()(64bit)'
+   gstreamer-plugins-libav` (Tumbleweed and `repo-openh264`, as `opi codecs`). Packman's
+   GStreamer packages have no H.264 decoder (only `libde265dec` and encoders, VM test
+   2026-12-22); Tumbleweed's `gstreamer-plugins-libav` gives `avdec_h264`, `avdec_h265` and
+   `avdec_aac` on Packman's FFmpeg (user's choice, 2026-12-22).
 `rpmkey-packman` is left out: it never imports into the rpm database and its key copy
 expired in 2010; zypper's refresh keeps the key current instead (Risks).
 Priority 90 makes later new installs of the same family (a new soname after an FFmpeg bump)
@@ -162,7 +165,9 @@ Alternative: varanus-base (pulls PyQt6 into headless installs).
 - [Packman's 32-bit FFmpeg pulls a 32-bit samba and systemd chain (case c, 32 new packages)]
   → accepted: Steam's 32-bit codecs need it. Recorded in the research note.
 - [A failed step leaves the repo added but packages not switched] → D5 reads the real state, so
-  the offer stays and a rerun finishes the job.
+  the offer stays and a rerun finishes the job. A repo the run added and couldn't refresh is
+  removed again, so a retry with another mirror takes that mirror (an existing `packman` is
+  kept as it is; VM test, 2026-12-22).
 
 ## Migration Plan
 

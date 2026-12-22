@@ -109,16 +109,26 @@ def codecs(mirror):
     url = f"{base}/suse/openSUSE_Tumbleweed/Essentials/"
     trust("packman")
 
+    added = False
     if any(r["alias"] == vf.PACKMAN_ALIAS for r in vf.repos()):
         step(f"Using the existing repository '{vf.PACKMAN_ALIAS}' as it is")
     else:
         step(f"Adding {vf.PACKMAN_NAME} from {label}")
         zypper("addrepo", "--refresh", "--priority", str(vf.PACKMAN_PRIORITY),
                "--name", vf.PACKMAN_NAME, url, vf.PACKMAN_ALIAS, ok={0})
+        added = True
     step(f"Reading {vf.PACKMAN_NAME}")
     # Only exit 0: with Packman skipped, `install --from packman` would take Tumbleweed's
     # builds instead (docs/research/packman.md "Root helper").
-    zypper("refresh", vf.PACKMAN_ALIAS, ok={0})
+    try:
+        zypper("refresh", vf.PACKMAN_ALIAS, ok={0})
+    except Failed:
+        # A repo this run added goes again, so a retry can take another mirror (an existing
+        # repo is kept as it is, so a kept dead mirror would win over the user's new choice).
+        if added:
+            step(f"Removing {vf.PACKMAN_NAME} again: it couldn't be read")
+            zypper("removerepo", vf.PACKMAN_ALIAS, ok={0})
+        raise
 
     globs = vf.codec_globs()
     have = vf.repo_packages(vf.PACKMAN_ALIAS)
@@ -130,8 +140,8 @@ def codecs(mirror):
          f" and adding {', '.join(vf.PACKMAN_EXTRA)}")
     zypper("install", "--from", vf.PACKMAN_ALIAS, *switch, *vf.PACKMAN_EXTRA)
 
-    step("Installing OpenH264 from openSUSE's OpenH264 repository")
-    zypper("install", *vf.OPENH264)
+    step("Installing OpenH264 and GStreamer's FFmpeg plugin from Tumbleweed")
+    zypper("install", *vf.TUMBLEWEED_EXTRA)
 
     # A skipped repo lets zypper carry on with another vendor: check what it did.
     now = vf.installed_packages()

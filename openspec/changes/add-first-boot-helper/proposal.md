@@ -18,7 +18,8 @@ item of the roadmap's Next up (agreed 2026-12-21).
 - **Media codecs** (opt-in): adds Packman Essentials, trusting only Packman's key as Varanus
   pins it (zypper's refresh picks up the key's later expiry dates by itself), and switches only the
   installed packages that Packman has codec builds of. It also installs openSUSE's OpenH264
-  packages from `repo-openh264`, which Varanus already enables. It never runs
+  packages from `repo-openh264`, which Varanus already enables, and Tumbleweed's GStreamer
+  FFmpeg plugin (`gstreamer-plugins-libav`: H.264 in GStreamer apps). It never runs
   `zypper dup --from packman` (docs/research/packman.md, case b moves non-codec packages).
 - **NVIDIA driver** (opt-in, offered only when an NVIDIA display controller is present):
   imports NVIDIA's key as Varanus pins it, installs Tumbleweed's

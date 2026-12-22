@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-firstboot
-Version:        0.1.0
+Version:        0.1.1
 Release:        0
 Summary:        First-login helper for media codecs and the NVIDIA driver on Varanus OS
 License:        MIT
@@ -63,7 +63,8 @@ session, and that is also in the app menu (Varanus Setup).
 - Media codecs: adds Packman Essentials with Packman's key as Varanus pins
   it, switches only the installed codec packages Packman builds (FFmpeg
   libraries, VLC, libheif, libfdk-aac) plus the GStreamer codec plugins, and
-  installs OpenH264 from Tumbleweed's repo-openh264.
+  installs OpenH264 from Tumbleweed's repo-openh264 and Tumbleweed's
+  GStreamer FFmpeg plugin (H.264 in GStreamer apps).
 - NVIDIA driver, offered only for an NVIDIA GPU the open G07 module supports:
   adds NVIDIA's repo through Tumbleweed's openSUSE-repos-Tumbleweed-NVIDIA
   with NVIDIA's key as Varanus pins it, shows NVIDIA's license, and installs

@@ -9,7 +9,7 @@
 # Cases: refusals (not root, unknown verb or mirror, nvidia without --accept-license or
 # without a supported GPU); a
 # planted wrong key file stops codecs before any repo or key; a pin of another key: the
-# Packman refresh fails, nothing from Packman; codecs switches exactly the codec packages,
+# Packman refresh fails, nothing from Packman, the repo it added is gone again; codecs switches exactly the codec packages,
 # leaves python313-docutils, installs OpenH264; codecs again is a no-op; nvidia
 # --accept-license with a sample sysfs tree (Ampere) installs openSUSE-repos-Tumbleweed-NVIDIA and varanus-nvidia with no
 # key question. Results: docs/research/firstboot.md
@@ -104,9 +104,9 @@ helper "another key" 4 "$HELPER" codecs
 check "another key: no key question" bash -c '! grep -q "New repository or package signing key" /tmp/out'
 check "another key: no Packman package" test "$(packman_pkgs)" -eq 0
 check "another key: Packman's key not trusted" bash -c '! rpm -q gpg-pubkey-1abd1afb'
-# Undo: the fake key and the repo it left (a failed run keeps the repo; design Risks).
+check "another key: the repo it added is gone again" bash -c '! zypper -n lr packman'
+# Undo: the fake key.
 rpm -e "gpg-pubkey-${fake: -8}" 2>/dev/null || rpm -e "gpg-pubkey-$(tr 'A-F' 'a-f' <<<"${fake: -8}")"
-zypper -n -q rr packman >/dev/null 2>&1
 install_helper
 
 echo "== codecs"
@@ -126,6 +126,7 @@ for p in gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs; do
 done
 check "codecs: mozilla-openh264 installed" rpm -q mozilla-openh264
 check "codecs: OpenH264 GStreamer plugin installed" rpm -q --whatprovides 'libgstopenh264.so()(64bit)'
+check "codecs: GStreamer's FFmpeg plugin installed" rpm -q gstreamer-plugins-libav
 check "codecs: Packman's key in rpm" rpm -q gpg-pubkey-1abd1afb
 check "codecs: no key question" bash -c '! grep -q "New repository or package signing key" /tmp/out'
 check "codecs: repo packman priority 90" bash -c "zypper -n lr packman | grep -Eq '^Priority +: 90'"

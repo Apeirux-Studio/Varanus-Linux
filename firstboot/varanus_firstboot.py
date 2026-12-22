@@ -33,8 +33,10 @@ PACKMAN_NAME = "Packman Essentials"
 PACKMAN_PRIORITY = 90
 # Added to the switch list on every codecs run (Packman only).
 PACKMAN_EXTRA = ["gstreamer-plugins-bad-codecs", "gstreamer-plugins-ugly-codecs"]
-# From Tumbleweed and repo-openh264 (the same list as opi codecs).
-OPENH264 = ["mozilla-openh264", "libgstopenh264.so()(64bit)"]
+# From Tumbleweed and repo-openh264 (as opi codecs): OpenH264 for Firefox and GStreamer, and
+# GStreamer's FFmpeg plugin (avdec_h264, avdec_h265, avdec_aac on Packman's FFmpeg; Packman's
+# GStreamer packages have no H.264 decoder).
+TUMBLEWEED_EXTRA = ["mozilla-openh264", "libgstopenh264.so()(64bit)", "gstreamer-plugins-libav"]
 
 NVIDIA_URL = "https://download.nvidia.com/opensuse/tumbleweed"
 NVIDIA_SERVICE_PKG = "openSUSE-repos-Tumbleweed-NVIDIA"

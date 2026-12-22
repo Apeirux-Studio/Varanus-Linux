@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Tue Dec 22 22:30:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.1.1:
+  * The codecs offer also installs Tumbleweed's
+    gstreamer-plugins-libav: Packman's GStreamer packages have no
+    H.264 decoder, and avdec_h264 runs on Packman's FFmpeg
+  * A Packman repo the codecs offer added and couldn't refresh is
+    removed again, so a retry can take another mirror
+  * The window's codecs success line no longer repeats the panel
+    text, and the log ends scrolled to its last line
+
+-------------------------------------------------------------------
 Tue Dec 22 16:33:47 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package 0.1.0:

@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.8.0
+Version:        0.8.1
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -196,6 +196,7 @@ Requires:       (python313-x86-64-v3 if python313)
 Requires:       (qt6-translations if libQt6Core6)
 Requires:       (qtkeychain-qt6-lang if libqt6keychain1)
 Requires:       (sdbootutil-snapper if sdbootutil)
+Requires:       (snapper-bash-completion if snapper)
 Requires:       (tuned-bash-completion if tuned)
 Requires:       (udisks2-bash-completion if udisks2)
 Requires:       (wireplumber-bash-completion if wireplumber)

@@ -342,8 +342,8 @@ Alternatives considered: PySide6; C++ Qt Widgets (nothing new to install, but an
 and the setup logic twice); QML/Kirigami (KDE dependency); GTK4 (foreign on Plasma); a
 terminal script like `varanus-secureboot`; a D-Bus system service (a daemon for a run-once
 tool); a systemd user unit instead of XDG autostart (hidden from the desktops' autostart
-settings). Open: PyQt6's GPL-3.0-only license next to our MIT code, for the user before the
-first publish (design Risks, task 5.1).
+settings). PyQt6's GPL-3.0-only license next to our MIT code: accepted by the user
+(2026-12-22, task 5.1).
 
 ### Packman codecs: Essentials, an explicit switch list in one transaction (2026-12-22)
 - Packman Essentials only (not full Packman), alias `packman`, priority 90, from a mirror the

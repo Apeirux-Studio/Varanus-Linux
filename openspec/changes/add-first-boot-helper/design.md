@@ -157,8 +157,8 @@ Alternative: varanus-base (pulls PyQt6 into headless installs).
   works by hand.
 - [PyQt6 adds 14 packages, 37 MiB, `iio-sensor-proxy` among them] → accepted for a window that
   works on every desktop (user, 2026-12-22).
-- [PyQt6's license is GPL-3.0-only (or commercial), the helper's code MIT] → not checked here;
-  the user's call before the package is published (task 5.1).
+- [PyQt6's license is GPL-3.0-only (or commercial), the helper's code MIT] → accepted by the
+  user, 2026-12-22 (task 5.1).
 - [Packman's 32-bit FFmpeg pulls a 32-bit samba and systemd chain (case c, 32 new packages)]
   → accepted: Steam's 32-bit codecs need it. Recorded in the research note.
 - [A failed step leaves the repo added but packages not switched] → D5 reads the real state, so

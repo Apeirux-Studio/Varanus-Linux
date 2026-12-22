@@ -8,10 +8,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `docs/user/codecs-and-nvidia.md`: every command in it run in the 3.1 container
 > (`tests/varanus-firstboot/root-test.sh` setup), switch back from Packman included. Then group 4
 > (VM runs on an installed system).
-> (user action) New Tumbleweed drift: `snapper-bash-completion` (Supplements snapper and
-> bash-completion) needs a decision; the baseline's convention would be
-> `Requires: (snapper-bash-completion if snapper)` in `varanus-base` with a bump. Not from this
-> change (same drift digest with and without its builds).
+> Done after that: `varanus-base` 0.8.1 Requires `(snapper-bash-completion if snapper)` (user OK,
+> new Tumbleweed drift); drift with all local builds review=0. Not pushed (OBS would rebuild
+> desktop-kde 0.5.0 before `varanus-firstboot` exists in `:Core`; the push is task 5.1).
 > Drift runs: no Varanus solve works while xone has no 7.4 KMP (`varanus-gaming` needs it). Until
 > then add `--local build-out/obs-kernel-7.3.10 --local build-out/obs-kmp-7.3.10`; the weekly CI
 > run fails the same way.
@@ -39,7 +38,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > (user action) Task 2.3: OK to push and run `vendor-keys.yml` by hand on GitHub. From 2026-12-31 the
 > weekly check fails on Packman's key (expires 2027-03-31, 90-day window) until Packman extends it
 > and `firstboot/vendor-repos/packman/keys/` gets the refreshed file: expected, by design.
-> User to settle: PyQt6 is GPL-3.0-only next to our MIT code (task 5.1).
+> PyQt6's GPL-3.0-only license: accepted by the user (2026-12-22); 5.1's push still comes after group 4.
 > Done 2026-12-22 (forty-fifth session): key files `firstboot/vendor-repos/{packman,nvidia}/`
 > (matched the pins); `tools/vendor-keys-check` scans installer/ and firstboot/ folders (repo URL
 > for vendors with no `.repo`; hints "refresh the key file" when the vendor's copy expires later),

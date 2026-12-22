@@ -38,8 +38,8 @@
   7.4 KMP, so the 7.3.10 kernel and KMPs went in as `--local` too
   (`build-out/obs-kernel-7.3.10`, `obs-kmp-7.3.10`). review=1 with and without the two
   local builds, same digest `45c22358a49c97c6`: `snapper-bash-completion` (new in
-  Tumbleweed, Supplements snapper and bash-completion), not from this change; left for the
-  user.)
+  Tumbleweed, Supplements snapper and bash-completion), not from this change; with the
+  user's OK `varanus-base` 0.8.1 requires it, and the rerun gives review=0.)
 - [ ] 3.6 User guide `docs/user/codecs-and-nvidia.md`: what each offer does, how to run it again, the commands to do it by hand, how to switch back from Packman and remove NVIDIA's driver, what to do when `zypper dup` reports a Packman problem. Verify every command in it runs in the 3.1 container (switch back included) and `tools/check docs/` passes
 
 ## 4. VM runs on an installed system
@@ -51,7 +51,7 @@
 
 ## 5. Publish
 
-- [ ] 5.1 (user OK) The user settles PyQt6's license question (design Risks). Commit and push; confirm `varanus-firstboot` and `varanus-desktop-kde` build and publish in `:Core`. Verify with `tools/tw osc results` and the published RPM's file list
+- [ ] 5.1 (user OK) The user settles PyQt6's license question (design Risks; accepted 2026-12-22). Commit and push; confirm `varanus-firstboot` and `varanus-desktop-kde` build and publish in `:Core`. Verify with `tools/tw osc results` and the published RPM's file list
 - [ ] 5.2 Full install from the current ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`): the installed system has `varanus-firstboot` from `:Core` and the window opens at first login. Verify every check passes (no ISO rebuild needed: the package comes from the repo)
 - [ ] 5.3 (hardware) The NVIDIA driver on a real Turing or newer GPU with Secure Boot on and off, and the "too old" text on a Pascal GPU: not yet, part of the hardware round (user, 2026-12-21)
 

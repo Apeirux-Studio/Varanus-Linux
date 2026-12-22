@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Tue Dec 22 17:17:15 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.8.1:
+  * Require snapper's bash completion where snapper is installed
+    (new in Tumbleweed, Supplements snapper and bash-completion)
+
+-------------------------------------------------------------------
 Sat Dec 19 18:38:44 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.8.0:

@@ -7,7 +7,7 @@
 #     tests/installer/agama-vm-test.sh
 # That run's logins already met the window; the overlay starts from the state they left
 # (nothing set up: the helper decides from the system, design D5).
-# Each login is a real SDDM login (an autologin drop-in, then a display manager restart),
+# Each login is a real SDDM login (autologin set up, then a display manager restart),
 # so XDG autostart runs as at any login. The window is read and pressed through AT-SPI
 # (tests/varanus-firstboot/a11y.py; QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 from a test file in
 # /etc/xdg/plasma-workspace/env/); the polkit dialog is raised with a KWin script and gets
@@ -20,7 +20,7 @@
 #   window again; "Show at login" off: no window at the next login, and the app menu entry
 #   (kioclient exec, as the menu starts it) still opens it; then the codecs offer through the
 #   window: codec packages from Packman, every other package keeps its vendor, GStreamer has
-#   an H.264 decoder from Packman's builds and openh264dec; the next login opens no window.
+#   avdec_h264 on Packman's libavcodec, and openh264dec; the next login opens no window.
 # Inputs: build-out/vm/agama-run/{disk.qcow2,vars.bin,key} (SRC=...), build-out/vm/ovmf/,
 # build-out/vm/varanus-mirror/ (the installed system's Varanus repos point to it on the host).
 # Needs network (Packman's FAU mirror, Tumbleweed). Takes about 30 min.
@@ -82,7 +82,8 @@ wait_for() {
 png() { shot "$1"; magick "$W/$1.ppm" "$W/$1.png" && rm -f "$W/$1.ppm"; }
 # u <user> <command>: in that user's service manager, where Plasma starts apps too.
 u() { local who=$1; shift; g "systemd-run --user -M $who@ --pipe --wait -q -- $*" </dev/null; }
-a11y() { u "$USERNAME" python3 /var/tmp/fb-a11y.py "$@"; }
+# Arguments quoted for the guest's shell: u passes one command line through ssh.
+a11y() { u "$USERNAME" python3 /var/tmp/fb-a11y.py "$(printf '%q ' "$@")"; }
 # shellcheck disable=SC2329  # the next functions are called through wait_for
 plasma_of() { g "pgrep -u $1 -x plasmashell" >/dev/null 2>&1; }
 # KWin script (stdin) in a user's session; its print("TAG ...") lines from the journal, TAG
@@ -112,15 +113,23 @@ for (const w of workspace.windowList())
     if (/polkit/i.test(w.desktopFileName) || /polkit/i.test(w.resourceClass)) workspace.activeWindow = w;
 EOF
 }
+# fbpng <name>: screenshot with the window raised (Steam's login dialog opens over it at login).
+fbpng() {
+  kwin "$USERNAME" <<'EOF' >/dev/null
+for (const w of workspace.windowList())
+    if (w.desktopFileName === "varanus-firstboot") workspace.activeWindow = w;
+EOF
+  sleep 1; png "$1"
+}
 # login <user>: end that user's sessions and user manager, then an SDDM autologin as them.
+# Tumbleweed's SDDM takes the autologin user from DISPLAYMANAGER_AUTOLOGIN in
+# /etc/sysconfig/displaymanager and ignores User= in an [Autologin] drop-in (seen 2026-12-22);
+# the drop-in still sets the session (the vendor default, default.desktop, doesn't exist).
 login() {
   local who=$1 uid
   uid=$(g "id -u $who")
-  g "cat > /etc/sddm.conf.d/zz-varanus-firstboot-test.conf" <<EOF
-[Autologin]
-User=$who
-Session=$SESSION
-EOF
+  g "printf '[Autologin]\nSession=%s\n' '$SESSION' > /etc/sddm.conf.d/zz-varanus-firstboot-test.conf
+     sed -i 's/^DISPLAYMANAGER_AUTOLOGIN=.*/DISPLAYMANAGER_AUTOLOGIN=\"$who\"/' /etc/sysconfig/displaymanager"
   g "systemctl stop display-manager.service; loginctl terminate-user $USERNAME $PLAIN 2>/dev/null;
      systemctl stop user@$(g "id -u $USERNAME").service user@$(g "id -u $PLAIN").service 2>/dev/null
      sleep 2; systemctl start display-manager.service" </dev/null
@@ -177,7 +186,7 @@ echo "== login 1: $USERNAME (installer's user, in wheel)"
 login "$USERNAME"
 if wait_for 60 fb_window; then
   ok "the window opens at login"
-  png login1-window
+  fbpng login1-window
   a11y tree > "$W/login1-tree.txt" 2>&1
   a11y texts > "$W/login1-texts.txt" 2>&1
   grep -qx 'Set up codecs' "$W/login1-texts.txt" && grep -q 'Packman' "$W/login1-texts.txt" \
@@ -196,7 +205,7 @@ if a11y press 'Set up codecs'; then
   wait_for 30 status_has 'Authentication was canceled' \
     && ok "the window says: $(grep -m1 'Authentication was canceled' <<<"$(a11y texts)")" \
     || bad "no cancel text: $(a11y texts | tr '\n' ';')"
-  png cancel-done
+  fbpng cancel-done
   [ "$before" = "$(sys_state)" ] && ok "no repo, key or package changed" \
     || bad "the system changed: $(diff <(echo "$before") <(sys_state) | tr '\n' ';')"
   grep -qx 'Set up codecs' <<<"$(a11y texts)" && ok "the codecs offer is still listed" || bad "the offer is gone after a cancel"
@@ -218,7 +227,9 @@ if a11y press 'Set up codecs'; then
   else
     bad "no failure text: $(a11y texts | tail -5 | tr '\n' ';')"
   fi
-  a11y texts > "$W/nonet-texts.txt" 2>&1; png nonet-done
+  a11y texts > "$W/nonet-texts.txt" 2>&1; fbpng nonet-done
+  grep -q packman <<<"$(g "zypper -n --no-refresh lr")" && bad "the repo the failed run added is still there" \
+    || ok "the failed run removed the repo it added (a retry can take another mirror)"
 else
   bad "can't press 'Set up codecs' (no network)"
 fi
@@ -232,7 +243,7 @@ a11y press Close >/dev/null 2>&1; sleep 2
 
 echo "== login 2: offered again after the failure"
 login "$USERNAME"
-wait_for 60 fb_window && { ok "the window opens again at the next login"; png login2-window; } \
+wait_for 60 fb_window && { ok "the window opens again at the next login"; fbpng login2-window; } \
   || { bad "no window after the failed offer"; png login2-nowindow; }
 
 echo "== $PLAIN (not in wheel)"
@@ -253,11 +264,11 @@ out=$(g "cat /home/$USERNAME/.config/varanus-firstboot.conf 2>&1")
 a11y press Close; sleep 2
 login "$USERNAME"
 sleep 15
-if fb_window; then bad "the window opens with Show at login off"; png showoff-window; else ok "no window at login with Show at login off"; fi
+if fb_window; then bad "the window opens with Show at login off"; fbpng showoff-window; else ok "no window at login with Show at login off"; fi
 echo "    autostart unit: $(autostart_ran "$USERNAME" | tr -s ' ' | tr '\n' ';')"
 launcher=$(g "command -v kioclient6 kioclient | head -1")
 u "$USERNAME" "$launcher" exec /usr/share/applications/varanus-firstboot.desktop >/dev/null 2>&1
-wait_for 60 fb_window && { ok "the app menu entry still opens it ($launcher exec)"; png menu-window; } \
+wait_for 60 fb_window && { ok "the app menu entry still opens it ($launcher exec)"; fbpng menu-window; } \
   || bad "the app menu entry opens no window"
 a11y toggle 'Show at login'; sleep 1
 a11y checked 'Show at login' && [ "$(g "cat /home/$USERNAME/.config/varanus-firstboot.conf")" = autostart=true ] \
@@ -268,12 +279,12 @@ g "rpm -qa --qf '%{NAME} %{VENDOR}\n' | sort" > "$W/vendors-before.txt"
 if a11y press 'Set up codecs'; then
   answer_polkit pw codecs || echo "    (password remembered: auth_admin_keep)"
   start=$(date +%s)
-  if wait_for 1800 status_has 'Codecs are set up.'; then
-    ok "the window says: Codecs are set up. ($(( $(date +%s) - start )) s)"
+  if wait_for 1800 status_has 'Done. Players you start'; then
+    ok "the window says: $(a11y texts | grep -m1 '^Done. Players') ($(( $(date +%s) - start )) s)"
   else
     bad "the codecs offer didn't finish: $(a11y texts | grep -v '^log:' | tail -3 | tr '\n' ';')"
   fi
-  a11y texts > "$W/codecs-texts.txt" 2>&1; png codecs-done
+  a11y texts > "$W/codecs-texts.txt" 2>&1; fbpng codecs-done
   grep -qiE 'reject the key|trust the key|\[r/t/a' "$W/codecs-texts.txt" \
     && bad "the log shows a key question" || ok "no key question in the log"
 else
@@ -318,15 +329,27 @@ grep -iE '264' "$W/gst-inspect.txt" > "$W/gst-h264.txt"
 : > "$W/gst-h264-decoders.txt"
 while IFS=: read -r _ el _; do
   el=$(xargs <<<"$el")
-  info=$(g "su - $USERNAME -c 'gst-inspect-1.0 $el'" 2>/dev/null)
+  info=$(g "su - $USERNAME -c 'gst-inspect-1.0 $el'" </dev/null 2>/dev/null)   # ssh would read the loop's input
   grep -qE 'Klass.*Decoder' <<<"$info" || continue
   file=$(sed -nE 's/^\s*Filename\s+(\S+)/\1/p' <<<"$info" | head -1)
-  echo "$el $file $(g "rpm -qf --qf '%{NAME} %{VENDOR}' $file")" >> "$W/gst-h264-decoders.txt"
+  echo "$el $file $(g "rpm -qf --qf '%{NAME} %{VENDOR}' $file" </dev/null)" >> "$W/gst-h264-decoders.txt"
 done < "$W/gst-h264.txt"
 sed 's/^/    decoder: /' "$W/gst-h264-decoders.txt"
-grep -qi 'packman' "$W/gst-h264-decoders.txt" && ok "GStreamer has an H.264 decoder from a Packman package" \
-  || bad "no H.264 decoder from Packman's builds"
+# Packman's GStreamer packages have no H.264 decoder: avdec_h264 (Tumbleweed's
+# gstreamer-plugins-libav) decodes through the libavcodec the codecs offer switched.
+plugin=$(awk '$1 == "avdec_h264" {print $2}' "$W/gst-h264-decoders.txt")
+if [ -n "$plugin" ]; then
+  lib=$(g "ldd $plugin" | awk '/libavcodec/ {print $3}')
+  out=$(g "rpm -qf --qf '%{NAME} %{VENDOR}' $lib")
+  [[ $out == *[Pp]ackman* ]] && ok "avdec_h264 is listed and decodes with Packman's libavcodec ($lib: $out)" \
+    || bad "avdec_h264's libavcodec isn't Packman's: $lib: $out"
+else
+  bad "no avdec_h264"
+fi
 grep -q '^openh264dec ' "$W/gst-h264-decoders.txt" && ok "openh264dec is listed" || bad "no openh264dec"
+for el in avdec_h265 avdec_aac; do
+  g "su - $USERNAME -c 'gst-inspect-1.0 $el'" >/dev/null 2>&1 && ok "$el is listed" || bad "no $el"
+done
 g "rpm -q mozilla-openh264" >/dev/null && ok "mozilla-openh264 installed ($(g "rpm -q --qf '%{VENDOR}' mozilla-openh264"))" \
   || bad "no mozilla-openh264"
 a11y press Close >/dev/null 2>&1; sleep 2
@@ -334,11 +357,12 @@ a11y press Close >/dev/null 2>&1; sleep 2
 echo "== login 4: everything set up"
 login "$USERNAME"
 sleep 15
-if fb_window; then bad "the window opens with everything set up"; png done-window; else ok "no window once the codecs are set up"; fi
+if fb_window; then bad "the window opens with everything set up"; fbpng done-window; else ok "no window once the codecs are set up"; fi
 echo "    autostart unit: $(autostart_ran "$USERNAME" | tr -s ' ' | tr '\n' ';')"
 png done-desktop
 g "journalctl -b --no-pager" > "$W/journal.log" 2>&1
-g "rm -f /etc/sddm.conf.d/zz-varanus-firstboot-test.conf"
+g "rm -f /etc/sddm.conf.d/zz-varanus-firstboot-test.conf
+   sed -i 's/^DISPLAYMANAGER_AUTOLOGIN=.*/DISPLAYMANAGER_AUTOLOGIN=\"\"/' /etc/sysconfig/displaymanager"
 
 echo "fails: $fails (logs and screenshots in $W)"
 [ "$KEEP" = 1 ] && echo "VM left running: W=$W PORT=$PORT"

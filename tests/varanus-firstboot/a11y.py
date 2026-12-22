@@ -24,6 +24,9 @@ from gi.repository import Atspi  # noqa: E402
 APP = "varanus-firstboot"
 TITLE = "Varanus Setup"
 S = Atspi.StateType
+# Role names differ between at-spi2-core versions ("push button" became "button").
+BUTTON = ("push button", "button")
+CHECK = ("check box",)
 
 
 def window():
@@ -54,13 +57,14 @@ def states(obj):
 
 
 def text(obj):
-    t = obj.get_text_iface()
-    return t.get_text(0, t.get_character_count()) if t is not None else ""
+    if obj.get_text_iface() is None:
+        return ""
+    return Atspi.Text.get_text(obj, 0, Atspi.Text.get_character_count(obj))
 
 
-def find(root, role, name):
+def find(root, roles, name):
     for obj, _ in walk(root):
-        if obj.get_role_name() == role and obj.get_name() == name and "showing" in states(obj):
+        if obj.get_role_name() in roles and obj.get_name() == name and "showing" in states(obj):
             return obj
     return None
 
@@ -89,17 +93,17 @@ def main(argv):
             if "showing" not in states(obj):
                 continue
             role = obj.get_role_name()
-            if role in ("label", "push button", "check box") and obj.get_name():
+            if (role == "label" or role in BUTTON + CHECK) and obj.get_name():
                 print(obj.get_name())
             elif role == "text" and obj.get_name() == "" and text(obj):
                 for line in text(obj).splitlines():
                     print(f"log: {line}")
         return 0
     if cmd in ("press", "toggle", "checked") and len(argv) == 3:
-        role = "push button" if cmd == "press" else "check box"
-        obj = find(w, role, argv[2])
+        roles = BUTTON if cmd == "press" else CHECK
+        obj = find(w, roles, argv[2])
         if obj is None:
-            print(f"no showing {role} named {argv[2]!r}", file=sys.stderr)
+            print(f"no showing {roles[0]} named {argv[2]!r}", file=sys.stderr)
             return 4
         if cmd == "checked":
             return 0 if "checked" in states(obj) else 1

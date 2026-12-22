@@ -194,7 +194,13 @@ Not tried: Klassy removed while the vendor file stays (the package split rules t
 - Read, not tried: the system monitor widget's sensors are JSON lists, `highPrioritySensorIds`
   and `totalSensors`, with the face in `chartFace`.
 - SDDM ignored an `[Autologin]` drop-in in `/etc/sddm.conf.d/` with
-  `Session=plasmawayland.desktop` (cause not looked into).
+  `Session=plasmawayland.desktop`. Cause (2026-12-22, `sddm-qt6` 0.21.0+git57, VM): Tumbleweed's
+  SDDM takes the autologin user from `DISPLAYMANAGER_AUTOLOGIN` in
+  `/etc/sysconfig/displaymanager` and ignores `User=` in the drop-in (also `Relogin=true`, and
+  the drop-in under `/usr/lib/sddm/sddm.conf.d/`). With the variable set, the drop-in's
+  `Session=` is used; without it SDDM tries the vendor default `default.desktop`, which doesn't
+  exist. Each display manager restart autologins again. Used by
+  `tests/varanus-firstboot/vm-test.sh`.
 
 ## Packages (task group 4, 2026-12-15)
 - Recommends (task 4.3): `tools/tw-pkg plan` of the whole KDE desktop with and without the look's

@@ -10,7 +10,8 @@ Packman.
 ### Requirement: Codecs only on request
 The system SHALL NOT have Packman's repo, Packman's key or any Packman package unless the user
 picked the codecs offer.
-Verified by: not yet (task 4.1 VM test).
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; fresh
+install and after a canceled or failed offer: no Packman repo, key or package).
 
 #### Scenario: Offer not picked
 - **WHEN** the user closes the helper without picking the codecs offer
@@ -22,7 +23,8 @@ fingerprint Varanus pins, with no key question. If the repo is signed by another
 install nothing from Packman and say so.
 Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (pinned key: no key
 question; a pin of another key and a planted wrong key file: exit 4, no Packman package), root
-helper only; not yet through the window (task 4.1).
+helper (44 pass with the repo removal, 2026-12-22); through the window: no key question in
+the log (`tests/varanus-firstboot/vm-test.sh`, 2026-12-22).
 
 #### Scenario: Pinned key
 - **WHEN** the user picks the codecs offer and Packman's repo is signed by the pinned key
@@ -50,11 +52,13 @@ on an installed system (task 4.1).
 ### Requirement: Codecs for players and browsers
 After the codecs offer, GStreamer and FFmpeg-based apps SHALL decode H.264, H.265 and AAC,
 and Firefox SHALL have OpenH264 from openSUSE's OpenH264 repo.
-Verified by: not yet (task 4.1 VM test).
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; after
+the offer through the window `gst-inspect-1.0` lists `avdec_h264` on Packman's `libavcodec62`,
+`avdec_h265`, `avdec_aac` and `openh264dec`; `mozilla-openh264` installed).
 
 #### Scenario: H.264 in a GStreamer app
 - **WHEN** the codecs offer finished
-- **THEN** GStreamer lists an H.264 decoder from the Packman codecs plugins and OpenH264's plugin is installed
+- **THEN** GStreamer lists `avdec_h264`, whose FFmpeg library comes from Packman, and `openh264dec`
 
 ### Requirement: Switched packages stay on updates
 After the codecs offer, `zypper dup` and `zypper up` SHALL NOT move the switched packages back

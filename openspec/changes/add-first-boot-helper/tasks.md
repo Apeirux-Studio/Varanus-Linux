@@ -56,7 +56,16 @@
 
 ## 4. VM runs on an installed system
 
-- [ ] 4.1 VM test (new `tests/varanus-firstboot/vm-test.sh`, reusing `look_vm.py` and the install disk of a `tests/installer/agama-vm-test.sh` run with the local packages): first login of the installer's user opens the window (screenshot); a second user not in `wheel` gets no window; canceling the password prompt changes nothing; the codecs offer through the window switches the codec packages, and `gst-inspect-1.0` lists Packman's H.264 decoder and `openh264dec`; the next login opens no window; with "Show at login" off no window, and the app menu still starts it; with the network down the failure text names the server and the window comes back at the next login. Verify every check passes and every screenshot is checked by eye; update "Verified by:" in `specs/first-boot-helper` and `specs/media-codecs`
+- [x] 4.1 VM test (new `tests/varanus-firstboot/vm-test.sh`, reusing `look_vm.py` and the install disk of a `tests/installer/agama-vm-test.sh` run with the local packages): first login of the installer's user opens the window (screenshot); a second user not in `wheel` gets no window; canceling the password prompt changes nothing; the codecs offer through the window switches the codec packages, and `gst-inspect-1.0` lists Packman's H.264 decoder and `openh264dec`; the next login opens no window; with "Show at login" off no window, and the app menu still starts it; with the network down the failure text names the server and the window comes back at the next login. Verify every check passes and every screenshot is checked by eye; update "Verified by:" in `specs/first-boot-helper` and `specs/media-codecs`
+  (Done 2026-12-22: 33 pass, 0 fail, every screenshot in `build-out/vm/firstboot/` checked by
+  eye; log `build-out/vm/firstboot.out`, install disk from a fresh `agama-vm-test.sh` run with
+  local `varanus-firstboot` 0.1.1, 185 pass, 0 fail, dock fix confirmed. Found and fixed:
+  Packman's GStreamer packages have no H.264 decoder, so the offer also installs Tumbleweed's
+  `gstreamer-plugins-libav` (user's choice; `avdec_h264` runs on Packman's `libavcodec62`); a
+  repo the offer added and couldn't refresh is removed again (a kept dead mirror would win over
+  a retry's new mirror); the success line no longer repeats the panel text and the log ends at
+  its last line. SDDM autologin needs `DISPLAYMANAGER_AUTOLOGIN` (docs/research/desktop-look.md).
+  Container tests on 0.1.1: root 44, guide 103, install 27, UI 21, state 33 pass.)
 - [ ] 4.2 Same VM: the window doesn't mention NVIDIA (QEMU has no NVIDIA GPU); then the root helper run as root with a sample sysfs tree (Turing) installs `varanus-nvidia` and the cachyos KMP; with Secure Boot on and the certificate flagged, the window's message names `sudo varanus-secureboot`; with `SECUREBOOT=0` only a restart is asked for. Verify the checks pass; update "Verified by:" in `specs/nvidia-driver` (packages only; driver loading stays "not yet")
 - [ ] 4.3 Same VM: `zypper dup` and `zypper up` after the codecs offer. Verify no package changes vendor; update the "Switched packages stay on updates" line in `specs/media-codecs`
 - [ ] 4.4 Research note docs/research/firstboot.md: run commands, results tables for 3.1 to 3.3 and 4.1 to 4.3, screenshot paths. Verify `tools/check docs/` passes

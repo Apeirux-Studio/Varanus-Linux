@@ -3,26 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, fiftieth session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 13/22 tasks; groups 1, 2.1-2.2, 3.1-3.6 done). Task 4.1: run
-> `tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1` (written, lint clean,
-> never run yet), fix what it finds, check every shot in `build-out/vm/firstboot/` by eye.
-> Then rerun the full install (command below) to confirm the dock fix; then 4.2 to 4.4.
-> In progress: 4.1. Install disk kept: `build-out/vm/agama-run/` (Secure Boot on, from
+> Next (2026-12-22, fifty-first session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 14/22 tasks; groups 1, 2.1-2.2, 3.1-3.6, 4.1 done). Task 4.2 in the same VM:
+> `KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1` leaves the VM
+> running after the 4.1 checks (W=build-out/vm/firstboot, PORT=2224); then the root helper as
+> root with a sample sysfs tree (Turing), Secure Boot texts; then 4.3 (`zypper dup`/`up` after
+> the codecs offer), 4.4 (research note docs/research/firstboot.md: results of 3.1-3.3, 4.1-4.3).
+> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.1,
 > `MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/desktop-kde build-out/base"
 > TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`, log
-> `build-out/vm/agama-test-firstboot.out`): 176 pass, 9 fail, all Brave dock clicks. The
-> Varanus Setup window (opened at the first login, codecs offer, no NVIDIA text:
-> `agama-run/boot1-kernel-default-plasma.ppm`) adds a dock icon, so the click hit Steam.
-> Fixed, not rerun: `look_brave_dock` in `tests/installer/look-check.sh` counts running
-> unpinned apps (`look_dock_extra`, KWin script). vm-test.sh drives the window through AT-SPI
-> (`tests/varanus-firstboot/a11y.py`, `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` from a test file in
-> `/etc/xdg/plasma-workspace/env/`), logs in with an SDDM autologin drop-in plus a
-> display-manager restart, raises the polkit dialog with a KWin script and types the
-> password by sendkey: all untried. It serves `build-out/vm/varanus-mirror/` on port 8089
-> (the installed repos point there; the mirror is 2026-12-20's, kernel 7.3.8: don't refresh
-> it while xone has no 7.4 KMP). Earlier `agama-run/` logs moved to
-> `build-out/vm/agama-run-flat-0.2.8-local/`. No VM is running.
+> `build-out/vm/agama-test-firstboot.out`, 185 pass, 0 fail). The mirror
+> `build-out/vm/varanus-mirror/` is 2026-12-20's (kernel 7.3.8): don't refresh it while xone has
+> no 7.4 KMP. No VM is running.
+> Done 2026-12-22 (fiftieth session): 4.1. `vm-test.sh` 33 pass, 0 fail, screenshots in
+> `build-out/vm/firstboot/` checked by eye; `look_brave_dock` fix confirmed (install 185 pass).
+> Found and fixed (`varanus-firstboot` 0.1.1): Packman's GStreamer packages have no H.264
+> decoder, so the codecs offer also installs Tumbleweed's `gstreamer-plugins-libav` (user's
+> choice; `avdec_h264` on Packman's `libavcodec62`); a Packman repo the offer added and couldn't
+> refresh is removed again, so a retry can take another mirror; the success line no longer
+> repeats the panel text and the log ends at its last line. Test fixes: SDDM autologin needs
+> `DISPLAYMANAGER_AUTOLOGIN` in `/etc/sysconfig/displaymanager` (drop-in `User=` is ignored,
+> docs/research/desktop-look.md); AT-SPI role is `button`; arguments to the guest quoted.
+> Container tests on 0.1.1: root 44, guide 103, install 27, UI 21, state 33 pass. Not pushed
+> (as below: the push is task 5.1).
 > Done 2026-12-22 (forty-ninth session): 3.6. User guide `docs/user/codecs-and-nvidia.md`;
 > `tests/varanus-firstboot/guide-test.sh` runs every tagged command block of it in the 3.1
 > container setup plus the `varanus-firstboot` RPM (run line in its header): 101 pass, log

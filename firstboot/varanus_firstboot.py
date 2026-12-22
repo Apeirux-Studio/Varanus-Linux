@@ -4,8 +4,12 @@ add-first-boot-helper): data paths, the fixed lists the root helper accepts, exi
 pinned keys, the codec list and GPU detection (design D5). Standard library only.
 """
 import fnmatch
+import gzip
+import hashlib
+import io
 import subprocess
 import tempfile
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -270,3 +274,103 @@ def nvidia_support(sysfs="/sys"):
     if not ids:
         return "none"
     return "supported" if any(i >= NVIDIA_MIN_DEVICE for i in ids) else "old"
+
+
+# NVIDIA's license (decisions.md "NVIDIA's license"): the window shows the EULA that NVIDIA's
+# repo metadata gives its driver packages, read without root and before NVIDIA's repo is
+# added. repomd.xml must carry a good signature by the pinned key, and susedata.xml.gz the
+# checksum repomd.xml names. All of NVIDIA's packages carry the same text (2026-12-22).
+
+class LicenseError(Exception):
+    """NVIDIA's license text couldn't be read or checked."""
+
+
+REPO_NS = "{http://linux.duke.edu/metadata/repo}"
+SUSEDATA_NS = "{http://linux.duke.edu/metadata/susedata}"
+LICENSE_PACKAGE_MARK = "-G07"
+
+
+def _fetch(url, limit, timeout):
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 (https only)
+            data = r.read(limit + 1)
+    except OSError as e:
+        reason = getattr(e, "reason", e)
+        raise LicenseError(f"couldn't download {url}: {reason}") from e
+    if len(data) > limit:
+        raise LicenseError(f"{url} is larger than {limit} bytes")
+    return data
+
+
+def signed_by(data, signature, keys):
+    """The pinned fingerprint whose key made a good signature of data, or None.
+    keys: [(fingerprint, key file)] as pinned_keys gives them."""
+    with tempfile.TemporaryDirectory(prefix="varanus-firstboot-") as home:
+        sig, doc = Path(home, "doc.asc"), Path(home, "doc")
+        sig.write_bytes(signature)
+        doc.write_bytes(data)
+        for _, path in keys:
+            subprocess.run(["gpg", "--homedir", home, "--batch", "--no-tty", "-q", "--import",
+                            str(path)], capture_output=True, check=False)
+        p = subprocess.run(["gpg", "--homedir", home, "--batch", "--no-tty", "--status-fd", "1",
+                            "--verify", str(sig), str(doc)],
+                           capture_output=True, text=True, check=False)
+    pinned = {f for f, _ in keys}
+    for line in p.stdout.splitlines():
+        f = line.split()
+        # [GNUPG:] VALIDSIG <signing key fpr> ... <primary key fpr>
+        if len(f) > 2 and f[1] == "VALIDSIG" and f[-1].upper() in pinned:
+            return f[-1].upper()
+    return None
+
+
+def susedata_location(repomd):
+    """(href, sha256) of susedata in repomd.xml."""
+    try:
+        root = ET.fromstring(repomd)
+    except ET.ParseError as e:
+        raise LicenseError(f"repomd.xml doesn't parse: {e}") from e
+    for d in root.iter(REPO_NS + "data"):
+        if d.get("type") != "susedata":
+            continue
+        loc, ck = d.find(REPO_NS + "location"), d.find(REPO_NS + "checksum")
+        if loc is not None and ck is not None and ck.get("type") == "sha256" and ck.text:
+            return loc.get("href", ""), ck.text.strip().lower()
+    raise LicenseError("repomd.xml names no susedata with a sha256 checksum")
+
+
+def parse_license(susedata_gz):
+    """The EULA of the first G07 package in susedata.xml.gz."""
+    try:
+        stream = gzip.GzipFile(fileobj=io.BytesIO(susedata_gz))
+        for _, el in ET.iterparse(stream, events=("end",)):
+            if el.tag != SUSEDATA_NS + "package":
+                continue
+            if LICENSE_PACKAGE_MARK in el.get("name", ""):
+                text = (el.findtext(SUSEDATA_NS + "eula") or "").strip("\n").rstrip()
+                if text.strip():
+                    return text
+            el.clear()
+    except (OSError, EOFError, ET.ParseError) as e:
+        raise LicenseError(f"susedata.xml.gz doesn't parse: {e}") from e
+    raise LicenseError(f"susedata.xml.gz has no license for a *{LICENSE_PACKAGE_MARK}* package")
+
+
+def nvidia_license(url=NVIDIA_URL, data=DATA, timeout=20):
+    """NVIDIA's license text from its signed repo metadata. Raises LicenseError."""
+    try:
+        keys = pinned_keys("nvidia", data)
+    except PinError as e:
+        raise LicenseError(str(e)) from e
+    base = url.rstrip("/") + "/"
+    repomd = _fetch(base + "repodata/repomd.xml", 1 << 20, timeout)
+    sig = _fetch(base + "repodata/repomd.xml.asc", 64 << 10, timeout)
+    if not signed_by(repomd, sig, keys):
+        raise LicenseError("NVIDIA's repomd.xml isn't signed by the pinned NVIDIA key")
+    href, sha = susedata_location(repomd)
+    if href.startswith("/") or ".." in href.split("/"):
+        raise LicenseError(f"repomd.xml names an odd susedata path: {href}")
+    gz = _fetch(base + href, 16 << 20, timeout)
+    if hashlib.sha256(gz).hexdigest() != sha:
+        raise LicenseError(f"{href} doesn't match the checksum in repomd.xml")
+    return parse_license(gz)

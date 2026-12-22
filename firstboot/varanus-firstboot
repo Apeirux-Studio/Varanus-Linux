@@ -1,0 +1,390 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""varanus-firstboot: offers what Varanus may not ship itself, media codecs from Packman and
+NVIDIA's driver (openspec change add-first-boot-helper, design D1, D2, D5).
+
+  varanus-firstboot              the window (app menu)
+  varanus-firstboot --autostart  the window only when this user is an admin (in wheel), hasn't
+                                 turned "Show at login" off, and an offer is left (XDG
+                                 autostart)
+
+Changes go through `pkexec /usr/libexec/varanus-firstboot/root <verb>`; the window never
+builds a root command line beyond a verb and its fixed options.
+"""
+import argparse
+import grp
+import os
+import pwd
+import sys
+import threading
+from pathlib import Path
+
+sys.path.insert(0, "/usr/share/varanus-firstboot")
+import varanus_firstboot as vf  # noqa: E402  (path set above)
+
+from PyQt6.QtCore import QProcess, pyqtSignal  # noqa: E402
+from PyQt6.QtGui import QFontDatabase  # noqa: E402
+from PyQt6.QtWidgets import (  # noqa: E402
+    QApplication, QCheckBox, QComboBox, QGroupBox, QHBoxLayout, QLabel, QPlainTextEdit,
+    QPushButton, QVBoxLayout, QWidget,
+)
+
+APP_ID = "varanus-firstboot"
+TITLE = "Varanus Setup"
+ADMIN_GROUP = "wheel"
+# Replaced by tests with a fake helper.
+ROOT_CMD = ["pkexec", vf.ROOT_HELPER]
+# pkexec: the password dialog was dismissed (126) or the user isn't allowed (127).
+PKEXEC_CANCELED = {126, 127}
+
+ADVICE = {
+    vf.EXIT_NETWORK: "Check the network connection, or pick another mirror, and try again.",
+    vf.EXIT_KEY: "Nothing from that repository was installed.",
+    vf.EXIT_SOLVER: "The log shows zypper's message.",
+    vf.EXIT_LOCKED: "",
+}
+FALLBACK = {
+    vf.EXIT_NETWORK: "a server couldn't be reached",
+    vf.EXIT_KEY: "a repository is signed by a key Varanus doesn't trust",
+    vf.EXIT_SOLVER: "zypper found a dependency problem",
+    vf.EXIT_LOCKED: "another program is installing software",
+    vf.EXIT_NO_GPU: "no NVIDIA graphics card the open driver supports",
+    vf.EXIT_LICENSE: "NVIDIA's license wasn't accepted",
+}
+OFFER_NAME = {"codecs": "Codecs", "nvidia": "NVIDIA's driver"}
+
+
+# Settings: ~/.config/varanus-firstboot.conf, one key=value per line (design D2).
+
+def config_path():
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "varanus-firstboot.conf"
+
+
+def show_at_login():
+    try:
+        lines = config_path().read_text().splitlines()
+    except OSError:
+        return True
+    for line in lines:
+        key, _, value = line.partition("=")
+        if key.strip() == "autostart":
+            return value.strip().lower() not in ("false", "no", "0", "off")
+    return True
+
+
+def set_show_at_login(on):
+    path = config_path()
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        lines = []
+    lines = [ln for ln in lines if ln.partition("=")[0].strip() != "autostart"]
+    lines.append(f"autostart={'true' if on else 'false'}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
+def is_admin():
+    """Whether this user is in the admin group (polkit admins on Varanus, design context)."""
+    try:
+        gid = grp.getgrnam(ADMIN_GROUP).gr_gid
+        user = pwd.getpwuid(os.getuid())
+    except KeyError:
+        return False
+    return gid in os.getgrouplist(user.pw_name, user.pw_gid)
+
+
+def read_state():
+    return vf.system_state()
+
+
+def secure_boot_waits():
+    """Whether varanus-secureboot flagged a certificate that still needs enrolling."""
+    return vf.ENROLL_FLAG.exists()
+
+
+def load_license():
+    return vf.nvidia_license()
+
+
+def failure_text(offer, code, reason):
+    if code in PKEXEC_CANCELED:
+        return "Authentication was canceled or failed. Nothing was changed."
+    reason = (reason or FALLBACK.get(code, f"the setup stopped with exit code {code}"))
+    reason = reason.rstrip(". ")
+    verb = "weren't set up" if offer == "codecs" else "wasn't installed"
+    text = f"{OFFER_NAME[offer]} {verb}: {reason}."
+    advice = ADVICE.get(code, "The log shows what happened.")
+    if advice:
+        text += " " + advice
+    return text + " Varanus offers this again at the next login."
+
+
+def nvidia_done_text():
+    if secure_boot_waits():
+        return ("NVIDIA's driver is installed. Secure Boot is on and the Varanus signing "
+                "certificate isn't enrolled yet, so the driver loads only after you enroll "
+                "it: run sudo varanus-secureboot in a terminal, then restart the computer.")
+    return "NVIDIA's driver is installed. Restart the computer to use it."
+
+
+class Window(QWidget):
+    license_loaded = pyqtSignal(str, str)  # text, error
+
+    def __init__(self, state):
+        super().__init__()
+        self.state = state
+        self.proc = None
+        self.running = None
+        self.reason = ""
+        self.license_ok = False
+        self.setWindowTitle(TITLE)
+        self.resize(720, 640)
+
+        intro = QLabel("Varanus can add software it may not ship itself. Each offer asks for "
+                       "your password, and you can come back to it from the app menu.")
+        intro.setWordWrap(True)
+
+        self.codecs_box = QGroupBox("Media codecs")
+        self.codecs_text = QLabel()
+        self.codecs_text.setWordWrap(True)
+        self.mirror = QComboBox()
+        for key, (label, _) in vf.MIRRORS.items():
+            self.mirror.addItem(label, key)
+        self.mirror_label = QLabel("Packman mirror:")
+        self.codecs_button = QPushButton("Set up codecs")
+        self.codecs_button.clicked.connect(self.run_codecs)
+        self.codecs_status = QLabel()
+        self.codecs_status.setWordWrap(True)
+        row = QHBoxLayout()
+        row.addWidget(self.mirror_label)
+        row.addWidget(self.mirror, 1)
+        row.addWidget(self.codecs_button)
+        lay = QVBoxLayout(self.codecs_box)
+        lay.addWidget(self.codecs_text)
+        lay.addLayout(row)
+        lay.addWidget(self.codecs_status)
+
+        self.nvidia_box = QGroupBox("NVIDIA driver")
+        self.nvidia_text = QLabel()
+        self.nvidia_text.setWordWrap(True)
+        self.license = QPlainTextEdit()
+        self.license.setReadOnly(True)
+        self.license.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.license.setPlaceholderText("Loading NVIDIA's license from NVIDIA's repository…")
+        self.license.setMinimumHeight(140)
+        self.accept_box = QCheckBox("I accept NVIDIA's license")
+        self.accept_box.setEnabled(False)
+        self.accept_box.toggled.connect(self.update_buttons)
+        self.nvidia_button = QPushButton("Install NVIDIA's driver")
+        self.nvidia_button.clicked.connect(self.run_nvidia)
+        self.nvidia_status = QLabel()
+        self.nvidia_status.setWordWrap(True)
+        row = QHBoxLayout()
+        row.addWidget(self.accept_box, 1)
+        row.addWidget(self.nvidia_button)
+        lay = QVBoxLayout(self.nvidia_box)
+        lay.addWidget(self.nvidia_text)
+        lay.addWidget(self.license, 1)
+        lay.addLayout(row)
+        lay.addWidget(self.nvidia_status)
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.log.setPlaceholderText("What the setup does is shown here.")
+        log_box = QGroupBox("Log")
+        QVBoxLayout(log_box).addWidget(self.log)
+
+        self.show_box = QCheckBox("Show at login")
+        self.show_box.setChecked(show_at_login())
+        self.show_box.toggled.connect(set_show_at_login)
+        self.close_button = QPushButton("Close")
+        self.close_button.clicked.connect(self.close)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.show_box)
+        bottom.addStretch(1)
+        bottom.addWidget(self.close_button)
+
+        self.main = QVBoxLayout(self)
+        self.main.addWidget(intro)
+        self.main.addWidget(self.codecs_box)
+        self.main.addWidget(self.nvidia_box)
+        self.main.addWidget(log_box, 1)
+        self.main.addLayout(bottom)
+
+        self.license_loaded.connect(self.on_license)
+        self.apply_state()
+        if self.state["nvidia"] == "offer":
+            self.start_license()
+
+    # State and texts
+
+    def apply_state(self):
+        if self.state["codecs"]:
+            self.codecs_text.setText("Codecs are set up: the codec packages come from "
+                                     "Packman Essentials, and OpenH264 is installed.")
+        else:
+            self.codecs_text.setText(
+                "Plays H.264, H.265, AAC and other patented formats: switches the installed "
+                "FFmpeg, VLC and libheif packages to Packman's builds, adds GStreamer's bad "
+                "and ugly codecs from Packman, and installs Cisco's OpenH264. Every other "
+                "package stays as it is.")
+        for w in (self.mirror_label, self.mirror, self.codecs_button):
+            w.setVisible(not self.state["codecs"])
+
+        nv = self.state["nvidia"]
+        self.nvidia_box.setVisible(nv != "none")
+        offer = nv == "offer"
+        for w in (self.license, self.accept_box, self.nvidia_button):
+            w.setVisible(offer)
+        # Only the license needs room; otherwise the log takes it.
+        self.main.setStretchFactor(self.nvidia_box, 2 if offer else 0)
+        if nv == "old":
+            self.nvidia_text.setText(
+                "This NVIDIA graphics card is older than NVIDIA's open driver supports "
+                "(GeForce GTX 10 series or earlier). Varanus keeps the built-in open driver "
+                "for it; there is nothing to install.")
+        elif nv == "set-up":
+            self.nvidia_text.setText("NVIDIA's driver is installed.")
+        elif offer:
+            self.nvidia_text.setText(
+                "NVIDIA's driver from NVIDIA's repository, with its kernel module built for "
+                "the Varanus kernel. NVIDIA's packages come with the license below: read it, "
+                "and tick the box to accept it before installing.")
+        self.update_buttons()
+
+    def update_buttons(self):
+        busy = self.running is not None
+        self.codecs_button.setEnabled(not busy and not self.state["codecs"])
+        self.mirror.setEnabled(not busy)
+        self.accept_box.setEnabled(not busy and self.license_ok)
+        self.nvidia_button.setEnabled(not busy and self.state["nvidia"] == "offer"
+                                      and self.license_ok and self.accept_box.isChecked())
+        self.close_button.setEnabled(not busy)
+
+    # NVIDIA's license, read in a thread (a download of about 300 KB)
+
+    def start_license(self):
+        def work():
+            try:
+                text, err = load_license(), ""
+            except vf.LicenseError as e:
+                text, err = "", str(e)
+            except Exception as e:  # noqa: BLE001 (shown to the user, never fatal)
+                text, err = "", f"{type(e).__name__}: {e}"
+            self.license_loaded.emit(text, err)
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_license(self, text, err):
+        if err:
+            self.license_ok = False
+            self.license.setPlaceholderText("")
+            self.license.setPlainText(
+                f"NVIDIA's license couldn't be loaded, so the driver can't be installed now: "
+                f"{err}\n\nCheck the network connection and open Varanus Setup again.")
+            self.log_line(f"!! NVIDIA's license: {err}")
+        else:
+            self.license_ok = True
+            self.license.setPlainText(text)
+        self.update_buttons()
+
+    # Running the root helper
+
+    def run_codecs(self):
+        self.start("codecs", ["codecs", "--mirror", self.mirror.currentData()])
+
+    def run_nvidia(self):
+        if not (self.license_ok and self.accept_box.isChecked()):
+            return
+        self.start("nvidia", ["nvidia", "--accept-license"])
+
+    def start(self, offer, args):
+        status = self.codecs_status if offer == "codecs" else self.nvidia_status
+        status.setText("Working… the log below shows each step.")
+        self.running, self.reason = offer, ""
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self.on_output)
+        self.proc.finished.connect(self.on_finished)
+        self.proc.errorOccurred.connect(self.on_error)
+        cmd = ROOT_CMD + args
+        self.log_line("$ " + " ".join(cmd))
+        self.update_buttons()
+        self.proc.start(cmd[0], cmd[1:])
+
+    def on_output(self):
+        data = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
+        for line in data.splitlines():
+            if line.startswith("!! "):
+                self.reason = line[3:].strip()
+            self.log_line(line)
+
+    def on_error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.log_line(f"!! couldn't start {ROOT_CMD[0]}: {self.proc.errorString()}")
+            self.finish(vf.EXIT_ERROR, f"couldn't start {ROOT_CMD[0]}")
+
+    def on_finished(self, code, exit_status):
+        if exit_status == QProcess.ExitStatus.CrashExit:
+            code = vf.EXIT_ERROR
+            self.reason = self.reason or "the setup program stopped unexpectedly"
+        self.finish(code, self.reason)
+
+    def finish(self, code, reason):
+        offer = self.running
+        if offer is None:
+            return
+        self.running = None
+        self.proc = None
+        try:
+            self.state = read_state()
+        except Exception as e:  # noqa: BLE001 (keep the old state, say why)
+            self.log_line(f"!! couldn't read the system's state: {e}")
+        if code == vf.EXIT_OK:
+            text = "Codecs are set up." if offer == "codecs" else nvidia_done_text()
+        else:
+            text = failure_text(offer, code, reason)
+        self.log_line(f"(exit code {code})")
+        self.apply_state()
+        (self.codecs_status if offer == "codecs" else self.nvidia_status).setText(text)
+
+    def log_line(self, line):
+        self.log.appendPlainText(line)
+
+    def closeEvent(self, event):  # noqa: N802 (Qt's name)
+        if self.running is not None:
+            event.ignore()
+            return
+        event.accept()
+
+
+def should_open(autostart, state_reader=None):
+    """(open?, state). For --autostart: an admin, "Show at login" on, an offer left."""
+    if autostart and (not is_admin() or not show_at_login()):
+        return False, None
+    state = (state_reader or read_state)()
+    if autostart and not vf.offers_left(state):
+        return False, state
+    return True, state
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog=APP_ID, description=__doc__.split("\n\n")[0])
+    ap.add_argument("--autostart", action="store_true",
+                    help="open only when something is left to set up (login)")
+    a = ap.parse_args(argv)
+    ok, state = should_open(a.autostart)
+    if not ok:
+        return 0
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app.setApplicationName(APP_ID)
+    app.setDesktopFileName(APP_ID)
+    w = Window(state)
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

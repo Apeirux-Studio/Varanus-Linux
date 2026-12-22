@@ -145,6 +145,13 @@ varanus-nvidia` answers "no" to "Do you agree with the terms of the license?" an
 non-interactive mode. Seen in `tests/varanus-firstboot/root-test.sh`'s first run, 2026-12-22.
 Decision: decisions.md "NVIDIA's license".
 
+Where the window reads it (checked 2026-12-22): `repodata/repomd.xml.asc` is a good signature
+by the pinned NVIDIA key `2FB0…FD5A`, and `repomd.xml` gives susedata's sha256. All 3,256
+packages in `susedata.xml.gz` (74 names) carry the same EULA text, so the window takes the first
+package whose name contains `-G07` (`nvidia-open-driver-G07-signed-kmp-meta` doesn't end in
+`-G07`). `vf.nvidia_license()` returns 5,723 characters (leading blank lines and trailing
+whitespace stripped).
+
 ## Root helper
 
 Facts the root helper (`firstboot/root`) is built on, 2026-12-22, rpm 4.20.1, in throwaway

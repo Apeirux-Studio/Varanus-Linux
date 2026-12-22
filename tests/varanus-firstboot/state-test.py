@@ -3,10 +3,12 @@
 """Test varanus-firstboot's state and GPU detection (add-first-boot-helper task 3.2, design
 D5) with sample sysfs trees and zypper and rpm states; standard library only, no root, no
 zypper (the parsers get zypper's real XML, captured 2026-12-22 in a Tumbleweed container).
-Needs gpg for the pinned-key cases.
+Needs gpg for the pinned-key and license-signature cases.
   python3 -I tests/varanus-firstboot/state-test.py -v
 """
+import gzip
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -216,6 +218,89 @@ class Keys(unittest.TestCase):
         shutil.copy(src, self.tmp / "vendor-repos/packman/keys/2FB03195DECD49492BD1C17AB1D0D788DB27FD5A.asc")
         with self.assertRaisesRegex(vf.PinError, "is not pinned"):
             vf.pinned_keys("packman", self.tmp)
+
+
+SUSEDATA = """<?xml version="1.0" encoding="UTF-8"?>
+<susedata xmlns="http://linux.duke.edu/metadata/susedata" packages="3">
+  <package pkgid="a" name="nvidia-video-G06" arch="x86_64">
+    <version epoch="0" ver="580.1" rel="1.1" />
+    <eula>Old branch license</eula>
+  </package>
+  <package pkgid="b" name="nvidia-open-driver-G07-signed-kmp-meta" arch="x86_64">
+    <version epoch="0" ver="595.1" rel="1.1" />
+    <eula>           License For Customer Use of NVIDIA Software
+
+IMPORTANT NOTICE &quot;LICENSE&quot;
+</eula>
+  </package>
+  <package pkgid="c" name="nvidia-video-G07" arch="x86_64">
+    <version epoch="0" ver="595.1" rel="1.1" />
+    <eula>Second G07 license</eula>
+  </package>
+</susedata>
+"""
+REPOMD = """<?xml version="1.0" encoding="UTF-8"?>
+<repomd xmlns="http://linux.duke.edu/metadata/repo" xmlns:rpm="http://linux.duke.edu/metadata/rpm">
+  <data type="primary">
+    <location href="repodata/primary.xml.gz" />
+    <checksum type="sha256">0000</checksum>
+  </data>
+  <data type="susedata">
+    <location href="repodata/susedata.xml.gz" />
+    <checksum type="sha256">FF475DB5</checksum>
+  </data>
+</repomd>
+"""
+
+
+class License(unittest.TestCase):
+    """NVIDIA's license text (decisions.md "NVIDIA's license"), from a sample susedata in
+    NVIDIA's format (2026-12-22) and a throwaway signing key."""
+
+    def test_first_g07_license(self):
+        text = vf.parse_license(gzip.compress(SUSEDATA.encode()))
+        self.assertTrue(text.startswith("           License For Customer Use of NVIDIA"))
+        self.assertIn('"LICENSE"', text)
+        self.assertFalse(text.endswith("\n"))
+
+    def test_no_g07_license(self):
+        gz = gzip.compress(SUSEDATA.replace("-G07", "-G08").encode())
+        with self.assertRaises(vf.LicenseError):
+            vf.parse_license(gz)
+
+    def test_not_gzip(self):
+        with self.assertRaises(vf.LicenseError):
+            vf.parse_license(SUSEDATA.encode())
+
+    def test_susedata_location(self):
+        self.assertEqual(vf.susedata_location(REPOMD.encode()),
+                         ("repodata/susedata.xml.gz", "ff475db5"))
+
+    def test_no_susedata(self):
+        with self.assertRaises(vf.LicenseError):
+            vf.susedata_location(REPOMD.replace('"susedata"', '"other"').encode())
+
+    def test_signed_by(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        home = tmp / "gnupg"
+        home.mkdir(mode=0o700)
+        g = ["gpg", "--homedir", str(home), "--batch", "--no-tty", "-q"]
+        subprocess.run(g + ["--passphrase", "", "--quick-gen-key", "test@example.invalid",
+                            "ed25519", "sign", "never"], check=True, capture_output=True)
+        out = subprocess.run(g + ["--with-colons", "--list-keys"], check=True,
+                             capture_output=True, text=True).stdout
+        fpr = next(ln.split(":")[9] for ln in out.splitlines() if ln.startswith("fpr:"))
+        key = tmp / f"{fpr}.asc"
+        key.write_bytes(subprocess.run(g + ["--armor", "--export", fpr], check=True,
+                                       capture_output=True).stdout)
+        doc = REPOMD.encode()
+        sig = subprocess.run(g + ["--armor", "--detach-sign", "-u", fpr], input=doc,
+                             check=True, capture_output=True).stdout
+        self.assertEqual(vf.signed_by(doc, sig, [(fpr, key)]), fpr)
+        self.assertIsNone(vf.signed_by(doc + b" ", sig, [(fpr, key)]), "changed document")
+        nv = vf.pinned_keys("nvidia", REPO / "firstboot")
+        self.assertIsNone(vf.signed_by(doc, sig, nv), "signed by a key that isn't pinned")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,297 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Smoke test of varanus-firstboot's window (add-first-boot-helper task 3.3, design D1, D2)
+with QT_QPA_PLATFORM=offscreen and a fake root helper: --autostart rules, the codecs offer,
+failure texts, the NVIDIA license checkbox, restart and Secure Boot messages. State, admin
+check, license download and the root command are replaced; nothing runs as root.
+Needs PyQt6. In a throwaway Tumbleweed container, from the repo root:
+  docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
+    'zypper -n -q in python313-PyQt6 gpg2 >/dev/null && \
+     QT_QPA_PLATFORM=offscreen python3 -I /w/tests/varanus-firstboot/ui-test.py -v'
+"""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+REPO = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(REPO / "firstboot"))
+import varanus_firstboot as vf  # noqa: E402
+
+from PyQt6.QtWidgets import QApplication  # noqa: E402
+
+_loader = importlib.machinery.SourceFileLoader("fb_window", str(REPO / "firstboot/varanus-firstboot"))
+_spec = importlib.util.spec_from_loader("fb_window", _loader)
+fb = importlib.util.module_from_spec(_spec)
+_loader.exec_module(fb)
+
+APP = QApplication.instance() or QApplication([sys.argv[0]])
+LICENSE = "           License For Customer Use of NVIDIA Software\n\nIMPORTANT NOTICE"
+
+# Fake root helper: records its arguments, prints what FAKE_PLAN says, exits with its code.
+FAKE = r'''
+import json, os, sys
+with open(os.environ["FAKE_ARGS"], "a") as f:
+    f.write(json.dumps(sys.argv[1:]) + "\n")
+plan = json.loads(os.environ["FAKE_PLAN"])
+for line in plan["lines"]:
+    print(line, flush=True)
+sys.exit(plan["code"])
+'''
+
+
+def state(codecs=False, nvidia="none"):
+    return {"codecs": codecs, "nvidia": nvidia}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.fake = self.tmp / "fake-root"
+        self.fake.write_text(FAKE)
+        self.args = self.tmp / "args"
+        self.flag = self.tmp / "enroll-needed"
+        self.next_state = state()
+        self.patch(os.environ, "XDG_CONFIG_HOME", str(self.tmp / "config"))
+        self.patch(os.environ, "FAKE_ARGS", str(self.args))
+        self.plan(0, [":: done"])
+        self.patch(fb, "ROOT_CMD", [sys.executable, "-I", str(self.fake)])
+        self.patch(fb, "is_admin", lambda: True)
+        self.patch(fb, "read_state", lambda: self.next_state)
+        self.patch(fb, "load_license", lambda: LICENSE)
+        self.patch(vf, "ENROLL_FLAG", self.flag)
+
+    def patch(self, obj, name, value):
+        if obj is os.environ:
+            old = os.environ.get(name)
+            os.environ[name] = value
+            self.addCleanup(lambda: os.environ.pop(name, None) if old is None
+                            else os.environ.__setitem__(name, old))
+            return
+        old = getattr(obj, name)
+        setattr(obj, name, value)
+        self.addCleanup(setattr, obj, name, old)
+
+    def plan(self, code, lines):
+        os.environ["FAKE_PLAN"] = json.dumps({"code": code, "lines": lines})
+
+    def window(self, st):
+        w = fb.Window(st)
+        self.addCleanup(w.deleteLater)
+        w.show()
+        return w
+
+    def wait(self, cond, timeout=15):
+        end = time.monotonic() + timeout
+        while not cond():
+            if time.monotonic() > end:
+                self.fail("timed out")
+            APP.processEvents()
+            time.sleep(0.01)
+
+    def run_helper(self, w, button):
+        self.assertTrue(button.isEnabled())
+        button.click()
+        self.assertIsNotNone(w.running)
+        self.assertFalse(w.close_button.isEnabled(), "Close is off while the helper runs")
+        self.wait(lambda: w.running is None)
+
+    def calls(self):
+        if not self.args.exists():
+            return []
+        return [json.loads(ln) for ln in self.args.read_text().splitlines()]
+
+
+class Autostart(Base):
+    def test_not_admin_exits_before_reading_state(self):
+        self.patch(fb, "is_admin", lambda: False)
+        read = []
+        ok, _ = fb.should_open(True, lambda: read.append(1) or state())
+        self.assertFalse(ok)
+        self.assertEqual(read, [])
+
+    def test_not_admin_main_opens_no_window(self):
+        self.patch(fb, "is_admin", lambda: False)
+        before = len(APP.topLevelWidgets())
+        self.assertEqual(fb.main(["--autostart"]), 0)
+        self.assertEqual(len(APP.topLevelWidgets()), before)
+
+    def test_nothing_left(self):
+        for nv in ("none", "old", "set-up"):
+            self.next_state = state(codecs=True, nvidia=nv)
+            self.assertFalse(fb.should_open(True)[0], nv)
+
+    def test_codecs_not_set_up_opens(self):
+        self.next_state = state()
+        self.assertTrue(fb.should_open(True)[0])
+
+    def test_nvidia_left_opens(self):
+        self.next_state = state(codecs=True, nvidia="offer")
+        self.assertTrue(fb.should_open(True)[0])
+
+    def test_app_menu_opens_anyway(self):
+        self.patch(fb, "is_admin", lambda: False)
+        self.next_state = state(codecs=True)
+        self.assertTrue(fb.should_open(False)[0])
+
+    def test_show_at_login_off(self):
+        w = self.window(state())
+        self.assertTrue(w.show_box.isChecked(), "on by default")
+        w.show_box.setChecked(False)
+        self.assertIn("autostart=false", fb.config_path().read_text())
+        self.assertFalse(fb.should_open(True)[0])
+        self.assertTrue(fb.should_open(False)[0], "the app menu still starts it")
+        w.show_box.setChecked(True)
+        self.assertTrue(fb.should_open(True)[0])
+        self.assertEqual(fb.config_path().read_text().count("autostart="), 1)
+
+
+class Codecs(Base):
+    def test_offer_shown(self):
+        w = self.window(state())
+        self.assertFalse(w.codecs_button.isHidden())
+        self.assertTrue(w.codecs_button.isEnabled())
+        self.assertIn("Packman", w.codecs_text.text())
+        self.assertTrue(w.nvidia_box.isHidden(), "no NVIDIA GPU: NVIDIA not mentioned")
+
+    def test_set_up_has_no_button(self):
+        w = self.window(state(codecs=True))
+        self.assertTrue(w.codecs_button.isHidden())
+        self.assertIn("set up", w.codecs_text.text())
+
+    def test_success_with_mirror(self):
+        w = self.window(state())
+        w.mirror.setCurrentIndex(w.mirror.findData("aachen"))
+        self.next_state = state(codecs=True)
+        self.plan(0, [":: Adding Packman Essentials", ":: Codecs are set up"])
+        self.run_helper(w, w.codecs_button)
+        self.assertEqual(self.calls(), [["codecs", "--mirror", "aachen"]])
+        self.assertEqual(w.codecs_status.text(), "Codecs are set up.")
+        self.assertTrue(w.codecs_button.isHidden())
+        self.assertIn(":: Codecs are set up", w.log.toPlainText())
+
+    def test_no_network(self):
+        w = self.window(state())
+        self.plan(vf.EXIT_NETWORK, [":: Reading Packman Essentials",
+                                    "!! couldn't reach ftp.fau.de"])
+        self.run_helper(w, w.codecs_button)
+        text = w.codecs_status.text()
+        self.assertIn("Codecs weren't set up: couldn't reach ftp.fau.de.", text)
+        self.assertIn("network", text)
+        self.assertIn("next login", text)
+        self.assertFalse(w.codecs_button.isHidden(), "the offer stays")
+        self.assertTrue(w.codecs_button.isEnabled())
+        self.assertIn("!! couldn't reach ftp.fau.de", w.log.toPlainText())
+        self.assertTrue(fb.should_open(True)[0], "opens again at the next login")
+
+    def test_auth_canceled(self):
+        w = self.window(state())
+        self.plan(126, ["Error executing command as another user: Request dismissed"])
+        self.run_helper(w, w.codecs_button)
+        self.assertIn("canceled", w.codecs_status.text())
+        self.assertIn("Nothing was changed", w.codecs_status.text())
+        self.assertTrue(w.codecs_button.isEnabled())
+
+    def test_no_reason_line(self):
+        w = self.window(state())
+        self.plan(vf.EXIT_SOLVER, ["Problem: nothing provides libfoo"])
+        self.run_helper(w, w.codecs_button)
+        self.assertIn("dependency problem", w.codecs_status.text())
+
+    def test_helper_missing(self):
+        self.patch(fb, "ROOT_CMD", [str(self.tmp / "no-such-program")])
+        w = self.window(state())
+        self.run_helper(w, w.codecs_button)
+        self.assertIn("couldn't start", w.codecs_status.text())
+        self.assertTrue(w.close_button.isEnabled())
+
+
+class Nvidia(Base):
+    def ready(self, st=None):
+        w = self.window(st or state(codecs=True, nvidia="offer"))
+        self.wait(lambda: w.license_ok or w.license.toPlainText())
+        return w
+
+    def test_button_off_until_accepted(self):
+        w = self.ready()
+        self.assertEqual(w.license.toPlainText(), LICENSE)
+        self.assertTrue(w.accept_box.isEnabled())
+        self.assertFalse(w.accept_box.isChecked())
+        self.assertFalse(w.nvidia_button.isEnabled())
+        w.run_nvidia()  # not even a direct call starts it
+        self.assertIsNone(w.running)
+        self.assertEqual(self.calls(), [])
+        w.accept_box.setChecked(True)
+        self.assertTrue(w.nvidia_button.isEnabled())
+        w.accept_box.setChecked(False)
+        self.assertFalse(w.nvidia_button.isEnabled())
+
+    def test_accepted_passes_flag_restart_only(self):
+        w = self.ready()
+        w.accept_box.setChecked(True)
+        self.next_state = state(codecs=True, nvidia="set-up")
+        self.run_helper(w, w.nvidia_button)
+        self.assertEqual(self.calls(), [["nvidia", "--accept-license"]])
+        text = w.nvidia_status.text()
+        self.assertIn("Restart", text)
+        self.assertNotIn("varanus-secureboot", text)
+        self.assertTrue(w.nvidia_button.isHidden())
+
+    def test_secure_boot_reminder(self):
+        self.flag.touch()
+        w = self.ready()
+        w.accept_box.setChecked(True)
+        self.next_state = state(codecs=True, nvidia="set-up")
+        self.run_helper(w, w.nvidia_button)
+        text = w.nvidia_status.text()
+        self.assertIn("sudo varanus-secureboot", text)
+        self.assertIn("restart", text)
+
+    def test_license_not_loaded(self):
+        def fail():
+            raise vf.LicenseError("couldn't download https://download.nvidia.com/x: offline")
+        self.patch(fb, "load_license", fail)
+        w = self.ready()
+        self.assertFalse(w.license_ok)
+        self.assertIn("couldn't be loaded", w.license.toPlainText())
+        self.assertFalse(w.accept_box.isEnabled())
+        w.accept_box.setChecked(True)
+        self.assertFalse(w.nvidia_button.isEnabled())
+
+    def test_failure_keeps_offer(self):
+        w = self.ready()
+        w.accept_box.setChecked(True)
+        self.next_state = state(codecs=True, nvidia="offer")  # nothing changed
+        self.plan(vf.EXIT_KEY, ["!! a repository is signed by a key Varanus doesn't trust"])
+        self.run_helper(w, w.nvidia_button)
+        text = w.nvidia_status.text()
+        self.assertIn("NVIDIA's driver wasn't installed: a repository is signed", text)
+        self.assertFalse(w.nvidia_button.isHidden())
+
+    def test_old_gpu_explained(self):
+        w = self.window(state(nvidia="old"))
+        self.assertFalse(w.nvidia_box.isHidden())
+        self.assertIn("older than NVIDIA's open driver supports", w.nvidia_text.text())
+        self.assertTrue(w.nvidia_button.isHidden())
+        self.assertTrue(w.license.isHidden())
+
+    def test_close_waits_for_helper(self):
+        w = self.ready()
+        w.accept_box.setChecked(True)
+        self.plan(0, [])
+        w.nvidia_button.click()
+        self.assertFalse(w.close())
+        self.wait(lambda: w.running is None)
+        self.assertTrue(w.close())
+
+
+if __name__ == "__main__":
+    unittest.main()

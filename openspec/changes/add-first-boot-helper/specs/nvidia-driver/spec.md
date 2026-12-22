@@ -13,8 +13,9 @@ that the open G07 kernel module supports. With an older NVIDIA GPU it SHALL say 
 keeps the built-in open driver for it and offer nothing to install. With no NVIDIA GPU it
 SHALL NOT mention NVIDIA.
 Verified by: `tests/varanus-firstboot/state-test.py`, 27 pass on 2026-12-22 (detection with sample
-sysfs trees: no NVIDIA, Pascal, Turing, Ampere, Intel plus NVIDIA, NVIDIA audio only). Not yet:
-the window's texts (task 3.3); real GPUs (task 5.3, hardware).
+sysfs trees: no NVIDIA, Pascal, Turing, Ampere, Intel plus NVIDIA, NVIDIA audio only);
+`tests/varanus-firstboot/ui-test.py`, 21 pass on 2026-12-22 (window texts: no NVIDIA box with no
+GPU, the "older" text and no button for Pascal). Not yet: real GPUs (task 5.3, hardware).
 
 #### Scenario: No NVIDIA GPU
 - **WHEN** the system has only AMD or Intel graphics
@@ -45,8 +46,12 @@ Before the NVIDIA install, the helper SHALL show the text of NVIDIA's license th
 packages carry, and SHALL install NVIDIA's packages only after the user accepted it. Without
 that acceptance it SHALL change nothing.
 Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (without
-`--accept-license` exit 8, no key added; with it, no license question). Not yet: the window's
-license text and checkbox (task 3.3).
+`--accept-license` exit 8, no key added; with it, no license question);
+`tests/varanus-firstboot/ui-test.py`, 21 pass on 2026-12-22 (install button off until the
+license is loaded and the box ticked, then the helper gets `--accept-license`);
+`state-test.py`, 33 pass (license text from NVIDIA's susedata format, repomd signature by the
+pinned key only). The window read the live text (5,723 characters) from NVIDIA's signed repo
+on 2026-12-22.
 
 #### Scenario: License not accepted
 - **WHEN** the user hasn't ticked "I accept NVIDIA's license"

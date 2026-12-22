@@ -3,10 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-sixth session): active change `add-first-boot-helper` (in progress, 9/22
-> tasks; groups 1 and 2.1-2.2, 3.1-3.2 done). Start with 3.3, the PyQt6 window: it now also shows
-> NVIDIA's license text (from NVIDIA's `repodata/susedata.xml.gz`, unprivileged) with an "I accept"
-> checkbox, and runs `root nvidia --accept-license` (decisions.md "NVIDIA's license", user 2026-12-22).
+> Next (2026-12-22, forty-seventh session): active change `add-first-boot-helper` (in progress, 10/22
+> tasks; groups 1, 2.1-2.2, 3.1-3.3 done). Start with 3.4, packaging: `firstboot/varanus-firstboot.spec`
+> and `.changes` (noarch, `:Core`), polkit action `org.varanus.firstboot.setup` (`auth_admin_keep`),
+> app menu `.desktop`, `/etc/xdg/autostart` entry, `%check` for keys and pins, Requires
+> (`python313-PyQt6`, polkit, zypper, rpm, gpg), `tests/varanus-firstboot/install-test.sh`.
+> Then 3.5 (desktop-kde Requires it), 3.6 (user guide).
+> Done 2026-12-22 (forty-seventh session): 3.3. Window `firstboot/varanus-firstboot` (PyQt6):
+> codecs offer with mirror drop-down, NVIDIA license text with "I accept" checkbox, log pane,
+> "Show at login" (`~/.config/varanus-firstboot.conf`), `--autostart` rules, failure and Secure
+> Boot texts. License loader `vf.nvidia_license()` checks repomd.xml's signature against the pinned
+> NVIDIA key and susedata's sha256 (live read: 5,723 chars). `ui-test.py` 21 pass (container with
+> `python313-PyQt6`, run line in its header), `state-test.py` 33 pass, screenshots in
+> `build-out/firstboot-tests/shots/`.
 > Hardware checks wait until all other work is done (user, 2026-12-21): skip every "(hardware)" /
 > "(user action)" boot item.
 > (user action) Task 2.3: OK to push and run `vendor-keys.yml` by hand on GitHub. From 2026-12-31 the

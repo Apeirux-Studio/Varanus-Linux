@@ -3,10 +3,26 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-ninth session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 13/22 tasks; groups 1, 2.1-2.2, 3.1-3.6 done). Start with group 4 (VM runs on an
-> installed system), 4.1 first: `tests/varanus-firstboot/vm-test.sh`, reusing `look_vm.py` and the
-> install disk of an `tests/installer/agama-vm-test.sh` run with the local packages.
+> Next (2026-12-22, fiftieth session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 13/22 tasks; groups 1, 2.1-2.2, 3.1-3.6 done). Task 4.1: run
+> `tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1` (written, lint clean,
+> never run yet), fix what it finds, check every shot in `build-out/vm/firstboot/` by eye.
+> Then rerun the full install (command below) to confirm the dock fix; then 4.2 to 4.4.
+> In progress: 4.1. Install disk kept: `build-out/vm/agama-run/` (Secure Boot on, from
+> `MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/desktop-kde build-out/base"
+> TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`, log
+> `build-out/vm/agama-test-firstboot.out`): 176 pass, 9 fail, all Brave dock clicks. The
+> Varanus Setup window (opened at the first login, codecs offer, no NVIDIA text:
+> `agama-run/boot1-kernel-default-plasma.ppm`) adds a dock icon, so the click hit Steam.
+> Fixed, not rerun: `look_brave_dock` in `tests/installer/look-check.sh` counts running
+> unpinned apps (`look_dock_extra`, KWin script). vm-test.sh drives the window through AT-SPI
+> (`tests/varanus-firstboot/a11y.py`, `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` from a test file in
+> `/etc/xdg/plasma-workspace/env/`), logs in with an SDDM autologin drop-in plus a
+> display-manager restart, raises the polkit dialog with a KWin script and types the
+> password by sendkey: all untried. It serves `build-out/vm/varanus-mirror/` on port 8089
+> (the installed repos point there; the mirror is 2026-12-20's, kernel 7.3.8: don't refresh
+> it while xone has no 7.4 KMP). Earlier `agama-run/` logs moved to
+> `build-out/vm/agama-run-flat-0.2.8-local/`. No VM is running.
 > Done 2026-12-22 (forty-ninth session): 3.6. User guide `docs/user/codecs-and-nvidia.md`;
 > `tests/varanus-firstboot/guide-test.sh` runs every tagged command block of it in the 3.1
 > container setup plus the `varanus-firstboot` RPM (run line in its header): 101 pass, log

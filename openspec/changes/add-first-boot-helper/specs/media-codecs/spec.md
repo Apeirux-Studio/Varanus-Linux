@@ -56,10 +56,15 @@ Verified by: not yet (task 4.1 VM test).
 
 ### Requirement: Switched packages stay on updates
 After the codecs offer, `zypper dup` and `zypper up` SHALL NOT move the switched packages back
-to Tumbleweed's builds, and Packman's key SHALL be kept current by Packman's own key package.
-Verified by: `tests/packman/test.sh` cases e to i (2026-12-22, docs/research/packman.md).
-Not yet: a real Packman key refresh.
+to Tumbleweed's builds, and a refresh SHALL replace the trusted copy of Packman's key with
+the extended copy Packman publishes.
+Verified by: `tests/packman/test.sh` cases e to i and `tests/packman/key-update.sh` with a test
+key (2026-12-22, docs/research/packman.md). Not yet: Packman's own key extension.
 
 #### Scenario: Update after the switch
 - **WHEN** the user runs `zypper dup` after the codecs offer
 - **THEN** no switched package changes vendor
+
+#### Scenario: Packman extends its key
+- **WHEN** Packman publishes its key with a later expiry date and the system refreshes Packman's repo
+- **THEN** the rpm database has the key with the later expiry date, with no key question

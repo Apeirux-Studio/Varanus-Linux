@@ -31,6 +31,10 @@ Tumbleweed behavior relied on, and where it was checked:
 | Packman key `F887…1AFB` (expires 2027-03-31), NVIDIA key `2FB0…FD5A` (never) | same, "Keys" |
 | `openSUSE-repos-Tumbleweed-NVIDIA` adds service `NVIDIA` with no `gpgkey` | same, "Tumbleweed's NVIDIA repo package" |
 | A non-interactive first refresh of a repo with an untrusted key fails | docs/research/brave.md |
+| A refresh replaces a trusted key with the repo's extended copy (same fingerprint), even after it expired | docs/research/packman.md "Key renewal" |
+| `rpmkey-packman` doesn't touch the rpm database and carries an expired copy of the key | same, "rpmkey-packman" |
+| D3's steps switch exactly the 23 codec packages, rerun is a no-op, an extra or existing Packman repo is fine | same, "Design D3's steps" |
+| `supported-gpus.json`: every chip G07 supports is `>= 0x1E02`, every legacy chip `<= 0x1DF6` | same, "NVIDIA GPU detection" |
 
 ## Goals / Non-Goals
 
@@ -48,8 +52,11 @@ Tumbleweed behavior relied on, and where it was checked:
 
 ## Decisions
 
-### D1. A PySide6 Qt Widgets window plus a root helper started with pkexec
-`varanus-firstboot` (Python, Qt Widgets) shows the offers and a log pane. For changes it runs
+Recorded in docs/decisions.md "First-boot helper" (D1, D2, D5, D7), "Packman codecs" (D3)
+and "NVIDIA repo" (D4), 2026-12-22.
+
+### D1. A PyQt6 Qt Widgets window plus a root helper started with pkexec
+`varanus-firstboot` (Python, PyQt6 Qt Widgets) shows the offers and a log pane. For changes it runs
 `pkexec /usr/libexec/varanus-firstboot/root <verb>`, where `<verb>` is `codecs` or `nvidia`
 (plus `--mirror <name>` for codecs, matched against a fixed list). The root helper validates
 its arguments, does all zypper and rpm work, and writes plain progress lines to stdout, which
@@ -57,7 +64,10 @@ the window shows. Its polkit action `org.varanus.firstboot.setup` (own domain st
 the roadmap) is `auth_admin_keep`, so one password covers both offers.
 Alternatives: a D-Bus system service (more code, a daemon for a run-once tool); QML/Kirigami
 (KDE dependency); a terminal script like `varanus-secureboot` (the user chose a window,
-2026-12-22); GTK4 (foreign on Plasma).
+2026-12-22); GTK4 (foreign on Plasma); PySide6 (31 packages, 187 MiB on a KDE install,
+80 MiB of it libclang for shiboken6; PyQt6 is 14 packages, 37 MiB; user chose PyQt6,
+2026-12-22, docs/research/packman.md "PySide6 on a KDE install"); C++ Qt Widgets (nothing
+new to install, but an arch package and the D5 logic written twice).
 
 ### D2. XDG autostart, with the decision to show made by the program
 `/etc/xdg/autostart/varanus-firstboot.desktop` runs `varanus-firstboot --autostart`. In that
@@ -74,12 +84,15 @@ The package ships `codecs`, a list of name globs: the FFmpeg libraries (`libavco
 `libswresample*`, `libswscale*`, with their `-32bit`), `ffmpeg-[0-9]*`, `libfdk-aac*`,
 `libheif*`, `vlc`, `vlc-*`, `libvlc*`. The root helper:
 1. checks the shipped key's fingerprint against the pin, `rpm --import`s it;
-2. adds `packman` (priority 90, autorefresh, gpgcheck on) from the chosen mirror, refreshes it;
+2. adds `packman` (Essentials, priority 90, autorefresh, gpgcheck on) from the chosen mirror,
+   unless alias `packman` already exists (the user's own, kept as it is), and refreshes;
 3. takes installed packages that match `codecs` and that Packman has, and adds
-   `gstreamer-plugins-bad-codecs`, `gstreamer-plugins-ugly-codecs` and `rpmkey-packman`;
+   `gstreamer-plugins-bad-codecs` and `gstreamer-plugins-ugly-codecs`;
 4. runs one `zypper -n install --from packman <all of them>`;
 5. runs `zypper -n install mozilla-openh264 'libgstopenh264.so()(64bit)'` (Tumbleweed and
    `repo-openh264`; same list as `opi codecs`).
+`rpmkey-packman` is left out: it never imports into the rpm database and its key copy
+expired in 2010; zypper's refresh keeps the key current instead (Risks).
 Priority 90 makes later new installs of the same family (a new soname after an FFmpeg bump)
 prefer Packman, so they match the switched libraries. Mirror: the `opi` list (FAU, Aachen,
 Göttingen, Karneval, Aliyun) in a drop-down, FAU first.
@@ -95,13 +108,15 @@ Alternatives (user, 2026-12-22): our own `.repo` file (we would maintain the URL
 (a key question on the first refresh, and `zypper -n` fails on it).
 
 ### D5. "Set up" is read from the system, not stored
-- Codecs: set up when repo alias `packman` exists, `rpmkey-packman` is installed, and no
+- Codecs: set up when repo alias `packman` exists, Packman's key is in the rpm database, and no
   installed package matching `codecs` still has a Tumbleweed vendor while Packman has it
   (from zypper's cache, no root needed). So a codec library pulled in later by some app gets
   the offer again.
 - NVIDIA: applies when sysfs shows a PCI display controller (class `0x03xxxx`) with vendor
-  `0x10de`; supported when its device ID is at least `0x1e00` (Turing and newer; inferred
-  from NVIDIA's ID ranges, checked in task 1.2); set up when `varanus-nvidia` is installed.
+  `0x10de`; supported when its device ID is at least `0x1e00` (Turing and newer; checked
+  against `supported-gpus.json` of G07 620.85.02: every chip without a `legacybranch` is
+  `>= 0x1E02`, every legacy chip `<= 0x1DF6`, docs/research/packman.md "NVIDIA GPU
+  detection"); set up when `varanus-nvidia` is installed.
 No marker file: nothing to get out of sync after a manual `zypper` change.
 
 ### D6. Keys in the vendor-repos layout, inside the helper's package
@@ -116,20 +131,27 @@ ours).
 ### D7. Desktop meta Requires the helper, not varanus-base
 `varanus-desktop-kde` Requires `varanus-firstboot`; a future `varanus-desktop-cosmic` will too.
 `varanus-base` stays installable without Qt.
-Alternative: varanus-base (pulls PySide6 into headless installs).
+Alternative: varanus-base (pulls PyQt6 into headless installs).
 
 ## Risks / Trade-offs
 
 - [Packman lags behind Tumbleweed after an FFmpeg or VLC update] → vendor stickiness holds the
   Packman builds (inferred, docs/research/packman.md); `zypper dup` may report a problem until
   Packman catches up. The user guide says how to wait it out or switch back.
-- [Packman's key expires 2027-03-31] → `rpmkey-packman` updates installed systems; the weekly
-  vendor-keys check fails 90 days ahead (around 2027-01-01), and a refreshed key file in
-  `firstboot/vendor-repos/packman/` fixes new setups.
-- [Device ID heuristic misjudges a GPU] → task 1.2 checks it against NVIDIA's
-  `supported-gpus.json` (from `nvidia-video-G07`); a wrong "too old" only hides the offer, and
-  `zypper install varanus-nvidia` still works by hand.
-- [PySide6 adds 64 MB] → accepted for a window that works on every desktop (user, 2026-12-22).
+- [Packman's key expires 2027-03-31] → when Packman extends it, each system's next refresh
+  takes the new expiry date from Packman's `repomd.xml.key`, even after the old one expired
+  (docs/research/packman.md "Key renewal", with a test key). Until then an expired key only
+  warns at refresh. The weekly vendor-keys check fails 90 days ahead (2026-12-31), and a
+  refreshed key file in `firstboot/vendor-repos/packman/` keeps that check passing; an older
+  file still works for new setups, since their first refresh updates it.
+- [Device ID rule goes stale when a later G07 drops Turing] → it matches NVIDIA's
+  `supported-gpus.json` today; `tests/packman/nvidia-gpus.sh` shows the new threshold when
+  rerun. A wrong "too old" only hides the offer, and `zypper install varanus-nvidia` still
+  works by hand.
+- [PyQt6 adds 14 packages, 37 MiB, `iio-sensor-proxy` among them] → accepted for a window that
+  works on every desktop (user, 2026-12-22).
+- [PyQt6's license is GPL-3.0-only (or commercial), the helper's code MIT] → not checked here;
+  the user's call before the package is published (task 5.1).
 - [Packman's 32-bit FFmpeg pulls a 32-bit samba and systemd chain (case c, 32 new packages)]
   → accepted: Steam's 32-bit codecs need it. Recorded in the research note.
 - [A failed step leaves the repo added but packages not switched] → D5 reads the real state, so
@@ -140,8 +162,9 @@ Alternative: varanus-base (pulls PySide6 into headless installs).
 New package; existing Varanus systems get it with the next `zypper dup` through
 `varanus-desktop-kde`, and the helper opens at their next login if something is left.
 Systems that already added Packman by hand under another alias are seen as not set up; the
-helper adds `packman` next to it. Task 1.4 checks that a duplicate repo doesn't break the
-switch. Rollback: remove `varanus-firstboot`. It leaves repos and packages as they are.
+helper adds `packman` next to it. An existing `packman` alias (as `opi` and the openSUSE wiki
+name it, often full Packman) is kept and used. Both work: docs/research/packman.md "Design
+D3's steps", modes `other-alias` and `same-alias`. Rollback: remove `varanus-firstboot`. It leaves repos and packages as they are.
 
 ## Open Questions
 

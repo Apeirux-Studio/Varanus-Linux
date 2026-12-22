@@ -11,12 +11,12 @@ item of the roadmap's Next up (agreed 2026-12-21).
 ## What Changes
 
 - New package `varanus-firstboot` (noarch, `:Core`): a small Qt 6 window written in Python
-  (PySide6) with a root helper behind polkit. It is desktop-agnostic: XDG autostart, no KDE
+  (PyQt6) with a root helper behind polkit. It is desktop-agnostic: XDG autostart, no KDE
   libraries (decisions.md "Desktop: KDE Plasma first").
 - At login, the helper opens for users who may administer the system, as long as something it
   offers isn't set up yet and the user hasn't turned it off. It is also in the app menu.
 - **Media codecs** (opt-in): adds Packman Essentials, trusting only Packman's key as Varanus
-  pins it, installs `rpmkey-packman` to keep that key current, and switches only the
+  pins it (zypper's refresh picks up the key's later expiry dates by itself), and switches only the
   installed packages that Packman has codec builds of. It also installs openSUSE's OpenH264
   packages from `repo-openh264`, which Varanus already enables. It never runs
   `zypper dup --from packman` (docs/research/packman.md, case b moves non-codec packages).
@@ -49,7 +49,8 @@ item of the roadmap's Next up (agreed 2026-12-21).
 
 - Packages: new `varanus-firstboot` (`:Core`); `varanus-desktop-kde` (`:Core`, new Requires);
   `varanus-nvidia` (`:Kernel`) unchanged but now reachable.
-- New runtime dependencies: `python313-pyside6` (64 MB installed, Tumbleweed), `polkit`,
+- New runtime dependencies: `python313-PyQt6` (14 packages, 37 MiB on a KDE install,
+  Tumbleweed; docs/research/packman.md "PySide6 on a KDE install"), `polkit`,
   `pciutils` or sysfs for GPU detection.
 - Third-party repos on user systems, only when picked: Packman Essentials (a mirror of
   `packman.links2linux.de`) and NVIDIA's `download.nvidia.com/opensuse/tumbleweed`.

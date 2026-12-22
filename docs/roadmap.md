@@ -3,9 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-fourth session): active change `add-first-boot-helper` (planned, 0/22 tasks;
-> start with group 1, the facts to check). Packman test: docs/research/packman.md. Hardware checks wait until
+> Next (2026-12-22, forty-fifth session): active change `add-first-boot-helper` (planned, 5/22 tasks;
+> group 1 done; start with group 2, pinned key files + `tools/vendor-keys-check`). Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
+> Done in group 1: `rpmkey-packman` is useless (expired 2010 key, no rpm import), dropped; zypper's
+> refresh renews the key by itself (`tests/packman/key-update.sh`); `>= 0x1e00` GPU rule verified
+> (`nvidia-gpus.sh`); D3 steps verified incl. existing `packman` alias; window toolkit is PyQt6
+> (PySide6 = 187 MiB, PyQt6 = 37 MiB; user chose PyQt6). Decisions recorded in decisions.md.
+> User to settle: PyQt6 is GPL-3.0-only next to our MIT code (task 5.1).
 > Order agreed 2026-12-21:
 > 1. First-boot helper (Packman / NVIDIA): `openspec/changes/add-first-boot-helper/` (proposed 2026-12-22).
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
@@ -15,7 +20,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
 > release or Factory has upstream's 4ec0b748, `tools/kmp-sync` brings it; then check the KMP
 > on OBS and run `vm-boot-test.sh` with it.
-> Done 2026-12-22 (forty-fourth session): proposed `add-first-boot-helper` (Qt 6 Python window +
+> Done 2026-12-22 (forty-fourth session, earlier): proposed `add-first-boot-helper` (Qt 6 Python window +
 > polkit root helper; Packman Essentials explicit switch list + OpenH264; NVIDIA via Tumbleweed's
 > repo package + pinned key; browsers later). `tests/packman/test.sh` + docs/research/packman.md.
 > Packman's key expires 2027-03-31. Nothing built yet. No VM is running.

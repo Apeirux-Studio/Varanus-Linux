@@ -5,7 +5,9 @@ system's codecs to Packman Essentials, what comes along, and do they stay on Pac
 where should NVIDIA's repo and keys come from?
 
 Run: `docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh`
-(snapshot of 2026-12-22, libzypp 17.38.19).
+(snapshot of 2026-12-22, libzypp 17.38.19). Key renewal ("Key renewal" below):
+`docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/key-update.sh`
+(2026-12-22, libzypp 17.38.19, zypper 1.14.103, rpm 4.20.1).
 
 ## Setup
 
@@ -46,6 +48,74 @@ Keys:
 | Packman (all of `openSUSE_Tumbleweed/`, Essentials too) | `F887 5B88 0D51 8B6B 8C53 0D13 45A1 D067 1ABD 1AFB`, rsa4096 2006 | **2027-03-31** | FAU and GWDG mirrors give the same key; repomd.xml signature good. Packman's `rpmkey-packman` is in Essentials |
 | NVIDIA `https://download.nvidia.com/opensuse/tumbleweed` | `2FB0 3195 DECD 4949 2BD1 C17A B1D0 D788 DB27 FD5A`, rsa4096 2022 | never | openSUSE wiki SDB:NVIDIA_drivers gives the same fingerprint; repomd.xml signature good |
 
+## Design D3's steps
+
+Run: `docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh <MODE>`
+with MODE `d3`, `other-alias` and `same-alias` (2026-12-22). Same setup as above (the 23
+packages plus `python313-docutils`, key checked against the pin). Then design
+add-first-boot-helper D3: add `packman` (Essentials, priority 90) unless the alias exists,
+refresh, take the installed packages matching the `codecs` globs that alias `packman` has, run
+one `zypper -n in --from packman <them> gstreamer-plugins-bad-codecs
+gstreamer-plugins-ugly-codecs`, then `zypper -n in mozilla-openh264 'libgstopenh264.so()(64bit)'`.
+
+| Mode | Before D3 | Step 3 list | Vendor changes | Afterwards |
+|---|---|---|---|---|
+| `d3` | nothing | the 23 | exactly the 23 | docutils Tumbleweed's |
+| `other-alias` | full Packman (GWDG) as `packman-gwdg`, priority 90 | the 23 | exactly the 23 | same |
+| `same-alias` | full Packman (GWDG) as `packman`, priority 90 (kept) | the 23 | exactly the 23 | same |
+
+In every mode:
+
+- 131 new packages, because the container has no GStreamer: GStreamer and its plugins from
+  Tumbleweed, the 32-bit chain from case c, and from Packman 11 packages beyond the 23:
+  `gstreamer-plugins-bad-codecs` and `-ugly-codecs` (`1.28.10-1699.1.pm.1`), `libx264-165`,
+  `libx265-215`, `libvvenc1_14` (each also `-32bit`), `libSvtAv1Enc3`, `libde265-0`, `libfaac0`.
+  A Varanus KDE install already has GStreamer, so it gets fewer new packages there (not measured).
+- `mozilla-openh264` `2.6.0` came from `repo-openh264` (vendor openSUSE). `libgstopenh264.so`
+  is in Tumbleweed's `gstreamer-plugins-bad`, already pulled in by the codecs plugins.
+- Step 4 run again: nothing to do.
+- `zypper dup` and `zypper up` afterwards: no vendor change (only the image's own updates,
+  14 upgrades and `libcurl-mini4` to `libcurl4`).
+- A second Packman repo under another alias caused no problem. Neither did an existing
+  `packman` alias pointing at full Packman: `--from packman` then takes the codec builds from it.
+
+## rpmkey-packman
+
+Read on 2026-12-22 from the FAU mirror's Essentials `noarch/` (both builds there,
+`1.0.0-1699.7.pm.11` and `.pm.53`), unpacked in a Tumbleweed container:
+
+- The two payloads are identical and built 2015-01-08; Packman only re-signs the package
+  (signatures of 2025-03-17 and 2026-08-27).
+- Files: `/usr/lib/rpm/gnupg/packman.gpg` and three `.asc` files, an empty
+  `/usr/lib/rpm/gnupg/pubring.gpg`, and `/etc/yum.repos.d/packman.repo` (a yum file, with
+  broken `file://Sr/lib/...` key paths; zypper doesn't read `yum.repos.d`).
+- Keys it carries: `F887…1AFB` with its 2006 self-signature, **expired 2010-09-21**;
+  `945C…DC43` (rsa2048 2014, expired 2017-05-05); `2A6B…5806` (dsa1024 2007).
+- `%post` copies the keys from `packman.gpg` into the gpg keyring
+  `/usr/lib/rpm/gnupg/pubring.gpg` and into root's `~/.gnupg/pubring.gpg` (copying over it
+  when root has none). It never runs `rpm --import`, so the rpm database (what zypper and rpm
+  trust) is untouched.
+- Requires `gpg`, `mktemp`, `fileutils`, `sh-utils` (all provided on Tumbleweed; `gpg` by `gpg2`).
+
+So `rpmkey-packman` doesn't keep Packman's key current, and installing it adds nothing useful.
+
+## Key renewal
+
+`tests/packman/key-update.sh` signs local repos with test keys and extends a key's expiry with
+a new self-signature (same fingerprint), as Packman does with `F887…1AFB`:
+
+| Case | Refresh | Exit | Trusted copy in the rpm database |
+|---|---|---|---|
+| 1: trusted key valid, repo publishes the extended key | `zypper -n ref -f` | 0 | updated to the new expiry |
+| 2a: trusted key already expired, nothing new published | `zypper -n ref -f` | 0 | unchanged; warning "The gpg key signing file 'repomd.xml' has expired", refresh goes on |
+| 2b: then the repo publishes the extended key | `zypper -n ref -f` | 0 | updated to the new expiry |
+| 3: as 1, metadata changed (new revision) | plain `zypper -n ref` (what autorefresh does) | 0 | updated to the new expiry |
+
+zypper reads `repodata/repomd.xml.key` on every refresh that downloads metadata and replaces
+the trusted copy when it is the same key with newer self-signatures. No key question, no
+`--gpg-auto-import-keys`. Not tested: whether rpm accepts package signatures made by a key
+after that key expired (Packman's packages are signed while it is valid).
+
 ## Tumbleweed's NVIDIA repo package
 
 `openSUSE-repos-Tumbleweed-NVIDIA` (20260423.1a6a0f3-2.3, Oss, from `openSUSE-repos`):
@@ -55,6 +125,48 @@ Its posttrans runs `zypper addservice` and `refresh-services`, and moves a user'
 `/etc/zypp/repos.d/NVIDIA.repo` (the wiki's name) to `.rpmsave`. Requires
 `openSUSE-repos-Tumbleweed`. `Supplements: namespace:modalias(pci:v000010DEd*sv*sd*bc03sc*i*)`
 (any NVIDIA display controller). `openSUSE-build-key` ships no NVIDIA or Packman key.
+
+## NVIDIA GPU detection
+
+Run: `docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/nvidia-gpus.sh`
+(2026-12-22). It reads `supported-gpus.json` from the newest `nvidia-common-G07` in NVIDIA's
+repo (`620.85.02-16.1`; the file is in `nvidia-common-G07`, not `nvidia-video-G07`).
+In that file a chip this driver branch supports has no `legacybranch`; older chips name the
+last branch that supports them.
+
+| Check | Result |
+|---|---|
+| Entries / current-branch entries | 2332 / 843 (299 device IDs) |
+| Current-branch ID range | `0x1E02` (TITAN RTX, Turing) to `0x31C3` (GB300) |
+| Current-branch IDs below `0x1e00` | none |
+| Legacy IDs at or above `0x1e00` | none |
+| Current-branch entries without `kernelopen` | none |
+| Legacy entries with `kernelopen` | 305, all `580.xx`, `0x1340` to `0x1DF6` (Maxwell to Volta) |
+| Newest legacy chip | `0x1DF6` Tesla V100S (`580.xx`) |
+
+So "device ID `>= 0x1e00`" matches the file exactly. `kernelopen` alone doesn't tell support:
+the 580 legacy entries carry it too. The rule holds for as long as G07 keeps Turing. When a
+later branch drops a generation, its chips get a `legacybranch` and the threshold moves;
+rerunning the script shows it.
+
+## PySide6 on a KDE install
+
+Run: `docker run --rm -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/pyside6-plan.sh`
+(2026-12-22). Base: `varanus-desktop-kde-0.4.0-3.1` from `:Core` with Requires only, 1544
+packages. Sizes are the repo's "Installed Size" of the new packages.
+
+| Install on top | New packages | Installed | Brings |
+|---|---|---|---|
+| `python313-pyside6` 6.12.0 | 31 | 187.1 MiB | itself 64.4 MiB; `libclang-cpp23` 79.3 MiB and `libclang13` (for `python313-shiboken6`); 24 Qt 6 modules (3D, Charts, DataVisualization, Pdf, Designer, Bluetooth, Nfc, Sensors, ...); `libassimp6`; `iio-sensor-proxy` (through `qt6-sensors`); `libpcsclite1` |
+| `python313-PyQt6` 6.12.1 | 14 | 36.7 MiB | 10 Qt 6 modules (Bluetooth, Designer, Help, Nfc, RemoteObjects, Sensors, SerialPort, StateMachine, WebSockets), `python313-PyQt6-sip`, `iio-sensor-proxy`, `libpcsclite1`; 3D, Charts, Pdf, WebEngine and others are separate `python313-PyQt6-*` packages |
+| `libQt6Widgets6` (what a C++ Qt Widgets program needs) | 0 | 0 | already there |
+
+- Tumbleweed has no smaller PySide6 package: only `python313-pyside6` and its `-devel`.
+- With PySide6 installed, `from PySide6.QtWidgets import QApplication` works offscreen.
+- License tags: `python313-PyQt6` "GPL-3.0-only OR SUSE-GPL-2.0-with-FLOSS-exception OR NonFree";
+  `python313-pyside6` "(GPL-2.0-only AND ... GPL-3.0-only WITH Qt-GPL-exception-1.0) OR LGPL-3.0-only".
+  What that means for an MIT program that imports them is not checked here.
+- Decision (user, 2026-12-22): the window uses PyQt6 (design add-first-boot-helper D1).
 
 ## Conclusions
 
@@ -69,8 +181,12 @@ Its posttrans runs `zypper addservice` and `refresh-services`, and moves a user'
   package (vendor stickiness) until Packman catches up, which is the usual Packman lag.
 - A new package from Packman's set installed later (a new soname such as `libavcodec63`
   after an ffmpeg bump) comes from whichever repo the solver picks; not tested here.
-- Packman's key expires in about 100 days; `rpmkey-packman` should be installed with the repo
-  so the key stays current (inferred from its name; its scriptlets not read yet).
+- Packman's key expires 2027-03-31. `rpmkey-packman` doesn't help ("rpmkey-packman"): its
+  copy expired in 2010 and it never touches the rpm database. zypper's own refresh takes the
+  extended key from Packman's `repomd.xml.key` ("Key renewal"), so installed systems get the
+  new expiry date with their next refresh after Packman extends the key, even when the trusted
+  copy has already expired. A helper whose shipped key file is out of date still works for the
+  same reason. Inferred: Packman extends this key before it expires, as it has since 2010.
 - NVIDIA's repo through `openSUSE-repos-Tumbleweed-NVIDIA` has no `gpgkey`, so the first
   non-interactive refresh would stop on an unknown key (as Brave's did, docs/research/brave.md);
   the helper must import the pinned key first.
@@ -80,7 +196,10 @@ Its posttrans runs `zypper addservice` and `refresh-services`, and moves a user'
 
 ## Sources
 
-- `tests/packman/test.sh` output, 2026-12-22.
+- `tests/packman/test.sh` and `tests/packman/key-update.sh` output, 2026-12-22.
+- `rpmkey-packman-1.0.0-1699.7.pm.{11,53}.noarch.rpm` from
+  `https://ftp.fau.de/packman/suse/openSUSE_Tumbleweed/Essentials/noarch/` (file list, `%post`,
+  keys).
 - `opi` 5.17.0 `opi/__init__.py` (`add_packman_repo`) and `opi/plugins/packman.py`.
 - `openSUSE-repos-Tumbleweed-NVIDIA` RPM scriptlets and repoindex.
 - openSUSE wiki SDB:NVIDIA_drivers (MediaWiki API, as in docs/research/installer-app-selection.md).

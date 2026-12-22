@@ -320,6 +320,63 @@ Decisions:
 ### Codecs and NVIDIA: first-boot opt-in
 Public OBS forbids patent-encumbered and non-redistributable software, so the ISO
 can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
+How (2026-12-22): the helper is "First-boot helper"; codecs are "Packman codecs"; NVIDIA's
+repo is "NVIDIA repo". Plan: `openspec/changes/add-first-boot-helper/`.
+
+### First-boot helper: a PyQt6 window with a pkexec root helper, opened by XDG autostart (2026-12-22)
+- `varanus-firstboot` (noarch, `:Core`): a Python Qt Widgets window (PyQt6) that lists the
+  offers, with a log pane. For changes it runs `pkexec /usr/libexec/varanus-firstboot/root
+  <verb>` (`codecs [--mirror NAME]`, `nvidia`); the root side checks its arguments against
+  fixed lists and works out the rest itself. Polkit action `org.varanus.firstboot.setup`,
+  `auth_admin_keep`.
+- Trigger: `/etc/xdg/autostart/varanus-firstboot.desktop` runs it with `--autostart`; it exits
+  with no window when the user isn't in `wheel`, turned "Show at login" off, or nothing is
+  left to set up. Also in the app menu.
+- "Set up" is read from the system each time (repos, rpm keys, vendors, sysfs), no marker file.
+- `varanus-desktop-kde` Requires it, not `varanus-base`.
+Reason: one window that works on any freedesktop session without KDE libraries; the user chose
+a window over a terminal script (2026-12-22) and PyQt6 over PySide6 after measuring them on a
+Varanus KDE install: PySide6 adds 31 packages, 187 MiB (80 MiB libclang), PyQt6 14 packages,
+37 MiB (docs/research/packman.md "PySide6 on a KDE install").
+Alternatives considered: PySide6; C++ Qt Widgets (nothing new to install, but an arch package
+and the setup logic twice); QML/Kirigami (KDE dependency); GTK4 (foreign on Plasma); a
+terminal script like `varanus-secureboot`; a D-Bus system service (a daemon for a run-once
+tool); a systemd user unit instead of XDG autostart (hidden from the desktops' autostart
+settings). Open: PyQt6's GPL-3.0-only license next to our MIT code, for the user before the
+first publish (design Risks, task 5.1).
+
+### Packman codecs: Essentials, an explicit switch list in one transaction (2026-12-22)
+- Packman Essentials only (not full Packman), alias `packman`, priority 90, from a mirror the
+  user picks (FAU first). An existing `packman` alias is the user's and is kept.
+- Packman's key is pinned by fingerprint (`F887…1AFB`) and imported before the repo is added.
+  `rpmkey-packman` is not installed: its copy of the key expired in 2010 and it never touches
+  the rpm database. zypper's own refresh takes the key's later expiry dates from Packman's
+  `repomd.xml.key`, even after the trusted copy expired (docs/research/packman.md
+  "rpmkey-packman", "Key renewal").
+- One `zypper install --from packman` of the installed packages matching a shipped list of
+  codec name globs (FFmpeg libraries, `ffmpeg`, `libfdk-aac`, `libheif`, VLC) that Packman has,
+  plus `gstreamer-plugins-{bad,ugly}-codecs`; then `mozilla-openh264` from `repo-openh264`.
+  Never `zypper dup --from packman`.
+Reason: the explicit list moves exactly the codec packages; `dup --from packman` (what `opi
+codecs` runs) also moves non-codec packages Essentials carries; libraries and programs must
+switch together; switched packages stay Packman's on `dup` and `up` (docs/research/packman.md
+cases a to i, "Design D3's steps").
+Alternatives considered: `zypper dup --from packman --allow-vendor-change` (as `opi`); full
+Packman (more update conflicts; user, 2026-12-22); OpenH264 only; `rpmkey-packman` for key
+updates.
+
+### NVIDIA repo: Tumbleweed's openSUSE-repos-Tumbleweed-NVIDIA plus our pinned key (2026-12-22)
+The root helper imports NVIDIA's key after checking it against our pin (`2FB0…FD5A`), installs
+`openSUSE-repos-Tumbleweed-NVIDIA` from Tumbleweed (its posttrans adds the `NVIDIA` zypp
+service), refreshes, then installs `varanus-nvidia`. Offered only for an NVIDIA display
+controller with device ID `>= 0x1e00` (Turing and newer, what G07 supports per NVIDIA's
+`supported-gpus.json`; docs/research/packman.md "NVIDIA GPU detection"); older GPUs get an
+explanation. Unlike "Vendor repos", Varanus ships no `.repo` file for it, so the weekly key
+check compares only keys and signatures here.
+Reason: Tumbleweed maintains the repo URL; the service's repo has no `gpgkey`, so without the
+pinned key a non-interactive first refresh stops on an unknown key (docs/research/brave.md).
+Alternatives considered (user, 2026-12-22): our own `.repo` file (we would maintain the URL);
+no pin (a key question, and `zypper -n` fails on it).
 
 ### Browser: Brave preinstalled from Brave's RPM repo; others offered at first boot (2026-12-12)
 - Brave (`brave-browser`) is preinstalled from Brave's own repo

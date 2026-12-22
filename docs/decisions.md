@@ -754,6 +754,10 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
   NVIDIA/open-gpu-kernel-modules#1540; CachyOS carries the same patch). While a package has
   such a patch, `tools/kmp-sync` opens a pull request for a new version instead of pushing it.
   Alternative: wait for Factory (nothing to maintain, but a gaming distro ships the freeze).
+  A build failure against a newer kernel-cachyos is not patched (user, 2026-12-22): xone
+  0.5.8 doesn't build on 7.4 (`snd_card_free_on_error()` removed; fixed upstream in
+  dlundqvist/xone 4ec0b748, no release yet), so 7.4 has no xone module until a release
+  reaches Factory. Alternative: carry 4ec0b748 (applies to 0.5.8 with no fuzz).
 - Which package requires the KMPs: see "KMP install" (2026-12-10).
 
 Reason: least packaging work, no vendor or repo-priority questions, and module versions that

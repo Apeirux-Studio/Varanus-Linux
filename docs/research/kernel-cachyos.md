@@ -433,4 +433,24 @@ G07 KMP). Two changes on top:
   built, chosen with `drm.panic_screen=qr_code`; with no URL it holds the log itself). The dry
   run had turned the QR code off; matching Tumbleweed is closer to both configs.
 `prep-check.sh`: PASS (good signature from the new key, `7.4.0-0-cachyos`, 8 patches, overlay
-applied). Not compiled yet, neither the kernel nor the KMPs against 7.4: watch the OBS build.
+applied).
+
+OBS (2026-12-21/22): kernel-cachyos 7.4.0.1-1.1, nvidia-open-driver-G07-signed
+620.85.02_k7.4.0_1-3.2 and xpadneo 0.10.5_k7.4.0_1-2.11 built and published; varanus-nvidia
+succeeded. **xone failed**: `driver/headset.c:404: implicit declaration of function
+'snd_card_free_on_error'` (Linux 7.4 removed it). Fixed upstream in dlundqvist/xone 4ec0b748
+(PR #236, merged 2026-11-28, 4 commits after v0.5.8, no release yet); Factory ships plain
+0.5.8. User choice 2026-12-22: no patch, wait for the release (decisions.md "KMPs for
+kernel-cachyos"). The 7.3.10 xone build (0.5.8_k7.3.10_1-2.10) stays published. Not tested:
+what zypper does with that KMP on a system moving to 7.4 (inferred: its ksym Requires keep
+the 7.3.10 kernel installed, and the module exists only there).
+
+Tests, with the RPMs from the public mirror (`download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Kernel/x86_64_v3/x86_64/`)
+in `build-out/obs-kernel-7.4.0` and `build-out/obs-kmp-7.4.0` (NVIDIA and xpadneo only):
+
+| Test | Result |
+| --- | --- |
+| `signing-check.sh` | 0 fails: 6626 modules signed by the OBS cert and `.ko.zst`, vmlinuz verifies |
+| `RPMS=build-out/obs-kernel-7.4.0 KMPS=build-out/obs-kmp-7.4.0 vm-boot-test.sh` | 0 fails: lockdown none, BORE 7.0.4, SELinux, NVIDIA ENODEV, xpadneo loads |
+| same with `SECUREBOOT=1` | 0 fails: cert enrolled in MOK, lockdown integrity, NVIDIA ENODEV, xpadneo loads |
+| `usr/lib/modules/7.4.0-1-cachyos/config` | `DRM_PANIC_SCREEN="kmsg"`, `QR_CODE=y`, `QR_CODE_URL=""` |

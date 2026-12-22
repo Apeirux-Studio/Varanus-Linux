@@ -3,27 +3,32 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-21, forty-second session): no active OpenSpec change. Hardware checks wait until
+> Next (2026-12-22, forty-third session): no active OpenSpec change. Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
 > Order agreed 2026-12-21:
-> 1. kernel-cachyos 7.4.0-1: 7.3.10-1 is published and passed the VM boot test. Take the 7.4.0
->    PR the daily Action opens (or `tools/kernel-bump`), apply the two changes in
->    docs/research/kernel-cachyos.md "7.4.0-1 dry run" (refreshed 0005, panic QR code off),
->    `prep-check.sh`, then push (user OK; a new series can fail at compile time, so watch the
->    OBS build and the KMPs), then `vm-boot-test.sh` both ways. Then MOK enrollment docs.
-> 2. First-boot helper (Packman / NVIDIA).
-> 3. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
+> 1. First-boot helper (Packman / NVIDIA).
+> 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
-> 4. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
+> 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
 >    drop-in (item 6); `:Optimized`; Later items.
+> Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
+> release or Factory has upstream's 4ec0b748, `tools/kmp-sync` brings it; then check the KMP
+> on OBS and run `vm-boot-test.sh` with it.
+> Done 2026-12-22 (forty-third session): kernel-cachyos 7.4.0-1 (new series, bumped by hand: the
+> daily Action saw the 7.3.10 PR still open; commit bb3dd27, pushed). Refreshed 0005 from
+> kernel-source 8eabb2d4346d, panic screen as Tumbleweed (`kmsg`, QR code built in with no URL).
+> OBS published 7.4.0.1-1.1 and the NVIDIA and xpadneo KMPs; xone failed (above).
+> `signing-check.sh` 0 fails; `vm-boot-test.sh` with NVIDIA + xpadneo passes with Secure Boot
+> off and on (docs/research/kernel-cachyos.md "7.4.0-1 bump"). MOK enrollment docs: new
+> `docs/user/secure-boot.md`, the first user guide. Claude's own commits (handoff) carry the
+> Co-Authored-By trailer; `/commit-msg` headers don't (that skill's rule). No VM is running.
 > Done 2026-12-21 (forty-second session): CachyOS's new signing key checked against Arch's
 > keyring and added (user OK); kernel-cachyos 7.3.10-1 with BORE 7.0.4 and
 > `CONFIG_DEFAULT_HOSTNAME="(none)"`, `prep-check.sh` PASS; `fix-dma-mapping-freeze.patch` in the
 > NVIDIA KMP (user OK, drop it once Factory or NVIDIA has the fix); `tools/kmp-sync` asks for
 > review on a new version while we carry a patch. OBS published 7.3.10.1-1.1 and all KMPs;
 > signing check 0 fails; VM boot test with the KMPs passes with Secure Boot off and on
-> (docs/research/kernel-cachyos.md "7.3.10-1 bump"). Commits 6f36842, a496149, 28e3050 lack the
-> Co-Authored-By trailer by mistake; keep adding it. No VM is running.
+> (docs/research/kernel-cachyos.md "7.3.10-1 bump").
 > Done 2026-12-21 (forty-first session): add-flat-boot-menu 3.1 to 5.1, change archived (5.2
 > hardware "not yet"). `:Core` 0.2.8-1.1, ISO Build6.2 (`build-out/vm/varanus-iso/6.2/`): full
 > install with Secure Boot on 190 pass, 0 fail. With the local 0.2.8 before that:
@@ -531,7 +536,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] BORE scheduler (decisions.md "kernel-cachyos scheduler", 2026-12-07): `7.3.7.2-4.1`
       builds on OBS and passes both VM test modes with `kernel.sched_bore = 1`
 - [ ] Boot test on hardware; sdboot / grub2-bls images
-- [ ] MOK enrollment docs
+- [x] MOK enrollment docs: docs/user/secure-boot.md (2026-12-22)
 - [x] Firmware on Varanus: `varanus-base` 0.4.0 Requires the desktop firmware set,
       `sof-firmware` and CPU microcode (decisions.md "Firmware"; docs/research/firmware.md).
       Local build + `tests/varanus-base/install-test.sh` pass (2026-12-07)

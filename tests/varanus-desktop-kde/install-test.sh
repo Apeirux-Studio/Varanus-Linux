@@ -3,7 +3,7 @@
 # Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
 # image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
 # Run from the repo root after tools/local-build for settings, secureboot, base, cpu-check,
-# needs-x86-64-v3-cpu, branding, desktop-kde and the look's parts (klassy,
+# needs-x86-64-v3-cpu, branding, firstboot, desktop-kde and the look's parts (klassy,
 # plasma-panel-colorizer, beautyline-icon-theme, plasma-theme):
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
@@ -38,6 +38,7 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/plasma-panel-colorizer/plasma-panel-colorizer-[0-9]*.x86_64.rpm \
   /rpms/beautyline-icon-theme/beautyline-icon-theme-[0-9]*.noarch.rpm \
   /rpms/plasma-theme/varanus-plasma-theme-[0-9]*.noarch.rpm \
+  /rpms/firstboot/varanus-firstboot-[0-9]*.noarch.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
 
@@ -54,6 +55,10 @@ for p in gvfs gvfs-backends gvfs-fuse xdg-desktop-portal-gtk gtk3-metatheme-bree
   check "installed: $p" quiet rpm -q "$p"
 done
 check "no varanus-gaming" not quiet rpm -q varanus-gaming
+# First-boot helper (decisions.md "First-boot helper"), with the PyQt6 it runs on.
+check "installed: varanus-firstboot" quiet rpm -q varanus-firstboot
+check "varanus-firstboot's window starts (--help)" \
+  quiet env QT_QPA_PLATFORM=offscreen varanus-firstboot --help
 # Plasma links the client library libpackagekitqt6-2; only the daemon and backends must be absent.
 check "no PackageKit daemon or backend" not grep -qE '^PackageKit|packagekit-backend|backend-packagekit' <<<"$(pkgs)"
 # The image itself has patterns installed; the hwcaps one comes from zypp on a v3 CPU.

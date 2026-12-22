@@ -11,7 +11,7 @@
 %define lnf_id io.github.nwyfre.varanus.desktop
 %define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.4.0
+Version:        0.5.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -79,6 +79,9 @@ BuildRequires:  varanus-wallpapers
 #   removing it keeps the rest of the look; Plasma falls back to Breeze for those two
 #   (docs/decisions.md "Desktop look"). Built for x86-64-v3, so it comes through the CPU
 #   marker (docs/decisions.md "CPU check").
+# - varanus-firstboot: offers Packman's codecs and NVIDIA's driver at first login. Here, not
+#   in varanus-base, so installs without a desktop get no Qt (docs/decisions.md "First-boot
+#   helper").
 Requires:       (klassy if varanus-needs-x86-64-v3-cpu)
 Requires:       (libmbim if ModemManager)
 Requires:       (plasma6-nm if NetworkManager)
@@ -164,6 +167,7 @@ Requires:       urw-base35-fonts-D050000L
 Requires:       varanus-base
 Requires:       varanus-desktop-kde-look = %{version}
 Requires:       varanus-desktop-kde-settings = %{version}
+Requires:       varanus-firstboot
 Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       vlc
 Requires:       xdg-desktop-portal-gtk
@@ -181,7 +185,8 @@ varanus-base, since Varanus ignores Recommends and installs no patterns:
   RPM packages and repositories
 - Network, volume, Bluetooth, disk and Thunderbolt settings, and OpenVPN
 - What GTK apps expect: gvfs, the GTK portal, Breeze GTK themes, fonts
-- GStreamer plugins for open media formats
+- GStreamer plugins for open media formats, and Varanus Setup, which offers
+  the codecs Varanus can't ship and NVIDIA's driver at first login
 - GeoClue for apps that use a location, off until the user turns it on
 - The Varanus look (varanus-desktop-kde-look) and its app style and title
   bars, Klassy

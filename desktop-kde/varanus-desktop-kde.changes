@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Tue Dec 22 16:45:26 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.5.0
+- Requires varanus-firstboot (Varanus Setup): at first login it
+  offers media codecs from Packman and, for a supported NVIDIA
+  GPU, NVIDIA's driver
+
+-------------------------------------------------------------------
 Sat Dec 19 19:11:30 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.4.0

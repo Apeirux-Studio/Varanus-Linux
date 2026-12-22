@@ -21,8 +21,25 @@
 - [x] 3.3 Window `firstboot/varanus-firstboot` (PyQt6 Qt Widgets, D1, D2): the offers that apply, the mirror drop-down, NVIDIA's license text (from NVIDIA's `susedata.xml.gz`) with an "I accept NVIDIA's license" checkbox that enables the NVIDIA button, a log pane, "Show at login", restart and Secure Boot messages (`specs/nvidia-driver` "Secure Boot key reminder"), `--autostart` rules (not in `wheel`, turned off, nothing left). Smoke test in `tests/varanus-firstboot/ui-test.py` with `QT_QPA_PLATFORM=offscreen` and a fake root helper: autostart exits for a non-`wheel` user and when nothing is left, shows the codecs offer when not set up, shows the failure text and keeps the offer when the fake helper exits with "no network", the NVIDIA button is off until the license box is ticked and the fake helper then gets `--accept-license`. Verify the test passes. (Done: `ui-test.py` 21 pass in a
   Tumbleweed container with `python313-PyQt6`; `state-test.py` 33 pass with the license cases;
   screenshots `build-out/firstboot-tests/shots/`, checked by eye.)
-- [ ] 3.4 Packaging: `firstboot/varanus-firstboot.spec` and `.changes` (noarch, `:Core`), polkit action `org.varanus.firstboot.setup` (`auth_admin_keep`), app menu `.desktop`, `/etc/xdg/autostart` entry, `%check` that keys and pins match, Requires for everything it runs (`python313-PyQt6`, polkit, zypper, rpm, gpg). New `tests/varanus-firstboot/install-test.sh` (as `tests/varanus-nvidia/install-test.sh`): installs with Recommends off, `pkaction --action-id org.varanus.firstboot.setup` shows `auth_admin_keep`, `desktop-file-validate` clean, `%check` fails with one key file removed. Verify `tools/local-build firstboot` builds, rpmlint is clean, and the install test passes; add the README layout row
-- [ ] 3.5 `varanus-desktop-kde` Requires `varanus-firstboot` (D7); bump and `.changes`. Verify `tools/local-build desktop-kde` builds and `tests/varanus-desktop-kde/install-test.sh` passes with `build-out/firstboot` as an extra repo; run `tools/recommends-drift --local` and verify review=0
+- [x] 3.4 Packaging: `firstboot/varanus-firstboot.spec` and `.changes` (noarch, `:Core`), polkit action `org.varanus.firstboot.setup` (`auth_admin_keep`), app menu `.desktop`, `/etc/xdg/autostart` entry, `%check` that keys and pins match, Requires for everything it runs (`python313-PyQt6`, polkit, zypper, rpm, gpg). New `tests/varanus-firstboot/install-test.sh` (as `tests/varanus-nvidia/install-test.sh`): installs with Recommends off, `pkaction --action-id org.varanus.firstboot.setup` shows `auth_admin_keep`, `desktop-file-validate` clean, `%check` fails with one key file removed. Verify `tools/local-build firstboot` builds, rpmlint is clean, and the install test passes; add the README layout row
+  (Done: `tools/local-build firstboot` builds; `install-test.sh` 27 pass, log
+  `build-out/firstboot-tests/install-test.log`; `ui-test.py` 21 and `state-test.py` 33 still
+  pass. Requires `python3-PyQt6` and `python3-base`, the primary Python's provides of
+  `python313-*`, so PyQt6 and `/usr/bin/python3` stay in step; `pkexec` by name, since
+  `run0-wrappers` also has a `/usr/bin/pkexec`. rpmlint: one error left,
+  `polkit-untracked-privilege` (badness 10, threshold 999, so OBS builds it). openSUSE's
+  rpmlint blocks filtering it, and only SUSE's polkit-default-privs list can track it.
+  `invalid-desktopfile` was the build root lacking glib for rpmlint-mini's validator, fixed by
+  `BuildRequires: desktop-file-utils`.)
+- [x] 3.5 `varanus-desktop-kde` Requires `varanus-firstboot` (D7); bump and `.changes`. Verify `tools/local-build desktop-kde` builds and `tests/varanus-desktop-kde/install-test.sh` passes with `build-out/firstboot` as an extra repo; run `tools/recommends-drift --local` and verify review=0
+  (Done: 0.5.0, theme metadata versions with it; built with `-- --repository
+  /work/build-out/branding`, rpmlint clean; install test 152 pass, log
+  `build-out/desktop-kde-test-0.5.0.out`. Drift: no Varanus solve works while xone has no
+  7.4 KMP, so the 7.3.10 kernel and KMPs went in as `--local` too
+  (`build-out/obs-kernel-7.3.10`, `obs-kmp-7.3.10`). review=1 with and without the two
+  local builds, same digest `45c22358a49c97c6`: `snapper-bash-completion` (new in
+  Tumbleweed, Supplements snapper and bash-completion), not from this change; left for the
+  user.)
 - [ ] 3.6 User guide `docs/user/codecs-and-nvidia.md`: what each offer does, how to run it again, the commands to do it by hand, how to switch back from Packman and remove NVIDIA's driver, what to do when `zypper dup` reports a Packman problem. Verify every command in it runs in the 3.1 container (switch back included) and `tools/check docs/` passes
 
 ## 4. VM runs on an installed system

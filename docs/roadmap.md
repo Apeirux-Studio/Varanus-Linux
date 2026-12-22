@@ -3,12 +3,30 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-seventh session): active change `add-first-boot-helper` (in progress, 10/22
-> tasks; groups 1, 2.1-2.2, 3.1-3.3 done). Start with 3.4, packaging: `firstboot/varanus-firstboot.spec`
-> and `.changes` (noarch, `:Core`), polkit action `org.varanus.firstboot.setup` (`auth_admin_keep`),
-> app menu `.desktop`, `/etc/xdg/autostart` entry, `%check` for keys and pins, Requires
-> (`python313-PyQt6`, polkit, zypper, rpm, gpg), `tests/varanus-firstboot/install-test.sh`.
-> Then 3.5 (desktop-kde Requires it), 3.6 (user guide).
+> Next (2026-12-22, forty-eighth session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 12/22 tasks; groups 1, 2.1-2.2, 3.1-3.5 done). Start with 3.6, the user guide
+> `docs/user/codecs-and-nvidia.md`: every command in it run in the 3.1 container
+> (`tests/varanus-firstboot/root-test.sh` setup), switch back from Packman included. Then group 4
+> (VM runs on an installed system).
+> (user action) New Tumbleweed drift: `snapper-bash-completion` (Supplements snapper and
+> bash-completion) needs a decision; the baseline's convention would be
+> `Requires: (snapper-bash-completion if snapper)` in `varanus-base` with a bump. Not from this
+> change (same drift digest with and without its builds).
+> Drift runs: no Varanus solve works while xone has no 7.4 KMP (`varanus-gaming` needs it). Until
+> then add `--local build-out/obs-kernel-7.3.10 --local build-out/obs-kmp-7.3.10`; the weekly CI
+> run fails the same way.
+> Done 2026-12-22 (forty-eighth session): 3.4 and 3.5. `firstboot/varanus-firstboot.spec` 0.1.0
+> (noarch): polkit action (`auth_admin_keep` for active sessions, `no` otherwise), menu and
+> `/etc/xdg/autostart` entries, `%check` runs `vf.pinned_keys()` on the shipped keys and
+> `desktop-file-validate`. Requires `python3-PyQt6`/`python3-base` (primary Python's provides),
+> `pkexec` by name (`run0-wrappers` also has `/usr/bin/pkexec`). rpmlint: only
+> `polkit-untracked-privilege` (badness 10 < 999; openSUSE blocks filtering it). rpmlint-mini's
+> validator needs glib in the build root, hence `BuildRequires: desktop-file-utils`. The window
+> and root helper set `sys.dont_write_bytecode` (root would leave an unowned `__pycache__`).
+> `tests/varanus-firstboot/install-test.sh` 27 pass (pkaction on a private system bus; the spec's
+> `%check` from `rpmspec -P` fails with a key removed or an unpinned key added).
+> `varanus-desktop-kde` 0.5.0 Requires it: build `tools/local-build desktop-kde -- --repository
+> /work/build-out/branding`, install test 152 pass. Nothing pushed to OBS. No VM is running.
 > Done 2026-12-22 (forty-seventh session): 3.3. Window `firstboot/varanus-firstboot` (PyQt6):
 > codecs offer with mirror drop-down, NVIDIA license text with "I accept" checkbox, log pane,
 > "Show at login" (`~/.config/varanus-firstboot.conf`), `--autostart` rules, failure and Secure

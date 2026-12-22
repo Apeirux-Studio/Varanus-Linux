@@ -3,10 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-third session): no active OpenSpec change. Hardware checks wait until
+> Next (2026-12-22, forty-fourth session): active change `add-first-boot-helper` (planned, 0/22 tasks;
+> start with group 1, the facts to check). Packman test: docs/research/packman.md. Hardware checks wait until
 > all other work is done (user, 2026-12-21): skip every "(hardware)" / "(user action)" boot item.
 > Order agreed 2026-12-21:
-> 1. First-boot helper (Packman / NVIDIA).
+> 1. First-boot helper (Packman / NVIDIA): `openspec/changes/add-first-boot-helper/` (proposed 2026-12-22).
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
 > 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
@@ -14,6 +15,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
 > release or Factory has upstream's 4ec0b748, `tools/kmp-sync` brings it; then check the KMP
 > on OBS and run `vm-boot-test.sh` with it.
+> Done 2026-12-22 (forty-fourth session): proposed `add-first-boot-helper` (Qt 6 Python window +
+> polkit root helper; Packman Essentials explicit switch list + OpenH264; NVIDIA via Tumbleweed's
+> repo package + pinned key; browsers later). `tests/packman/test.sh` + docs/research/packman.md.
+> Packman's key expires 2027-03-31. Nothing built yet. No VM is running.
 > Done 2026-12-22 (forty-third session): kernel-cachyos 7.4.0-1 (new series, bumped by hand: the
 > daily Action saw the 7.3.10 PR still open; commit bb3dd27, pushed). Refreshed 0005 from
 > kernel-source 8eabb2d4346d, panic screen as Tumbleweed (`kmsg`, QR code built in with no URL).
@@ -788,7 +793,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Flat GRUB menu on installed systems, recovery entries with `nomodeset`: varanus-installer
       0.2.8, ISO Build6.2 (2026-12-21; `openspec/changes/archive/2026-12-21-add-flat-boot-menu/`;
       docs/research/boot-default.md "Flat menu on installed systems"). Real hardware: not yet
-- [ ] First-boot helper (Packman / NVIDIA opt-in)
+- [ ] First-boot helper (Packman / NVIDIA opt-in): `openspec/changes/add-first-boot-helper/`
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 
 ## Later

@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: MIT
-# Catch vendor key and .repo changes before they break installs from the ISO
-# (openspec/changes/add-brave design.md D8). Weekly: tools/vendor-keys-check compares each
-# folder in installer/vendor-repos/ with what its vendor publishes: who signs the repo, the
-# vendor's key file, the vendor's .repo file, and shipped keys expiring within 90 days.
+# Catch vendor key and .repo changes before they break installs from the ISO or the
+# first-boot helper (add-brave design D8, add-first-boot-helper design D6). Weekly:
+# tools/vendor-keys-check compares each folder in installer/vendor-repos/ and
+# firstboot/vendor-repos/ with what its vendor publishes: who signs the repo, the vendor's
+# key file, the vendor's .repo file where it publishes one, and shipped keys expiring within
+# 90 days.
 # - A finding: open the "Vendor keys" issue, or update its body when the findings changed.
 # - Nothing left: close the issue.
 # Idempotent: with no change upstream, it does nothing. The fix for a finding: new key file
-# and pin (or .repo copy), a varanus-installer bump, an ISO rebuild.
+# and pin (or .repo copy), then a varanus-installer bump and an ISO rebuild, or a
+# varanus-firstboot bump.
 
 name: Vendor keys
 

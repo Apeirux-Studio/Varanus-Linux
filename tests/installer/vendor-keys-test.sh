@@ -1,15 +1,19 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Test tools/vendor-keys-check (add-brave task 3.7) against the live vendor servers:
-# it passes on installer/vendor-repos/ as shipped, and fails, naming the problem, on a copy
-# with the expiry window moved past a shipped key's expiry, with a shipped key file removed,
-# and with a changed line in the .repo copy. Needs gpg and network.
+# Test tools/vendor-keys-check (add-brave task 3.7, add-first-boot-helper task 2.2) against
+# the live vendor servers: it passes on installer/vendor-repos/ and firstboot/vendor-repos/
+# as shipped, and fails, naming the problem, with the expiry window moved past a shipped
+# key's expiry, with a shipped key file removed (Brave's, NVIDIA's), and with a changed line
+# in the .repo copy. Needs gpg and network.
+# Packman's key expires 2027-03-31: from 2026-12-31 on, the first case fails until Packman
+# extends the key and firstboot/vendor-repos/packman/ has the refreshed key file.
 #   tests/installer/vendor-keys-test.sh
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 tool="$repo/tools/vendor-keys-check"
 src="$repo/installer/vendor-repos"
+fbsrc="$repo/firstboot/vendor-repos"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 pass=0 fail=0
@@ -35,7 +39,14 @@ run() {
 
 fresh() { rm -rf "$work/v"; cp -R "$src" "$work/v"; }
 
-run "shipped folder passes" 0 '^ok brave-browser$'
+run "shipped folders pass: brave-browser" 0 '^ok brave-browser$'
+run "shipped folders pass: packman" 0 '^ok packman$'
+run "shipped folders pass: nvidia" 0 '^ok nvidia$'
+
+# Packman's F887...1AFB expires 2027-03-31, within 120 days of 2026-12-22.
+run "120-day window names Packman's key" 1 \
+  'FAIL packman: shipped key F8875B880D518B6B8C530D1345A1D0671ABD1AFB expires 2027-03-31' \
+  --days 120
 
 # DBF1...8257 expires 2032-12-24; 3000 days from 2026-12 reach past it.
 run "90-day window moved past a key's expiry" 1 \
@@ -57,6 +68,19 @@ sed -i 's/^enabled=1$/enabled=0/' "$work/v/brave-browser/brave-browser.repo"
 run "changed line in the .repo copy" 1 \
   'published https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo differs' \
   --dir "$work/v"
+
+rm -rf "$work/fb"
+cp -R "$fbsrc" "$work/fb"
+rm "$work/fb/nvidia/keys/2FB03195DECD49492BD1C17AB1D0D788DB27FD5A.asc"
+run "NVIDIA key file removed: vendor key not shipped" 1 \
+  "repomd.xml.key has key 2FB03195DECD49492BD1C17AB1D0D788DB27FD5A, which we don't ship" \
+  --dir "$work/fb"
+run "NVIDIA key file removed: repo signed by an unshipped key" 1 \
+  "FAIL nvidia: repomd.xml is signed by key B1D0D788DB27FD5A, which we don't ship" \
+  --dir "$work/fb"
+run "NVIDIA key file removed: pin without a key file" 1 \
+  'FAIL nvidia: pinned key 2FB03195DECD49492BD1C17AB1D0D788DB27FD5A has no key file' \
+  --dir "$work/fb"
 
 fresh
 mkdir "$work/v/unknown-vendor"

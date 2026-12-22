@@ -10,8 +10,10 @@ Varanus ships. This SHALL cover the keys the ISO carries and the keys the first-
 ships (Packman, NVIDIA).
 Verified by: `tests/installer/vendor-keys-test.sh`, 7 pass on 2026-12-17 (passes as shipped; fails
 with the window past a key's expiry, a key file removed, a changed `.repo` line, a folder with
-no URLs); on GitHub, `vendor-keys.yml` manual run 50049903395 passed on 2026-12-17. Not yet:
-the helper's keys (tasks 2.2, 2.3).
+no URLs); on GitHub, `vendor-keys.yml` manual run 50049903395 passed on 2026-12-17. The
+helper's keys: `tests/installer/vendor-keys-test.sh`, 13 pass on 2026-12-22 (Packman and
+NVIDIA pass as shipped; `--days 120` names Packman's key and 2027-03-31; an NVIDIA key file
+removed). Not yet: a `vendor-keys.yml` run with the helper's keys (task 2.3).
 
 #### Scenario: Vendor adds a key
 - **WHEN** a vendor's published key file has a key the ISO doesn't carry

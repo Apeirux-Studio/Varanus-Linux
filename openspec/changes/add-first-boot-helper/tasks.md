@@ -40,7 +40,19 @@
   local builds, same digest `45c22358a49c97c6`: `snapper-bash-completion` (new in
   Tumbleweed, Supplements snapper and bash-completion), not from this change; with the
   user's OK `varanus-base` 0.8.1 requires it, and the rerun gives review=0.)
-- [ ] 3.6 User guide `docs/user/codecs-and-nvidia.md`: what each offer does, how to run it again, the commands to do it by hand, how to switch back from Packman and remove NVIDIA's driver, what to do when `zypper dup` reports a Packman problem. Verify every command in it runs in the 3.1 container (switch back included) and `tools/check docs/` passes
+- [x] 3.6 User guide `docs/user/codecs-and-nvidia.md`: what each offer does, how to run it again, the commands to do it by hand, how to switch back from Packman and remove NVIDIA's driver, what to do when `zypper dup` reports a Packman problem. Verify every command in it runs in the 3.1 container (switch back included) and `tools/check docs/` passes
+  (Done: new `tests/varanus-firstboot/guide-test.sh` takes every fenced block of the guide
+  (each tagged `<!-- test: NAME -->`; an untagged or unknown block fails) and runs them in the
+  3.1 setup plus the `varanus-firstboot` RPM: 101 pass, log
+  `build-out/firstboot-tests/guide-test.log`. By hand gives what the helper gives (the 23 plus
+  11 Packman-only packages, 34 in all; the helper afterwards has nothing to do; the window counts
+  it as set up). Switch back: `removerepo`, `install --oldpackage --from repo-oss` the Packman
+  packages, remove the 11 left, `rpm -e` the key; then nothing from Packman, OpenH264 stays,
+  `zypper dup` changes no vendor, the window offers codecs again. NVIDIA by hand runs in a pty:
+  zypper asks `y`, shows the license in a pager (`q`), asks `yes`. `remove --clean-deps
+  varanus-nvidia` takes all NVIDIA packages; removing `openSUSE-repos-Tumbleweed-NVIDIA` drops
+  the service. A name Packman lacks in `install --from packman` is reported "already
+  installed" and skipped, so the guide's `rpm -qa` glob list is safe.)
 
 ## 4. VM runs on an installed system
 

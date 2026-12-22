@@ -45,7 +45,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `images/` | Installer ISO: `_link` to Factory's `agama-installer` plus our kiwi file, pushed with `tools/push-images` |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
-| `docs/user/` | Guides for Varanus users (Secure Boot key enrollment) |
+| `docs/user/` | Guides for Varanus users (Secure Boot key enrollment; codecs and the NVIDIA driver) |
 | `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
 | `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `vendor-keys-check`, `push-images` |

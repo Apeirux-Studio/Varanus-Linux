@@ -3,11 +3,16 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, forty-eighth session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 12/22 tasks; groups 1, 2.1-2.2, 3.1-3.5 done). Start with 3.6, the user guide
-> `docs/user/codecs-and-nvidia.md`: every command in it run in the 3.1 container
-> (`tests/varanus-firstboot/root-test.sh` setup), switch back from Packman included. Then group 4
-> (VM runs on an installed system).
+> Next (2026-12-22, forty-ninth session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 13/22 tasks; groups 1, 2.1-2.2, 3.1-3.6 done). Start with group 4 (VM runs on an
+> installed system), 4.1 first: `tests/varanus-firstboot/vm-test.sh`, reusing `look_vm.py` and the
+> install disk of an `tests/installer/agama-vm-test.sh` run with the local packages.
+> Done 2026-12-22 (forty-ninth session): 3.6. User guide `docs/user/codecs-and-nvidia.md`;
+> `tests/varanus-firstboot/guide-test.sh` runs every tagged command block of it in the 3.1
+> container setup plus the `varanus-firstboot` RPM (run line in its header): 101 pass, log
+> `build-out/firstboot-tests/guide-test.log`. Switching back from Packman works (`removerepo`,
+> `install --oldpackage --from repo-oss` the Packman packages, remove the 11 Packman-only ones,
+> `rpm -e` the key). Details in tasks.md 3.6. The base container has no `awk`/`diff`.
 > Done after that: `varanus-base` 0.8.1 Requires `(snapper-bash-completion if snapper)` (user OK,
 > new Tumbleweed drift); drift with all local builds review=0. Not pushed (OBS would rebuild
 > desktop-kde 0.5.0 before `varanus-firstboot` exists in `:Core`; the push is task 5.1).

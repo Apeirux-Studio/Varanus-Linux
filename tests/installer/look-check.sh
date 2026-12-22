@@ -307,10 +307,28 @@ look_brave_lock() { g "readlink /home/$USERNAME/.config/BraveSoftware/Brave-Brow
 look_brave_exit() {
   g "sed -n 's/.*\"exit_type\":\"\([A-Za-z]*\)\".*/\1/p' /home/$USERNAME/.config/BraveSoftware/Brave-Browser/Default/Preferences"
 }
+# Apps with a window in the task bar that aren't pinned: the dock shows them after its pins,
+# so it grows around the center (the varanus-firstboot window at the first logins, 2026-12-22).
+# $1: the pinned desktop files. Prints how many.
+look_dock_extra() {
+  local tag=varanus-dock-$RANDOM$RANDOM
+  g "cat > /var/tmp/$tag.js; chmod 644 /var/tmp/$tag.js" <<EOF
+for (const w of workspace.windowList())
+    if (w.normalWindow && !w.skipTaskbar) print("$tag " + w.desktopFileName);
+EOF
+  look_kwin_script "$tag" "/var/tmp/$tag.js" >/dev/null 2>&1; sleep 1
+  as_user busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$tag" >/dev/null 2>&1
+  g "journalctl -b --no-pager -o cat --since=-60s; rm -f /var/tmp/$tag.js" | sed -n "s/^\(js: \)\{0,1\}$tag //p" |
+    sort -u | while read -r d; do [[ " $1 " == *" $d.desktop "* ]] || echo "$d"; done | wc -l
+}
 # Click the dock's first icon and wait for a Brave window. The icons are 62 px apart around the
-# screen's center, about 37 px above the bottom edge (measured 2026-12-17 at 1280x800). Push at
-# the bottom edge first, in case the dock is hidden. Uses look_brave's locals.
+# screen's center, about 37 px above the bottom edge (measured 2026-12-17 at 1280x800), one per
+# pin and per running app that isn't pinned. Push at the bottom edge first, in case the dock is
+# hidden. Uses look_brave's locals.
 look_brave_dock() {
+  local extra; extra=$(look_dock_extra "$pins")
+  dx=$((sw / 2 - ($(wc -w <<<"$pins") + extra - 1) * 31))
+  [ "$extra" = 0 ] || echo "    dock: $extra running app(s) besides the pins; first icon at x=$dx"
   python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" "$dx" $((sh - 100)) "$dx" $((sh - 1)) 0.3
   python3 -I "$py" pointer "$W/qmp.sock" "$sw" "$sh" "$dx" $((sh - 1)) $((dx + 60)) $((sh - 1)) 1
   sleep 1; python3 -I "$py" click "$W/qmp.sock" "$sw" "$sh" "$dx" "$dy"
@@ -321,8 +339,7 @@ look_brave_dock() {
 # in Brave; Brave from the dock opens, closes, opens again, and again after a new login).
 look_brave() {
   local n=$1 pins=$2 sw=$3 sh=$4 py=tests/installer/look_vm.py url=https://example.org
-  local brave_wins host lock dx dy out
-  dx=$((sw / 2 - ($(wc -w <<<"$pins") - 1) * 31)); dy=$((sh - 37))
+  local brave_wins host lock dx dy=$((sh - 37)) out
   host=$(g hostname)
   echo "    Brave: host name $host; profile lock at the start: $(look_brave_lock || echo none)"
   [[ $pins == brave-browser.desktop\ * ]] && ok "$n: Brave is first in the dock" || bad "$n: dock pins: $pins"

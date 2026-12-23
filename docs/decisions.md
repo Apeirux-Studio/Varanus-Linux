@@ -407,8 +407,9 @@ certificate isn't enrolled ("Default boot kernel"), gets no NVIDIA module ("KMP 
 NVIDIA's driver were installed first, kernel-default would have no GPU driver (simpledrm
 only) until enrollment. Waiting keeps nouveau/NVK working meanwhile. `sudo varanus-secureboot`
 clears the flag when it queues the certificate, so the flag alone isn't enough.
-To verify when implementing: how the window and the root helper see a queued certificate
-(for example `mokutil --list-new`, or a state file written by `varanus-secureboot`).
+How the window sees a queued certificate (2026-12-23, user): `MokNew` is root-only while it
+waits and a user's `mokutil --list-new` prints nothing (docs/research/secureboot.md), so
+`varanus-secureboot` writes the queued list `/run/varanus-secureboot/enroll-queued` for it.
 Alternatives considered (user, 2026-12-23): install anyway and document the gap (the window
 already said to enroll); undo NVIDIA's nouveau blacklist on kernel-default only (per-entry boot
 options, fought by NVIDIA's `%post` on every update); a kernel-default NVIDIA module

@@ -16,8 +16,10 @@
 #      the box names sudo varanus-secureboot and has no install button, and the root helper
 #      run directly refuses (exit 9) with nothing installed.
 #   2q. The same certificate queued by sudo varanus-secureboot (one-time password on stdin),
-#      which clears the flag: the window, as a user, sees it in MokNew (task 3.7), asks for a
-#      restart and the confirmation, and the root helper refuses; then mokutil --revoke-import.
+#      which clears the flag and lists it in /run/varanus-secureboot/enroll-queued (0.3.1): the
+#      window, as a user, reads that list (MokNew is mode 0600 while it waits, and a user's
+#      mokutil doesn't see the request: task 3.7), asks for a restart and the confirmation, and
+#      the root helper refuses; then mokutil --revoke-import and varanus-secureboot check.
 #   3. Secure Boot off (the same disk and vars on OVMF without Secure Boot), the throwaway
 #      certificate still there: no flag, install, restart only.
 # Then the throwaway certificate goes, the VM boots with Secure Boot on again and is left
@@ -250,9 +252,14 @@ g "printf '%s\n%s\n' varanustest varanustest | varanus-secureboot" > "$W/nvidia-
   && ok "sudo varanus-secureboot queued it (exit 0)" || bad "varanus-secureboot exit $?: $(tail -3 "$W/nvidia-enroll.log")"
 [ "$(flag)" = absent ] && ok "it cleared the flag" || bad "flag still set: $(flag)"
 echo "    MokNew: $(g "ls -l /sys/firmware/efi/efivars/MokNew-* 2>&1" | tr -s ' ')"
-out=$(u "$USERNAME" mokutil --ignore-keyring --ca-check --test-key "$TESTCERT" 2>&1)
-echo "    as $USERNAME: mokutil --test-key: $(tr '\n' ' ' <<<"$out")"
-grep -q "enrollment request" <<<"$out" && ok "$USERNAME's mokutil sees the request" || bad "$USERNAME's mokutil: $out"
+# Recorded, not checked: what a user's own tools see (task 3.7, 2026-12-23: nothing).
+echo "    as $USERNAME: mokutil --test-key: $(u "$USERNAME" mokutil --ignore-keyring --ca-check --test-key "$TESTCERT" 2>&1 | tr '\n' ' ')"
+echo "    as $USERNAME: mokutil --list-new: $(u "$USERNAME" mokutil --list-new 2>&1 | head -2 | tr '\n' ' ')"
+QUEUED=/run/varanus-secureboot/enroll-queued
+echo "    queued list: $(g "ls -l $QUEUED 2>&1" | tr -s ' ')"
+[ "$(g "stat -c %a $QUEUED" 2>/dev/null)" = 644 ] && ok "the queued list is mode 644" || bad "queued list mode: $(g "stat -c %a $QUEUED" 2>&1)"
+[ "$(u "$USERNAME" cat "$QUEUED" 2>&1)" = "$TESTCERT" ] && ok "$USERNAME reads $TESTCERT in it" \
+  || bad "$USERNAME reads: $(u "$USERNAME" cat "$QUEUED" 2>&1)"
 [[ $(fb_state) == *"cert=queued"* ]] && ok "the window's module, as $USERNAME, reads it as queued" || bad "state: $(fb_state)"
 nv_wait sb-queued "Restart the computer and confirm the enrollment"
 g "mokutil --revoke-import" > "$W/nvidia-revoke.log" 2>&1 && ok "mokutil --revoke-import" \
@@ -260,6 +267,7 @@ g "mokutil --revoke-import" > "$W/nvidia-revoke.log" 2>&1 && ok "mokutil --revok
 g "test -e /sys/firmware/efi/efivars/MokNew-605dab50-e046-4300-abb6-3dd810dd8b23" && bad "MokNew still there" || ok "MokNew is gone"
 g "varanus-secureboot check"
 [[ $(fb_state) == *"cert=flagged"* ]] && ok "flagged again after the revoke" || bad "state: $(fb_state)"
+g "test -e $QUEUED" && bad "the queued list is still there" || ok "varanus-secureboot check removed the queued list"
 
 echo "== run 3: Secure Boot off"
 autologin_off

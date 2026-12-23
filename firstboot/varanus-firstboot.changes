@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Wed Dec 23 14:20:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.1.3:
+  * The window sees a queued signing certificate from the list
+    varanus-secureboot 0.3.1 writes to
+    /run/varanus-secureboot/enroll-queued: shim's MokNew variable is
+    root-only while it waits, so the window, which runs as the user,
+    showed the NVIDIA install button (the root helper refused it)
+  * Requires varanus-secureboot >= 0.3.1
+
+-------------------------------------------------------------------
 Wed Dec 23 11:45:43 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.1.2:

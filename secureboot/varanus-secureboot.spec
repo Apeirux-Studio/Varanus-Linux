@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-secureboot
-Version:        0.3.0
+Version:        0.3.1
 Release:        0
 Summary:        Secure Boot MOK enrollment helper and default boot kernel for Varanus Linux
 License:        MIT
@@ -86,6 +86,11 @@ bash -n %{buildroot}%{_bindir}/varanus-secureboot
 %post
 %service_add_post varanus-secureboot-check.service varanus-secureboot-default.service
 %systemd_user_post varanus-secureboot-notify.path varanus-secureboot-notify.service
+# Upgrade: write the files of this version (enroll-queued since 0.3.1) now, not at the
+# next boot.
+if [ "$1" -gt 1 ] && [ -d /run/systemd/system ]; then
+  systemctl start --no-block varanus-secureboot-check.service >/dev/null 2>&1 || :
+fi
 
 %preun
 %service_del_preun varanus-secureboot-check.service varanus-secureboot-default.service

@@ -56,7 +56,9 @@ solve() {
   (cd "$tc" && testsolv drift.t > "$out/$name.res") || true
   if ! grep -q '^+install ' "$out/$name.res" || grep -q '^+problem' "$out/$name.res"; then
     echo "recommends-drift-solve: the $name solve failed:" >&2
-    grep -E '^\+problem|^\+' "$out/$name.res" | head -20 >&2 || true
+    # The problems with what follows them; the +install lines come first, so grepping
+    # every "+" line showed only installs.
+    grep -A6 '^+problem' "$out/$name.res" | head -40 >&2 || true
     tail -20 "$out/$name.zypper" >&2
     exit 1
   fi

@@ -152,7 +152,12 @@ restart and the MokManager confirmation, and has no install button; the root hel
 `nvidia` verb refuses in that state with its own exit code, before any change. NVIDIA stays
 "not set up" (D5), so the window comes back at the next login and offers the install once
 the certificate is enrolled. `sudo varanus-secureboot` clears the flag when it queues, so a
-queued certificate needs its own check, readable without root for the window (task 3.7).
+queued certificate needs its own check, readable without root for the window. `MokNew` is mode
+0600 while it waits and a user's mokutil doesn't see the request (task 3.7,
+docs/research/secureboot.md), so `varanus-secureboot` 0.3.1 lists the queued certificates in
+`/run/varanus-secureboot/enroll-queued` (mode 0644); the window reads that list, the root
+helper also `MokNew` (user, 2026-12-23; alternative: count any `MokNew` the window can't read
+as queued, which a certificate queued for something else would also trigger).
 decisions.md "NVIDIA offer waits for the signing certificate under Secure Boot" (user,
 2026-12-23).
 Alternatives (user, 2026-12-23): install and remind (the first plan; leaves kernel-default

@@ -56,6 +56,33 @@ Both runs: 0 fails.
 - **mokutil reads the password from stdin when it isn't a TTY** (`read_hidden_line`),
   1 to 256 characters. The test pipes it in.
 
+## A queued certificate, seen without root (tested 2026-12-23)
+add-first-boot-helper task 3.7: how a program without root (the first-boot window) sees that
+`sudo varanus-secureboot` queued a certificate (which clears the flag) that MokManager hasn't
+confirmed yet. In the installed Secure Boot VM (`tests/varanus-firstboot/vm-nvidia-test.sh` run
+2q, kernel-cachyos 7.3.8, mokutil from Tumbleweed 2026-12-20), and by hand in the same VM with a
+throwaway self-signed certificate (`mokutil --import`, then `--revoke-import`).
+- **`MokNew` is root-only while it waits:** `mokutil --import` creates `MokNew` and `MokAuth` in
+  `/sys/firmware/efi/efivars/` with mode 0600; the variables there since boot (`MokListRT`,
+  `MokListXRT`, `MokListTrustedRT`, `SecureBoot`) are 0644. A user gets "Permission denied"
+  reading `MokNew`, but sees that it exists (the directory is 0755); which certificate it holds
+  stays hidden.
+- **mokutil as a user doesn't see the request:** `mokutil --list-new` prints nothing and exits
+  0; `mokutil --ignore-keyring --ca-check --test-key CERT` says "is not enrolled". As root the
+  same commands list the key and say "already in the enrollment request".
+- **So:** `varanus-secureboot` 0.3.1 writes the queued certificates (`check` sorts them as
+  "pending", as root) to `/run/varanus-secureboot/enroll-queued`, mode 0644, next to the flag
+  `enroll-needed`; `check` runs at boot and after every `enroll`, and removes the file when
+  nothing is queued. `/run` empties at reboot, when shim hands `MokNew` to MokManager. The
+  window (`varanus-firstboot` 0.1.3) reads that list; the root helper also reads `MokNew`
+  itself. Left as is: a `mokutil --revoke-import` without a `varanus-secureboot check` after it
+  leaves the list until the next check or boot, so the window asks for a restart that enrolls
+  nothing (and the next boot flags the certificate again).
+- The run before the fix (0.1.2, which read `MokNew` as the user): the window showed NVIDIA's
+  license and the install button with the certificate queued; the root helper refused (exit 9)
+  and nothing was installed (57 pass, 5 fail, all five from this; log
+  `build-out/vm/firstboot-nvidia-0.1.2.out`).
+
 ## Still to verify
 - Notification in a real Plasma session (reached through `graphical-session.target`), on
   hardware. The VM test uses a stub server and starts the path unit by hand.

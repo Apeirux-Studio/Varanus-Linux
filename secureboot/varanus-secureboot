@@ -9,6 +9,9 @@ set -euo pipefail
 CERT_DIR=/etc/uefi/certs
 FLAG_DIR=/run/varanus-secureboot
 FLAG=$FLAG_DIR/enroll-needed
+# Certificates queued but not yet confirmed in MokManager, for programs without root:
+# shim's MokNew variable is mode 0600 while it waits (docs/research/secureboot.md).
+QUEUED=$FLAG_DIR/enroll-queued
 STATE_DIR=/var/lib/varanus-secureboot
 STATE=$STATE_DIR/default-kernel
 GRUB_CFG=/boot/grub2/grub.cfg
@@ -24,7 +27,8 @@ Machine Owner Key list (MOK), so Secure Boot accepts what they sign.
   enroll  (default) queue every certificate that isn't enrolled yet, protected
           by a one-time password; the next boot finishes the enrollment
   status  show the Secure Boot state and each certificate's MOK state
-  check   update the flag behind the login notification (run at boot by
+  check   update the flag behind the login notification and the list of
+          queued certificates in /run/varanus-secureboot (run at boot by
           varanus-secureboot-check.service)
   default set the default boot entry to the newest kernel of the preferred
           flavor (kernel-cachyos until you boot another flavor from the boot
@@ -98,16 +102,23 @@ classify() {
   done
 }
 
+# write_list FILE PATH...: the paths one per line, readable by every user; no paths: no file.
+write_list() {
+  local f=$1; shift
+  if [ $# -gt 0 ]; then
+    (umask 022; printf '%s\n' "$@" > "$f.new") && mv -f "$f.new" "$f"
+  else
+    rm -f "$f"
+  fi
+}
+
 cmd_check() {
   need_root check
-  missing=()
+  missing=() pending=()
   [ "$(sb_state)" = on ] && classify
   install -d -m 0755 "$FLAG_DIR"
-  if [ ${#missing[@]} -gt 0 ]; then
-    printf '%s\n' "${missing[@]}" > "$FLAG"
-  else
-    rm -f "$FLAG"
-  fi
+  write_list "$FLAG" "${missing[@]}"
+  write_list "$QUEUED" "${pending[@]}"
 }
 
 # --- Default boot kernel (docs/decisions.md "Default boot kernel") ---

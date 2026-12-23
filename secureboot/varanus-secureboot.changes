@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Wed Dec 23 14:18:46 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.1:
+  * varanus-secureboot check also writes the certificates that are
+    queued but not yet confirmed in MokManager to
+    /run/varanus-secureboot/enroll-queued, readable by every user:
+    shim's MokNew variable is root-only while it waits, and mokutil
+    run as a user doesn't see it. varanus-firstboot reads the file
+  * %post runs the check on upgrade, so the file is there before
+    the next boot
+
+-------------------------------------------------------------------
 Tue Dec  8 14:25:27 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0:

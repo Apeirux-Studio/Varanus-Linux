@@ -49,6 +49,9 @@ NVIDIA_MIN_DEVICE = 0x1E00
 # Written by varanus-secureboot when the signing certificate isn't enrolled yet; cleared
 # when `sudo varanus-secureboot` queues it (openspec secureboot-enrollment).
 ENROLL_FLAG = Path("/run/varanus-secureboot/enroll-needed")
+# Written by varanus-secureboot (0.3.1 on) with the certificates it queued, readable by every
+# user; shim's MokNew is root-only while it waits (docs/research/secureboot.md, task 3.7).
+ENROLL_QUEUED = Path("/run/varanus-secureboot/enroll-queued")
 # Kernel and module signing certificates (DER), as varanus-secureboot reads them.
 CERT_DIR = Path("/etc/uefi/certs")
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
@@ -290,7 +293,8 @@ def nvidia_support(sysfs="/sys"):
 # for every kernel, and kernel-default, the default while the certificate isn't enrolled,
 # has no NVIDIA module. So the NVIDIA install waits while the certificate is flagged, or
 # queued (by `sudo varanus-secureboot`, which clears the flag) and not yet confirmed in
-# MokManager. Both are read without root: efivarfs files are mode 0644 (task 3.7).
+# MokManager. The window runs without root, and MokNew is mode 0600 while it waits, so it
+# reads the queued list varanus-secureboot writes; root also reads MokNew itself (task 3.7).
 
 def _efivar(sysfs, name, guid):
     """An EFI variable's data (without the 4 attribute bytes), or None."""
@@ -331,12 +335,21 @@ def queued_certs(sysfs="/sys", certs=None):
     return out
 
 
-def cert_waits(sysfs="/sys", flag=None, certs=None):
+def _listed(path):
+    """Whether a varanus-secureboot list file names at least one path."""
+    try:
+        return any(line.strip() for line in Path(path).read_text().splitlines())
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def cert_waits(sysfs="/sys", flag=None, certs=None, queued=None):
     """'flagged', 'queued' or None: whether the NVIDIA install waits for the signing
     certificate (design D8)."""
     if Path(flag or ENROLL_FLAG).exists():
         return "flagged"
-    if secure_boot_on(sysfs) and queued_certs(sysfs, certs):
+    if secure_boot_on(sysfs) and (_listed(queued or ENROLL_QUEUED)
+                                  or queued_certs(sysfs, certs)):
         return "queued"
     return None
 

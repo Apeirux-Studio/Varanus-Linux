@@ -103,6 +103,12 @@ esl = bytes.fromhex("a159c0a5e494a74a87b5ab155c2bf072") + struct.pack("<III", 44
 PY
 helper "nvidia, certificate queued" 9 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-queued "$HELPER" nvidia --accept-license
 check "queued: asks for the confirmation" grep -q 'waits for the confirmation' /tmp/out
+# varanus-secureboot's queued list alone (0.3.1; what the window reads, task 3.7).
+rm /tmp/sys-queued/firmware/efi/efivars/MokNew-*
+echo /etc/uefi/certs/varanus-test.crt > /run/varanus-secureboot/enroll-queued
+helper "nvidia, certificate in the queued list" 9 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-queued "$HELPER" nvidia --accept-license
+check "queued list: asks for the confirmation" grep -q 'waits for the confirmation' /tmp/out
+rm /run/varanus-secureboot/enroll-queued
 rm -f /etc/uefi/certs/varanus-test.crt
 check "certificate refusals: no key imported" bash -c '! rpm -q gpg-pubkey-db27fd5a'
 check "refusals added no NVIDIA package" bash -c '! rpm -q openSUSE-repos-Tumbleweed-NVIDIA && ! rpm -q varanus-nvidia'

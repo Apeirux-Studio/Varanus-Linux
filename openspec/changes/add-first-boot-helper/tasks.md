@@ -54,7 +54,17 @@
   the service. A name Packman lacks in `install --from packman` is reported "already
   installed" and skipped, so the guide's `rpm -qa` glob list is safe.)
 
-- [ ] 3.7 /experiment: how a non-root process sees that the signing certificate is queued but not confirmed after `sudo varanus-secureboot` (which clears `/run/varanus-secureboot/enroll-needed`): is `MokNew` readable in `/sys/firmware/efi/efivars` without root, and does `mokutil --list-new` work as a user; otherwise `varanus-secureboot` writes a world-readable state file when it queues (design D8). In the Secure Boot VM. Record in docs/research/secureboot.md. Verify `tools/check docs/` passes
+- [x] 3.7 /experiment: how a non-root process sees that the signing certificate is queued but not confirmed after `sudo varanus-secureboot` (which clears `/run/varanus-secureboot/enroll-needed`): is `MokNew` readable in `/sys/firmware/efi/efivars` without root, and does `mokutil --list-new` work as a user; otherwise `varanus-secureboot` writes a world-readable state file when it queues (design D8). In the Secure Boot VM. Record in docs/research/secureboot.md. Verify `tools/check docs/` passes
+  (Done 2026-12-23: neither. `MokNew` is mode 0600 while it waits, and a user's `mokutil
+  --list-new` prints nothing (`--test-key`: "not enrolled"); run 2q of the 0.1.2 chain showed
+  the license and install button, the root helper refused (exit 9). User's choice: the state
+  file. `varanus-secureboot` 0.3.1: `check` writes the pending certificates to
+  `/run/varanus-secureboot/enroll-queued` (0644) and removes it when none; `%post` runs the check
+  on upgrade. `varanus-firstboot` 0.1.3 reads it (`vf.ENROLL_QUEUED`; the root helper also
+  `MokNew`) and Requires `varanus-secureboot >= 0.3.1`. Container tests: state 46 (one case
+  skipped as root), UI 24, root 51, install 28 (with the local `varanus-secureboot`), guide 103
+  pass; both build, rpmlint as before. `vm-nvidia-test.sh` run 2q checks the list (mode, read by
+  the user, gone after the revoke); the VM result is task 4.2's.)
 - [x] 3.8 Design D8 (decisions.md "NVIDIA offer waits for the signing certificate under Secure Boot"): `vf` state reports "certificate waits" (flagged, or queued per 3.7); the window's NVIDIA box then shows the enroll text (flagged: `sudo varanus-secureboot`, restart, confirm; queued: restart, confirm) with no license box or install button; the root helper's `nvidia` verb exits with a new code before any change; after the install the message asks only for a restart. Bump `varanus-firstboot` to 0.1.2 with a `.changes` entry; update `docs/user/codecs-and-nvidia.md` (both the offer section and "by hand": enroll first). Extend `state-test.py` (flag, queued, neither), `ui-test.py` (box texts, no button while waiting) and `root-test.sh` (`nvidia --accept-license` with the flag adds nothing); rerun `guide-test.sh` and `install-test.sh`. Verify every test passes and `tools/check firstboot/ tests/ docs/` is clean
   (Done 2026-12-23: `varanus-firstboot` 0.1.2. "Queued" is read from efivarfs without root or
   mokutil: `SecureBoot` on and a certificate of `/etc/uefi/certs` (DER, or PEM) inside

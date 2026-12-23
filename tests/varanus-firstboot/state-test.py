@@ -202,9 +202,10 @@ class Cert(unittest.TestCase):
         self.certs.mkdir()
         (self.certs / "varanus.crt").write_bytes(CERT)
         self.flag = self.tmp / "enroll-needed"
+        self.queued = self.tmp / "enroll-queued"
 
     def waits(self):
-        return vf.cert_waits(self.sys, self.flag, self.certs)
+        return vf.cert_waits(self.sys, self.flag, self.certs, self.queued)
 
     def secure_boot(self, on):
         efivar(self.sys, "SecureBoot", vf.EFI_GLOBAL, bytes([1 if on else 0]), attrs=6)
@@ -250,7 +251,41 @@ class Cert(unittest.TestCase):
     def test_no_cert_dir(self):
         self.secure_boot(True)
         efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(CERT))
-        self.assertIsNone(vf.cert_waits(self.sys, self.flag, self.tmp / "missing"))
+        self.assertIsNone(vf.cert_waits(self.sys, self.flag, self.tmp / "missing", self.queued))
+
+    # varanus-secureboot's queued list: what the window reads, since MokNew is mode 0600
+    # while it waits (task 3.7).
+    def test_queued_list(self):
+        self.secure_boot(True)
+        self.queued.write_text(str(self.certs / "varanus.crt") + "\n")
+        self.assertEqual(self.waits(), "queued")
+
+    def test_queued_list_empty(self):
+        self.secure_boot(True)
+        self.queued.write_text("\n")
+        self.assertIsNone(self.waits())
+
+    def test_queued_list_secure_boot_off(self):
+        self.secure_boot(False)
+        self.queued.write_text(str(self.certs / "varanus.crt") + "\n")
+        self.assertIsNone(self.waits())
+
+    def test_flag_wins_over_queued_list(self):
+        self.secure_boot(True)
+        self.flag.write_text(str(self.certs / "varanus.crt") + "\n")
+        self.queued.write_text(str(self.certs / "other.crt") + "\n")
+        self.assertEqual(self.waits(), "flagged")
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads a mode 0600 file")
+    def test_moknew_unreadable(self):
+        """As a user sees it: MokNew there but mode 0600; only the list tells."""
+        self.secure_boot(True)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(CERT))
+        # Mode 0 stands in for root's 0600: the test user owns the file.
+        (self.sys / f"firmware/efi/efivars/MokNew-{vf.SHIM_GUID}").chmod(0)
+        self.assertIsNone(self.waits())
+        self.queued.write_text(str(self.certs / "varanus.crt") + "\n")
+        self.assertEqual(self.waits(), "queued")
 
 
 class Parsers(unittest.TestCase):

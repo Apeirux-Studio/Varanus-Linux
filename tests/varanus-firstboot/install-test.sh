@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Install-test varanus-firstboot as Varanus would (Requires only) in a throwaway Tumbleweed
 # container (openspec change add-first-boot-helper, task 3.4). Run from the repo root after
-# tools/local-build firstboot:
+# tools/local-build firstboot and tools/local-build secureboot (it Requires
+# varanus-secureboot >= 0.3.1, which Tumbleweed doesn't have):
 #   docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash /w/tests/varanus-firstboot/install-test.sh
 # Checks: the install pulls PyQt6, pkexec and polkit; the polkit action is auth_admin_keep
 # for active sessions and names the root helper (pkaction, with polkitd on a private system
@@ -20,9 +21,14 @@ fails() { ! "$@"; }
 
 rpms=("$W"/build-out/firstboot/varanus-firstboot-[0-9]*.noarch.rpm)
 [ -f "${rpms[0]}" ] || { echo "FAIL: no RPM in build-out/firstboot (tools/local-build firstboot)"; exit 1; }
+sb=("$W"/build-out/secureboot/varanus-secureboot-[0-9]*.noarch.rpm)
+[ -f "${sb[0]}" ] || { echo "FAIL: no RPM in build-out/secureboot (tools/local-build secureboot)"; exit 1; }
+rpms+=("${sb[@]}")
 zypper -n -q --no-gpg-checks in --no-recommends "${rpms[@]}" >/tmp/install.log 2>&1 \
   || { echo "FAIL: install"; tail -30 /tmp/install.log; exit 1; }
 echo "PASS: installed $(rpm -q varanus-firstboot)"
+check "requires varanus-secureboot >= 0.3.1 (has $(rpm -q varanus-secureboot))" \
+  bash -c "rpm -q --requires varanus-firstboot | grep -qx 'varanus-secureboot >= 0.3.1'"
 for p in python313-PyQt6 pkexec polkit gpg2 zypper rpm ca-certificates-mozilla; do
   check "installed: $p" quiet rpm -q "$p"
 done

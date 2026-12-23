@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-firstboot
-Version:        0.1.2
+Version:        0.1.3
 Release:        0
 Summary:        First-login helper for media codecs and the NVIDIA driver on Varanus OS
 License:        MIT
@@ -45,6 +45,8 @@ BuildRequires:  python3-base
 # - gpg2: reads the shipped keys' fingerprints before rpm imports them, and checks the
 #   signature of NVIDIA's repo metadata before the window shows the license text.
 # - ca-certificates-mozilla: the window downloads NVIDIA's license text over HTTPS.
+# - varanus-secureboot >= 0.3.1: writes the list of queued certificates the window reads
+#   (shim's MokNew is root-only while it waits); the flag is older.
 Requires:       ca-certificates-mozilla
 Requires:       gpg2
 Requires:       pkexec
@@ -52,6 +54,7 @@ Requires:       polkit
 Requires:       python3-PyQt6
 Requires:       python3-base
 Requires:       rpm
+Requires:       varanus-secureboot >= 0.3.1
 Requires:       zypper
 BuildArch:      noarch
 

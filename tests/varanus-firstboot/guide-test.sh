@@ -3,9 +3,10 @@
 # Run every command block of docs/user/codecs-and-nvidia.md (add-first-boot-helper task 3.6)
 # in a throwaway Tumbleweed container set up as root-test.sh's: the 23 codec packages of a
 # Varanus KDE install and python313-docutils, Recommends off, plus the varanus-firstboot RPM
-# and build-out/nvidia as a local repo. Run from the repo root after tools/local-build
-# firstboot and tools/local-build nvidia:
+# (with the local varanus-secureboot it requires) and build-out/nvidia as a local repo. Run
+# from the repo root after tools/local-build firstboot, secureboot and nvidia:
 #   docker run --rm -v "$PWD/docs/user:/guide:ro" -v "$PWD/build-out/firstboot:/fb:ro" \
+#     -v "$PWD/build-out/secureboot:/sb:ro" \
 #     -v "$PWD/build-out/nvidia:/rpms:ro" -v "$PWD/tests/varanus-firstboot:/t:ro" \
 #     opensuse/tumbleweed bash /t/guide-test.sh
 # Each fenced block in the guide must follow a "<!-- test: NAME -->" line, and every NAME must
@@ -35,7 +36,7 @@ printf '[main]\nsolver.onlyRequires = true\n' > /etc/zypp/zypp.conf.d/50-varanus
 zypper -n -q refresh >/dev/null 2>&1
 # shellcheck disable=SC2086
 zypper -n -q in $OVERLAP $BYSTANDER util-linux gawk >/dev/null 2>&1 || { echo "FAIL: codec packages"; exit 1; }
-zypper -n -q --no-gpg-checks in /fb/varanus-firstboot-*.noarch.rpm >/dev/null 2>&1 \
+zypper -n -q --no-gpg-checks in /fb/varanus-firstboot-*.noarch.rpm /sb/varanus-secureboot-*.noarch.rpm >/dev/null 2>&1 \
   || { echo "FAIL: varanus-firstboot"; exit 1; }
 zypper -n -q ar -f --no-gpgcheck -t plaindir dir:/rpms varanus-local >/dev/null
 # Blocks: $B/NAME.sh, dedented; $B/untagged counts fences with no tag line before them.

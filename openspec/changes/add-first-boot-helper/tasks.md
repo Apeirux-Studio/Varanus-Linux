@@ -97,7 +97,7 @@
   `build-out/vm/agama-test-firstboot-0.1.3.out`. Enrolled and Secure Boot off: install,
   restart only; flagged and queued: enroll texts, no button, root helper exit 9. The 0.1.2 run
   failed run 2q (5 fails: the window can't read `MokNew`), which is task 3.7's finding.)
-- [ ] 4.3 Same VM: `zypper dup` and `zypper up` after the codecs offer. Verify no package changes vendor; update the "Switched packages stay on updates" line in `specs/media-codecs`
+- [x] 4.3 Same VM: `zypper dup` and `zypper up` after the codecs offer. Verify no package changes vendor; update the "Switched packages stay on updates" line in `specs/media-codecs`
   (Run 2026-12-23 with 0.1.2 and 0.1.3: 14 pass, 0 fail, but `up` and `dup` had nothing to do
   on a same-day install. User, 2026-12-23: rerun on the kept disk `build-out/vm/firstboot/`
   after a later Tumbleweed snapshot, best one that updates FFmpeg or GStreamer:
@@ -106,8 +106,14 @@
   First rerun, 2026-12-23 with `BOOT=1` (boots the kept disk; works): snapshot 20261222 came in,
   `up` upgraded 17 packages and added kernel-default 7.3.10 (glibc, webkit2gtk, xone, xpadneo;
   no codec package), `dup` nothing; 14 pass, 0 fail, no vendor change; log
-  `build-out/vm/firstboot-update-20261222.out`. Still open: a snapshot that updates FFmpeg or
-  GStreamer.)
+  `build-out/vm/firstboot-update-20261222.out`. Done 2026-12-23, user's choice: no Tumbleweed
+  FFmpeg or GStreamer update is near (Tumbleweed, Packman, multimedia:libs all on 8.1.3 and
+  1.28.10), so `tests/packman/test.sh newer-tw` repackages the 14 Tumbleweed FFmpeg/fdk-aac
+  builds one version up (vendor openSUSE, priority 99): before the switch `up` takes them all,
+  after it `dup`, `up` and `dup --allow-vendor-change` take none, a real `up` and `dup` leave
+  them Packman's. Second VM rerun (`BOOT=1`): Packman's FFmpeg rebuild `1699.12.pm.1` came
+  in, `up` upgraded the 6 libraries Packman to Packman, 14 pass, 0 fail, no vendor change; log
+  `build-out/vm/firstboot-update-pm12.out`.)
 - [x] 4.4 Research note docs/research/firstboot.md: run commands, results tables for 3.1 to 3.3 and 4.1 to 4.3, screenshot paths. Verify `tools/check docs/` passes
   (Done 2026-12-23: docs/research/firstboot.md; its 4.3 row gets the rerun's result.)
 

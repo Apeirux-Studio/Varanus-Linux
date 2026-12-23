@@ -87,6 +87,30 @@ In every mode:
 - A second Packman repo under another alias caused no problem. Neither did an existing
   `packman` alias pointing at full Packman: `--from packman` then takes the codec builds from it.
 
+### Tumbleweed ships a newer build first (MODE `newer-tw`)
+
+Run: `docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh newer-tw`
+(2026-12-23, snapshot 20261222; log `build-out/packman/newer-tw.out`). No real Tumbleweed
+FFmpeg update has come since the switch was designed (Tumbleweed, Packman and multimedia:libs
+all on 8.1.3 on 2026-12-23), so the test makes one: before the switch, the 14 installed
+Tumbleweed builds of FFmpeg's libraries and fdk-aac (each also `-32bit`) are repackaged with
+`rpmrebuild`, version raised by one (8.1.3-5.1 to 8.1.4-5.1, fdk-aac 2.0.3 to 2.0.4) in
+`Version:` and the versioned Provides/Requires, vendor `openSUSE` kept, into an unsigned local
+repo `tw-newer` at priority 99 (Tumbleweed's). Then D3 as in mode `d3`.
+
+| Step | Result |
+|---|---|
+| Control, before the switch: `zypper up -D` | upgrades all 14 to the repackaged builds: the solver sees them and prefers them |
+| D3 switch | the 23 switched, as in mode `d3` |
+| `zypper dup -D`, `zypper up -D` after | none of the 14, no vendor change |
+| `zypper dup -D --allow-vendor-change` after | none of the 14; only `python313-docutils` moves (to Packman, priority 90) |
+| Real `zypper up`, then `zypper dup` | all 14 still Packman's 8.1.3 builds (`1699.12.pm.1`, 32-bit `1699.10.pm.47`, fdk-aac `1699.2.pm.5`) |
+
+So the switched packages hold against a newer Tumbleweed build (vendor stickiness) until
+Packman ships its own. Test details: `rpmrebuild` needs `LC_ALL=C.UTF-8` (in the C locale
+rpmbuild rejects the changelog's non-ASCII names), and the doc lines are dropped from the
+spec because the image installs no docs.
+
 ## rpmkey-packman
 
 Read on 2026-12-22 from the FAU mirror's Essentials `noarch/` (both builds there,
@@ -223,8 +247,9 @@ packages. Sizes are the repo's "Installed Size" of the new packages.
   its libraries are still Tumbleweed's.
 - Once switched, packages stay Packman's on `dup` and `up`, with or without vendor change and
   at priority 90 or 99. So the repo needs no priority above Tumbleweed's to keep them.
-  Inferred, not seen: when Tumbleweed ships a newer build first, dup holds the Packman
-  package (vendor stickiness) until Packman catches up, which is the usual Packman lag.
+  When Tumbleweed ships a newer build first, `dup` and `up` keep the Packman package (vendor
+  stickiness) until Packman catches up, which is the usual Packman lag: seen with repackaged
+  newer builds (mode `newer-tw`), not yet with a real Tumbleweed update.
 - A new package from Packman's set installed later (a new soname such as `libavcodec63`
   after an ffmpeg bump) comes from whichever repo the solver picks; not tested here.
 - Packman's key expires 2027-03-31. `rpmkey-packman` doesn't help ("rpmkey-packman"): its

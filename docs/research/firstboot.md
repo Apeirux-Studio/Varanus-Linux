@@ -70,6 +70,7 @@ QEMU sendkey.
 | `vm-nvidia-test.sh` | 4.2, 3.7 | 2026-12-23, 0.1.3 | 64 pass, 0 fail |
 | `vm-update-test.sh` | 4.3 | 2026-12-23, 0.1.2 and 0.1.3 | 14 pass, 0 fail, but `zypper up` and `dup` had nothing to do (installed the same day) |
 | `vm-update-test.sh` (`BOOT=1`) | 4.3 | 2026-12-23, 0.1.3, snapshot 20261222 | 14 pass, 0 fail: `up` upgraded 17 and added kernel-default 7.3.10 (no codec package), no vendor change; log `build-out/vm/firstboot-update-20261222.out` |
+| `vm-update-test.sh` (`BOOT=1`) | 4.3 | 2026-12-23, 0.1.3, snapshot 20261222, Packman's FFmpeg rebuild | 14 pass, 0 fail: `up` upgraded Packman's 6 FFmpeg libraries `8.1.3-1699.10.pm.47` to `1699.12.pm.1`, all still Packman's; `dup` nothing; no vendor change; log `build-out/vm/firstboot-update-pm12.out` |
 
 What `vm-test.sh` (4.1) saw:
 - A fresh system has no Packman repo, key or package.
@@ -105,10 +106,15 @@ What `vm-update-test.sh` (4.3) saw: `zypper ref` with no key question; on the sa
 install `zypper up` and `zypper dup` had nothing to do; on the rerun with snapshot 20261222
 `zypper up` upgraded glibc, webkit2gtk, cpupower, xone, xpadneo and the release packages and
 added kernel-default 7.3.10, with no key question and no vendor change; 34 Packman and 27
-NVIDIA packages before and after; `zypper verify` clean. No codec package was updated yet, so
-this doesn't show the switched packages holding against a newer Tumbleweed build; the
-container test `tests/packman/test.sh` cases e to i does (docs/research/packman.md). Rerun on the kept disk after a later Tumbleweed
-snapshot: `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`.
+NVIDIA packages before and after; `zypper verify` clean. A second rerun the same day found
+Packman's rebuild of FFmpeg 8.1.3 (`1699.12.pm.1`; the 32-bit builds stayed `pm.47`): `up`
+upgraded exactly the 6 switched 64-bit FFmpeg libraries, from Packman to Packman, no key
+question, no vendor change, `dup` nothing to do. No Tumbleweed FFmpeg or GStreamer update came
+by 2026-12-23 (Tumbleweed, Packman and multimedia:libs all on FFmpeg 8.1.3 and GStreamer
+1.28.10), so the case "Tumbleweed ships a newer build first" was tested in a container with
+repackaged newer Tumbleweed builds instead: `tests/packman/test.sh newer-tw`, they stay
+Packman's (docs/research/packman.md "Tumbleweed ships a newer build first"). Rerun on the kept
+disk: `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`.
 
 Screenshots, checked by eye (2026-12-23, 0.1.3): `build-out/vm/firstboot/*.png`, 19 files
 (`login1-window`, `cancel-*`, `nonet-*`, `login2-window`, `plain-desktop`, `menu-window`,

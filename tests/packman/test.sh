@@ -6,6 +6,8 @@
 #   d3           design add-first-boot-helper D3's exact steps
 #   other-alias  D3 when full Packman is already there under another alias (packman-gwdg)
 #   same-alias   D3 when alias packman already exists (full Packman, as opi or the wiki set it)
+#   newer-tw     D3, with Tumbleweed shipping a newer FFmpeg and fdk-aac than Packman's: the
+#                installed Tumbleweed builds repackaged with the version bumped, vendor kept
 # Results: docs/research/packman.md
 set -u
 MODE=${1:-cases}
@@ -58,6 +60,10 @@ show() {  # show <case> <zypper args...>
   echo "   new:           $(block 'NEW package' <<<"$out")"
   echo "   removed:       $(block 'REMOVED' <<<"$out")"
   echo "   $(grep -E '^[0-9]+ packages? to' <<<"$out" | head -1)"
+  if [ "$MODE" = newer-tw ]; then
+    echo "   upgraded:      $(block 'to be upgraded' <<<"$out")"
+    echo "   downgraded:    $(block 'to be downgraded' <<<"$out")"
+  fi
   grep -q 'Problem:' <<<"$out" && grep -A6 'Problem:' <<<"$out" | sed 's/^/   PROBLEM /'
   return 0
 }
@@ -76,13 +82,37 @@ switch_list() {
     done
   done < <(rpm -qa --qf '%{NAME}\n' | sort -u)
 }
+# MODE newer-tw: Tumbleweed's FFmpeg libraries and fdk-aac, rebuilt from the installed packages
+# with the last version component raised by one (8.1.3 -> 8.1.4) in Version and in versioned
+# dependencies, vendor openSUSE kept, in an unsigned local repo at Tumbleweed's priority. The
+# image installs no docs (rpm.install.excludedocs), so the doc files are left out of the spec.
+NEWER=$(tr -s ' \n' '\n' <<<"$OVERLAP" | grep -E '^lib(av|sw|fdk)')
+if [ "$MODE" = newer-tw ]; then
+  zypper -n -q in rpm-build rpmrebuild createrepo_c >/dev/null 2>&1 || echo "!! tools install failed"
+  mkdir -p /tmp/newer
+  for p in $NEWER; do
+    old=$(rpm -q --qf '%{VERSION}' "$p"); new=${old%.*}.$(( ${old##*.} + 1 )); o=${old//./\\.}
+    printf 's/^(Version:[[:space:]]*)%s$/\\1%s/\ns/([=<>][[:space:]]*)%s(-|$)/\\1%s\\2/g\n%s\n' \
+      "$o" "$new" "$o" "$new" '\|/usr/share/doc/packages/|d' > "/tmp/bump-$p.sed"
+    # UTF-8: in the C locale rpmbuild rejects the non-ASCII names in the changelog.
+    LC_ALL=C.UTF-8 rpmrebuild --batch --notest-install --directory=/tmp/newer \
+      --change-spec-whole="sed -E -f /tmp/bump-$p.sed" "$p" >/dev/null 2>&1 || echo "!! rebuild $p failed"
+  done
+  createrepo_c -q /tmp/newer
+  zypper -n -q ar -G -p 99 dir:/tmp/newer tw-newer >/dev/null
+  zypper -n -q refresh tw-newer >/dev/null 2>&1 || echo "!! refresh tw-newer failed"
+  echo "== newer Tumbleweed builds in repo tw-newer:"
+  rpm -qp --qf '   %{NAME}-%{VERSION}-%{RELEASE} %{VENDOR}\n' /tmp/newer/*/*.rpm 2>/dev/null
+  show "newer-tw control, nothing switched yet: zypper up" zypper -n up -D
+fi
 if [ "$MODE" != cases ]; then
   mapfile -t list < <(switch_list)
   echo "[$MODE step 3] ${#list[@]} installed packages to switch: ${list[*]}"
   extra=(gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs)
   show "$MODE step 4 dry run: zypper in --from packman <list> ${extra[*]}" \
     zypper -n in -D --from packman "${list[@]}" "${extra[@]}"
-  zypper -n -q in --from packman "${list[@]}" "${extra[@]}" >/dev/null 2>&1 || echo "!! step 4 failed"
+  out=$(zypper -n -q in --from packman "${list[@]}" "${extra[@]}" 2>&1) \
+    || { echo "!! step 4 failed:"; tail -8 <<<"$out" | sed 's/^/   /'; }
   zypper -n -q in mozilla-openh264 'libgstopenh264.so()(64bit)' gstreamer-plugins-libav >/dev/null 2>&1 \
     || echo "!! step 5 failed"
   vendors
@@ -95,6 +125,15 @@ if [ "$MODE" != cases ]; then
   show "$MODE rerun: step 4 again" zypper -n in -D --from packman "${again[@]}" "${extra[@]}"
   show "$MODE after: zypper dup" zypper -n dup -D
   show "$MODE after: zypper up"  zypper -n up -D
+  if [ "$MODE" = newer-tw ]; then
+    show "newer-tw after: zypper dup --allow-vendor-change" zypper -n dup -D --allow-vendor-change
+    zypper -n -q up >/dev/null 2>&1 || echo "!! zypper up failed"
+    zypper -n -q dup >/dev/null 2>&1 || echo "!! zypper dup failed"
+    echo "[newer-tw after a real zypper up and dup]"
+    vendors
+    # shellcheck disable=SC2086
+    rpm -q --qf '   %{NAME}-%{VERSION}-%{RELEASE} %{VENDOR}\n' $NEWER
+  fi
   exit 0
 fi
 

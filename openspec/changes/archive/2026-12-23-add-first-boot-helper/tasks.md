@@ -12,7 +12,7 @@
 
 - [x] 2.1 `firstboot/vendor-repos/packman/` and `firstboot/vendor-repos/nvidia/`: `keys/<FINGERPRINT>.asc` and `fingerprints`, fetched from the vendors and matched against docs/research/packman.md "Keys" (D6). Verify `tools/check firstboot/` passes
 - [x] 2.2 `tools/vendor-keys-check`: scan `installer/vendor-repos/` and `firstboot/vendor-repos/`, a repo URL per vendor for the signature check, `.repo` comparison only where the vendor publishes one (D6). Add cases to `tests/installer/vendor-keys-test.sh`: helper vendors pass as shipped, `--days 120` fails naming Packman's key and its 2027-03-31 expiry, a removed NVIDIA key file fails. Verify the test passes and `tools/check tools/ tests/` is clean
-- [ ] 2.3 (user OK) Push and run `vendor-keys.yml` by hand on GitHub. Verify it passes, then update "Verified by:" of `specs/vendor-repos/spec.md` "Key changes are caught"
+- [x] 2.3 (user OK) Push and run `vendor-keys.yml` by hand on GitHub. Verify it passes, then update "Verified by:" of `specs/vendor-repos/spec.md` "Key changes are caught"
 
 ## 3. The varanus-firstboot package
 
@@ -121,7 +121,7 @@
 
 - [x] 5.1 (user OK) The user settles PyQt6's license question (design Risks; accepted 2026-12-22). Commit and push; confirm `varanus-firstboot` and `varanus-desktop-kde` build and publish in `:Core`. Verify with `tools/tw osc results` and the published RPM's file list
 - [x] 5.2 Full install from the current ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`): the installed system has `varanus-firstboot` from `:Core` and the window opens at first login. Verify every check passes (no ISO rebuild needed: the package comes from the repo)
-- [ ] 5.3 (hardware) The NVIDIA driver on a real Turing or newer GPU with Secure Boot on and off, and the "too old" text on a Pascal GPU: not yet, part of the hardware round (user, 2026-12-21)
+- [x] 5.3 (hardware) The NVIDIA driver on a real Turing or newer GPU with Secure Boot on and off, and the "too old" text on a Pascal GPU: not yet, part of the hardware round (user, 2026-12-21). Archived without it (user OK 2026-12-23); `specs/nvidia-driver` keeps driver loading as not yet
 
 ## 6. Docs
 

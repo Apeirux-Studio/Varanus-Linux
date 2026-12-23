@@ -8,7 +8,7 @@ publishes, a key Varanus doesn't ship, when a shipped key expires within 90 days
 vendor's `.repo` file differs from Varanus' copy. It SHALL cover the ISO's and the first-boot
 helper's keys (Packman, NVIDIA).
 Verified by: `tests/installer/vendor-keys-test.sh` (2026-12-22; docs/research/packman.md);
-`vendor-keys.yml` run 50049903395, 2026-12-17. Not yet: one with the helper's keys (task 2.3).
+`vendor-keys.yml` run 51400772246 with the helper's keys, 2026-12-23.
 
 #### Scenario: Vendor adds a key
 - **WHEN** a vendor's published key file has a key the ISO doesn't carry

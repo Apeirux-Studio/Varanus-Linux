@@ -105,7 +105,8 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
 ## First-boot helper (standalone, not KDE-specific)
 Neither the codecs nor the NVIDIA driver can be built or bundled on public OBS.
 - [x] Opt-in codecs: Packman Essentials switch list + OpenH264 (`varanus-firstboot` 0.1.3,
-      2026-12-23; `openspec/changes/add-first-boot-helper/`; docs/research/firstboot.md)
+      2026-12-23; `openspec/changes/archive/2026-12-23-add-first-boot-helper/`;
+      docs/research/firstboot.md)
 - [x] Opt-in NVIDIA repo + driver, waiting for the signing certificate under Secure Boot
       (`varanus-firstboot` 0.1.3, 2026-12-23). Real NVIDIA GPU: not yet
 - [ ] Browsers: Chrome, Chromium, Firefox, Vivaldi (decisions.md "Browser")

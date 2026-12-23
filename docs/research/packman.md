@@ -55,6 +55,9 @@ self-signature of 2026-12-21, still with the 2027-03-31 expiry. `tools/vendor-ke
 watches both (add-first-boot-helper task 2.2; `tests/installer/vendor-keys-test.sh` 13 pass,
 2026-12-22). With the 2010 copy from `rpmkey-packman` as the shipped file, the check fails
 with "expired 2010-09-21 ...; the vendor's copy expires 2027-03-31: refresh the key file".
+On GitHub (task 2.3): `vendor-keys.yml` run 51400772246, started by hand 2026-12-23 on
+b367c7c, passed: `ok brave-browser`, `ok nvidia` (repomd.xml signed by `2FB0...D788DB27FD5A`),
+`ok packman` (signed by `F887...D0671ABD1AFB`); no issue opened.
 
 ## Design D3's steps
 

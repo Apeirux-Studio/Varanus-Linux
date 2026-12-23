@@ -321,7 +321,7 @@ Decisions:
 Public OBS forbids patent-encumbered and non-redistributable software, so the ISO
 can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
 How (2026-12-22): the helper is "First-boot helper"; codecs are "Packman codecs"; NVIDIA's
-repo is "NVIDIA repo". Plan: `openspec/changes/add-first-boot-helper/`.
+repo is "NVIDIA repo". Shipped: `openspec/changes/archive/2026-12-23-add-first-boot-helper/`.
 
 ### First-boot helper: a PyQt6 window with a pkexec root helper, opened by XDG autostart (2026-12-22)
 - `varanus-firstboot` (noarch, `:Core`): a Python Qt Widgets window (PyQt6) that lists the

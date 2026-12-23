@@ -71,6 +71,7 @@ installed systems").
   `tests/installer/agama-vm-test.sh`, `install-test.sh` and the VM mirror setup, which
   expect the old repo aliases.
 - Decisions relied on: "Release package", "Our repos on installed systems", "Installer",
-  "KMPs for kernel-cachyos" (the sync-to-main pattern), "Patterns and recommends". A new one
-  is needed for the fallback refresh (design D5) and for the release package's License
-  tag (open question).
+  "KMPs for kernel-cachyos" (the sync-to-main pattern), "Patterns and recommends". Recorded
+  for this change (2026-12-23): "Release package's dropped-package list" (design D4) and "EFI
+  fallback refresh" (design D5). The License tag, `MIT AND BSD-3-Clause`, was the user's
+  choice (design Open Questions).

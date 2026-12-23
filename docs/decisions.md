@@ -1178,10 +1178,12 @@ built the way Tumbleweed's own Aeon-release is (`openSUSE:Factory/000release-pac
 - its own `/etc/products.d/` file and `product(Varanus)`, plus what Tumbleweed packages need
   from a release package: `distribution-release`, `suse-release`, `product-update() = dup`;
 - Tumbleweed's `weakremover()` list (about 67,000, how `zypper dup` drops removed packages) by
-  `%include` of Factory's `weakremovers.inc`, kept current by a daily sync.
+  `%include` of Factory's `weakremovers.inc`, kept current by a daily sync (see "Release
+  package's dropped-package list", 2026-12-23).
 A name other than "openSUSE" also moves new bootloader installs to `/EFI/varanus` and stops
 shim-install refreshing an existing fallback `EFI/boot/bootx64.efi`: Varanus needs its own fix
-for the fallback. Details and evidence: docs/research/release-package.md.
+for the fallback (see "EFI fallback refresh", 2026-12-23). Details and evidence:
+docs/research/release-package.md.
 Reason: the user's choice (2026-12-23): fully ours, and the same model Tumbleweed uses for its
 own derivatives.
 Alternatives considered: a `_link` to `000release-packages` with a patch for the os-release
@@ -1189,6 +1191,38 @@ text (a five-product multibuild to trim; staging-bot changes the spec about twic
 keeping `openSUSE-release` and changing only visible names (GeckoLinux; tools still report
 openSUSE Tumbleweed); keeping it and rewriting `/etc/os-release` from a file trigger (Lyra OS;
 `rpm -V` flags it, two sources of truth).
+
+### Release package's dropped-package list: daily sync from Factory, committed to main (2026-12-23)
+`release/weakremovers.inc` is generated: Factory's `000release-packages/weakremovers.inc`
+plus the `weakremover()` lines written into Factory's `openSUSE-release.spec`, so the list
+equals Tumbleweed's own. `tools/release-sync` reads both anonymously from OBS's public API.
+On a change it sets `Version` to the date and adds a `.changes` entry.
+`.github/workflows/release-sync.yml` runs it daily and commits `release/` to main, as
+`kmp-sync.yml` does for data-only syncs; the push rebuilds `varanus-release` on OBS. The tool
+refuses any line that isn't a comment or `Provides: weakremover(...)`, and a list that shrank
+by more than 10%. Either case fails the run instead of committing.
+Reason: dropped packages reach Varanus within a day or two of Tumbleweed with no daily click,
+and the list is pasted into a spec, so it is checked line by line.
+Alternatives considered: an OBS `_service` with `download_url` (not rerun daily under
+`scmsync`, not in git); reading the published `openSUSE-release` RPM's provides (needs rpm
+tooling and a 60 MB download in the Action); a pull request each day (a click for data only).
+Design: openspec/changes/add-release-package/design.md D4.
+
+### EFI fallback refresh: a transaction file trigger in `varanus-release` (2026-12-23)
+Under the name `varanus`, shim-install and update-bootloader no longer refresh an existing
+`EFI/boot/bootx64.efi`. `varanus-release` ships `/usr/libexec/varanus-release/efi-fallback`
+and runs it from `%transfiletriggerin -- /usr/share/efi/x86_64`, after the whole transaction
+(shim's `%posttrans` reinit included). When the ESP holds `EFI/varanus/shim.efi` and the
+fallback is openSUSE's shim (CA string `openSUSE Secure Boot CA1`, shim-install's own test)
+but differs, it copies our shim, `fallback.efi` and `MokManager.efi` into `EFI/boot/`. A
+missing fallback is left to shim-install; any other fallback (Windows, another distribution)
+is left alone. It logs each step and never fails the transaction.
+Reason: keeps the firmware fallback as current as Tumbleweed's own name does, with Secure
+Boot on and off; it lives in the package whose name change causes the need, on every system.
+Alternatives considered: keep "openSUSE" as `NAME`'s first word (fails the Varanus name);
+set `GRUB_DISTRIBUTOR` (changes the titles too); patch or divert `shim-install` (Tumbleweed's
+file); `shim-install --removable` on each update (overwrites another system's fallback).
+Design: openspec/changes/add-release-package/design.md D5.
 
 ### Our repos on installed systems: a `varanus-repos` package with a zypp repo service (2026-12-23)
 A separate `varanus-repos` package ships our OBS repos as a zypp repo service, the way

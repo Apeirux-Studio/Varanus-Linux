@@ -160,8 +160,9 @@ shim-install would do for an `opensuse` name:
   fails the transaction.
 
 It lives in `varanus-release` because the name change causes the need, and every system has
-the package. Secure Boot off needs it too, so it doesn't belong in `varanus-secureboot`. A new
-decisions.md entry records it (task 1.2).
+the package. Secure Boot off needs it too, so it doesn't belong in `varanus-secureboot`. Recorded in
+decisions.md "EFI fallback refresh" (2026-12-23); D4 in "Release package's dropped-package
+list" (2026-12-23).
 Alternatives: keep `NAME`'s first word "openSUSE" (fails the goal); set `GRUB_DISTRIBUTOR`
 (changes the titles too); patch or divert `shim-install` (Tumbleweed's file); shim-install
 `--removable` on each update (rewrites the fallback even when another system owns it).
@@ -253,8 +254,11 @@ to run; key trust over the network).
 
 ## Open Questions
 
-- License tag of `varanus-release`. The list comes from a GPL-2.0-or-later package
-  (Aeon-release's and openSUSE-release's spec license). Our own files are MIT like the other
-  packages. Proposed `MIT AND GPL-2.0-or-later`. A legal file, so the user decides at task 2.1.
+- Resolved 2026-12-23 (user, task 2.1): License tag `MIT AND BSD-3-Clause`. Our own files are
+  MIT like the other packages. The list's extra lines come from `openSUSE-release.spec`, whose
+  License tag is BSD-3-Clause, and the spec header gives the spec file the same license.
+  `weakremovers.inc` has no license header; the `000release-packages` specs that include it are
+  BSD-3-Clause (openSUSE-release) and GPL-2.0-or-later (Aeon-release, its own choice). An
+  earlier draft of this note wrongly called openSUSE-release GPL-2.0-or-later.
 - Cleanup of `/EFI/opensuse` on systems that switch from `openSUSE-release`: before the first
   public release, or never if every install is fresh. Not needed for this change.

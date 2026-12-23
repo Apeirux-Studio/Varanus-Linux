@@ -3,18 +3,44 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, fifty-first session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 14/22 tasks; groups 1, 2.1-2.2, 3.1-3.6, 4.1 done). Task 4.2 in the same VM:
-> `KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1` leaves the VM
-> running after the 4.1 checks (W=build-out/vm/firstboot, PORT=2224); then the root helper as
-> root with a sample sysfs tree (Turing), Secure Boot texts; then 4.3 (`zypper dup`/`up` after
-> the codecs offer), 4.4 (research note docs/research/firstboot.md: results of 3.1-3.3, 4.1-4.3).
-> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.1,
-> `MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/desktop-kde build-out/base"
-> TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`, log
-> `build-out/vm/agama-test-firstboot.out`, 185 pass, 0 fail). The mirror
-> `build-out/vm/varanus-mirror/` is 2026-12-20's (kernel 7.3.8): don't refresh it while xone has
-> no 7.4 KMP. No VM is running.
+> Next (2026-12-22, fifty-second session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 14/22 tasks; groups 1, 2.1-2.2, 3.1-3.6, 4.1 done). Run the whole VM chain once
+> from a fresh overlay and review it (about 75 min; scripts ready, not yet run in this form):
+> `KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1; tests/varanus-firstboot/vm-nvidia-test.sh > build-out/vm/firstboot-nvidia.out 2>&1; tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`
+> (4.1, then 4.2, then 4.3 on the VM left running; stop the VM afterwards). Then tick 4.1 to
+> 4.3 with the counts, update "Verified by:" in `specs/nvidia-driver` ("Driver for the Varanus
+> kernel" packages only, "Secure Boot key reminder") and `specs/media-codecs` ("Switched
+> packages stay on updates"), and write 4.4 (docs/research/firstboot.md).
+> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.1;
+> rebuild line in tasks.md 4.1). The mirror `build-out/vm/varanus-mirror/` is 2026-12-20's
+> (kernel 7.3.8): don't refresh it while xone has no 7.4 KMP. No VM is running.
+> (user decision) NVIDIA on kernel-default: `nvidia-common-G07` blacklists nouveau for every
+> kernel (`/usr/lib/modprobe.d/50-nvidia.conf`, and its `%post` runs `pbl --add-option
+> rd.driver.blacklist=nouveau`), and kernel-default gets no NVIDIA module (decisions.md "KMP
+> install"). So after the NVIDIA offer kernel-default, the default boot kernel while the
+> certificate isn't enrolled, has no GPU driver (simpledrm only). decisions.md's "NVIDIA GPUs
+> use nouveau/NVK" on kernel-default is wrong once NVIDIA's driver is installed. Options to put
+> to the user: accept and document it (the window already says to enroll), or something in
+> varanus-nvidia; Tumbleweed's `-kmp-default` lags NVIDIA's userspace (620.73.04 vs
+> 620.85.02 on 2026-12-10), and our own KMPs need the certificate anyway.
+> Done 2026-12-22 (fifty-first session): 4.1 rerun after moving its helpers into
+> `tests/varanus-firstboot/vm-lib.sh`: 32 pass, 0 fail (32 is every check the script prints;
+> the 33 recorded below and in the 4.1 "Verified by:" lines can't come from it: fix to the new
+> run's count). New `vm-nvidia-test.sh` (4.2): binds a sample sysfs tree (real devices plus a
+> Turing 0x10de:0x1e04) over `/sys/bus/pci/devices`, so the real window runs the NVIDIA offer
+> (license, password, install, message) three times: Secure Boot on with the OBS certificate
+> enrolled (restart only, no flag), on with a throwaway self-signed certificate in
+> `/etc/uefi/certs` flagged by `varanus-secureboot check` (names `sudo varanus-secureboot`),
+> and off. First run: runs 1 and 2 passed (varanus-nvidia 0.1.0-2.1 and the cachyos KMP
+> 620.85.02_k7.3.8_1 from our repos, NVIDIA's 620.85.02 userspace, pinned key, `nvidia.ko`
+> signed by the enrolled OBS cert, 110 s); run 3 failed only because the copied vars keep
+> Secure Boot on even with the non-MS OVMF build: now boots with fresh
+> `ovmf-x86_64-4m-vars.bin` and restores the Secure Boot vars after. New `vm-update-test.sh`
+> (4.3): `zypper up` then `dup`, vendor comparison after each, never run yet. Found and fixed
+> in the tests: `a11y.py texts` printed no log lines (Qt names the log field "Log"), so the
+> "no key question in the log" checks of 4.1 and 4.2 read nothing; they now also fail when the
+> log pane has no zypper command. NVIDIA's newest G07 (2026-12-22) is 620.85.02, the KMP's.
+> Nothing pushed (the push is task 5.1).
 > Done 2026-12-22 (fiftieth session): 4.1. `vm-test.sh` 33 pass, 0 fail, screenshots in
 > `build-out/vm/firstboot/` checked by eye; `look_brave_dock` fix confirmed (install 185 pass).
 > Found and fixed (`varanus-firstboot` 0.1.1): Packman's GStreamer packages have no H.264

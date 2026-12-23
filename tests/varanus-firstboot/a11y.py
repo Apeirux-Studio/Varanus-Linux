@@ -8,7 +8,8 @@ asked to).
 
   a11y.py tree            every object of the window: "role | name | states | text"
   a11y.py texts           the names of the labels and buttons that are showing, one per line,
-                          then "log: <line>" for each line of the log pane
+                          "log: <line>" for each line of the log pane and "text: <line>" for
+                          each line of another text field (NVIDIA's license)
   a11y.py press NAME      press the showing push button named NAME
   a11y.py toggle NAME     toggle the showing check box named NAME
   a11y.py checked NAME    exit 0 when the check box NAME is checked, 1 when not
@@ -23,6 +24,7 @@ from gi.repository import Atspi  # noqa: E402
 
 APP = "varanus-firstboot"
 TITLE = "Varanus Setup"
+LOG = "Log"
 S = Atspi.StateType
 # Role names differ between at-spi2-core versions ("push button" became "button").
 BUTTON = ("push button", "button")
@@ -95,9 +97,11 @@ def main(argv):
             role = obj.get_role_name()
             if (role == "label" or role in BUTTON + CHECK) and obj.get_name():
                 print(obj.get_name())
-            elif role == "text" and obj.get_name() == "" and text(obj):
+            elif role == "text" and text(obj):
+                # Qt names a text field after its group box: the log pane's is "Log".
+                prefix = "log" if obj.get_name() == LOG else "text"
                 for line in text(obj).splitlines():
-                    print(f"log: {line}")
+                    print(f"{prefix}: {line}")
         return 0
     if cmd in ("press", "toggle", "checked") and len(argv) == 3:
         roles = BUTTON if cmd == "press" else CHECK

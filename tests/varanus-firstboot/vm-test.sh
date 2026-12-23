@@ -25,7 +25,7 @@
 # build-out/vm/varanus-mirror/ (the installed system's Varanus repos point to it on the host).
 # Needs network (Packman's FAU mirror, Tumbleweed). Takes about 30 min.
 # Run from the repo root: tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1
-#   KEEP=1: leave the VM running at the end (for task 4.2 and 4.3 by hand).
+#   KEEP=1: leave the VM running at the end, for vm-nvidia-test.sh (4.2) and vm-update-test.sh (4.3).
 # Logs and screenshots: build-out/vm/firstboot/. Results: docs/research/firstboot.md.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -47,6 +47,8 @@ USERPW=varanustest   # agama-vm-test.sh's throwaway password
 PLAIN=wplain         # a second user, not in wheel
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
+# shellcheck disable=SC1091
+. tests/varanus-firstboot/vm-lib.sh
 for f in disk.qcow2 vars.bin key; do [ -f "$SRC/$f" ] || { echo "missing $SRC/$f (run agama-vm-test.sh first)"; exit 1; }; done
 p=$(cat "$SRC/qemu.pid" 2>/dev/null); [ -n "$p" ] && [ -e "/proc/$p" ] && { echo "the VM of $SRC is still running"; exit 1; }
 
@@ -60,105 +62,10 @@ cleanup() {
   [ -n "$srv" ] && kill "$srv" 2>/dev/null
 }
 trap cleanup EXIT
-if ! grep -q ":$MIRROR_PORT " <<<"$(ss -ltn)"; then
-  python3 -m http.server --bind 127.0.0.1 --directory build-out/vm/varanus-mirror "$MIRROR_PORT" \
-    > "$W/mirror.log" 2>&1 & srv=$!
-fi
-qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 6G \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF/ovmf-x86_64-ms-4m-code.bin" \
-  -drive if=pflash,format=raw,file="$W/vars.bin" -drive file="$W/disk.qcow2",if=virtio \
-  -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
-  -display none -vga std -device qemu-xhci -device usb-tablet \
-  -serial file:"$W/serial.log" -monitor unix:"$W/mon.sock",server,nowait \
-  -qmp unix:"$W/qmp.sock",server,nowait -daemonize -pidfile "$W/qemu.pid" || exit 1
-wait_ssh 2>/dev/null || wait_ssh || exit 1
+fb_mirror
+fb_start "$OVMF/ovmf-x86_64-ms-4m-code.bin" || exit 1
 echo "== booted $(g uname -r); $(g "rpm -q varanus-firstboot varanus-desktop-kde" | tr '\n' ' ')"
 
-# wait_for <seconds> <command...>: retry until it succeeds.
-wait_for() {
-  local end=$(($(date +%s) + $1)); shift
-  until "$@"; do (( $(date +%s) > end )) && return 1; sleep 2; done
-}
-png() { shot "$1"; magick "$W/$1.ppm" "$W/$1.png" && rm -f "$W/$1.ppm"; }
-# u <user> <command>: in that user's service manager, where Plasma starts apps too.
-u() { local who=$1; shift; g "systemd-run --user -M $who@ --pipe --wait -q -- $*" </dev/null; }
-# Arguments quoted for the guest's shell: u passes one command line through ssh.
-a11y() { u "$USERNAME" python3 /var/tmp/fb-a11y.py "$(printf '%q ' "$@")"; }
-# shellcheck disable=SC2329  # the next functions are called through wait_for
-plasma_of() { g "pgrep -u $1 -x plasmashell" >/dev/null 2>&1; }
-# KWin script (stdin) in a user's session; its print("TAG ...") lines from the journal, TAG
-# replaced by a tag of this call, so earlier calls' lines don't count.
-kwin() {
-  local who=$1 tag=fbtest-$RANDOM$RANDOM id
-  g "sed 's/TAG/$tag/g' > /var/tmp/$tag.js; chmod 644 /var/tmp/$tag.js"
-  id=$(u "$who" busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss "/var/tmp/$tag.js" "$tag")
-  u "$who" busctl --user call org.kde.KWin "/Scripting/Script${id#i }" org.kde.kwin.Script run >/dev/null 2>&1; sleep 1
-  u "$who" busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$tag" >/dev/null 2>&1
-  g "journalctl -b --no-pager -o cat --since=-60s; rm -f /var/tmp/$tag.js" | sed -n "s/^\(js: \)\{0,1\}$tag //p"
-}
-# Windows of a user's session: "<desktop file> | <class> | <caption> | <active>".
-windows() {
-  kwin "$1" <<'EOF'
-for (const w of workspace.windowList())
-    if (w.normalWindow || w.dialog)
-        print("TAG " + w.desktopFileName + " | " + w.resourceClass + " | " + w.caption + " | " + (w === workspace.activeWindow));
-EOF
-}
-fb_window() { grep -q '^varanus-firstboot |' <<<"$(windows "${1:-$USERNAME}")"; }
-# shellcheck disable=SC2329
-polkit_window() { grep -qi 'polkit' <<<"$(windows "$USERNAME")"; }
-raise_polkit() {
-  kwin "$USERNAME" <<'EOF' >/dev/null
-for (const w of workspace.windowList())
-    if (/polkit/i.test(w.desktopFileName) || /polkit/i.test(w.resourceClass)) workspace.activeWindow = w;
-EOF
-}
-# fbpng <name>: screenshot with the window raised (Steam's login dialog opens over it at login).
-fbpng() {
-  kwin "$USERNAME" <<'EOF' >/dev/null
-for (const w of workspace.windowList())
-    if (w.desktopFileName === "varanus-firstboot") workspace.activeWindow = w;
-EOF
-  sleep 1; png "$1"
-}
-# login <user>: end that user's sessions and user manager, then an SDDM autologin as them.
-# Tumbleweed's SDDM takes the autologin user from DISPLAYMANAGER_AUTOLOGIN in
-# /etc/sysconfig/displaymanager and ignores User= in an [Autologin] drop-in (seen 2026-12-22);
-# the drop-in still sets the session (the vendor default, default.desktop, doesn't exist).
-login() {
-  local who=$1 uid
-  uid=$(g "id -u $who")
-  g "printf '[Autologin]\nSession=%s\n' '$SESSION' > /etc/sddm.conf.d/zz-varanus-firstboot-test.conf
-     sed -i 's/^DISPLAYMANAGER_AUTOLOGIN=.*/DISPLAYMANAGER_AUTOLOGIN=\"$who\"/' /etc/sysconfig/displaymanager"
-  g "systemctl stop display-manager.service; loginctl terminate-user $USERNAME $PLAIN 2>/dev/null;
-     systemctl stop user@$(g "id -u $USERNAME").service user@$(g "id -u $PLAIN").service 2>/dev/null
-     sleep 2; systemctl start display-manager.service" </dev/null
-  wait_for 180 plasma_of "$who" || { bad "no Plasma session for $who after the autologin"; png "login-$who-failed"; return 1; }
-  # Autostart runs early in the session; the window takes some seconds to read zypper's state.
-  sleep 30
-  echo "    logged in as $who (uid $uid): $(g "loginctl list-sessions --no-legend" | grep -c " $who ") session(s)"
-}
-autostart_ran() {   # the autostart entry's unit for $1 finished, or is still running
-  u "$1" systemctl --user list-units --all --no-legend --plain "'app-varanus*firstboot*'" 2>/dev/null
-}
-# The password dialog after pressing an offer: canceled (esc) or answered (pw). Without a
-# dialog (auth_admin_keep remembers the last answer for 5 minutes) nothing is typed.
-answer_polkit() {
-  local how=$1 n=$2
-  if wait_for 30 polkit_window; then
-    sleep 2; raise_polkit; sleep 1; png "$n-polkit"
-    if [ "$how" = esc ]; then keys esc; else typetext "$USERPW"; keys ret; fi
-    return 0
-  fi
-  echo "    no password dialog ($n); windows: $(windows "$USERNAME" | tr '\n' ';')"
-  return 1
-}
-# shellcheck disable=SC2329
-status_has() { grep -qF -- "$1" <<<"$(a11y texts 2>/dev/null)"; }
-sys_state() {   # repos, keys and every package's vendor, for before/after comparisons
-  g "zypper -n --no-refresh lr | sed 1,2d | cut -d'|' -f2 | sort; rpm -q gpg-pubkey | sort;
-     rpm -qa --qf '%{NAME} %{VENDOR}\n' | sort"
-}
 PACKMAN_FPR=$(sed -n '/^[0-9A-Fa-f]\{40\}/p' firstboot/vendor-repos/packman/fingerprints | head -1)
 packman_key() { grep -qi "${PACKMAN_FPR: -8}" <<<"$(g "rpm -q gpg-pubkey --qf '%{VERSION}\n'")"; }
 
@@ -282,10 +189,13 @@ if a11y press 'Set up codecs'; then
   if wait_for 1800 status_has 'Done. Players you start'; then
     ok "the window says: $(a11y texts | grep -m1 '^Done. Players') ($(( $(date +%s) - start )) s)"
   else
-    bad "the codecs offer didn't finish: $(a11y texts | grep -v '^log:' | tail -3 | tr '\n' ';')"
+    bad "the codecs offer didn't finish: $(a11y texts | grep -vE '^(log|text): ' | tail -3 | tr '\n' ';')"
   fi
   a11y texts > "$W/codecs-texts.txt" 2>&1; fbpng codecs-done
-  grep -qiE 'reject the key|trust the key|\[r/t/a' "$W/codecs-texts.txt" \
+  n=$(grep -c '^log: ' "$W/codecs-texts.txt")
+  grep -q '^log: \$ zypper ' "$W/codecs-texts.txt" && ok "the log pane shows the commands ($n lines read)" \
+    || bad "no zypper command in the log pane ($n lines read)"
+  grep -qiE '^log: .*(reject the key|trust the key|\[r/t/a)' "$W/codecs-texts.txt" \
     && bad "the log shows a key question" || ok "no key question in the log"
 else
   bad "can't press 'Set up codecs'"
@@ -361,8 +271,7 @@ if fb_window; then bad "the window opens with everything set up"; fbpng done-win
 echo "    autostart unit: $(autostart_ran "$USERNAME" | tr -s ' ' | tr '\n' ';')"
 png done-desktop
 g "journalctl -b --no-pager" > "$W/journal.log" 2>&1
-g "rm -f /etc/sddm.conf.d/zz-varanus-firstboot-test.conf
-   sed -i 's/^DISPLAYMANAGER_AUTOLOGIN=.*/DISPLAYMANAGER_AUTOLOGIN=\"\"/' /etc/sysconfig/displaymanager"
+autologin_off
 
 echo "fails: $fails (logs and screenshots in $W)"
 [ "$KEEP" = 1 ] && echo "VM left running: W=$W PORT=$PORT"

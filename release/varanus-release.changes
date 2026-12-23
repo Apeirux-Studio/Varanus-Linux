@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Wed Dec 23 20:48:08 UTC 2026 - github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+
+- Update to 20261223: dropped-package list from
+  openSUSE:Factory/000release-packages revision 4472 (67030
+  entries, 2 added, 0 removed)
+
+-------------------------------------------------------------------
 Wed Dec 23 19:29:36 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package: Varanus OS os-release, the Varanus product,

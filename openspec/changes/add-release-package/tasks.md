@@ -19,7 +19,7 @@
 
 - [x] 3.1 `.github/workflows/release-sync.yml` (D4): daily, `tools/release-sync`, commit `release/` to main on change, `git pull --rebase` before push, concurrency group. Verify actionlint via `tools/check .github/` passes
 - [x] 3.2 (user OK) OBS package meta `obs/packages/varanus-release.meta.xml` (scmsync `subdir=release`), push, apply meta. Verify OBS builds and publishes `varanus-release` in `:Core` and `zypper se -t product` against `:Core` lists `Varanus` (updates the spec's product "Verified by:"). Result (2026-12-23): meta applied (release/ was already on main), built and published as `varanus-release-20261223-1.1`; `zypper se -t product -r core` lists `Varanus` 20261223-0 noarch; `trigger_services` step added
-- [ ] 3.3 (user OK) Run `release-sync.yml` by hand on GitHub. Verify it passes, commits nothing when Factory hasn't moved, and that a later scheduled run's commit rebuilds `varanus-release` on OBS
+- [x] 3.3 (user OK) Run `release-sync.yml` by hand on GitHub. Verify it passes, commits nothing when Factory hasn't moved, and that a later scheduled run's commit rebuilds `varanus-release` on OBS. Result (2026-12-23): run 51434624912 committed 45f4070 (Factory revision 4472, +2 entries), which OBS synced (source rev 2) and rebuilt as `varanus-release-20261223-2.1`; run 51435084466 right after: changed=0, no commit. A scheduled run not seen yet
 
 ## 4. The varanus-repos package
 

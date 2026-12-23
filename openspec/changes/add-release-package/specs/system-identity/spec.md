@@ -59,8 +59,8 @@ Verified by: tests/release/install-test.sh, 2026-12-23 (container); `:Core` list
 `zypper dup` on an installed system SHALL remove packages that Tumbleweed has dropped, as it
 does on Tumbleweed: Varanus's release package SHALL carry Tumbleweed's list of dropped packages,
 at most two days behind Factory's.
-Verified by: tests/release/install-test.sh, 2026-12-23 (container); the daily sync not yet
-(task 3.3).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); release-sync.yml by hand,
+2026-12-23, its commit rebuilt on OBS (docs/research/release-package.md "Daily sync on GitHub").
 
 #### Scenario: A dropped package is installed
 - **WHEN** a package on Tumbleweed's dropped list is installed and no repo carries it any more

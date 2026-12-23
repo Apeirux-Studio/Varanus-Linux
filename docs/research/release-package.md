@@ -196,3 +196,16 @@ published `:Core` repo (`x86_64_v3`) added: `zypper -n se -s -t product -r core`
 `Varanus`, product, `20261223-0`, noarch. So the repo offers a selectable `product:Varanus`,
 as the plain createrepo_c repo did (`tests/release/product-solvable.sh`). Whether Agama
 selects it from an extra repository is task 6.1.
+
+## Daily sync on GitHub (2026-12-23)
+
+`.github/workflows/release-sync.yml`, run by hand (`gh workflow run release-sync.yml`) after
+the push of 1028d93:
+
+| Run | Result |
+|-----|--------|
+| 51434624912 | Factory revision 4472, 67,028 to 67,030 lines (+2, -0). Committed 45f4070 to main (`release/weakremovers.inc`, a `.changes` entry by github-actions[bot]; Version stays 20261223, the same day) |
+| OBS after that push | Source rev 2, `weakremovers.inc` md5 equals 45f4070's; built `varanus-release-20261223-2.1` |
+| 51435084466, right after | "list unchanged (67030 lines)", changed=0, no commit |
+
+Not seen yet: a scheduled (cron) run. It uses the same job.

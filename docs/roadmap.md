@@ -3,22 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, sixtieth session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 8/29 tasks). Next is task 2.7's test, new `tests/release/efi-fallback-test.sh`:
-> the script on fake ESP trees (`VARANUS_ESP`, `VARANUS_EFI_SRC`), then in a container with
-> `--tmpfs /boot/efi` and `LOADER_TYPE=grub2-efi`, `zypper in -f shim` with a stub
-> `/usr/libexec/grub2-instdev-fixup.pl` (shim's `%posttrans` runs it before `update-bootloader
-> --reinit`) to see the order. Then 3.1. User OK given 2026-12-23 for 3.2 (OBS meta, push).
-> In progress: 2.7's `release/efi-fallback` and the `%transfiletriggerin -- %{_datadir}/efi/x86_64`
-> are written and build clean, but untested. Risk to check first: if zypper runs rpm one package
-> at a time, the trigger may fire before the `%posttrans` libzypp runs at the end (then the fix
-> must change). `release/` is unpublished, so its one `.changes` entry is amended, not added to.
+> Next (2026-12-23, sixty-first session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 12/29 tasks). Next is 4.1: container experiment (/experiment) for
+> `varanus-repos`: a `ris` service whose repo URL uses a `/etc/zypp/vars.d/` variable, a
+> `gpgkey=file://` key in `/usr/lib/rpm/gnupg/keys/` (does the first refresh ask; must `%post`
+> `rpm --import`), and the priority/autorefresh/keep-packages of Agama's plain `varanus-*.repo`
+> files on the last installed VM disk. Then 4.2 to 4.6.
+> The scheduled (cron 06:17 UTC) `release-sync.yml` run hasn't been seen yet; check
+> `gh run list --workflow release-sync.yml`. Bot commits land on main: `git pull` first.
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
 > Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
 > `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
 > No VM is running.
+> Done 2026-12-23 (sixtieth session): add-release-package 2.7, 3.1 to 3.3. New
+> `tests/release/efi-fallback-test.sh` (40 pass): shim's `%posttrans` reinit runs before our
+> `%transfiletriggerin` in zypper's default mode, with `ZYPP_SINGLE_RPMTRANS=1`, and with a
+> package after shim (a stub stands in for `update-bootloader`; the real one in a VM is 6.3).
+> New `.github/workflows/release-sync.yml`; `varanus-release` package meta applied, built and
+> published in `:Core` (`zypper se -t product` lists `Varanus`); `.obs/workflows.yml` has its
+> step. By-hand run committed 45f4070 (Factory rev 4472), OBS rebuilt `-2.1`; a second run
+> changed nothing. Pushed 1028d93 (user OK). docs/research/release-package.md "EFI fallback
+> refresh", "Published in `:Core`", "Daily sync on GitHub".
 > Done 2026-12-23 (fifty-ninth session): add-release-package 2.4 to 2.6. New
 > `tests/release/install-test.sh` (50 pass). No rpm tag makes a plain `zypper dup -n` swap
 > `openSUSE-release` (the installed `product:openSUSE` stays, with Obsoletes too); user's choice:

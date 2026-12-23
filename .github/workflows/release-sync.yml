@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+# Keep release/weakremovers.inc, Tumbleweed's list of dropped packages, on
+# openSUSE:Factory/000release-packages (decisions.md "Release package's dropped-package list";
+# design add-release-package D4). Daily: tools/release-sync merges the list; on a change it
+# sets varanus-release's Version and a .changes entry, and this job commits release/ to main.
+# The push triggers OBS (.obs/workflows.yml), which rebuilds varanus-release.
+# Data only, so no pull request: the tool refuses any line that isn't a weakremover provide
+# or a comment, and a list that shrank by more than 10%; then the run fails and commits nothing.
+# Idempotent: with no change in Factory's list, it does nothing.
+
+name: Release sync
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sync the dropped-package list with Factory; commit to main
+        env:
+          CHANGES_AUTHOR: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          out=$(tools/release-sync)
+          echo "$out"
+          val() { sed -n "s/^$1=//p" <<<"$out"; }
+          if [ "$(val changed)" != 1 ]; then echo "No change in Factory's list."; exit 0; fi
+          rev=$(val rev) version=$(val version) count=$(val count)
+          git add -A -- release
+          git commit -q -m "chore(release): sync dropped-package list with Factory revision $rev" \
+            -m "varanus-release $version, $count weakremover provides. Automated sync from openSUSE:Factory/000release-packages by .github/workflows/release-sync.yml."
+          # main may have moved since checkout; the sync touches only release/.
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+          echo "Pushed varanus-release $version to main."

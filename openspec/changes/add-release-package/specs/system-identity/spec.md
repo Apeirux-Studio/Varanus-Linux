@@ -42,8 +42,9 @@ docs/research/release-package.md "Install and swap".
 The installed system SHALL have exactly one base product, `Varanus`, and SHALL NOT have
 `openSUSE-release` or another Tumbleweed release package installed. zypper SHALL keep the
 product up to date with `dup`.
-Verified by: tests/release/install-test.sh, 2026-12-23 (container); VM not yet (task 6.1);
-docs/research/release-package.md "Install and swap".
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); `:Core` lists
+`product:Varanus`, 2026-12-23; VM not yet (task 6.1); docs/research/release-package.md
+"Install and swap", "Published in `:Core`".
 
 #### Scenario: Product query
 - **WHEN** the user runs `zypper products -i`
@@ -101,7 +102,7 @@ Verified by: not yet (task 6.1); shim-install's naming
 When the fallback `EFI/boot/bootx64.efi` holds the shim Varanus ships, an update of shim SHALL
 also update the fallback and its MokManager, as Tumbleweed does for its own name. A fallback
 from another system (Windows, another distribution) SHALL be left alone.
-Verified by: not yet (tasks 2.7, 6.3).
+Verified by: tests/release/efi-fallback-test.sh (container, 2026-12-23; docs/research/release-package.md "EFI fallback refresh"); booting the fallback not yet (task 6.3).
 
 #### Scenario: Shim update
 - **WHEN** a new shim is installed and the fallback holds the previous Varanus shim

@@ -149,7 +149,7 @@ Under the name `varanus`, shim-install and update-bootloader no longer refresh a
 `EFI/boot/bootx64.efi`, so after a shim update the fallback would keep the old shim.
 `varanus-release` ships `/usr/libexec/varanus-release/efi-fallback` and runs it from
 `%transfiletriggerin -- /usr/share/efi/x86_64`. That fires after the whole transaction,
-including shim's `%posttrans` reinit (task 2.7 verifies the order). The script does what
+including shim's `%posttrans` reinit (verified 2026-12-23, task 2.7, in zypper's default mode and with `ZYPP_SINGLE_RPMTRANS=1`). The script does what
 shim-install would do for an `opensuse` name:
 - It needs a mounted ESP with `EFI/varanus/shim.efi`. Otherwise it does nothing, for example
   on BIOS or with the ESP not mounted.

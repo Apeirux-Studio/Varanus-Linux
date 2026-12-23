@@ -160,3 +160,39 @@ What this means: no rpm tag on our side makes a plain `zypper dup -n` swap a sys
 `openSUSE-release`. The user chose (2026-12-23) the one-time `zypper -n in --force-resolution
 varanus-release`, with Conflicts only. Only systems installed before the package have
 `openSUSE-release` (test VMs); new installs never get it (design D7).
+
+## EFI fallback refresh (2026-12-23)
+
+Tumbleweed container image, repos as of 2026-12-23 (shim 16.1-4.3, rpm 4.20.1-12.2, libzypp
+17.38.19, zypper 1.14.103), the local `varanus-release-20261223-0`. Run:
+`docker run --rm --tmpfs /boot/efi -v "$PWD/build-out/release:/rpms:ro" -v
+"$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/efi-fallback-test.sh` (40 pass, 0 fail).
+The real `update-bootloader --reinit` can't run in a container: with no EFI variables it calls
+`shim-install --removable --no-nvram`, and `grub2-probe` fails on tmpfs ("failed to get canonical
+path of `tmpfs'"). A stub `/sbin/update-bootloader` stands in. It copies the new `shim.efi` to
+`EFI/varanus/` and leaves `EFI/boot/` alone, as reinit does under the name `varanus`. Task 6.3
+covers the real one in a VM.
+
+| Question | Result |
+|----------|--------|
+| shim's scriptlets | `%post` flags `/run/update-bootloader/reinit` only when `/etc/sysconfig/bootloader` has `LOADER_TYPE=grub2-efi`. `%posttrans` then runs `/usr/libexec/grub2-instdev-fixup.pl` if present (not installed with `grub2-x86_64-efi` here) and `/sbin/update-bootloader --reinit`. `/sbin/update-bootloader` is its own symlink to `pbl`, not under a `/sbin` link |
+| Order, `zypper in -f shim` (zypper's default, one rpm call per package) | `update-bootloader --reinit` first, then our trigger. libzypp runs the trigger with the deferred post-transaction scripts, not at the end of shim's rpm call |
+| Order, `ZYPP_SINGLE_RPMTRANS=1` | Same: zypper prints shim's posttrans, then "Executing triggerin script for: varanus-release" |
+| Order, shim plus `after-shim` (`Requires(pre): shim`, installed after it) | Same: the fallback is the new shim, so the trigger ran after the reinit |
+| Control: a transaction without shim | The trigger doesn't fire; a stale fallback stays |
+| Script on fake trees (`VARANUS_ESP`, `VARANUS_EFI_SRC`) | Stale openSUSE shim: replaced by `EFI/varanus/shim.efi`, with `fallback.efi` and `MokManager.efi`; no temporary file left. Current: no change, no output. Foreign fallback: untouched. Missing `EFI/boot`: not made. No ESP, or no `EFI/varanus`: nothing. Failed rename: says so, exit 0, old fallback whole |
+| ESP found without `VARANUS_ESP` | `/boot/efi` on another device than `/boot` (the tmpfs) is taken as the ESP |
+
+What this means: the risk noted when D5 was written (zypper's per-package rpm calls firing the
+trigger before the deferred `%posttrans`) doesn't happen with rpm 4.20 and libzypp 17.38. The
+trigger stays as designed.
+
+## Published in `:Core` (2026-12-23)
+
+`obs/packages/varanus-release.meta.xml` applied (`tools/tw osc meta pkg -F ...`); OBS synced
+`release/` from main (a7368ed) and built `varanus-release-20261223-1.1` (noarch, vendor
+`obs://build.opensuse.org/home:johnny_swingdice`). From a Tumbleweed container with the
+published `:Core` repo (`x86_64_v3`) added: `zypper -n se -s -t product -r core` lists
+`Varanus`, product, `20261223-0`, noarch. So the repo offers a selectable `product:Varanus`,
+as the plain createrepo_c repo did (`tests/release/product-solvable.sh`). Whether Agama
+selects it from an extra repository is task 6.1.

@@ -99,3 +99,21 @@ Options to weigh before a proposal (the user's call, with the `varanus-repos` qu
 4. Keep `openSUSE-release`; a Varanus package writes `/etc/os-release` as a file and restores
    it from a file trigger after each `openSUSE-release` update (Lyra). `rpm -V` reports the
    changed symlink; the EFI points apply if `NAME` changes.
+
+## Product solvable, tools that read `ID`, shim scripts (2026-12-23)
+
+Tumbleweed 20261222 containers. Scripts: `tests/release/product-solvable.sh`,
+`tests/release/id-scan.sh` (run lines in their headers). Rest read by hand
+(`rpm -q --scripts`, `rpm -qp --provides`).
+
+| Question | Result |
+|----------|--------|
+| Does a plain createrepo_c repo give a `product:` solvable? | Yes, when the package provides `product() = Varanus` (with `product(Varanus)`, `product-label()`, `product-cpeid()`): `zypper se -t product` lists `Varanus` (noarch) and `zypper in -D -t product Varanus` resolves. `product(Varanus)` alone gives no product |
+| Aeon-release provides besides the list | `product() = Aeon`, `product(Aeon)`, `product-label()`, `product-cpeid()`, `product-url(releasenotes)`, `product-endoflife()`, `product-update() = dup`, `system-installation() = Aeon`, `distribution-release`, `suse-release(-oss)`. Files: os-release pair and `Aeon.prod` only: no vendors file. The spec adds about 70 `weakremover()` lines of its own besides `%include %{SOURCE100}` |
+| `openSUSE-release`'s vendors file | `/etc/zypp/vendors.d/00-openSUSE.conf`: `vendors=openSUSE,obs://build.opensuse.org/openSUSE:Factory,SUSE,SUSE LLC <https://www.suse.com/>` |
+| Factory's list | `weakremovers.inc` rev 4471, 3,082,011 B, only `# <release>` comments and `Provides: weakremover(...)` lines |
+| Tools that test os-release | `dkms` uses `ID_LIKE`'s first word (`opensuse*` → `/updates`). Only `fastfetch`, `distrobox-generate-entry`, `libKF6UserFeedbackCore` and Agama's `y2erb.rb` contain `opensuse-tumbleweed` (names, logos; inferred from strings) |
+| When shim updates the bootloader | `%post` flags `/run/update-bootloader/reinit`; `%posttrans` runs `update-bootloader --reinit`, which calls `shim-install` (the fallback test of `NAME` `openSUSE*` is in `/usr/lib/bootloader/grub2-efi/install`) |
+| `openSUSE-repos-Tumbleweed` | `ris` service `/usr/share/zypp/local/service/openSUSE/`; `%post` renames old plain repo files to `.rpmsave`; `%posttrans` `ZYPP_READONLY_HACK=1 zypper addservice`; `%postun` removes the service on erase; uses `/etc/zypp/vars.d/DIST_ARCH` |
+
+Used by openspec/changes/add-release-package/design.md.

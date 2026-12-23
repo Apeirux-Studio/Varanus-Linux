@@ -3,21 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-seventh session): order item 2. Decided (user, decisions.md
-> "Release package", "Our repos on installed systems"): `varanus-release` replaces
-> `openSUSE-release` as Aeon-release does (`%include` of Factory's `weakremovers.inc`), and a
-> `varanus-repos` package ships our repos as a zypp service. Next: /opsx:propose one change for
-> both. Its design must cover: the fallback `EFI/boot/bootx64.efi` that shim-install stops
-> refreshing under a non-openSUSE name, and the `/EFI/varanus` move; the daily
-> `weakremovers.inc` sync; Agama's `base_product` (does an OBS home repo expose
-> `product:Varanus`? untested); which tools test os-release `ID`; the post script dropping
-> Agama's plain repo files. Evidence: docs/research/release-package.md. No active change.
+> Next (2026-12-23, fifty-eighth session): apply `openspec/changes/add-release-package/`
+> (proposed, 4/4 artifacts, 0/28 tasks; `varanus-release` + `varanus-repos`). Start with task
+> 1.1 (scripts in `tests/release/` and the research note section exist: rerun both scripts
+> once to confirm, then tick) and 1.2 (/decide D5 fallback trigger, D4 sync to
+> main). (user action) Task 2.1 needs the user's License tag choice (proposed `MIT AND
+> GPL-2.0-or-later`, design Open Questions). Then 2.x container tests before any push.
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
 > Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
 > `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
 > No VM is running.
+> Done 2026-12-23 (fifty-seventh session): proposed add-release-package. Verified first: a
+> `product() = Varanus` provide in a plain createrepo_c repo gives zypper a selectable
+> `product:Varanus` (so `base_product: Varanus` can work; `product(Varanus)` alone doesn't);
+> `dkms` reads `ID_LIKE`'s first word; Aeon-release ships no vendors file (ours must carry
+> `00-openSUSE.conf`); shim's `%posttrans` runs `update-bootloader --reinit` (fallback trigger
+> must run after it). docs/research/release-package.md "Product solvable, tools that read `ID`,
+> shim scripts". Nothing built or pushed.
 > Done 2026-12-23 (fifty-sixth session): add-first-boot-helper 2.3, 5.1, 5.2, 6.1; change
 > archived (user OK, 5.3 hardware left open as with add-flat-boot-menu), delta specs synced:
 > new main specs `first-boot-helper`, `media-codecs`, `nvidia-driver`; `vendor-repos` "Key
@@ -151,7 +155,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > 1. First-boot helper (Packman / NVIDIA): shipped in `:Core` and archived 2026-12-23
 >    (`openspec/changes/archive/2026-12-23-add-first-boot-helper/`).
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") and
->    `varanus-repos`: both decided 2026-12-23, OpenSpec change next.
+>    `varanus-repos`: both decided 2026-12-23, change add-release-package proposed 2026-12-23.
 > 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
 >    drop-in (item 6); `:Optimized`; Later items.
 > Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
@@ -888,8 +892,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       unencrypted `/boot` so Plymouth asks, or a BLS/systemd-boot setup with TPM unlock
 - [ ] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
       our repos as a zypp service (decided 2026-12-23, decisions.md "Release package", "Our repos
-      on installed systems"; research docs/research/release-package.md). OpenSpec change not
-      proposed yet
+      on installed systems"; research docs/research/release-package.md). OpenSpec change
+      `openspec/changes/add-release-package/` proposed 2026-12-23
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
       passes all 29 checks, docs/research/installer.md)

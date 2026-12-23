@@ -143,6 +143,22 @@ ours).
 `varanus-base` stays installable without Qt.
 Alternative: varanus-base (pulls PyQt6 into headless installs).
 
+### D8. NVIDIA waits for the signing certificate under Secure Boot
+`nvidia-common-G07` blacklists nouveau for every kernel, and kernel-default, the default boot
+kernel while the certificate isn't enrolled, has no NVIDIA module. So with Secure Boot on and
+the certificate not enrolled (flagged in `/run/varanus-secureboot/enroll-needed`, or queued
+but not yet confirmed in MokManager), the NVIDIA box asks for `sudo varanus-secureboot`, a
+restart and the MokManager confirmation, and has no install button; the root helper's
+`nvidia` verb refuses in that state with its own exit code, before any change. NVIDIA stays
+"not set up" (D5), so the window comes back at the next login and offers the install once
+the certificate is enrolled. `sudo varanus-secureboot` clears the flag when it queues, so a
+queued certificate needs its own check, readable without root for the window (task 3.7).
+decisions.md "NVIDIA offer waits for the signing certificate under Secure Boot" (user,
+2026-12-23).
+Alternatives (user, 2026-12-23): install and remind (the first plan; leaves kernel-default
+with simpledrm only); undo the nouveau blacklist on kernel-default only; a kernel-default
+NVIDIA module.
+
 ## Risks / Trade-offs
 
 - [Packman lags behind Tumbleweed after an FFmpeg or VLC update] → vendor stickiness holds the

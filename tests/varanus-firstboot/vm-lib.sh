@@ -102,7 +102,7 @@ autostart_ran() {   # the autostart entry's unit for $1 finished, or is still ru
 # dialog (auth_admin_keep remembers the last answer for 5 minutes) nothing is typed.
 answer_polkit() {
   local how=$1 n=$2
-  if wait_for 30 polkit_window; then
+  if wait_for 60 polkit_window; then   # the first one after login can take over 30 s (2026-12-23)
     sleep 2; raise_polkit; sleep 1; png "$n-polkit"
     if [ "$how" = esc ]; then keys esc; else typetext "$USERPW"; keys ret; fi
     return 0

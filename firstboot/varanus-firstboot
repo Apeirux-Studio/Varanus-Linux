@@ -44,6 +44,7 @@ ADVICE = {
     vf.EXIT_KEY: "Nothing from that repository was installed.",
     vf.EXIT_SOLVER: "The log shows zypper's message.",
     vf.EXIT_LOCKED: "",
+    vf.EXIT_CERT: "",
 }
 FALLBACK = {
     vf.EXIT_NETWORK: "a server couldn't be reached",
@@ -52,6 +53,7 @@ FALLBACK = {
     vf.EXIT_LOCKED: "another program is installing software",
     vf.EXIT_NO_GPU: "no NVIDIA graphics card the open driver supports",
     vf.EXIT_LICENSE: "NVIDIA's license wasn't accepted",
+    vf.EXIT_CERT: "the Varanus signing certificate isn't enrolled yet",
 }
 OFFER_NAME = {"codecs": "Codecs", "nvidia": "NVIDIA's driver"}
 
@@ -101,11 +103,6 @@ def read_state():
     return vf.system_state()
 
 
-def secure_boot_waits():
-    """Whether varanus-secureboot flagged a certificate that still needs enrolling."""
-    return vf.ENROLL_FLAG.exists()
-
-
 def load_license():
     return vf.nvidia_license()
 
@@ -127,12 +124,22 @@ def failure_text(offer, code, reason):
 CODECS_DONE = "Done. Players you start from now on play these formats."
 
 
-def nvidia_done_text():
-    if secure_boot_waits():
-        return ("NVIDIA's driver is installed. Secure Boot is on and the Varanus signing "
-                "certificate isn't enrolled yet, so the driver loads only after you enroll "
-                "it: run sudo varanus-secureboot in a terminal, then restart the computer.")
-    return "NVIDIA's driver is installed. Restart the computer to use it."
+# The install waits for the certificate (design D8): NVIDIA's packages turn off the built-in
+# open driver for every kernel, and kernel-default, which starts while the certificate isn't
+# enrolled, has no NVIDIA module.
+CERT_WAIT_TEXT = {
+    "flagged": "Secure Boot is on and the Varanus signing certificate isn't enrolled yet. "
+               "Enroll it first: NVIDIA's driver turns off the built-in open driver, and "
+               "until the certificate is enrolled the computer starts a kernel without "
+               "NVIDIA's driver. Run sudo varanus-secureboot in a terminal, restart, and "
+               "confirm the enrollment on the blue screen at startup. Varanus Setup offers "
+               "NVIDIA's driver at the next login after that.",
+    "queued": "Secure Boot is on and the Varanus signing certificate waits to be enrolled. "
+              "Restart the computer and confirm the enrollment on the blue screen at "
+              "startup (press a key, then Enroll MOK, Continue, Yes, and the password you "
+              "chose). Varanus Setup offers NVIDIA's driver at the next login after that.",
+}
+NVIDIA_DONE = "NVIDIA's driver is installed. Restart the computer to use it."
 
 
 class Window(QWidget):
@@ -222,10 +229,13 @@ class Window(QWidget):
 
         self.license_loaded.connect(self.on_license)
         self.apply_state()
-        if self.state["nvidia"] == "offer":
+        if self.nvidia_installable():
             self.start_license()
 
     # State and texts
+
+    def nvidia_installable(self):
+        return self.state["nvidia"] == "offer" and not self.state.get("cert")
 
     def apply_state(self):
         if self.state["codecs"]:
@@ -243,7 +253,7 @@ class Window(QWidget):
 
         nv = self.state["nvidia"]
         self.nvidia_box.setVisible(nv != "none")
-        offer = nv == "offer"
+        offer = self.nvidia_installable()
         for w in (self.license, self.accept_box, self.nvidia_button):
             w.setVisible(offer)
         # Only the license needs room; otherwise the log takes it.
@@ -255,6 +265,8 @@ class Window(QWidget):
                 "for it; there is nothing to install.")
         elif nv == "set-up":
             self.nvidia_text.setText("NVIDIA's driver is installed.")
+        elif nv == "offer" and not offer:
+            self.nvidia_text.setText(CERT_WAIT_TEXT[self.state["cert"]])
         elif offer:
             self.nvidia_text.setText(
                 "NVIDIA's driver from NVIDIA's repository, with its kernel module built for "
@@ -267,7 +279,7 @@ class Window(QWidget):
         self.codecs_button.setEnabled(not busy and not self.state["codecs"])
         self.mirror.setEnabled(not busy)
         self.accept_box.setEnabled(not busy and self.license_ok)
-        self.nvidia_button.setEnabled(not busy and self.state["nvidia"] == "offer"
+        self.nvidia_button.setEnabled(not busy and self.nvidia_installable()
                                       and self.license_ok and self.accept_box.isChecked())
         self.close_button.setEnabled(not busy)
 
@@ -350,7 +362,7 @@ class Window(QWidget):
         except Exception as e:  # noqa: BLE001 (keep the old state, say why)
             self.log_line(f"!! couldn't read the system's state: {e}")
         if code == vf.EXIT_OK:
-            text = CODECS_DONE if offer == "codecs" else nvidia_done_text()
+            text = CODECS_DONE if offer == "codecs" else NVIDIA_DONE
         else:
             text = failure_text(offer, code, reason)
         self.log_line(f"(exit code {code})")

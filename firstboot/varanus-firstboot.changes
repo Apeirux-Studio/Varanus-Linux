@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Wed Dec 23 11:45:43 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.1.2:
+  * With Secure Boot on, the NVIDIA offer waits until the Varanus
+    signing certificate is enrolled (flagged by varanus-secureboot,
+    or queued and not yet confirmed in MokManager): the window says
+    how to enroll it and offers no install, and the root helper
+    refuses with exit code 9. NVIDIA's packages turn off nouveau
+    for every kernel, and kernel-default, the default boot kernel
+    until the certificate is enrolled, has no NVIDIA module
+  * After the NVIDIA install the window asks only for a restart
+
+-------------------------------------------------------------------
 Tue Dec 22 22:30:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.1.1:

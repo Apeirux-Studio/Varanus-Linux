@@ -3,6 +3,7 @@
 add-first-boot-helper): data paths, the fixed lists the root helper accepts, exit codes,
 pinned keys, the codec list and GPU detection (design D5). Standard library only.
 """
+import base64
 import fnmatch
 import gzip
 import hashlib
@@ -45,8 +46,13 @@ NVIDIA_VENDOR_ID = 0x10DE
 # The open G07 module supports device IDs from here on (Turing and newer; checked against
 # supported-gpus.json, docs/research/packman.md "NVIDIA GPU detection").
 NVIDIA_MIN_DEVICE = 0x1E00
-# Written by varanus-secureboot when the signing certificate isn't enrolled yet.
+# Written by varanus-secureboot when the signing certificate isn't enrolled yet; cleared
+# when `sudo varanus-secureboot` queues it (openspec secureboot-enrollment).
 ENROLL_FLAG = Path("/run/varanus-secureboot/enroll-needed")
+# Kernel and module signing certificates (DER), as varanus-secureboot reads them.
+CERT_DIR = Path("/etc/uefi/certs")
+EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
+SHIM_GUID = "605dab50-e046-4300-abb6-3dd810dd8b23"
 
 # Root helper exit codes; the window turns them into the failure text.
 EXIT_OK = 0
@@ -58,6 +64,7 @@ EXIT_SOLVER = 5       # zypper reported a dependency problem
 EXIT_NO_GPU = 6       # nvidia: no NVIDIA GPU the open G07 module supports
 EXIT_LOCKED = 7       # another program holds the package manager lock
 EXIT_LICENSE = 8      # nvidia: NVIDIA's license wasn't accepted (--accept-license)
+EXIT_CERT = 9         # nvidia: Secure Boot on and the signing certificate not enrolled yet
 
 
 class PinError(Exception):
@@ -233,6 +240,7 @@ def system_state(sysfs="/sys", data=DATA):
     return {
         "codecs": codecs_set_up(repo_list, key, installed, packman_names, codec_globs(data)),
         "nvidia": nvidia_state(nvidia_support(sysfs), installed),
+        "cert": cert_waits(sysfs),
     }
 
 
@@ -276,6 +284,61 @@ def nvidia_support(sysfs="/sys"):
     if not ids:
         return "none"
     return "supported" if any(i >= NVIDIA_MIN_DEVICE for i in ids) else "old"
+
+
+# Secure Boot and the signing certificate (design D8): NVIDIA's packages blacklist nouveau
+# for every kernel, and kernel-default, the default while the certificate isn't enrolled,
+# has no NVIDIA module. So the NVIDIA install waits while the certificate is flagged, or
+# queued (by `sudo varanus-secureboot`, which clears the flag) and not yet confirmed in
+# MokManager. Both are read without root: efivarfs files are mode 0644 (task 3.7).
+
+def _efivar(sysfs, name, guid):
+    """An EFI variable's data (without the 4 attribute bytes), or None."""
+    try:
+        return (Path(sysfs) / f"firmware/efi/efivars/{name}-{guid}").read_bytes()[4:]
+    except OSError:
+        return None
+
+
+def secure_boot_on(sysfs="/sys"):
+    data = _efivar(sysfs, "SecureBoot", EFI_GLOBAL)
+    return bool(data) and data[-1] == 1
+
+
+def _der(path):
+    raw = Path(path).read_bytes()
+    if raw.lstrip().startswith(b"-----BEGIN"):
+        body = b"".join(line for line in raw.splitlines()
+                        if line.strip() and not line.startswith(b"-----"))
+        return base64.b64decode(body)
+    return raw
+
+
+def queued_certs(sysfs="/sys", certs=None):
+    """Certificates in /etc/uefi/certs that wait in shim's MokNew list (queued by mokutil
+    --import, enrolled on the next boot after the user confirms it in MokManager)."""
+    new = _efivar(sysfs, "MokNew", SHIM_GUID)
+    if not new:
+        return []
+    out = []
+    for c in sorted(Path(certs or CERT_DIR).glob("*.crt")):
+        try:
+            der = _der(c)
+        except (OSError, ValueError):
+            continue
+        if der and der in new:
+            out.append(c)
+    return out
+
+
+def cert_waits(sysfs="/sys", flag=None, certs=None):
+    """'flagged', 'queued' or None: whether the NVIDIA install waits for the signing
+    certificate (design D8)."""
+    if Path(flag or ENROLL_FLAG).exists():
+        return "flagged"
+    if secure_boot_on(sysfs) and queued_certs(sysfs, certs):
+        return "queued"
+    return None
 
 
 # NVIDIA's license (decisions.md "NVIDIA's license"): the window shows the EULA that NVIDIA's

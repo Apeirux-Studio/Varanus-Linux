@@ -3,26 +3,31 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-22, fifty-second session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 14/22 tasks; groups 1, 2.1-2.2, 3.1-3.6, 4.1 done). Run the whole VM chain once
-> from a fresh overlay and review it (about 75 min; scripts ready, not yet run in this form):
+> Next (2026-12-23, fifty-third session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 15/24 tasks; groups 1, 2.1-2.2, 3.1-3.6, 3.8, 4.1 done). Run the VM chain on the
+> 0.1.2 install disk (about 75 min):
 > `KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1; tests/varanus-firstboot/vm-nvidia-test.sh > build-out/vm/firstboot-nvidia.out 2>&1; tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`
-> (4.1, then 4.2, then 4.3 on the VM left running; stop the VM afterwards). Then tick 4.1 to
-> 4.3 with the counts, update "Verified by:" in `specs/nvidia-driver` ("Driver for the Varanus
-> kernel" packages only, "Secure Boot key reminder") and `specs/media-codecs` ("Switched
-> packages stay on updates"), and write 4.4 (docs/research/firstboot.md).
-> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.1;
-> rebuild line in tasks.md 4.1). The mirror `build-out/vm/varanus-mirror/` is 2026-12-20's
-> (kernel 7.3.8): don't refresh it while xone has no 7.4 KMP. No VM is running.
-> (user decision) NVIDIA on kernel-default: `nvidia-common-G07` blacklists nouveau for every
-> kernel (`/usr/lib/modprobe.d/50-nvidia.conf`, and its `%post` runs `pbl --add-option
-> rd.driver.blacklist=nouveau`), and kernel-default gets no NVIDIA module (decisions.md "KMP
-> install"). So after the NVIDIA offer kernel-default, the default boot kernel while the
-> certificate isn't enrolled, has no GPU driver (simpledrm only). decisions.md's "NVIDIA GPUs
-> use nouveau/NVK" on kernel-default is wrong once NVIDIA's driver is installed. Options to put
-> to the user: accept and document it (the window already says to enroll), or something in
-> varanus-nvidia; Tumbleweed's `-kmp-default` lags NVIDIA's userspace (620.73.04 vs
-> 620.85.02 on 2026-12-10), and our own KMPs need the certificate anyway.
+> then stop the VM. Check every screenshot; record task 3.7 (run 2q of `vm-nvidia-test.sh`:
+> `MokNew` mode, a user's `mokutil --test-key`, `cert=queued`) in docs/research/secureboot.md;
+> tick 3.7 and 4.1 to 4.3 with the counts; update "Verified by:" in `specs/first-boot-helper`,
+> `specs/media-codecs` and `specs/nvidia-driver` ("Driver for the Varanus kernel" packages only,
+> "Waits for the signing certificate under Secure Boot"); write 4.4 (docs/research/firstboot.md).
+> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.2,
+> log `build-out/vm/agama-test-firstboot-0.1.2.out`). The mirror `build-out/vm/varanus-mirror/` is
+> 2026-12-20's (kernel 7.3.8): don't refresh it while xone has no 7.4 KMP. No VM is running.
+> Nothing pushed: the push is task 5.1 (user OK).
+> Done 2026-12-23 (fifty-second session): user decision "NVIDIA offer waits for the signing
+> certificate under Secure Boot" (decisions.md, design D8): `nvidia-common-G07` blacklists nouveau
+> for every kernel and kernel-default has no NVIDIA module. Task 3.8, `varanus-firstboot` 0.1.2:
+> waits while the certificate is flagged, or queued (`sudo varanus-secureboot` clears the flag;
+> read without root from efivarfs `MokNew`); root helper exit 9; guide updated. Container tests:
+> state 41, UI 24, root 49, install 27, guide 103 pass. A first chain run was stopped: the first
+> password dialog after login came after more than 30 s, and the rest of 4.1 failed with it
+> (`vm-lib.sh` now waits 60 s); no results kept. The 0.1.2 install run: 171 pass, 13 fail, all
+> boot1 look checks: `appletsrc` read before Plasma wrote the panels (a screenshot a minute later
+> shows bar and dock complete; boot2 passed them all). `tests/installer/look-check.sh` now waits up
+> to 90 s for the panels; not rerun yet. `vm-nvidia-test.sh` reworked: run 2 (flagged) and run 2q
+> (queued) check the waiting box and the root helper's refusal; run 3 installs again.
 > Done 2026-12-22 (fifty-first session): 4.1 rerun after moving its helpers into
 > `tests/varanus-firstboot/vm-lib.sh`: 32 pass, 0 fail (32 is every check the script prints;
 > the 33 recorded below and in the 4.1 "Verified by:" lines can't come from it: fix to the new

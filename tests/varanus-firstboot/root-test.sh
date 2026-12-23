@@ -7,7 +7,8 @@
 #   docker run --rm -v "$PWD/firstboot:/src:ro" -v "$PWD/build-out/nvidia:/rpms:ro" \
 #     -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/root-test.sh
 # Cases: refusals (not root, unknown verb or mirror, nvidia without --accept-license or
-# without a supported GPU); a
+# without a supported GPU, or with Secure Boot on and the signing certificate flagged or
+# queued, design D8); a
 # planted wrong key file stops codecs before any repo or key; a pin of another key: the
 # Packman refresh fails, nothing from Packman, the repo it added is gone again; codecs switches exactly the codec packages,
 # leaves python313-docutils, installs OpenH264; codecs again is a no-op; nvidia
@@ -80,6 +81,30 @@ helper "nvidia, AMD only" 6 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-amd "$HELPER" nvidi
 helper "nvidia, Pascal" 6 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-pascal "$HELPER" nvidia --accept-license
 check "Pascal: says it keeps the open driver" grep -q 'keeps the built-in open driver' /tmp/out
 helper "nvidia, no PCI devices" 6 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-empty "$HELPER" nvidia --accept-license
+# Secure Boot on and the certificate not enrolled (design D8): flagged by varanus-secureboot,
+# or queued in shim's MokNew (a sample efivarfs under the Ampere tree).
+mkdir -p /run/varanus-secureboot
+echo /etc/uefi/certs/varanus-test.crt > /run/varanus-secureboot/enroll-needed
+helper "nvidia, certificate flagged" 9 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-ampere "$HELPER" nvidia --accept-license
+check "flagged: names sudo varanus-secureboot" grep -q 'run sudo varanus-secureboot' /tmp/out
+rm /run/varanus-secureboot/enroll-needed
+cp -a /tmp/sys-ampere /tmp/sys-queued
+python3 -I - <<'PY'
+import os, struct
+from pathlib import Path
+cert = b"0\x82\x03\x10" + os.urandom(300)
+Path("/etc/uefi/certs").mkdir(parents=True, exist_ok=True)
+Path("/etc/uefi/certs/varanus-test.crt").write_bytes(cert)
+ev = Path("/tmp/sys-queued/firmware/efi/efivars")
+ev.mkdir(parents=True)
+(ev / "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c").write_bytes(struct.pack("<I", 6) + b"\x01")
+esl = bytes.fromhex("a159c0a5e494a74a87b5ab155c2bf072") + struct.pack("<III", 44 + len(cert), 0, 16 + len(cert))
+(ev / "MokNew-605dab50-e046-4300-abb6-3dd810dd8b23").write_bytes(struct.pack("<I", 7) + esl + bytes(16) + cert)
+PY
+helper "nvidia, certificate queued" 9 VARANUS_FIRSTBOOT_SYSFS=/tmp/sys-queued "$HELPER" nvidia --accept-license
+check "queued: asks for the confirmation" grep -q 'waits for the confirmation' /tmp/out
+rm -f /etc/uefi/certs/varanus-test.crt
+check "certificate refusals: no key imported" bash -c '! rpm -q gpg-pubkey-db27fd5a'
 check "refusals added no NVIDIA package" bash -c '! rpm -q openSUSE-repos-Tumbleweed-NVIDIA && ! rpm -q varanus-nvidia'
 
 echo "== planted wrong key file (NVIDIA's key under Packman's name)"

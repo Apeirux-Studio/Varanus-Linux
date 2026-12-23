@@ -40,7 +40,8 @@ item of the roadmap's Next up (agreed 2026-12-21).
 - `media-codecs`: what the codecs opt-in adds, switches and leaves alone, and how the switched
   packages behave on later updates.
 - `nvidia-driver`: when the NVIDIA opt-in is offered, what it installs, and what users of
-  unsupported GPUs and of Secure Boot see.
+  unsupported GPUs see, and that with Secure Boot on it waits until the signing certificate
+  is enrolled.
 
 ### Modified Capabilities
 - `vendor-repos`: "Key changes are caught" also covers the vendor keys the first-boot helper

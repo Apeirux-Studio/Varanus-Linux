@@ -392,6 +392,29 @@ actually carries.
 Alternatives considered (user, 2026-12-22): a link to NVIDIA's license page with the checkbox;
 accepting implicitly through the offer's text.
 
+### NVIDIA offer waits for the signing certificate under Secure Boot (2026-12-23)
+With Secure Boot on, while the Varanus signing certificate isn't enrolled (flagged by
+`varanus-secureboot`, or queued but not yet confirmed in MokManager), the helper doesn't
+install NVIDIA's driver: the NVIDIA box says to run `sudo varanus-secureboot`, restart and
+confirm the enrollment, and has no install button. The root helper's `nvidia` verb refuses in
+the same state, so a direct `pkexec` call can't skip it. Once the certificate is enrolled, the
+window comes back at the next login with the offer (something is still left to set up).
+Secure Boot off, or the certificate enrolled: install, then ask for a restart, as before.
+Reason: `nvidia-common-G07` blacklists nouveau for every kernel
+(`/usr/lib/modprobe.d/50-nvidia.conf`, and its `%post` runs `pbl --add-option
+rd.driver.blacklist=nouveau`), and kernel-default, the default boot kernel while the
+certificate isn't enrolled ("Default boot kernel"), gets no NVIDIA module ("KMP install"). If
+NVIDIA's driver were installed first, kernel-default would have no GPU driver (simpledrm
+only) until enrollment. Waiting keeps nouveau/NVK working meanwhile. `sudo varanus-secureboot`
+clears the flag when it queues the certificate, so the flag alone isn't enough.
+To verify when implementing: how the window and the root helper see a queued certificate
+(for example `mokutil --list-new`, or a state file written by `varanus-secureboot`).
+Alternatives considered (user, 2026-12-23): install anyway and document the gap (the window
+already said to enroll); undo NVIDIA's nouveau blacklist on kernel-default only (per-entry boot
+options, fought by NVIDIA's `%post` on every update); a kernel-default NVIDIA module
+(Tumbleweed's `-kmp-default` lags NVIDIA's userspace, 620.73.04 vs 620.85.02 on 2026-12-10,
+which breaks the exact-version require; one we build needs our certificate anyway).
+
 ### Browser: Brave preinstalled from Brave's RPM repo; others offered at first boot (2026-12-12)
 - Brave (`brave-browser`) is preinstalled from Brave's own repo
   (`https://brave-browser-rpm-release.s3.brave.com/x86_64/`, key `brave-core.asc`), the
@@ -855,6 +878,9 @@ the CUDA variant.
   On stock Tumbleweed the -kmp-meta's own require picks `-kmp-default` instead.
 - kernel-default, the fallback while the cert isn't enrolled, gets none of these KMPs: wired
   pads use the in-kernel xpad driver, and NVIDIA GPUs use nouveau/NVK (varanus-base).
+  Changed 2026-12-23: that holds only until NVIDIA's driver is installed (`nvidia-common-G07`
+  blacklists nouveau for every kernel), so the helper installs it only once the certificate
+  is enrolled ("NVIDIA offer waits for the signing certificate under Secure Boot").
 - Open: the window after NVIDIA's repo publishes a new version and before our KMP syncs
   (up to a day plus the OBS build), when `nvidia-common-G07` requires a KMP version we don't
   have yet.

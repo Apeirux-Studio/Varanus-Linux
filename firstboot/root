@@ -162,6 +162,14 @@ def nvidia(accepted):
     if support == "old":
         raise Failed(vf.EXIT_NO_GPU, "this NVIDIA graphics card is older than the open "
                                      "driver supports; it keeps the built-in open driver")
+    # Design D8: NVIDIA's packages blacklist nouveau for every kernel, and kernel-default,
+    # the default while the certificate isn't enrolled, has no NVIDIA module.
+    waits = vf.cert_waits(sysfs)
+    if waits:
+        raise Failed(vf.EXIT_CERT, "Secure Boot is on and the Varanus signing certificate "
+                     + ("isn't enrolled yet (run sudo varanus-secureboot)" if waits == "flagged"
+                        else "waits for the confirmation at the next startup")
+                     + "; nothing was changed")
     trust("nvidia")
 
     step(f"Adding NVIDIA's repository ({vf.NVIDIA_SERVICE_PKG})")

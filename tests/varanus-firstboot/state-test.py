@@ -1,13 +1,17 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: MIT
 """Test varanus-firstboot's state and GPU detection (add-first-boot-helper task 3.2, design
-D5) with sample sysfs trees and zypper and rpm states; standard library only, no root, no
+D5), and whether the NVIDIA install waits for the signing certificate (task 3.8, design D8),
+with sample sysfs trees and zypper and rpm states; standard library only, no root, no
 zypper (the parsers get zypper's real XML, captured 2026-12-22 in a Tumbleweed container).
 Needs gpg for the pinned-key and license-signature cases.
   python3 -I tests/varanus-firstboot/state-test.py -v
 """
+import base64
 import gzip
+import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -167,6 +171,86 @@ class Codecs(unittest.TestCase):
         self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "old"}), [])
         self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "set-up"}), [])
         self.assertEqual(vf.offers_left({"codecs": False, "nvidia": "none"}), ["codecs"])
+
+
+CERT = b"0\x82\x03\x10" + os.urandom(300)    # stands in for a DER certificate
+OTHER = b"0\x82\x03\x10" + os.urandom(300)
+X509_GUID = bytes.fromhex("a159c0a5e494a74a87b5ab155c2bf072")
+
+
+def efivar(root, name, guid, data, attrs=7):
+    d = Path(root) / "firmware/efi/efivars"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{name}-{guid}").write_bytes(struct.pack("<I", attrs) + data)
+
+
+def signature_list(*certs):
+    """An EFI_SIGNATURE_LIST per certificate, as mokutil --import writes MokNew."""
+    out = b""
+    for c in certs:
+        out += X509_GUID + struct.pack("<III", 28 + 16 + len(c), 0, 16 + len(c))
+        out += bytes(16) + c   # owner GUID, then the certificate
+    return out
+
+
+class Cert(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.sys = self.tmp / "sys"
+        self.certs = self.tmp / "certs"
+        self.certs.mkdir()
+        (self.certs / "varanus.crt").write_bytes(CERT)
+        self.flag = self.tmp / "enroll-needed"
+
+    def waits(self):
+        return vf.cert_waits(self.sys, self.flag, self.certs)
+
+    def secure_boot(self, on):
+        efivar(self.sys, "SecureBoot", vf.EFI_GLOBAL, bytes([1 if on else 0]), attrs=6)
+
+    def test_no_efi(self):
+        self.assertIsNone(self.waits())
+        self.assertFalse(vf.secure_boot_on(self.sys))
+
+    def test_enrolled(self):
+        self.secure_boot(True)
+        self.assertTrue(vf.secure_boot_on(self.sys))
+        self.assertIsNone(self.waits())
+
+    def test_flagged(self):
+        self.secure_boot(True)
+        self.flag.write_text(str(self.certs / "varanus.crt") + "\n")
+        self.assertEqual(self.waits(), "flagged")
+
+    def test_queued(self):
+        self.secure_boot(True)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(OTHER, CERT))
+        self.assertEqual(self.waits(), "queued")
+        self.assertEqual(vf.queued_certs(self.sys, self.certs), [self.certs / "varanus.crt"])
+
+    def test_queued_pem(self):
+        (self.certs / "varanus.crt").write_bytes(
+            b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(CERT)
+            + b"-----END CERTIFICATE-----\n")
+        self.secure_boot(True)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(CERT))
+        self.assertEqual(self.waits(), "queued")
+
+    def test_other_cert_queued(self):
+        self.secure_boot(True)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(OTHER))
+        self.assertIsNone(self.waits())
+
+    def test_queued_secure_boot_off(self):
+        self.secure_boot(False)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(CERT))
+        self.assertIsNone(self.waits())
+
+    def test_no_cert_dir(self):
+        self.secure_boot(True)
+        efivar(self.sys, "MokNew", vf.SHIM_GUID, signature_list(CERT))
+        self.assertIsNone(vf.cert_waits(self.sys, self.flag, self.tmp / "missing"))
 
 
 class Parsers(unittest.TestCase):

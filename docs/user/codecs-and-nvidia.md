@@ -44,9 +44,14 @@ The offer shows NVIDIA's license. Tick **I accept NVIDIA's license** to enable t
   Varanus's gaming kernel), the CUDA and OpenCL libraries, and `switcheroo-control` for
   laptops with two graphics chips.
 
-Restart the computer afterwards to use the driver. If Secure Boot is on and Varanus's signing
-key isn't enrolled yet, Varanus Setup tells you to run `sudo varanus-secureboot` first; see
-[Secure Boot on Varanus OS](secure-boot.md).
+Restart the computer afterwards to use the driver.
+
+With Secure Boot on, Varanus Setup installs NVIDIA's driver only once Varanus's signing key is
+enrolled. NVIDIA's driver turns off the built-in open driver, and until the key is enrolled the
+computer starts a kernel that has no NVIDIA driver, so it would run without graphics
+acceleration. Until then the NVIDIA offer tells you to run `sudo varanus-secureboot`, restart,
+and confirm the enrollment on the blue screen at startup; at the next login it offers the
+driver. See [Secure Boot on Varanus OS](secure-boot.md).
 
 ## Opening Varanus Setup again
 
@@ -123,7 +128,10 @@ rpm -qa --qf '%{NAME}\n' 'vendor=*packman*'
 
 ## Installing NVIDIA's driver by hand
 
-Only do this for a Turing or newer NVIDIA card (see above).
+Only do this for a Turing or newer NVIDIA card (see above). With Secure Boot on, enroll
+Varanus's signing key first, for the reason given above: if `sudo varanus-secureboot status`
+lists a certificate as missing or pending, run `sudo varanus-secureboot`, restart, and confirm
+the enrollment (see [Secure Boot on Varanus OS](secure-boot.md)).
 
 1. Trust NVIDIA's signing key, from the copy Varanus ships:
 
@@ -151,8 +159,7 @@ Only do this for a Turing or newer NVIDIA card (see above).
    to skip to the end), then asks "Do you agree with the terms of the license?". Type `yes`
    to install the driver.
 
-4. Restart the computer. With Secure Boot on, run `sudo varanus-secureboot status` first; see
-   [Secure Boot on Varanus OS](secure-boot.md).
+4. Restart the computer.
 
 ## When `zypper dup` reports a problem with Packman
 

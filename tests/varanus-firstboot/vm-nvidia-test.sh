@@ -8,14 +8,18 @@
 # (0x030000, 0x10de:0x1e04, as in state-test.py). The window and the root helper it starts
 # with pkexec both read it, so the whole offer runs as a user meets it: window at login,
 # NVIDIA's license from NVIDIA's repo, "I accept", password, NVIDIA's repo with the pinned
-# key, varanus-nvidia and the cachyos KMP, the closing message. Three runs, varanus-nvidia
-# removed before the second and third (the KMP and NVIDIA's packages stay):
-#   1. Secure Boot on, OBS certificate enrolled (by the installer): restart only, no flag.
+# key, varanus-nvidia and the cachyos KMP, the closing message. Runs (varanus-nvidia removed
+# after the first; the KMP and NVIDIA's packages stay):
+#   1. Secure Boot on, OBS certificate enrolled (by the installer): install, restart only.
 #   2. Secure Boot on, a throwaway self-signed certificate in /etc/uefi/certs (as a third-party
-#      module's would be), flagged by varanus-secureboot check: the message names
-#      sudo varanus-secureboot.
+#      module's would be), flagged by varanus-secureboot check: the install waits (design D8),
+#      the box names sudo varanus-secureboot and has no install button, and the root helper
+#      run directly refuses (exit 9) with nothing installed.
+#   2q. The same certificate queued by sudo varanus-secureboot (one-time password on stdin),
+#      which clears the flag: the window, as a user, sees it in MokNew (task 3.7), asks for a
+#      restart and the confirmation, and the root helper refuses; then mokutil --revoke-import.
 #   3. Secure Boot off (the same disk and vars on OVMF without Secure Boot), the throwaway
-#      certificate still there: no flag, restart only.
+#      certificate still there: no flag, install, restart only.
 # Then the throwaway certificate goes, the VM boots with Secure Boot on again and is left
 # running for vm-update-test.sh (4.3), with NVIDIA's packages installed and no fake GPU.
 # Also recorded: the nouveau blacklist NVIDIA's packages set and each kernel's modules.
@@ -78,7 +82,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, "/usr/share/varanus-firstboot")
 import varanus_firstboot as vf
 s = vf.system_state()
-print(f"support={vf.nvidia_support()} nvidia={s['nvidia']} offers={','.join(vf.offers_left(s)) or '-'}")
+print(f"support={vf.nvidia_support()} nvidia={s['nvidia']} cert={s.get('cert')} offers={','.join(vf.offers_left(s)) or '-'}")
 EOF
 fb_state() { u "$USERNAME" python3 /var/tmp/fb-state.py; }
 flag() { g "test -e $FLAG" && echo "set ($(g "cat $FLAG" | tr '\n' ' '))" || echo "absent"; }
@@ -162,6 +166,35 @@ for k in sorted(b):
   a11y press Close >/dev/null 2>&1; sleep 2
 }
 
+# nv_wait <name> <text the NVIDIA box must have>: the NVIDIA install waits for the certificate
+# (design D8): the window opens at login, the box says why, there is no install button and no
+# license, and the root helper run directly refuses with exit 9 and installs nothing.
+nv_wait() {
+  local n=$1 want=$2 out rc
+  fake_gpu
+  echo "    state before: $(fb_state); flag: $(flag)"
+  login "$USERNAME" || return 1
+  if ! wait_for 60 fb_window; then
+    bad "$n: no window at login with the NVIDIA offer left; windows: $(windows "$USERNAME" | tr '\n' ';')"
+    png "nvidia-$n-nowindow"; return 1
+  fi
+  ok "$n: the window opens at login"
+  sleep 3; a11y texts > "$W/nvidia-$n-texts-login.txt" 2>&1
+  grep -qF -- "$want" "$W/nvidia-$n-texts-login.txt" && ok "$n: the NVIDIA box says \"$want\"" \
+    || bad "$n: the NVIDIA box lacks \"$want\": $W/nvidia-$n-texts-login.txt"
+  grep -qx "Install NVIDIA's driver" "$W/nvidia-$n-texts-login.txt" && bad "$n: an install button" \
+    || ok "$n: no install button"
+  grep -q "I accept NVIDIA's license\|License For Customer Use" "$W/nvidia-$n-texts-login.txt" \
+    && bad "$n: the license is shown" || ok "$n: no license and no checkbox"
+  fbpng "nvidia-$n-window"
+  a11y press Close >/dev/null 2>&1; sleep 2
+  out=$(g "/usr/libexec/varanus-firstboot/root nvidia --accept-license" 2>&1); rc=$?
+  echo "    root helper: $(tr '\n' ';' <<<"$out")"
+  [ "$rc" -eq 9 ] && ok "$n: the root helper refuses (exit 9)" || bad "$n: the root helper exit $rc, wanted 9"
+  g "rpm -q varanus-nvidia" >/dev/null && bad "$n: varanus-nvidia installed" || ok "$n: varanus-nvidia not installed"
+  echo "    state after: $(fb_state); flag: $(flag)"
+}
+
 echo "== attached to $W: $(g uname -r); $(g "mokutil --sb-state" 2>&1 | head -1)"
 echo "    $(g "rpm -q varanus-firstboot kernel-cachyos" | tr '\n' ' ')"
 before=$(g "zypper -n --no-refresh lr -u" 2>&1)
@@ -203,17 +236,32 @@ done
 g "varanus-secureboot status" > "$W/nvidia-secureboot-status.txt" 2>&1
 sed 's/^/    status: /' "$W/nvidia-secureboot-status.txt" | head -8
 
-echo "== run 2: Secure Boot on, a certificate not enrolled"
+echo "== run 2: Secure Boot on, a certificate not enrolled (the install waits)"
 g "zypper -n rm varanus-nvidia" > "$W/nvidia-rm-2.log" 2>&1 && ok "varanus-nvidia removed (only it: $(grep -c '^ *varanus-nvidia' "$W/nvidia-rm-2.log") line)" \
   || bad "can't remove varanus-nvidia: $(tail -3 "$W/nvidia-rm-2.log")"
 g "openssl req -x509 -newkey rsa:2048 -nodes -keyout /dev/null -days 30 -outform DER \
      -subj '/CN=Varanus firstboot test (throwaway)' -out $TESTCERT" >/dev/null 2>&1
 g "varanus-secureboot check"
 [[ $(flag) == *"$TESTCERT"* ]] && ok "varanus-secureboot check flags the throwaway certificate" || bad "flag: $(flag)"
-nv_run sb-flagged "sudo varanus-secureboot" "Restart the computer to use it."
+nv_wait sb-flagged "Run sudo varanus-secureboot in a terminal"
+
+echo "== run 2q: the certificate queued, not yet confirmed (task 3.7)"
+g "printf '%s\n%s\n' varanustest varanustest | varanus-secureboot" > "$W/nvidia-enroll.log" 2>&1 \
+  && ok "sudo varanus-secureboot queued it (exit 0)" || bad "varanus-secureboot exit $?: $(tail -3 "$W/nvidia-enroll.log")"
+[ "$(flag)" = absent ] && ok "it cleared the flag" || bad "flag still set: $(flag)"
+echo "    MokNew: $(g "ls -l /sys/firmware/efi/efivars/MokNew-* 2>&1" | tr -s ' ')"
+out=$(u "$USERNAME" mokutil --ignore-keyring --ca-check --test-key "$TESTCERT" 2>&1)
+echo "    as $USERNAME: mokutil --test-key: $(tr '\n' ' ' <<<"$out")"
+grep -q "enrollment request" <<<"$out" && ok "$USERNAME's mokutil sees the request" || bad "$USERNAME's mokutil: $out"
+[[ $(fb_state) == *"cert=queued"* ]] && ok "the window's module, as $USERNAME, reads it as queued" || bad "state: $(fb_state)"
+nv_wait sb-queued "Restart the computer and confirm the enrollment"
+g "mokutil --revoke-import" > "$W/nvidia-revoke.log" 2>&1 && ok "mokutil --revoke-import" \
+  || bad "mokutil --revoke-import: $(tail -2 "$W/nvidia-revoke.log")"
+g "test -e /sys/firmware/efi/efivars/MokNew-605dab50-e046-4300-abb6-3dd810dd8b23" && bad "MokNew still there" || ok "MokNew is gone"
+g "varanus-secureboot check"
+[[ $(fb_state) == *"cert=flagged"* ]] && ok "flagged again after the revoke" || bad "state: $(fb_state)"
 
 echo "== run 3: Secure Boot off"
-g "zypper -n rm varanus-nvidia" > "$W/nvidia-rm-3.log" 2>&1 || bad "can't remove varanus-nvidia: $(tail -3 "$W/nvidia-rm-3.log")"
 autologin_off
 # The VM's vars hold the Microsoft keys (and the MOK list): OVMF enforces Secure Boot with them
 # even without the -ms build (seen 2026-12-22). Fresh vars have no keys; shim's fallback adds

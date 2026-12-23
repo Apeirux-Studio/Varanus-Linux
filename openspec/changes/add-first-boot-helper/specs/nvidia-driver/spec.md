@@ -72,15 +72,29 @@ loading needs hardware).
 - **WHEN** the NVIDIA offer finished on a system with kernel-cachyos
 - **THEN** `varanus-nvidia` and `nvidia-open-driver-G07-signed-kmp-cachyos` are installed and the helper asks for a restart
 
-### Requirement: Secure Boot key reminder
-With Secure Boot on, when the Varanus signing certificate isn't enrolled yet, the helper SHALL
-tell the user after the NVIDIA install that the driver loads only after enrolling it, and name
-`sudo varanus-secureboot`.
-Verified by: not yet (task 4.2 VM test with Secure Boot on and off).
+### Requirement: Waits for the signing certificate under Secure Boot
+With Secure Boot on, while the Varanus signing certificate isn't enrolled (flagged by
+`varanus-secureboot`, or queued but not yet confirmed in MokManager), the helper SHALL NOT
+install NVIDIA's driver: it SHALL tell the user to run `sudo varanus-secureboot`, restart and
+confirm the enrollment, and SHALL offer no install. The root helper SHALL refuse the NVIDIA
+install in that state before any change. Once the certificate is enrolled, the helper SHALL
+offer the NVIDIA driver again.
+Verified by: `tests/varanus-firstboot/state-test.py`, 41 pass on 2026-12-23 (flag, `MokNew` with
+the certificate, another certificate, Secure Boot off); `ui-test.py`, 24 pass (box texts, no
+license or button while waiting, the helper's refusal); `root-test.sh`, 49 pass (exit 9,
+nothing added, flagged and queued). Not yet: the installed system (task 4.2, with 3.7).
 
-#### Scenario: Certificate not enrolled
-- **WHEN** the NVIDIA offer finished with Secure Boot on and the certificate flagged by `varanus-secureboot`
-- **THEN** the helper's message names `sudo varanus-secureboot`
+#### Scenario: Certificate flagged
+- **WHEN** Secure Boot is on and `varanus-secureboot` flagged the certificate
+- **THEN** the NVIDIA box names `sudo varanus-secureboot` and has no install button, and no NVIDIA repo, key or package is added
+
+#### Scenario: Certificate queued, not yet confirmed
+- **WHEN** the user ran `sudo varanus-secureboot` and hasn't restarted to confirm the enrollment
+- **THEN** the NVIDIA box asks for a restart and the confirmation, and has no install button
+
+#### Scenario: Certificate enrolled
+- **WHEN** Secure Boot is on and the certificate is enrolled
+- **THEN** the helper offers the NVIDIA driver, and after the install asks only for a restart
 
 #### Scenario: Secure Boot off
 - **WHEN** the NVIDIA offer finished with Secure Boot off

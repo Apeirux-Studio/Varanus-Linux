@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Smoke test of varanus-firstboot's window (add-first-boot-helper task 3.3, design D1, D2)
 with QT_QPA_PLATFORM=offscreen and a fake root helper: --autostart rules, the codecs offer,
-failure texts, the NVIDIA license checkbox, restart and Secure Boot messages. State, admin
+failure texts, the NVIDIA license checkbox, the restart message, and the NVIDIA install
+waiting for the signing certificate under Secure Boot (design D8). State, admin
 check, license download and the root command are replaced; nothing runs as root.
 Needs PyQt6. In a throwaway Tumbleweed container, from the repo root:
   docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
@@ -47,8 +48,8 @@ sys.exit(plan["code"])
 '''
 
 
-def state(codecs=False, nvidia="none"):
-    return {"codecs": codecs, "nvidia": nvidia}
+def state(codecs=False, nvidia="none", cert=None):
+    return {"codecs": codecs, "nvidia": nvidia, "cert": cert}
 
 
 class Base(unittest.TestCase):
@@ -58,7 +59,6 @@ class Base(unittest.TestCase):
         self.fake = self.tmp / "fake-root"
         self.fake.write_text(FAKE)
         self.args = self.tmp / "args"
-        self.flag = self.tmp / "enroll-needed"
         self.next_state = state()
         self.patch(os.environ, "XDG_CONFIG_HOME", str(self.tmp / "config"))
         self.patch(os.environ, "FAKE_ARGS", str(self.args))
@@ -67,7 +67,6 @@ class Base(unittest.TestCase):
         self.patch(fb, "is_admin", lambda: True)
         self.patch(fb, "read_state", lambda: self.next_state)
         self.patch(fb, "load_license", lambda: LICENSE)
-        self.patch(vf, "ENROLL_FLAG", self.flag)
 
     def patch(self, obj, name, value):
         if obj is os.environ:
@@ -245,15 +244,50 @@ class Nvidia(Base):
         self.assertNotIn("varanus-secureboot", text)
         self.assertTrue(w.nvidia_button.isHidden())
 
-    def test_secure_boot_reminder(self):
-        self.flag.touch()
+    def waiting(self, cert):
+        loads = []
+        self.patch(fb, "load_license", lambda: loads.append(1) or LICENSE)
+        w = self.window(state(codecs=True, nvidia="offer", cert=cert))
+        APP.processEvents()
+        time.sleep(0.2)
+        APP.processEvents()
+        self.assertFalse(w.nvidia_box.isHidden())
+        for x in (w.license, w.accept_box, w.nvidia_button):
+            self.assertTrue(x.isHidden())
+        self.assertFalse(w.nvidia_button.isEnabled())
+        w.run_nvidia()  # not even a direct call starts it
+        self.assertIsNone(w.running)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(loads, [], "the license isn't downloaded while the install waits")
+        return w.nvidia_text.text()
+
+    def test_cert_flagged_waits(self):
+        text = self.waiting("flagged")
+        self.assertIn("sudo varanus-secureboot", text)
+        self.assertIn("Varanus Setup offers NVIDIA's driver at the next login", text)
+
+    def test_cert_queued_waits(self):
+        text = self.waiting("queued")
+        self.assertIn("Restart the computer and confirm the enrollment", text)
+        self.assertNotIn("sudo varanus-secureboot", text)
+
+    def test_cert_waits_still_opens_at_login(self):
+        ok, _ = fb.should_open(True, lambda: state(codecs=True, nvidia="offer", cert="flagged"))
+        self.assertTrue(ok)
+
+    def test_helper_refuses_for_cert(self):
         w = self.ready()
         w.accept_box.setChecked(True)
-        self.next_state = state(codecs=True, nvidia="set-up")
+        # flagged between the window's start and the click
+        self.next_state = state(codecs=True, nvidia="offer", cert="flagged")
+        self.plan(vf.EXIT_CERT, ["!! Secure Boot is on and the Varanus signing certificate "
+                                 "isn't enrolled yet (run sudo varanus-secureboot); nothing "
+                                 "was changed"])
         self.run_helper(w, w.nvidia_button)
-        text = w.nvidia_status.text()
-        self.assertIn("sudo varanus-secureboot", text)
-        self.assertIn("restart", text)
+        self.assertIn("NVIDIA's driver wasn't installed: Secure Boot is on",
+                      w.nvidia_status.text())
+        self.assertIn("sudo varanus-secureboot", w.nvidia_text.text())
+        self.assertTrue(w.nvidia_button.isHidden())
 
     def test_license_not_loaded(self):
         def fail():

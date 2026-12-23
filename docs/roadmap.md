@@ -3,20 +3,34 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-fourth session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 18/24 tasks; groups 1 to 3, 4.1, 4.2, 4.4 done). Left before the push: 4.3 needs
-> a Tumbleweed snapshot that updates FFmpeg or GStreamer (check `zypper` changelog or
-> https://download.opensuse.org/tumbleweed/ snapshot lists), then rerun on the kept disk:
-> `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`
-> (about 10 min, powers nothing off by default: add KEEP=0), update `docs/research/firstboot.md`'s
-> 4.3 row and the "Switched packages stay on updates" line of `specs/media-codecs`, tick 4.3.
-> Don't run `vm-test.sh` or `agama-vm-test.sh` before that: they replace the disk
-> `build-out/vm/firstboot/` (overlay of `build-out/vm/agama-run/`, firstboot 0.1.3, secureboot
-> 0.3.1). If no such snapshot comes soon, ask the user whether to tick 4.3 on the evidence so far.
-> (user action) Then task 5.1: the push (OBS rebuilds `varanus-secureboot` 0.3.1,
-> `varanus-firstboot` 0.1.3, `varanus-desktop-kde` 0.5.0, `varanus-base` 0.8.1 in `:Core`), then
-> 5.2 full ISO install, 6.1 docs. The mirror `build-out/vm/varanus-mirror/` is 2026-12-20's: don't
-> refresh it while xone has no 7.4 KMP. No VM is running. 13 commits unpushed.
+> Next (2026-12-23, fifty-sixth session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 19/24 tasks; groups 1 to 4 done). Task 5.1 (push, user OK 2026-12-23):
+> (user action) get osc working in the tools container again (`tools/tw osc ...` stops at a
+> credentials prompt, EOFError; first-time setup in the /osc skill). Then apply the new package
+> meta: `tools/tw osc meta pkg -F obs/packages/varanus-firstboot.meta.xml
+> home:johnny_swingdice:Varanus:Core varanus-firstboot`, and only after that add its
+> `trigger_services` step to `.obs/workflows.yml`, push, and verify `tools/tw osc results` and
+> the published RPMs' file lists. Then 5.2 full ISO install, 6.1 docs. The mirror
+> `build-out/vm/varanus-mirror/` is 2026-12-20's: don't refresh it while xone has no 7.4 KMP.
+> No VM is running.
+> In progress: the 13 commits are pushed (2026-12-23); OBS rebuilds `varanus-secureboot` 0.3.1,
+> `varanus-desktop-kde` 0.5.0, `varanus-base` 0.8.1 from them, but `varanus-firstboot` doesn't
+> exist on OBS yet, so `varanus-desktop-kde` 0.5.0 (Requires it) is unresolvable in `:Core`
+> until the meta is applied. Published `:Core` still had the old builds right after the push.
+> Done 2026-12-23 (fifty-fifth session): task 4.3, user's choice. No Tumbleweed FFmpeg or
+> GStreamer update is near (Tumbleweed, Packman, multimedia:libs on 8.1.3 and 1.28.10), so new
+> mode `tests/packman/test.sh newer-tw` repackages Tumbleweed's 14 FFmpeg/fdk-aac builds one
+> version up (vendor openSUSE, priority 99): `up` takes them before the switch, after it `dup`,
+> `up` and `dup --allow-vendor-change` take none (docs/research/packman.md "Tumbleweed ships a
+> newer build first"). VM rerun (`BOOT=1`) caught Packman's FFmpeg rebuild `1699.12.pm.1`: `up`
+> moved the 6 libraries Packman to Packman, 14 pass, 0 fail, no vendor change. The research note
+> had said the container cases showed this; they hadn't ("Inferred, not seen", now seen).
+> OpenSpec CLI 2.4.2 (user upgrade) fails `--strict` on requirement text over 500 characters:
+> user's choice, the 35 long requirements (7 main specs, the change) now have short
+> "Verified by:" lines (test, date, note; details stay in the notes and archived change specs),
+> 9 statements tightened; rule in `.claude/rules/docs.md` and `openspec/config.yaml`.
+> `tools/check`: 0 errors. The user made the OpenSpec skills and commands global
+> (`~/.claude/skills`); their removal from `.claude/` is committed with this handoff.
 > Done 2026-12-23 (fifty-third session): task 3.7: `MokNew` is mode 0600 while it waits and a
 > user's `mokutil --list-new` prints nothing (docs/research/secureboot.md "A queued certificate,
 > seen without root"), so the 0.1.2 window showed the install button with the certificate queued

@@ -125,9 +125,40 @@ canceled password prompt the log shows pkexec's own "Not authorized. This incide
 reported."; the status line above it says "Authentication was canceled or failed. Nothing was
 changed."
 
+## Full ISO install from the published repos (task 5.2, 2026-12-23)
+
+`varanus-firstboot` 0.1.3-1.1 and `varanus-desktop-kde` 0.5.0-1.1 built and published in
+`:Core` (task 5.1). The OBS RPM has the same file list and Requires as the local build.
+
+The install had to use the mirror. `:Kernel` has kernel-cachyos 7.4.0 and xone has no 7.4
+KMP, so `varanus-gaming` can't be solved against OBS. Only the mirror's `Core` was refreshed
+(`tests/installer/mirror-repos.py Core`); `Kernel` and `Gaming` stay at 2026-12-20. No local
+RPMs, so every Varanus package comes from the signed published repos.
+
+```
+MIRROR=1 ISO=build-out/vm/varanus-iso/6.2/varanus-installer*.iso tests/installer/agama-vm-test.sh \
+  > build-out/vm/agama-test-5.2-iso6.2.out 2>&1
+tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot-5.2.out 2>&1
+```
+
+| Run | Result |
+|-----|--------|
+| Install, ISO Build6.2, Secure Boot on | 189 pass, 1 fail (a test race, below) |
+| Agama's solver | `varanus-firstboot-0.1.3-1.1.noarch` from repo `varanus-core` |
+| `vm-test.sh` on that disk | 33 pass, 0 fail: the window opens at the first login, cancel, no network, second login, non-wheel user, "Show at login" off, menu entry, codecs |
+
+The one failure, "OEMDRV profile not loaded", was the test. ssh works as soon as the OEMDRV
+pre script has run, which happens while `agama-autoinstall` is still loading that profile. The
+test then masked the service with `--now` before it logged "Configuration loaded" (this load
+took 6 s; on 2026-12-20, 1 s). Agama's config still held the profile's pre script. The test now
+waits up to 60 s for that line. A boot-only rerun passed all 12 checks
+(`BOOT_ONLY=1 MIRROR=1 ISO=... agama-vm-test.sh`).
+
+Screenshots `login1-window.png` and `codecs-done.png` checked by eye. Logs and files:
+`build-out/vm/varanus-iso/6.2/{install-sb,firstboot}{,.log}`.
+
 ## Not covered here
 
 - The driver loading on a real NVIDIA GPU, with Secure Boot on and off, and the "too old" text
   on a Pascal GPU (task 5.3, hardware).
-- `varanus-firstboot` from `:Core` on a full ISO install (task 5.2, after the push).
 - Packman's own key extension (docs/research/packman.md "Key renewal" used a test key).

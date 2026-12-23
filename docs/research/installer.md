@@ -528,6 +528,13 @@ entries still read "openSUSE Tumbleweed" (from os-release; the roadmap's "Releas
 Real hardware (USB stick, Secure Boot on): not yet. The user accepted the change without it
 2026-12-20; the boot-branding spec says "Real hardware: not yet".
 
+**ISO Build6.2, full install (2026-12-23, add-first-boot-helper task 5.2).** `MIRROR=1` with
+only the mirror's `Core` refreshed, Secure Boot on: 189 pass, 1 fail, "OEMDRV profile not
+loaded". That was a race in the test: it masked `agama-autoinstall` as soon as ssh worked,
+while the service was still loading the OEMDRV profile (6 s this time). It now waits for
+"Configuration loaded"; a `BOOT_ONLY=1` rerun passed. Details: docs/research/firstboot.md
+"Full ISO install from the published repos".
+
 Live initrd of Build4.1 (before this change): `Theme=spinner` in `plymouthd.defaults` but only
 the `details` and `text` themes in the initrd, so no graphical splash.
 

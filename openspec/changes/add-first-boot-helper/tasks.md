@@ -119,10 +119,10 @@
 
 ## 5. Publish
 
-- [ ] 5.1 (user OK) The user settles PyQt6's license question (design Risks; accepted 2026-12-22). Commit and push; confirm `varanus-firstboot` and `varanus-desktop-kde` build and publish in `:Core`. Verify with `tools/tw osc results` and the published RPM's file list
-- [ ] 5.2 Full install from the current ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`): the installed system has `varanus-firstboot` from `:Core` and the window opens at first login. Verify every check passes (no ISO rebuild needed: the package comes from the repo)
+- [x] 5.1 (user OK) The user settles PyQt6's license question (design Risks; accepted 2026-12-22). Commit and push; confirm `varanus-firstboot` and `varanus-desktop-kde` build and publish in `:Core`. Verify with `tools/tw osc results` and the published RPM's file list
+- [x] 5.2 Full install from the current ISO with Secure Boot on (`ISO=... tests/installer/agama-vm-test.sh`): the installed system has `varanus-firstboot` from `:Core` and the window opens at first login. Verify every check passes (no ISO rebuild needed: the package comes from the repo)
 - [ ] 5.3 (hardware) The NVIDIA driver on a real Turing or newer GPU with Secure Boot on and off, and the "too old" text on a Pascal GPU: not yet, part of the hardware round (user, 2026-12-21)
 
 ## 6. Docs
 
-- [ ] 6.1 docs/roadmap.md: tick "First-boot helper (Packman / NVIDIA opt-in)", name this change; update Next up. docs/system-config.md "First-boot helper": tick codecs and NVIDIA, leave browsers. Verify `tools/check docs/` passes
+- [x] 6.1 docs/roadmap.md: tick "First-boot helper (Packman / NVIDIA opt-in)", name this change; update Next up. docs/system-config.md "First-boot helper": tick codecs and NVIDIA, leave browsers. Verify `tools/check docs/` passes

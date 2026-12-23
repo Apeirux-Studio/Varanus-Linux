@@ -426,6 +426,15 @@ EOF
   echo "  kernel cmdline: $(g cat /proc/cmdline)"
 
   echo "== configure: varanus-installer package, test settings, then the user"
+  # ssh works once the OEMDRV pre script has run, which is while agama-autoinstall is still
+  # loading that profile; it logs "Configuration loaded" only after. Stopping it then cut the
+  # load short (2026-12-23, Build6.2), so wait for that line first (up to 60 s).
+  if [ "$PACKAGED" = 1 ]; then
+    for _ in $(seq 60); do
+      g "journalctl -b -u agama-autoinstall.service --no-pager | grep -q 'Configuration loaded from'" && break
+      sleep 1
+    done
+  fi
   g "systemctl mask --runtime --now agama-autoinstall.service" >/dev/null 2>&1
   if [ "$PACKAGED" = 1 ]; then
     gput "$W/test.json" "$W/user.json" || exit 1

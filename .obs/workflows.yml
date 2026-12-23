@@ -37,6 +37,9 @@ sync_on_push:
         package: varanus-desktop-kde
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Core
+        package: varanus-firstboot
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
         package: varanus-branding
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Core

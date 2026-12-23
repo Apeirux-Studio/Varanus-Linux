@@ -3,20 +3,21 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-sixth session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 19/24 tasks; groups 1 to 4 done). Task 5.1 (push, user OK 2026-12-23):
-> (user action) get osc working in the tools container again (`tools/tw osc ...` stops at a
-> credentials prompt, EOFError; first-time setup in the /osc skill). Then apply the new package
-> meta: `tools/tw osc meta pkg -F obs/packages/varanus-firstboot.meta.xml
-> home:johnny_swingdice:Varanus:Core varanus-firstboot`, and only after that add its
-> `trigger_services` step to `.obs/workflows.yml`, push, and verify `tools/tw osc results` and
-> the published RPMs' file lists. Then 5.2 full ISO install, 6.1 docs. The mirror
-> `build-out/vm/varanus-mirror/` is 2026-12-20's: don't refresh it while xone has no 7.4 KMP.
-> No VM is running.
-> In progress: the 13 commits are pushed (2026-12-23); OBS rebuilds `varanus-secureboot` 0.3.1,
-> `varanus-desktop-kde` 0.5.0, `varanus-base` 0.8.1 from them, but `varanus-firstboot` doesn't
-> exist on OBS yet, so `varanus-desktop-kde` 0.5.0 (Requires it) is unresolvable in `:Core`
-> until the meta is applied. Published `:Core` still had the old builds right after the push.
+> Next (2026-12-23, fifty-seventh session): `openspec/changes/add-first-boot-helper/` 22/24 done.
+> Left: 2.3 (user OK: run `vendor-keys.yml` by hand on GitHub, verify it passes) and 5.3
+> (hardware, last per the user). Ask the user whether to archive without 5.3, as with
+> add-flat-boot-menu. After the push of `.obs/workflows.yml` (its new `varanus-firstboot`
+> step), check that OBS took the webhook: no 404, `tools/tw osc results` unchanged. Then order
+> item 2, the Release package. Mirror: `Core` refreshed 2026-12-23 (old copy in
+> `build-out/vm/varanus-mirror-Core-20261220/`); `Kernel` and `Gaming` are 2026-12-20's: don't
+> refresh those while xone has no 7.4 KMP. No VM is running.
+> Done 2026-12-23 (fifty-sixth session): 5.1, 5.2, 6.1. osc login fixed (user). Package meta
+> applied; `varanus-firstboot` 0.1.3, `varanus-desktop-kde` 0.5.0, `varanus-base` 0.8.1,
+> `varanus-secureboot` 0.3.1 built and published in `:Core`; the OBS RPM matches the local
+> build. Full install from ISO Build6.2 (published repos via the mirror, no local RPMs): 189
+> pass, 1 fail from a test race (fixed: `agama-vm-test.sh` waits for autoinstall's
+> "Configuration loaded"; boot-only rerun 12 pass). `vm-test.sh` on that disk: 33 pass, 0 fail
+> (docs/research/firstboot.md "Full ISO install from the published repos").
 > Done 2026-12-23 (fifty-fifth session): task 4.3, user's choice. No Tumbleweed FFmpeg or
 > GStreamer update is near (Tumbleweed, Packman, multimedia:libs on 8.1.3 and 1.28.10), so new
 > mode `tests/packman/test.sh newer-tw` repackages Tumbleweed's 14 FFmpeg/fdk-aac builds one
@@ -135,7 +136,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Earlier in group 1: `rpmkey-packman` is useless (expired 2010 key), dropped; zypper's refresh
 > renews the key by itself; `>= 0x1e00` GPU rule verified; window toolkit PyQt6 (user).
 > Order agreed 2026-12-21:
-> 1. First-boot helper (Packman / NVIDIA): `openspec/changes/add-first-boot-helper/` (proposed 2026-12-22).
+> 1. First-boot helper (Packman / NVIDIA): `openspec/changes/add-first-boot-helper/` (proposed
+>    2026-12-22; shipped in `:Core` 2026-12-23, archive pending).
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
 >    `varanus-repos` question.
 > 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
@@ -921,7 +923,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Flat GRUB menu on installed systems, recovery entries with `nomodeset`: varanus-installer
       0.2.8, ISO Build6.2 (2026-12-21; `openspec/changes/archive/2026-12-21-add-flat-boot-menu/`;
       docs/research/boot-default.md "Flat menu on installed systems"). Real hardware: not yet
-- [ ] First-boot helper (Packman / NVIDIA opt-in): `openspec/changes/add-first-boot-helper/`
+- [x] First-boot helper (Packman / NVIDIA opt-in): `varanus-firstboot` 0.1.3 in `:Core`, pulled
+      in by `varanus-desktop-kde` 0.5.0 (2026-12-23; `openspec/changes/add-first-boot-helper/`;
+      docs/research/firstboot.md). Real NVIDIA GPU: not yet
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 
 ## Later

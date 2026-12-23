@@ -4,7 +4,9 @@
 # the live vendor servers: it passes on installer/vendor-repos/ and firstboot/vendor-repos/
 # as shipped, and fails, naming the problem, with the expiry window moved past a shipped
 # key's expiry, with a shipped key file removed (Brave's, NVIDIA's), and with a changed line
-# in the .repo copy. Needs gpg and network.
+# in the .repo copy. Also our own OBS key, which varanus-repos ships (add-release-package
+# task 4.4): it passes as shipped, and fails with the window past its expiry, under a name rpm
+# wouldn't give it, and with another key in its place. Needs gpg and network.
 # Packman's key expires 2027-03-31: from 2026-12-31 on, the first case fails until Packman
 # extends the key and firstboot/vendor-repos/packman/ has the refreshed key file.
 #   tests/installer/vendor-keys-test.sh
@@ -42,6 +44,7 @@ fresh() { rm -rf "$work/v"; cp -R "$src" "$work/v"; }
 run "shipped folders pass: brave-browser" 0 '^ok brave-browser$'
 run "shipped folders pass: packman" 0 '^ok packman$'
 run "shipped folders pass: nvidia" 0 '^ok nvidia$'
+run "our OBS key passes: varanus-repos" 0 '^ok varanus-repos$'
 
 # Packman's F887...1AFB expires 2027-03-31, within 120 days of 2026-12-22.
 run "120-day window names Packman's key" 1 \
@@ -81,6 +84,29 @@ run "NVIDIA key file removed: repo signed by an unshipped key" 1 \
 run "NVIDIA key file removed: pin without a key file" 1 \
   'FAIL nvidia: pinned key 2FB03195DECD49492BD1C17AB1D0D788DB27FD5A has no key file' \
   --dir "$work/fb"
+
+# Our OBS key 0D98...0948 expires 2029-02-10; 3000 days reach past it.
+run "90-day window moved past our OBS key's expiry" 1 \
+  'FAIL varanus-repos: shipped key 0D985E0046888A1368D57B7092F2ED99017F0948 expires 2029-02-10' \
+  --days 3000
+
+own="$repo/repos/gpg-pubkey-017f0948-6b11fde0.asc"
+cp "$own" "$work/gpg-pubkey-017f0948-00000000.asc"
+run "our OBS key under a name rpm wouldn't give it" 1 \
+  'FAIL varanus-repos: gpg-pubkey-017f0948-00000000.asc is not named as rpm names its key \(gpg-pubkey-017f0948-6b11fde0.asc\)' \
+  --own "varanus-repos=$work/gpg-pubkey-017f0948-00000000.asc"
+
+cp "$src/brave-browser/keys/DBF1A116C220B8C7164F98230686B78420038257.asc" \
+  "$work/gpg-pubkey-017f0948-6b11fde0.asc"
+run "another key in our OBS key's file: not the pinned key" 1 \
+  "FAIL varanus-repos: gpg-pubkey-017f0948-6b11fde0.asc doesn't hold the pinned key 0D985E0046888A1368D57B7092F2ED99017F0948" \
+  --own "varanus-repos=$work/gpg-pubkey-017f0948-6b11fde0.asc"
+run "another key in our OBS key's file: OBS's key not shipped" 1 \
+  "repomd.xml.key has key 0D985E0046888A1368D57B7092F2ED99017F0948, which we don't ship" \
+  --own "varanus-repos=$work/gpg-pubkey-017f0948-6b11fde0.asc"
+run "another key in our OBS key's file: Core signed by an unshipped key" 1 \
+  "FAIL varanus-repos: repomd.xml is signed by key 92F2ED99017F0948, which we don't ship" \
+  --own "varanus-repos=$work/gpg-pubkey-017f0948-6b11fde0.asc"
 
 fresh
 mkdir "$work/v/unknown-vendor"

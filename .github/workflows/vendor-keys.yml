@@ -4,12 +4,14 @@
 # tools/vendor-keys-check compares each folder in installer/vendor-repos/ and
 # firstboot/vendor-repos/ with what its vendor publishes: who signs the repo, the vendor's
 # key file, the vendor's .repo file where it publishes one, and shipped keys expiring within
-# 90 days.
+# 90 days. It also checks our own OBS project key, which varanus-repos ships
+# (add-release-package design D6): pin, rpm file name, the profile's pins, what OBS publishes,
+# expiry, and that it signs the Core, Gaming and Kernel repos.
 # - A finding: open the "Vendor keys" issue, or update its body when the findings changed.
 # - Nothing left: close the issue.
 # Idempotent: with no change upstream, it does nothing. The fix for a finding: new key file
 # and pin (or .repo copy), then a varanus-installer bump and an ISO rebuild, or a
-# varanus-firstboot bump.
+# varanus-firstboot bump; for our OBS key, a refreshed key file and a varanus-repos bump.
 
 name: Vendor keys
 

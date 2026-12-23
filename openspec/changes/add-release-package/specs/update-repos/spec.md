@@ -10,7 +10,7 @@ package, so an update can change the repos and no copy is left that no package o
 An installed system SHALL have Varanus's `Core`, `Gaming` and `Kernel` repos, enabled and
 refreshed automatically, from a zypp repo service named `varanus` that a package owns. It
 SHALL have no other repo file pointing at a Varanus OBS repo.
-Verified by: not yet (tasks 4.3, 6.1).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3). Not yet: after an ISO install (task 6.1).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes
@@ -25,7 +25,7 @@ Verified by: not yet (tasks 4.3, 6.1).
 When a new version of the service package changes a repo's URL, adds a repo or removes one,
 the installed system SHALL use the new set after that package's update, with no step by the
 user.
-Verified by: not yet (task 4.3).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3).
 
 #### Scenario: Repo URL changed
 - **WHEN** an update of the service package points `Core` at another OBS project
@@ -39,7 +39,7 @@ Verified by: not yet (task 4.3).
 The installed system SHALL trust Varanus's repos with the signing key the service package
 ships. A refresh SHALL NOT ask the user to trust a key, and SHALL NOT trust a key fetched
 from the network for these repos.
-Verified by: not yet (task 4.3).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3; the importer run by hand). Not yet: the import timer under systemd and the first refresh after an ISO install (task 6.1).
 
 #### Scenario: First refresh
 - **WHEN** `zypper -n refresh` runs on a freshly installed system
@@ -58,7 +58,7 @@ Verified by: not yet (task 4.3).
 The repo service SHALL take the CPU target's repo directory (`x86_64_v3` today) from a zypp
 variable the system sets, so a system for another target uses the same service with another
 value.
-Verified by: not yet (task 4.3).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3).
 
 #### Scenario: Variable changed
 - **WHEN** the variable names another repo directory

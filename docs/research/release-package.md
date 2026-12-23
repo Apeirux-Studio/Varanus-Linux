@@ -266,5 +266,55 @@ Conclusions:
   isn't checked in a container: task 6.1 checks it on the VM.
 - The service's repos get Agama's settings: enabled, autorefresh, default priority, keep-packages
   off. Unlike Agama's files, they also get a name.
-- Inferred, not run: variable expansion works on the URL string, so an `https://` URL
-  behaves as `dir:` did here.
+- Variable expansion works on the URL string, so an `https://` URL behaves as `dir:` did here
+  (inferred here, confirmed by the install test below).
+
+## `varanus-repos` install test (2026-12-23)
+
+Task 4.3. Run from the repo root after `tools/local-build repos` (log in
+`build-out/repos-install-test.log`; needs network for the OBS refresh):
+
+    docker run --rm -v "$PWD/build-out/repos:/rpms:ro" -v "$PWD/tests/repos:/t:ro" \
+      opensuse/tumbleweed bash /t/install-test.sh
+
+The test rebuilds the local source RPM with our OBS vendor as 0.1.0, and as 0.1.1 with Core
+moved to `.../Core:/Next/`, Kernel dropped and a repo `extra` added. It runs in two phases.
+Phase 1 is an Agama install: Agama's three plain files are present and the key is trusted.
+Phase 2 is a converted Tumbleweed: the package is erased, the key is removed from the rpm
+database, and the package is installed again. Result: 55 pass, 0 fail.
+
+| Case | Result |
+|------|--------|
+| Phase 1: `zypper in varanus-repos` | Exit 0. `zypper ls` lists `varanus`; `varanus:core`, `:gaming`, `:kernel` listed once each at the OBS `x86_64_v3` URLs |
+| Agama's plain `varanus-*.repo` files | All three moved to `.rpmsave`, their aliases gone from `lr`; the stock `repo-*.repo` files untouched |
+| `.repo` file the service writes | Keeps `${varanus_repo_dir}`; `gpgkey=file:/usr/lib/rpm/gnupg/keys/gpg-pubkey-017f0948-6b11fde0.asc` (zypp writes `file:///` as `file:/`) |
+| Phase 2: install with the key not in the rpm database | Exit 0; `%post` writes the importer's trigger file; key still not in the database after |
+| Refresh before the import (control) | Exit 4, "New repository or package signing key received" |
+| `import-openSUSE-build-key`, run as the timer would | Exit 0, "Importing gpg-pubkey-017f0948-6b11fde0" |
+| `zypper -n ref` of the three real OBS repos after it | Exit 0, no key question; `lr` shows `(r ) Yes` for all three |
+| A `dir:` repo signed by another key, same `gpgkey` line | Refresh fails; that key is not imported |
+| `x86_64_v4` in `/etc/zypp/vars.d/varanus_repo_dir` | All three `https://` URLs point at `x86_64_v4` at once |
+| `zypper up varanus-repos` to 0.1.1, `varanus:gaming` disabled by the user before | Exit 0. Core at the new URL; `varanus:kernel` and its file removed; `varanus:extra` added; Gaming still disabled, Core still enabled; the variable file unchanged |
+| `zypper rm varanus-repos` | Exit 0. Service, its repos and repo files, the service file, the variable file and the key file are gone. The imported key stays in the rpm database |
+
+Not covered in a container: the import timer under systemd (task 6.1) and the first
+`zypper -n ref` on a VM installed from the ISO (task 6.1). In phase 1 a plain file whose key
+isn't trusted makes `zypper in` exit 106 (repos skipped). That can't happen after an Agama
+install, which trusts the key from the profile.
+
+## Watching our OBS key (2026-12-23)
+
+Task 4.4. `tools/vendor-keys-check` now also checks the key `varanus-repos` ships
+(`OWN_KEYS`), weekly in `vendor-keys.yml`. The key is `0D985E0046888A1368D57B7092F2ED99017F0948`
+(RSA 4096), created 2026-12-03 and expiring 2029-02-10. `tests/installer/vendor-keys-test.sh`
+(19 pass) covers it: passes as shipped; fails with `--days 3000` (expiry), under a file name
+rpm wouldn't give it, and with Brave's key in its place (not the pin, OBS's key not shipped,
+the repos signed by an unshipped key).
+
+Open, not verified: OBS extends a project key before it expires, and the key's creation time
+(so rpm's name `gpg-pubkey-017f0948-6b11fde0`) stays the same. The check then fails with
+"the vendor's copy expires ...: refresh the key file". `openSUSE-build-key`'s importer skips a
+key whose name is already in the rpm database, though, so it wouldn't bring the extended key
+into an installed system. Whether rpm 6 or libzypp replace an expired trusted key with the
+extended copy from the `gpgkey` file has to be tested before 2029-02-10, with a throwaway key
+extended by hand.

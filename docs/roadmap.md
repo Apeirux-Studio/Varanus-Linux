@@ -3,21 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-ninth session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 5/29 tasks). Next is task 2.4 (`tests/release/install-test.sh`: local
-> `build-out/release/varanus-release-20261223-0.noarch.rpm` in a Tumbleweed container), then
-> 2.5 (the swap: Conflicts only vs `Obsoletes: openSUSE-release`), 2.6, 2.7 (efi-fallback
-> script and trigger). Nothing is pushed or on OBS yet; 3.2 (OBS meta) needs the user's OK.
-> In progress: `release/` builds clean (rpmlint clean, 67,028 weakremovers equal to
-> openSUSE-release 20261222's). It ships 70-network.issue and 90-varanus.issue beyond D1's list
-> (the console's IP line, as openSUSE-release has). License `MIT AND BSD-3-Clause` (user,
-> 2026-12-23; openSUSE-release is BSD-3-Clause, not GPL as the design first said).
+> Next (2026-12-23, sixtieth session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 8/29 tasks). Next is task 2.7's test, new `tests/release/efi-fallback-test.sh`:
+> the script on fake ESP trees (`VARANUS_ESP`, `VARANUS_EFI_SRC`), then in a container with
+> `--tmpfs /boot/efi` and `LOADER_TYPE=grub2-efi`, `zypper in -f shim` with a stub
+> `/usr/libexec/grub2-instdev-fixup.pl` (shim's `%posttrans` runs it before `update-bootloader
+> --reinit`) to see the order. Then 3.1. User OK given 2026-12-23 for 3.2 (OBS meta, push).
+> In progress: 2.7's `release/efi-fallback` and the `%transfiletriggerin -- %{_datadir}/efi/x86_64`
+> are written and build clean, but untested. Risk to check first: if zypper runs rpm one package
+> at a time, the trigger may fire before the `%posttrans` libzypp runs at the end (then the fix
+> must change). `release/` is unpublished, so its one `.changes` entry is amended, not added to.
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
 > Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
 > `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
 > No VM is running.
+> Done 2026-12-23 (fifty-ninth session): add-release-package 2.4 to 2.6. New
+> `tests/release/install-test.sh` (50 pass). No rpm tag makes a plain `zypper dup -n` swap
+> `openSUSE-release` (the installed `product:openSUSE` stays, with Obsoletes too); user's choice:
+> Conflicts only, one-time `zypper -n in --force-resolution varanus-release`. Fixed `Varanus.prod`
+> (vendor from `%vendor`, arch noarch), whose mismatch stopped every later dup. Our OBS vendor is
+> `obs://build.opensuse.org/home:johnny_swingdice`. docs/research/release-package.md "Install
+> and swap"; spec scenario, design D1 updated.
 > Done 2026-12-23 (fifty-eighth session): add-release-package tasks 1.1 to 2.3. Reran the
 > product and ID scans (added a `product(Plain)` control); decisions "Release package's
 > dropped-package list" and "EFI fallback refresh"; new `release/` (varanus-release),

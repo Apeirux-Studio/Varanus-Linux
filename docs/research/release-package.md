@@ -129,3 +129,34 @@ release` built `varanus-release-20261223-0.noarch.rpm`, rpmlint clean. Compared 
 `sort -u`, `comm`): 67,028 `weakremover()` provides each, none only on one side. The other provides
 are D1's (design add-release-package). `tests/release/sync-test.sh` covers the tool's refusals:
 18 pass.
+
+## Install and swap (2026-12-23)
+
+Tumbleweed 20261222 container image with `openSUSE-release`, repos as of 2026-12-23, the local
+`varanus-release-20261223-0` rebuilt from its source RPM with our OBS vendor. Run:
+`docker run --rm -v "$PWD/build-out/release:/rpms:ro" -v "$PWD/tests/release:/t:ro"
+opensuse/tumbleweed bash /t/install-test.sh` (50 pass, 0 fail). The swap variants were run by
+hand in the same image (a stand-in `needs-release` 1, then 2 with `Requires: varanus-release`).
+
+| Question | Result |
+|----------|--------|
+| Plain `zypper -n dup` swap, `Conflicts: distribution-release` only | Stops, exit 4. Solution 1 is "deinstallation of product:openSUSE"; `-n` answers cancel |
+| Same with `Obsoletes: openSUSE-release` | Stops, exit 4: solution 1 is "install product:Varanus from vendor obs://build.opensuse.org/home:johnny_swingdice replacing product:openSUSE from vendor openSUSE", a vendor change dup doesn't make |
+| Same with `--allow-vendor-change`, or the package's vendor set to `openSUSE` (control) | Still stops, exit 4: the installed `product:openSUSE` loses its release package, and dup keeps it because repo-oss has it ("deinstallation of product:openSUSE", "break product:openSUSE") |
+| `Obsoletes: product:openSUSE` | rpmbuild refuses it ("Illegal char ':'", "Only package names are allowed in Obsoletes") |
+| `zypper -n in --force-resolution varanus-release` (Conflicts only) | Swaps: 1 new package, 1 removed, exit 0. `baseproduct` survives the erase as our packaged symlink (no `%posttrans` needed) |
+| `zypper -n dup --force-resolution` | Swaps too, but takes solution 1 for every problem of a full dup (not chosen) |
+| Plain `zypper -n dup` after the swap, first build | Stops, exit 4: "the installed product:Varanus-20261223-0.x86_64 does not belong to a distupgrade repository". `Varanus.prod` said arch `x86_64` and vendor `Varanus OS`; the repo's product takes the package's (noarch, OBS vendor). `openSUSE.prod`'s vendor `openSUSE` equals its package's |
+| Same after the fix (`.prod` vendor from the build's `%vendor`, arch `noarch`) | exit 0; `needs-release` 2 taken, `openSUSE-release` not brought back, `zypper products -i` shows only `Varanus`, base |
+| Our OBS vendor | Published RPMs carry `obs://build.opensuse.org/home:johnny_swingdice` (the home project, not `:Core`; `varanus-base` 0.5.0 from the mirror). A local build has none |
+| os-release, login texts | D2's fields; no `VERSION`; "Tumbleweed" only in `ID_LIKE`; `10-varanus.issue` greets with Varanus OS |
+| `00-openSUSE.conf` | Same content as `openSUSE-release`'s, owned by `varanus-release` only after the swap |
+| `dkms` | Its own `distro_version` and `override_dest_module_location` give `opensuse-tumbleweed opensuse suse` and `/updates` (control: `ID` alone would give `/kernel`) |
+| Release consumers | `zypper in -f aaa_base` (`distribution-release`) and `zypper in openSUSE-repos-Tumbleweed` (`suse-release`) succeed; `openSUSE-release` stays out |
+| Dropped packages | `boost-license1_56_0` (on the list, no version), installed from a repo that is then removed: the forced switch keeps it, the next plain `zypper -n dup` removes it. Control `orphan-keep` (not on the list) stays |
+| Vendor group | `zypper up` takes a package from `openSUSE` to `obs://build.opensuse.org/openSUSE:Factory` with no question; control: `openSUSE` to our OBS vendor is not taken |
+
+What this means: no rpm tag on our side makes a plain `zypper dup -n` swap a system that has
+`openSUSE-release`. The user chose (2026-12-23) the one-time `zypper -n in --force-resolution
+varanus-release`, with Conflicts only. Only systems installed before the package have
+`openSUSE-release` (test VMs); new installs never get it (design D7).

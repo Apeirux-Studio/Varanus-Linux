@@ -73,15 +73,18 @@ Provides and conflicts, from Aeon-release and the research note's dependency dum
 `distribution-release`, `suse-release = %{version}-%{release}`, `suse-release-oss`,
 `product-update() = dup`, `product() = Varanus`, `product(Varanus) = %{version}-0`,
 `product-label() = Varanus OS`, `product-cpeid()`, `product-endoflife()`, and
-`Conflicts: distribution-release`. Whether a plain `zypper dup -n` swaps `openSUSE-release`
-with Conflicts alone, or needs `Obsoletes: openSUSE-release`, is not known yet: task 2.5
-tests both, and the spec keeps the smallest one that works with no question asked.
+`Conflicts: distribution-release`, and no Obsoletes. Task 2.5 found that no tag makes a plain
+`zypper dup -n` swap `openSUSE-release`: the installed `product:openSUSE` belongs to it, and
+dup keeps that product (with Obsoletes as well, and with `--allow-vendor-change`). The switch
+is one `zypper -n in --force-resolution varanus-release` (user's choice, 2026-12-23), which
+Conflicts alone allows. `Varanus.prod` takes its vendor from the build's `%vendor` and has arch
+`noarch`: otherwise the installed product differs from the repo's and every dup stops at it.
+Evidence: docs/research/release-package.md "Install and swap".
 
 Files: `/usr/lib/os-release` and the `/etc/os-release` symlink, and
 `/etc/products.d/Varanus.prod`. Also `/etc/products.d/baseproduct` packaged as a symlink, not
 made in `%post` as Aeon does. In the same transaction that erases `openSUSE-release`, rpm
-should keep a path the new package owns. Task 2.5 checks this; if it fails, `%posttrans`
-makes the link. Login texts: `/usr/lib/issue.d/10-varanus.issue` ("Welcome to Varanus OS -
+keeps the path the new package owns (task 2.5, 2026-12-23). Login texts: `/usr/lib/issue.d/10-varanus.issue` ("Welcome to Varanus OS -
 Kernel \r (\l).") and `/usr/lib/motd.d/welcome`. Also `/etc/issue.net`, and the vendors file
 (D3). Alternatives: two packages, os-release only and the list (no gain: every system needs
 both); Aeon's version-in-spec (the sync tool writes it either way).

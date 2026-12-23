@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <product schemeversion="0">
-  <vendor>Varanus OS</vendor>
+  <vendor>@VENDOR@</vendor>
   <name>Varanus</name>
   <version>@VERSION@</version>
   <release>0</release>
   <endoflife></endoflife>
-  <arch>x86_64</arch>
+  <arch>noarch</arch>
   <cpeid>cpe:/o:varanus:varanus:@VERSION@</cpeid>
   <productline>Varanus</productline>
   <register>

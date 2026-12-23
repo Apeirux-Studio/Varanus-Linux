@@ -10,7 +10,8 @@ see of their base, and how the bootloader is installed under the Varanus name.
 An installed system's os-release SHALL give `NAME="Varanus OS"`, `PRETTY_NAME="Varanus OS"` and
 `ID="varanus"`, so `hostnamectl`, the desktop's About page and the console login say Varanus OS.
 No login text or os-release field SHALL say openSUSE Tumbleweed, except `ID_LIKE` and CPE names.
-Verified by: not yet (tasks 2.4, 6.1).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container, os-release and
+login texts); VM not yet (task 6.1).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes and the system boots
@@ -26,8 +27,8 @@ os-release `ID_LIKE` SHALL start with `opensuse-tumbleweed` and also name `opens
 The system SHALL provide what Tumbleweed packages need from a release package
 (`distribution-release`, `suse-release`), so tools that check for a SUSE-like system keep
 working and no Tumbleweed package loses a dependency.
-Verified by: not yet (task 2.4); `dkms` reads `ID_LIKE`'s first word
-(docs/research/release-package.md).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container);
+docs/research/release-package.md "Install and swap".
 
 #### Scenario: A tool checks the distribution family
 - **WHEN** a tool such as `dkms` reads the first word of `ID_LIKE`
@@ -41,22 +42,24 @@ Verified by: not yet (task 2.4); `dkms` reads `ID_LIKE`'s first word
 The installed system SHALL have exactly one base product, `Varanus`, and SHALL NOT have
 `openSUSE-release` or another Tumbleweed release package installed. zypper SHALL keep the
 product up to date with `dup`.
-Verified by: not yet (tasks 2.5, 6.1); a repo package with `product() = Varanus` gives
-zypper a `Varanus` product (docs/research/release-package.md).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); VM not yet (task 6.1);
+docs/research/release-package.md "Install and swap".
 
 #### Scenario: Product query
 - **WHEN** the user runs `zypper products -i`
 - **THEN** the list shows `Varanus` as the base product and no openSUSE product
 
 #### Scenario: Switch from openSUSE-release
-- **WHEN** a system with `openSUSE-release` updates to a `varanus-base` that needs the Varanus product
-- **THEN** `zypper dup -n` replaces `openSUSE-release` with `varanus-release` without asking
+- **WHEN** a system with `openSUSE-release` runs `zypper -n in --force-resolution varanus-release` once
+- **THEN** zypper replaces `openSUSE-release` with `varanus-release` without asking
+- **AND** later `zypper dup -n` runs keep `varanus-release` and ask nothing about the product
 
 ### Requirement: Packages Tumbleweed dropped are removed on dup
 `zypper dup` on an installed system SHALL remove packages that Tumbleweed has dropped, as it
 does on Tumbleweed: Varanus's release package SHALL carry Tumbleweed's list of dropped packages,
 at most two days behind Factory's.
-Verified by: not yet (tasks 2.6, 3.3).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); the daily sync not yet
+(task 3.3).
 
 #### Scenario: A dropped package is installed
 - **WHEN** a package on Tumbleweed's dropped list is installed and no repo carries it any more
@@ -70,7 +73,7 @@ Verified by: not yet (tasks 2.6, 3.3).
 zypper SHALL treat the vendors Tumbleweed treats as one (openSUSE, Factory, SUSE) as one on
 Varanus too, so updates of Tumbleweed packages don't stop at a vendor change. Our OBS vendor
 SHALL NOT join that group.
-Verified by: not yet (tasks 2.4, 6.2).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); VM not yet (task 6.2).
 
 #### Scenario: Update across Tumbleweed vendors
 - **WHEN** `zypper up` updates a package whose new build has another vendor of Tumbleweed's group

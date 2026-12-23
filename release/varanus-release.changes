@@ -6,3 +6,6 @@ Wed Dec 23 19:29:36 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
   provides Tumbleweed packages need, and Tumbleweed's list of
   dropped packages (openSUSE:Factory/000release-packages
   revision 4471, 67028 entries); replaces openSUSE-release
+- efi-fallback, run by a transaction file trigger on
+  /usr/share/efi/x86_64: keeps the EFI fallback current after a
+  shim update when it holds openSUSE's signed shim

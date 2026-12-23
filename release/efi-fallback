@@ -1,0 +1,52 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Keep the firmware fallback EFI/boot/bootx64.efi current after a shim update, as shim-install
+# does for an openSUSE name but not for Varanus's (docs/decisions.md "EFI fallback refresh";
+# design add-release-package D5). Run by varanus-release's %transfiletriggerin on
+# /usr/share/efi/x86_64, after shim's %posttrans has reinstalled EFI/varanus.
+# It only replaces a fallback that holds openSUSE's signed shim; any other is left alone.
+# Never fails: every outcome exits 0. Tests may set VARANUS_ESP and VARANUS_EFI_SRC.
+set -u
+tag=varanus-efi-fallback
+src=${VARANUS_EFI_SRC:-/usr/share/efi/x86_64}
+# The CA string shim-install tests for an opensuse* name (shim-install, ca_string).
+ca='openSUSE Secure Boot CA1'
+
+# log <message>: to the journal; also to stdout when it changed something or failed.
+log() { logger -t "$tag" -- "$1" 2>/dev/null || :; }
+say() { echo "$tag: $1"; log "$1"; }
+
+# The ESP: given, or /boot/efi or /boot/EFI when it is a mount point (shim-install's rule).
+esp=${VARANUS_ESP:-}
+if [ -z "$esp" ]; then
+  for d in /boot/efi /boot/EFI; do
+    if [ -d "$d" ] && [ "$(stat -c %d "$d" 2>/dev/null)" != "$(stat -c %d /boot 2>/dev/null)" ]; then
+      esp=$d; break
+    fi
+  done
+fi
+ours=$esp/EFI/varanus/shim.efi
+boot=$esp/EFI/boot
+fb=$boot/bootx64.efi
+if [ -z "$esp" ] || [ ! -f "$ours" ]; then log "no ESP with EFI/varanus/shim.efi: nothing to do"; exit 0; fi
+# shim-install writes a missing fallback itself.
+if [ ! -f "$fb" ]; then log "no $fb: nothing to do"; exit 0; fi
+if ! grep -qaF "$ca" "$fb"; then log "$fb is not openSUSE's shim: left alone"; exit 0; fi
+if [ "$(sha256sum < "$fb")" = "$(sha256sum < "$ours")" ]; then log "$fb is current"; exit 0; fi
+
+# copy <from> <to>: through a temporary file in the target directory, then rename.
+copy() {
+  if cp -- "$1" "$2.varanus-new" && mv -f -- "$2.varanus-new" "$2"; then return 0; fi
+  rm -f -- "$2.varanus-new"; return 1
+}
+ok=1
+copy "$ours" "$fb" || ok=0
+for f in fallback.efi MokManager.efi; do
+  if [ -f "$src/$f" ]; then copy "$src/$f" "$boot/$f" || ok=0; fi
+done
+if [ "$ok" = 1 ]; then
+  say "refreshed $fb from $ours, with fallback.efi and MokManager.efi"
+else
+  say "failed to refresh $fb (the fallback may be incomplete)"
+fi
+exit 0

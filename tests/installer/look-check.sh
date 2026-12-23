@@ -42,7 +42,14 @@ EOF
 
   # Spec "Top bar" and "Bottom dock": the widgets in each panel's order. Fixed spacers end the
   # pills; the two around the clock center it (desktop-kde's look-and-feel-layout.js).
-  panels=$(g "cat /home/$USERNAME/.config/plasma-org.kde.plasma.desktop-appletsrc" | python3 -I "$py" panels)
+  # Plasma writes the file some time after the first login's layout script: on 2026-12-23 the
+  # panels were still empty when read right after the login, complete a minute later.
+  # shellcheck disable=SC2329  # called through wait_for
+  look_panels() {
+    panels=$(g "cat /home/$USERNAME/.config/plasma-org.kde.plasma.desktop-appletsrc" | python3 -I "$py" panels)
+    grep -q '^top: .\{1,\}' <<<"$panels" && grep -q '^bottom: .\{1,\}' <<<"$panels"
+  }
+  wait_for 90 look_panels || echo "    (panels still empty after 90 s)"
   echo "    panels: $(tr '\n' ';' <<<"$panels")"
   top="org.kde.plasma.kickoff org.kde.plasma.panelspacer org.kde.plasma.icontasks org.kde.plasma.panelspacer"
   top+=" org.kde.plasma.digitalclock org.kde.plasma.panelspacer org.kde.plasma.systemmonitor"

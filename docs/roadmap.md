@@ -3,10 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-seventh session): order item 2, the Release package (propose an
-> OpenSpec change). No active change. `firstboot/varanus-firstboot.spec` line 26 still names
-> the change's old path (`openspec/changes/add-first-boot-helper/design.md`): fix it with the
-> next `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
+> Next (2026-12-23, fifty-seventh session): order item 2, the Release package. Research
+> started: docs/research/release-package.md (metadata only). Finish its "Not checked yet"
+> list, then put its three options and the `varanus-repos` question to the user (/decide)
+> before proposing an OpenSpec change. No active change. Key finding so far: Tumbleweed's
+> `openSUSE-release` carries ~67,000 `weakremover()` provides (how `zypper dup` drops removed
+> packages), so a plain replacement would lose them.
+> `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
+> (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
+> `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
 > Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
 > `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
 > No VM is running.

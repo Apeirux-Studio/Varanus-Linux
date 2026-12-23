@@ -7,13 +7,10 @@ floating pills and a bottom dock. They are defaults that give way to what the us
 ## Requirements
 
 ### Requirement: Varanus theme by default
-A user who hasn't picked a global theme SHALL get the Varanus theme: Klassy for apps and title
-bars, the Varanus colors, the Varanus panel theme and the BeautyLine icons.
-Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, the files and every name in
-the theme's defaults on disk); `tests/installer/agama-vm-test.sh` with `look-check.sh` (VM, first
-login of the installed user on kernel-default and kernel-cachyos with Secure Boot on, kernel-cachyos
-with it off, standard VGA, no core dumps; from the published repos 2026-12-16, 100 pass);
-Flatpak app by hand (docs/research/desktop-look.md "Scenarios by hand").
+A user who hasn't picked a global theme SHALL get the Varanus theme: Klassy for apps and title bars,
+the Varanus colors, the Varanus panel theme and the BeautyLine icons.
+Verified by: `tests/varanus-desktop-kde/install-test.sh`, `look-check.sh` in
+`tests/installer/agama-vm-test.sh` (2026-12-16); Flatpak app by hand; docs/research/desktop-look.md.
 
 #### Scenario: First login
 - **WHEN** a new user logs in for the first time
@@ -32,14 +29,12 @@ Flatpak app by hand (docs/research/desktop-look.md "Scenarios by hand").
 - **THEN** the app starts in a style from its own runtime
 
 ### Requirement: Top bar
-A new user's desktop SHALL have a bar along the top screen edge, made of pills: the app launcher
-and the open apps on the left, the clock in the center, and on the right the system monitor pill
-and the system tray. Each SHALL be on its own pill, and the launcher's icon SHALL be no larger
-than the tray icons. It SHALL NOT have a virtual desktop switcher.
-Verified by: `look-check.sh` in `tests/installer/agama-vm-test.sh` (widget order, five pills at the
-top edge, the clock's pill within 3 px of center, a maximized window below the top bar);
-docs/research/desktop-look.md "VM test of the look". Not yet: a click on an open app's icon
-bringing its window to the front (seen only that Konsole's icon shows in the pill).
+A new user's desktop SHALL have a bar of pills along the top screen edge: the app launcher and the
+open apps on the left, the clock in the center, the system monitor and the system tray on the right,
+each on its own pill. The launcher's icon SHALL be no larger than the tray icons, and there SHALL be
+no virtual desktop switcher.
+Verified by: `look-check.sh` in `tests/installer/agama-vm-test.sh` (docs/research/desktop-look.md).
+Not yet: a click on an open app's icon raising its window.
 
 #### Scenario: Layout
 - **WHEN** a new user logs in for the first time
@@ -125,12 +120,11 @@ doesn't require Konsole). Not yet: a user's own default profile winning.
 - **THEN** Konsole uses that profile
 
 ### Requirement: Readable text
-Text in the Varanus colors SHALL have a contrast of at least 4.5:1 against its background, in
-apps, title bars and panels, and inactive text and selected text too. Disabled controls are exempt.
-In Konsole, the foreground and the normal and intense colors SHALL reach 4.5:1 on the background,
+Text in the Varanus colors SHALL have a contrast of at least 4.5:1 against its background, in apps,
+title bars and panels, and inactive text and selected text too. Disabled controls are exempt. In
+Konsole, the foreground and the normal and intense colors SHALL reach 4.5:1 on the background,
 except black, which is meant as a background; faint colors are dim on purpose and exempt.
-Verified by: `python3 -I tests/varanus-desktop-kde/contrast-test.py` (130 pairs in
-`Varanus.colors`, lowest 4.74:1; 17 in `Varanus.colorscheme`, lowest 4.83:1).
+Verified by: `tests/varanus-desktop-kde/contrast-test.py`.
 
 #### Scenario: Color pairs
 - **WHEN** the contrast of every text and background pair in the Varanus color scheme is computed
@@ -169,13 +163,12 @@ Verified by: by hand in the look VM, the first four scenarios (docs/research/des
 
 ### Requirement: A removed theme part doesn't break the desktop
 A user SHALL be able to remove a part of the look. Removing Klassy SHALL remove only
-`varanus-desktop-kde`: the rest of the look stays, and only the app style and title bars fall
-back to Breeze. Removing another part (Panel Colorizer, BeautyLine, the panel theme) SHALL remove
-the look's defaults and `varanus-desktop-kde`. Neither SHALL remove a default app, and the next
-login SHALL still start a usable Plasma session.
-Verified by: `install-test.sh` (what `zypper rm` of Klassy, BeautyLine and Kate removes, and that
-the look stays after Kate); Remove Klassy with a new login by hand (docs/research/desktop-look.md
-"Scenarios by hand"). Not yet: a login after removing BeautyLine, Panel Colorizer or the panel theme.
+`varanus-desktop-kde`; only the app style and title bars fall back to Breeze. Removing another part
+(Panel Colorizer, BeautyLine, the panel theme) SHALL remove the look's defaults and
+`varanus-desktop-kde`. Neither SHALL remove a default app or keep the next login from starting
+Plasma.
+Verified by: `install-test.sh`; Klassy by hand (docs/research/desktop-look.md). Not yet: a login
+after removing another part.
 
 #### Scenario: Remove Klassy
 - **WHEN** the user runs `zypper rm klassy` and logs in again
@@ -191,14 +184,11 @@ the look stays after Kate); Remove Klassy with a new login by hand (docs/researc
 - **THEN** the look stays as it was
 
 ### Requirement: Varanus wallpaper
-A new user's desktop SHALL show the Varanus wallpaper: the Varanus logo, wordmark and tagline on
-the swoosh and hexagon background. It SHALL fill the screen without stretching the logo, at
-16:9, 16:10, 21:9 and 4:3, up to 3840×2160. The wallpaper picker SHALL list it as "Varanus".
-Verified by: `look_branding` (`tests/installer/look-check.sh`) in `agama-vm-test.sh` 2026-12-20 and
-in `tests/branding/vm-look-sizes.sh` at 4:3, 16:9, 21:9 and 3840×2160, shots checked by eye
-(docs/research/branding.md "Look VM at four screen sizes"); the picker by hand
-(docs/research/branding.md "More boot and look checks in the look VM"). 16:10: the look VM's
-1280×800 (task 5.4 shots). Not yet on a real 4K screen (task 5.5).
+A new user's desktop SHALL show the Varanus wallpaper: the Varanus logo, wordmark and tagline on the
+swoosh and hexagon background. It SHALL fill the screen without stretching the logo, at 16:9, 16:10,
+21:9 and 4:3, up to 3840×2160. The wallpaper picker SHALL list it as "Varanus".
+Verified by: `look-check.sh` in `agama-vm-test.sh` and `tests/branding/vm-look-sizes.sh`, the picker
+by hand (2026-12-20; docs/research/branding.md). Not yet on a real 4K screen (task 5.5).
 
 #### Scenario: First login
 - **WHEN** a new user logs in for the first time

@@ -9,17 +9,12 @@ break installs.
 ## Requirements
 
 ### Requirement: A vendor repo never blocks the install
-The installer SHALL NOT load a vendor repo before or during the package install. It SHALL add
-a vendor repo to the installed system only when the user picked one of that vendor's apps,
-and SHALL install those apps after the system's own packages. If a vendor repo can't be read
-or its apps can't be installed, the install SHALL still finish, the vendor's repo and keys
-SHALL stay on the target, and the installer SHALL tell the user which app is missing and the
-command that installs it.
-Verified by: `tests/installer/agama-vm-test.sh` `BRAVE=on|off|unreachable` (tasks 4.1 to
-4.1c, and from ISO Build15.3 with the published repos, 2026-12-17) and
-`tests/installer/vendor-post-test.sh` (40 pass; docs/research/brave.md). "Never contacts the
-vendor's server" when not picked is inferred, not traced: Agama's profile has no vendor repo
-(checked in every run) and the post script's unpicked path reads only local files.
+The installer SHALL NOT load a vendor repo before or during the package install. It SHALL add one
+only for a picked app of that vendor, installed after the system's own packages. If that fails, the
+install SHALL still finish, keep the vendor's repo and keys, and name the missing app and its
+install command.
+Verified by: `agama-vm-test.sh` `BRAVE=on|off|unreachable`, `vendor-post-test.sh` (2026-12-17;
+docs/research/brave.md). Inferred, not traced: no contact with an unpicked vendor.
 
 #### Scenario: Vendor app not picked
 - **WHEN** the user installs without picking any of a vendor's apps
@@ -30,12 +25,11 @@ vendor's server" when not picked is inferred, not traced: Agama's profile has no
 - **THEN** the install finishes, the vendor's app is not installed, and the installer shows a notice naming the app and the `zypper install` command for it
 
 ### Requirement: Vendor keys come from the ISO
-Before an installed system first reads a vendor repo, the installer SHALL import that vendor's
-keys into the installed system from files on the ISO, so the repo is used with no key question
-and no key fetched from the network, whether the network is up at boot or only after the user
-sets it up in the installer.
-Verified by: `tests/installer/agama-vm-test.sh` (task 4.1 and Build15.3, 2026-12-17: keys
-imported from the ISO, Brave installed with no key question, key `20038257` in rpm). Not yet:
+Before an installed system first reads a vendor repo, the installer SHALL import that vendor's keys
+into the installed system from files on the ISO, so the repo is used with no key question and no key
+fetched from the network, whether the network is up at boot or only after the user sets it up in the
+installer.
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-17; docs/research/brave.md). Not yet:
 "Network set up later" (every VM run has a wired network at boot).
 
 #### Scenario: Network at boot
@@ -48,12 +42,10 @@ imported from the ISO, Brave installed with no key question, key `20038257` in r
 
 ### Requirement: Only pinned keys are trusted
 The installer SHALL trust a vendor repo's signature only when it is made with a key whose
-fingerprint Varanus pins for that repo. The keys the ISO carries and the pinned fingerprints
-SHALL be the same set, or the installer package SHALL fail to build.
-Verified by: `tools/local-build installer` (`%check`) and `tests/installer/install-test.sh`, task 3.6
-(2026-12-17; a copy with one key file removed fails `%check`); "Repo signed by an unknown key":
-`tests/installer/vendor-post-test.sh` mode `wrongkey` (2026-12-17, docs/research/brave.md
-"Scenarios added for the specs").
+fingerprint Varanus pins for that repo. The keys the ISO carries and the pinned fingerprints SHALL
+be the same set, or the installer package SHALL fail to build.
+Verified by: `tools/local-build installer` (`%check`), `tests/installer/install-test.sh`,
+`tests/installer/vendor-post-test.sh` `wrongkey` (2026-12-17; docs/research/brave.md).
 
 #### Scenario: Key files and pins differ
 - **WHEN** the installer package is built with a vendor key file whose fingerprint isn't pinned, or a pinned fingerprint with no key file
@@ -64,13 +56,11 @@ Verified by: `tools/local-build installer` (`%check`) and `tests/installer/insta
 - **THEN** nothing from that repo is installed, the install finishes, and the installer tells the user the vendor's app is missing
 
 ### Requirement: Key changes are caught
-A scheduled check SHALL fail, at least weekly, when a vendor repo is signed by a key Varanus
-doesn't ship, when the vendor publishes a key Varanus doesn't ship, when a shipped key
-expires within 90 days, or when the vendor's published `.repo` file differs from the copy
-Varanus ships.
-Verified by: `tests/installer/vendor-keys-test.sh`, 7 pass on 2026-12-17 (passes as shipped; fails
-with the window past a key's expiry, a key file removed, a changed `.repo` line, a folder with
-no URLs); on GitHub, `vendor-keys.yml` manual run 50049903395 passed on 2026-12-17.
+At least weekly, a scheduled check SHALL fail when a vendor repo is signed by, or the vendor
+publishes, a key Varanus doesn't ship, when a shipped key expires within 90 days, or when the
+vendor's `.repo` file differs from Varanus' copy.
+Verified by: `tests/installer/vendor-keys-test.sh` and `vendor-keys.yml` run 50049903395
+(2026-12-17).
 
 #### Scenario: Vendor adds a key
 - **WHEN** a vendor's published key file has a key the ISO doesn't carry

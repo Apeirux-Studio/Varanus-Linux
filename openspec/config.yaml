@@ -28,6 +28,8 @@ rules:
       spec file or script does it.
     - 'Under each requirement, add a line "Verified by:" naming the test or the
       docs/research note that proves it, or "Verified by: not yet" with the reason.'
+    - 'Keep "Verified by:" to the test, date and note; run details go in the note. The
+      requirement text up to its first scenario must stay under 500 characters (--strict).'
     - Say what happens on unsupported hardware and with Secure Boot on and off, where it
       matters.
   design:

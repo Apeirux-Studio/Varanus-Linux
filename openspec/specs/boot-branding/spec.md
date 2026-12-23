@@ -10,11 +10,8 @@ and a Plymouth boot splash with the Varanus logo, including its password and shu
 An installed system SHALL show a boot splash from the initrd until the login screen: the Varanus
 logo centered on a navy background with a spinner below it, and no boot text. It SHALL show on
 kernel-cachyos and on kernel-default, with Secure Boot on and off.
-Verified by: `tests/installer/agama-vm-test.sh` from the published repos, 2026-12-20: splash frames
-on every boot, kernel-default and kernel-cachyos with Secure Boot on, kernel-cachyos with it off
-(docs/research/branding.md "VM tests from the published repos"). Esc:
-`tests/branding/vm-plymouth.sh` (`PART=esc`), 2026-12-18 (docs/research/branding.md "Plymouth in a
-VM"). Not yet on hardware (task 5.5).
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-20); Esc: `tests/branding/vm-plymouth.sh`
+`PART=esc` (2026-12-18); docs/research/branding.md. Not yet on hardware (task 5.5).
 
 #### Scenario: Normal boot
 - **WHEN** the installed system boots with the default kernel command line
@@ -29,13 +26,11 @@ VM"). Not yet on hardware (task 5.5).
 - **THEN** the boot messages show, and Esc again brings the splash back
 
 ### Requirement: Splash fits the screen
-The splash logo SHALL be centered and SHALL keep its proportions on any screen size and aspect
-ratio and SHALL not be cropped. It SHALL be drawn without scaling at a device scale of 1, up to
-3840×2160. At a device scale of 2 it is drawn at its 1920×1080 size, upscaled.
-Verified by: `tests/branding/vm-look-sizes.sh` at 1024×768, 1920×1080, 2560×1080 and 3840×2160, 72
-pass, 2026-12-19, shots checked by eye (docs/research/branding.md "Look VM at four screen sizes");
-scale 2 upscaling: `tests/branding/vm-plymouth-scale.sh` (docs/research/branding.md "Watermark
-scaling in two-step"). Not yet on a real 4K screen (task 5.5).
+The splash logo SHALL be centered and SHALL keep its proportions on any screen size and aspect ratio
+and SHALL not be cropped. It SHALL be drawn without scaling at a device scale of 1, up to 3840×2160.
+At a device scale of 2 it is drawn at its 1920×1080 size, upscaled.
+Verified by: `tests/branding/vm-look-sizes.sh` at four sizes and `vm-plymouth-scale.sh` (2026-12-19;
+docs/research/branding.md). Not yet on a real 4K screen (task 5.5).
 
 #### Scenario: Ultrawide screen
 - **WHEN** the system boots on a 21:9 screen
@@ -88,15 +83,11 @@ delay (docs/research/branding.md "More boot and look checks in the look VM"). NV
 - **THEN** it reaches the login screen, with or without the splash
 
 ### Requirement: Varanus boot menu
-On an installed system with GRUB, the boot menu SHALL use the Varanus theme: the Varanus
-background and wordmark and a menu list that shows every entry of the flat layout, scrolling
-when the entries don't fit. The saved kernel SHALL stay highlighted. This SHALL work with Secure
-Boot on and off.
-Verified by: `boot_check` (`tests/installer/boot-check.sh`) in `agama-vm-test.sh` 2026-12-20, Secure
-Boot on and off, and in `vm-look-sizes.sh` at four sizes; scrolling with 23 entries by hand in the
-look VM 2026-12-20 (docs/research/branding.md "More boot and look checks in the look VM"). Other
-bootloaders: only that `grub2-branding-varanus` stays out with `grub2-x86_64-efi-bls`
-(docs/research/branding.md "Package install test"); not yet booted.
+On an installed system with GRUB, the boot menu SHALL use the Varanus theme: the Varanus background
+and wordmark and a menu list that shows every entry of the flat layout, scrolling when the entries
+don't fit. The saved kernel SHALL stay highlighted. This SHALL work with Secure Boot on and off.
+Verified by: `tests/installer/boot-check.sh` in `agama-vm-test.sh` and `vm-look-sizes.sh`, scrolling
+by hand (2026-12-20; docs/research/branding.md). Not yet: other bootloaders booted.
 
 #### Scenario: Menu shows
 - **WHEN** the installed system starts and GRUB shows its menu
@@ -115,13 +106,10 @@ bootloaders: only that `grub2-branding-varanus` stays out with `grub2-x86_64-efi
 - **THEN** the menu works as before, without a theme, and the boot splash still shows
 
 ### Requirement: The admin's choice wins
-The Varanus GRUB theme and splash theme SHALL be defaults. A theme an administrator picks SHALL
-stay across package updates.
-Verified by: `tests/varanus-branding/install-test.sh` in a container, 81 pass
-(docs/research/branding.md "Package install test"); own splash, GRUB and login theme across a
-`zypper dup` and a reboot, by hand in the look VM 2026-12-20 (docs/research/branding.md "Admin's and
-user's choices across an update"); removal by hand in the look VM (docs/research/branding.md "More
-boot and look checks in the look VM").
+The Varanus GRUB theme and splash theme SHALL be defaults. A theme an administrator picks SHALL stay
+across package updates.
+Verified by: `tests/varanus-branding/install-test.sh`; update, reboot and removal by hand in the
+look VM (2026-12-20; docs/research/branding.md).
 
 #### Scenario: Own splash theme
 - **WHEN** an administrator runs `plymouth-set-default-theme -R spinner` and later updates the system
@@ -141,12 +129,10 @@ boot and look checks in the look VM").
 
 ### Requirement: Installer boot menu
 When the installer ISO boots with UEFI, its GRUB menu SHALL use the Varanus theme: the Varanus
-background and wordmark, and every menu entry readable in the menu list. This SHALL work with
-Secure Boot on and off. Text mode (the `t` key) SHALL still give a plain text menu.
-Verified by: `tests/branding/vm-iso-look.sh` on ISO Build6.1 with Secure Boot on and off
-(themed menu, plain menu after `t`, shots checked by eye; docs/research/installer.md "ISO boot
-look", 2026-12-20). Real hardware: not yet (no USB boot on a real machine; user OK
-2026-12-20). BIOS boot of the ISO is not tested: Varanus installs need UEFI.
+background and wordmark, and every menu entry readable in the menu list. This SHALL work with Secure
+Boot on and off. Text mode (the `t` key) SHALL still give a plain text menu.
+Verified by: `tests/branding/vm-iso-look.sh` (2026-12-20; docs/research/installer.md "ISO boot
+look"). Not yet: real hardware (user OK 2026-12-20); BIOS boot (Varanus needs UEFI).
 
 #### Scenario: Menu shows
 - **WHEN** a UEFI machine boots the installer ISO and GRUB shows its menu
@@ -161,16 +147,12 @@ look", 2026-12-20). Real hardware: not yet (no USB boot on a real machine; user 
 - **THEN** GRUB shows the same entries as a plain text menu on that console
 
 ### Requirement: Installer boot splash
-When the installer ISO boots its default entry, the live system SHALL show the Varanus boot
-splash from the initrd: the Varanus logo centered on navy with a spinner. From the splash until
-the installer's screen appears there SHALL be no boot text; a blank screen in between is
-accepted, black and then the installer's plain gray background (the installer's display
-session takes the screen before it has drawn anything, which Plymouth can't cover; user
-choices 2026-12-20). The Failsafe entry SHALL boot without a splash, in text mode, as before.
-Verified by: `tests/branding/vm-iso-look.sh` on ISO Build6.1 with Secure Boot on and off: splash
-frames, 0 text frames from the splash to the installer, Failsafe in text with no splash, shots
-checked by eye (docs/research/installer.md "ISO boot look", 2026-12-20). Real hardware: not
-yet (no USB boot on a real machine; user OK 2026-12-20).
+When the installer ISO boots its default entry, the live system SHALL show the Varanus boot splash
+from the initrd: the logo centered on navy with a spinner. From the splash to the installer's screen
+there SHALL be no boot text; a blank screen between is accepted (user, 2026-12-20). The Failsafe
+entry SHALL boot in text mode, no splash.
+Verified by: `tests/branding/vm-iso-look.sh` (2026-12-20; docs/research/installer.md "ISO boot
+look"). Not yet: real hardware (user OK 2026-12-20).
 
 #### Scenario: Default entry
 - **WHEN** the user boots "Install Varanus KDE (x86_64)"

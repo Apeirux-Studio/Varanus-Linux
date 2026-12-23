@@ -9,16 +9,12 @@ media playback and Flatpak.
 ## Requirements
 
 ### Requirement: Graphical login into Plasma
-An installed KDE edition SHALL boot to the SDDM login screen and SHALL start a Plasma
-Wayland session for a user who logs in there. This SHALL work on kernel-cachyos and on
-kernel-default, so it works with Secure Boot on before the certificate is enrolled. The login
-screen SHALL show the password field, with no on-screen keyboard over it.
-Verified by: `tests/installer/agama-vm-test.sh` (ISO Build15.2, 2026-12-14: login, Wayland session
-and theme on both kernels with Secure Boot on, and on kernel-cachyos with it off; VM with standard
-VGA). The password field: seen in the screenshots. The Varanus login theme: `desktop_check` in the
-same test from the published repos, 2026-12-20 (docs/research/branding.md "VM tests from the
-published repos"). Own login theme across an update: by hand in the look VM 2026-12-20
-(docs/research/branding.md "Admin's and user's choices across an update"). Not yet on hardware.
+An installed KDE edition SHALL boot to the SDDM login screen and SHALL start a Plasma Wayland
+session for a user who logs in there. This SHALL work on kernel-cachyos and on kernel-default, so it
+works with Secure Boot on before the certificate is enrolled. The login screen SHALL show the
+password field, with no on-screen keyboard over it.
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-14 and 2026-12-20); own login theme by hand
+(docs/research/branding.md). Not yet on hardware.
 
 #### Scenario: First boot
 - **WHEN** the installed system boots for the first time
@@ -52,12 +48,10 @@ installed) and `tests/installer/agama-vm-test.sh` (ISO Build15.2, 2026-12-14: ev
 - **THEN** each of the listed apps is installed and starts
 
 ### Requirement: KWallet is off by default
-KWallet SHALL be off for every user until they turn it on: no wallet is created, no KWallet
-daemon keeps running and no app prompts for a wallet (decisions.md "KWallet off by default").
-A user's own setting SHALL win, and removing a default app SHALL NOT turn KWallet back on.
-Verified by: `tests/kwallet/disabled-test.sh` (container, 2026-12-14: both daemons exit, a
-user's `~/.config/kwalletrc` wins) and `tests/installer/agama-vm-test.sh` (ISO Build15.2,
-2026-12-14: no wallet and no daemon after the login).
+KWallet SHALL be off for every user until they turn it on: no wallet is created, no KWallet daemon
+keeps running and no app prompts for a wallet (decisions.md "KWallet off by default"). A user's own
+setting SHALL win, and removing a default app SHALL NOT turn KWallet back on.
+Verified by: `tests/kwallet/disabled-test.sh` and `tests/installer/agama-vm-test.sh` (2026-12-14).
 
 #### Scenario: First login
 - **WHEN** the first user logs in at the SDDM screen
@@ -72,18 +66,12 @@ user's `~/.config/kwalletrc` wins) and `tests/installer/agama-vm-test.sh` (ISO B
 - **THEN** KWallet stays off
 
 ### Requirement: File search indexes names, not content, by default
-For a user who hasn't changed it, Plasma's file search SHALL index file names and SHALL NOT
-read file content. Search by name SHALL keep working. A user who turns content indexing on in
-the File Search settings SHALL get it, with no install, and updates SHALL NOT turn it off
-again. Files Baloo already indexed by name SHALL get their content when they change or when the
-user rebuilds the index (`balooctl6 purge`), as the release notes for this default say. Removing a default app SHALL NOT turn content indexing back on.
-Verified by: `tests/installer/agama-vm-test.sh` `baloo_check` (New user; full install from
-the published repos, Secure Boot on and off, 2026-12-18); `tests/varanus-desktop-kde/install-test.sh`
-(the vendor file and a user's `only basic indexing=false` winning); VM by hand, docs/research/baloo.md
-"Plasma's File Search page" (User turns content indexing on, with a package reinstall standing
-in for `zypper dup`). Default app removed: the install test's `zypper rm kate` removes only
-kate, kate-plugins and varanus-desktop-kde, so `varanus-desktop-kde-settings` and its
-`baloofilerc` stay (2026-12-18).
+For a user who hasn't changed it, Plasma's file search SHALL index file names, not file content. A
+user who turns content indexing on SHALL get it with no install, and updates SHALL NOT turn it off;
+files already indexed get their content when they change or the index is rebuilt. Removing a default
+app SHALL NOT turn it back on.
+Verified by: `baloo_check` in `tests/installer/agama-vm-test.sh` (2026-12-18),
+`tests/varanus-desktop-kde/install-test.sh`, by hand (docs/research/baloo.md).
 
 #### Scenario: New user
 - **WHEN** a new user logs in and Baloo has finished its first pass over `$HOME`
@@ -99,15 +87,11 @@ kate, kate-plugins and varanus-desktop-kde, so `varanus-desktop-kde-settings` an
 
 ### Requirement: File search skips game folders
 Plasma's file search SHALL NOT index the folders games are installed in: `~/Games` (Lutris and
-Heroic), and Steam's, Lutris', Bottles', Heroic's and Wine's own folders, native and Flatpak,
-even if the user turns on hidden-folder indexing. A user SHALL be able to remove a folder from
-that list in the File Search settings, and their list SHALL win over later updates.
-Verified by: `tests/installer/agama-vm-test.sh` `baloo_check` (Game installed in ~/Games, with
-a test file standing in for a game; full install, Secure Boot on and off, 2026-12-18);
-`tests/baloo/test.sh` (Hidden folders turned on; Existing install updated, in a container);
-VM, docs/research/baloo.md "In a Plasma session" (Existing install updated: `gamer`'s 0.2.0
-index) and "Plasma's File Search page" (User edits the list, with a package reinstall standing
-in for `zypper dup`).
+Heroic), and Steam's, Lutris', Bottles', Heroic's and Wine's own folders, native and Flatpak, even
+if the user turns on hidden-folder indexing. A user SHALL be able to remove a folder from that list
+in the File Search settings, and their list SHALL win over later updates.
+Verified by: `baloo_check` in `agama-vm-test.sh` (2026-12-18), `tests/baloo/test.sh`, by hand
+(docs/research/baloo.md).
 
 #### Scenario: Game installed in ~/Games
 - **WHEN** a user installs a game with Lutris into `~/Games` and Baloo runs
@@ -126,13 +110,12 @@ in for `zypper dup`).
 - **THEN** from the user's next login, files under game folders leave the index and files changed after that are indexed by name only
 
 ### Requirement: GTK apps fit into Plasma
-GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and
-network locations through gvfs, the Breeze GTK theme and the fonts they expect, as on stock
-Tumbleweed KDE (decisions.md "Desktop Recommends"). A file chooser opened through the desktop
-portal SHALL be KDE's file dialog, Plasma's default.
-Verified by: `tests/varanus-desktop-kde/install-test.sh` (container, 2026-12-14: each package
-installed), and by hand in the VM installed from ISO Build15.2 (2026-12-14: both dialogs, GTK 3
-and GTK 4; docs/research/desktop-kde.md "GTK file dialogs"). Network locations: not yet.
+GTK apps (Lutris, Bottles, Steam's dialogs) SHALL get the trash, removable-media and network
+locations through gvfs, the Breeze GTK theme and the fonts they expect, as on stock Tumbleweed KDE
+(decisions.md "Desktop Recommends"). A file chooser opened through the desktop portal SHALL be KDE's
+file dialog, Plasma's default.
+Verified by: `tests/varanus-desktop-kde/install-test.sh`, file dialogs by hand (2026-12-14;
+docs/research/desktop-kde.md). Not yet: network locations.
 
 #### Scenario: File dialog through the portal
 - **WHEN** a GTK app opens a file chooser through the desktop portal

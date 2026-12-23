@@ -8,14 +8,11 @@ everything is set up or the user says no.
 ## ADDED Requirements
 
 ### Requirement: Opens at login while something is left to set up
-When a user who may administer the system logs in to a graphical session, the helper SHALL
-open if at least one of its offers applies to this system and isn't set up yet, unless that
-user turned it off. It SHALL NOT open by itself for other users, nor once every offer that
-applies is set up.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
-(installed system, Secure Boot on; window
-at the first login of the installer's user, none for a user not in `wheel`, none once the codecs
-are set up; log `build-out/vm/firstboot.out`).
+When a user who may administer the system logs in to a graphical session, the helper SHALL open if
+at least one of its offers applies to this system and isn't set up yet, unless that user turned it
+off. It SHALL NOT open by itself for other users, nor once every offer that applies is set up.
+Verified by: `tests/varanus-firstboot/vm-test.sh` (2026-12-22 and 2026-12-23;
+docs/research/firstboot.md).
 
 #### Scenario: First login of the installer's user
 - **WHEN** the user created by the installer logs in for the first time and Packman isn't set up

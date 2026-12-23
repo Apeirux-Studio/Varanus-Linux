@@ -7,17 +7,12 @@ same on every desktop edition and whatever language the system was installed in.
 ## Requirements
 
 ### Requirement: Major scripts display on every install
-A Varanus system with a graphical stack SHALL have a font for Latin, Greek, Cyrillic, Chinese
-(Simplified and Traditional), Japanese, Korean, Arabic, Hebrew, Armenian, Georgian, Devanagari,
-Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Khmer,
-Myanmar and Ethiopic, whatever language it was installed in. Chinese, Japanese and Korean text
-SHALL use its own region's glyph forms when the text is tagged with its language.
-Verified by: `tests/varanus-base/install-test.sh` (every font installed, `fc-list :lang=XX`
-for each script, `lang=ja` and `lang=zh-cn` pick JP and SC) and `tests/installer/agama-vm-test.sh`
-(the same in a full install, Brave on `tests/fonts/scripts.html`, no boxes by eye);
-docs/research/fonts.md "Package install test" and "VM install". Minimal install: the PipeWire
-chain in "Who brings `fonts-config` and `fontconfig`". Upgrade from an older Varanus: not yet
-(follows from the Requires; no `zypper dup` from 0.6.5 was run).
+A system with a graphical stack SHALL have a font for Latin, Greek, Cyrillic, Chinese (Simplified
+and Traditional), Japanese, Korean, Arabic, Hebrew, Armenian, Georgian, Devanagari, Bengali,
+Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Khmer, Myanmar and
+Ethiopic. CJK text tagged with its language SHALL use its region's glyph forms.
+Verified by: `tests/varanus-base/install-test.sh`, the VM test (docs/research/fonts.md). Not yet: an
+upgrade.
 
 #### Scenario: English install
 - **WHEN** a user installs Varanus in English and opens a page with Chinese, Japanese, Korean, Arabic, Hindi and Thai text in Brave
@@ -36,17 +31,12 @@ chain in "Who brings `fonts-config` and `fontconfig`". Upgrade from an older Var
 - **THEN** it still has these fonts, because `varanus-base` brings fontconfig through PipeWire
 
 ### Requirement: Grayscale antialiasing by default
-Text SHALL be antialiased in grayscale, not with RGB subpixels, for a user who hasn't picked
-a subpixel setting, on every desktop edition. Hinting and the other rendering settings SHALL
-stay Tumbleweed's. On Plasma, apps that run only on X11 (under XWayland) and take their
-settings from X resources get Plasma's own default, RGB: Varanus leaves it, so a choice in
-Plasma's Fonts settings keeps working for them
-(`openspec/changes/archive/2026-12-18-add-fonts/design.md` D3).
-Verified by: `tests/varanus-base/install-test.sh` and `tests/installer/agama-vm-test.sh`
-(`fc-match` rgba none and slight hinting, Brave 0 colored edge pixels); the X11-only, Qt, GTK3
-and Steam cases by hand in a VM (docs/research/fonts.md "X11 apps and Plasma's Fonts settings").
-Japanese install: `fc-match :lang=ja` in `tests/fonts/grayscale-test.sh`, not an install in
-Japanese. On a real screen: not yet (hardware, task 4.3; user, 2026-12-18).
+Text SHALL be antialiased in grayscale, not with RGB subpixels, for a user who hasn't picked a
+subpixel setting, on every desktop edition; hinting and the rest stay Tumbleweed's. X11-only apps on
+Plasma that read X resources keep Plasma's default, RGB, so Plasma's Fonts settings keep working for
+them (add-fonts design D3).
+Verified by: `tests/varanus-base/install-test.sh`, `tests/installer/agama-vm-test.sh`, by hand
+(docs/research/fonts.md). Not yet: a real screen (hardware).
 
 #### Scenario: New user
 - **WHEN** a new user logs in and fontconfig resolves `sans-serif`
@@ -61,13 +51,11 @@ Japanese. On a real screen: not yet (hardware, task 4.3; user, 2026-12-18).
 - **THEN** text is still grayscale, and CJK fonts keep Tumbleweed's CJK hinting
 
 ### Requirement: The user's and admin's rendering choices win
-A subpixel or antialiasing choice the user makes in the desktop's font settings, or writes to
-their own fontconfig file, SHALL apply over the Varanus default. So SHALL a choice an admin
-writes to `/etc/fonts/local.conf`. Package updates SHALL NOT undo either.
-Verified by: `tests/fonts/grayscale-test.sh` (`/etc/fonts/local.conf` and the user's
-`fonts.conf` win), the VM test's rgb control in Brave, and Plasma's Fonts page by hand in a VM
-(Konsole and Brave turn RGB; docs/research/fonts.md "X11 apps and Plasma's Fonts settings").
-Update after a choice: not yet (no package owns those files; no `zypper dup` was run after one).
+A subpixel or antialiasing choice the user makes in the desktop's font settings, or writes to their
+own fontconfig file, SHALL apply over the Varanus default. So SHALL a choice an admin writes to
+`/etc/fonts/local.conf`. Package updates SHALL NOT undo either.
+Verified by: `tests/fonts/grayscale-test.sh`, the VM test, Plasma's Fonts page by hand
+(docs/research/fonts.md). Not yet: an update after a choice.
 
 #### Scenario: User picks RGB in Plasma
 - **WHEN** the user sets sub-pixel rendering to RGB in Plasma's Fonts settings and restarts an app

@@ -8,21 +8,12 @@ removable like any default.
 ## Requirements
 
 ### Requirement: The installer offers Brave, checked by default
-The KDE edition's installer SHALL offer Brave as a choice in its software step, under
-Internet, checked by default. If it stays checked, the install SHALL put `brave-browser` on the
-target system from Brave's repo, with Secure Boot on or off. If the user unchecks it, the
-install SHALL leave nothing of Brave's on the target: no package, no repo, no key. Either way
-the installed system SHALL have no Varanus pattern installed. Brave's server SHALL NOT be
-needed to install Varanus: if it can't be reached, an install with Brave checked SHALL finish
-without Brave, keep Brave's repo, and tell the user how to install Brave later. On a CPU below
-x86-64-v3 the installer refuses as before (spec `cpu-requirement`), so nothing is installed.
-Verified by: `tests/installer/agama-vm-test.sh` from ISO Build15.3 with the published repos
-(2026-12-17, docs/research/brave.md "Ship to OBS"): Secure Boot on 131 pass, `SECUREBOOT=0` 94
-pass, `BRAVE=unreachable` 135 pass, 0 fail each; `BRAVE=off` 105 pass (task 4.1b). Software
-step: task 3.5 screenshots (docs/research/installer-app-selection.md). Not yet: "Network set
-up in the installer" (every VM run has a wired network at boot); "Brave's server down, Brave
-unchecked" was not run: inferred from the profile having no Brave repo (checked in every run)
-and the post script's unpicked path reading only local files.
+The KDE installer SHALL offer Brave under Internet in its software step, checked by default.
+Checked, the install SHALL put `brave-browser` from Brave's repo on the target; unchecked, nothing
+of Brave's; either way no Varanus pattern stays. If Brave's server is down, the install SHALL finish
+without Brave and keep its repo.
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-17; docs/research/brave.md). Not yet:
+"Network set up in the installer"; "server down, Brave unchecked" is inferred.
 
 #### Scenario: Default install
 - **WHEN** the user installs from the KDE ISO with the defaults
@@ -61,13 +52,12 @@ and the post script's unpicked path reading only local files.
 - **THEN** the dock pins Brave first, with Brave's icon
 
 ### Requirement: Brave updates with the system
-When Brave was installed, the installed system SHALL keep Brave's repo, enabled and signature-checked, as Brave's own
-`zypper addrepo` instructions create it: alias `brave-browser`, Brave's URL and key URL. Brave's
-signing key SHALL be trusted from the install on, so refreshes and updates run with no key prompt.
-Verified by: `tests/installer/agama-vm-test.sh` (repo file, key and `zypper -n refresh` checks,
-Build15.3, 2026-12-17) and `tests/installer/vendor-post-test.sh` (Brave's own commands, and
-`zypper dup` from an older Brave to the newest, 2026-12-17; docs/research/brave.md "Scenarios
-added for the specs"). A real new Brave release after an install is not yet seen.
+When Brave was installed, the installed system SHALL keep Brave's repo, enabled and
+signature-checked, as Brave's own `zypper addrepo` instructions create it: alias `brave-browser`,
+Brave's URL and key URL. Brave's signing key SHALL be trusted from the install on, so refreshes and
+updates run with no key prompt.
+Verified by: `tests/installer/agama-vm-test.sh`, `tests/installer/vendor-post-test.sh` (2026-12-17;
+docs/research/brave.md). Not yet: a real new Brave release.
 
 #### Scenario: Refresh without a prompt
 - **WHEN** root runs `zypper -n refresh` on the installed system
@@ -102,12 +92,10 @@ Plasma's own behavior; Varanus sets no default browser.
 - **THEN** links open in that browser
 
 ### Requirement: Brave starts reliably
-Brave SHALL start in a new user's Plasma session, also with software rendering as in a VM, and
-SHALL start again after it was closed or the session ended, without a profile-lock error.
-Verified by: `tests/installer/agama-vm-test.sh` (`look_brave`: dock start, close and start
-again, logout and login with no "profile in use", no core dumps but the logout NOTE; software
-rendering in the VM; task 4.2 and Build15.3, 2026-12-17; docs/research/brave.md "Dock, links and
-logout"). On a real GPU: task 5.3, not yet.
+Brave SHALL start in a new user's Plasma session, also with software rendering as in a VM, and SHALL
+start again after it was closed or the session ended, without a profile-lock error.
+Verified by: `look_brave` in `tests/installer/agama-vm-test.sh` (2026-12-17;
+docs/research/brave.md). Not yet: a real GPU (task 5.3).
 
 #### Scenario: First start
 - **WHEN** a new user opens Brave from the dock

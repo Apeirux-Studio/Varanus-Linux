@@ -15,7 +15,10 @@ paths:
   progress. Don't duplicate between them; link instead (decisions.md "OpenSpec").
 - Specs: one durable capability per spec (kebab-case, flat layout). Each requirement states
   one behavior with SHALL/MUST, has `#### Scenario:` blocks with WHEN/THEN, and a
-  "Verified by:" line naming the test or research note, or "not yet" and why. Edit main specs
+  "Verified by:" line naming the test or research note, or "not yet" and why. Keep that line
+  to the test, date and note; run details (counts, versions, what was checked) go in the note.
+  OpenSpec's `--strict` fails a requirement whose text (statement plus "Verified by:", up to
+  the first scenario) is over 500 characters. Edit main specs
   directly only for a fix in wording or evidence; behavior changes go through a change's delta
   specs. Validate with `openspec validate --specs --strict` (and `--changes`).
 - Decisions: heading, date `(YYYY-MM-DD)`, the choice, a one-line reason, alternatives

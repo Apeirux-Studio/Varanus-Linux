@@ -7,14 +7,13 @@ it lists, which one is highlighted, and how its recovery entries boot.
 ## Requirements
 
 ### Requirement: Every kernel is a top-level entry
-On a system installed from the Varanus ISO, the GRUB menu SHALL list every installed kernel,
-both flavors and every version, as a top-level entry, with no "Advanced options" submenu.
-This holds with Secure Boot on and off. It covers classic GRUB, the bootloader the ISO
-installs; grub2-bls and systemd-boot menus are out of scope.
-Verified by: `tests/installer/agama-vm-test.sh` with Secure Boot on and off, and from ISO
-Build6.2 with Secure Boot on (VM, 2026-12-21; docs/research/boot-default.md "Flat menu on
-installed systems"); the kernel update by `LAYOUT=flat tests/boot-default/vm-update-test.sh`
-(VM, 2026-12-08). Hardware: not yet.
+On a system installed from the Varanus ISO, the GRUB menu SHALL list every installed kernel, both
+flavors and every version, as a top-level entry, with no "Advanced options" submenu, with Secure
+Boot on and off. This covers classic GRUB, which the ISO installs; grub2-bls and systemd-boot are
+out of scope.
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-21) and `LAYOUT=flat
+tests/boot-default/vm-update-test.sh` (2026-12-08); docs/research/boot-default.md. Hardware: not
+yet.
 
 #### Scenario: Both flavors installed
 - **WHEN** the installed system has kernel-cachyos and kernel-default

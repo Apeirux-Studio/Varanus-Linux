@@ -19,13 +19,11 @@ install and after a canceled or failed offer: no Packman repo, key or package).
 - **THEN** the system has no Packman repo, no Packman key and no Packman package
 
 ### Requirement: Only Packman's pinned key is trusted
-The codecs offer SHALL trust Packman's repo only when it is signed with the key whose
-fingerprint Varanus pins, with no key question. If the repo is signed by another key, it SHALL
-install nothing from Packman and say so.
-Verified by: `tests/varanus-firstboot/root-test.sh`, 42 pass on 2026-12-22 (pinned key: no key
-question; a pin of another key and a planted wrong key file: exit 4, no Packman package), root
-helper (44 pass with the repo removal, 2026-12-22); through the window: no key question in
-the log (`tests/varanus-firstboot/vm-test.sh`, 2026-12-22).
+The codecs offer SHALL trust Packman's repo only when it is signed with the key whose fingerprint
+Varanus pins, with no key question. If the repo is signed by another key, it SHALL install nothing
+from Packman and say so.
+Verified by: `tests/varanus-firstboot/root-test.sh`, and through the window `vm-test.sh`
+(2026-12-22; docs/research/firstboot.md).
 
 #### Scenario: Pinned key
 - **WHEN** the user picks the codecs offer and Packman's repo is signed by the pinned key
@@ -36,13 +34,11 @@ the log (`tests/varanus-firstboot/vm-test.sh`, 2026-12-22).
 - **THEN** nothing from Packman is installed and the helper reports the codecs offer failed
 
 ### Requirement: Only codec packages move to Packman
-The codecs offer SHALL switch to Packman's build every installed package that is in Varanus'
-codec list and that Packman has, together with the Packman packages those need, and SHALL
-leave every other installed package with the vendor it had.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-23 (installed system,
-Secure Boot on; the offer through the window: the codec packages come from Packman, every other
-installed package keeps its vendor); method in `tests/packman/test.sh` case c
-(docs/research/packman.md).
+The codecs offer SHALL switch to Packman's build every installed package that is in Varanus' codec
+list and that Packman has, together with the Packman packages those need, and SHALL leave every
+other installed package with the vendor it had.
+Verified by: `tests/varanus-firstboot/vm-test.sh` (2026-12-23; docs/research/firstboot.md); method
+in `tests/packman/test.sh` case c (docs/research/packman.md).
 
 #### Scenario: Codec libraries switch
 - **WHEN** the codecs offer runs on a system with Tumbleweed's `libavcodec62` and `vlc`
@@ -68,8 +64,10 @@ the offer through the window `gst-inspect-1.0` lists `avdec_h264` on Packman's `
 After the codecs offer, `zypper dup` and `zypper up` SHALL NOT move the switched packages back
 to Tumbleweed's builds, and a refresh SHALL replace the trusted copy of Packman's key with
 the extended copy Packman publishes.
-Verified by: `tests/packman/test.sh` cases e to i and `tests/packman/key-update.sh` with a test
-key (2026-12-22, docs/research/packman.md). Not yet: Packman's own key extension.
+Verified by: `tests/packman/test.sh` cases e to i and `newer-tw`, `key-update.sh`
+(docs/research/packman.md); `tests/varanus-firstboot/vm-update-test.sh`
+(docs/research/firstboot.md); 2026-12-23. Not yet: a real Tumbleweed codec update first;
+Packman's own key extension.
 
 #### Scenario: Update after the switch
 - **WHEN** the user runs `zypper dup` after the codecs offer

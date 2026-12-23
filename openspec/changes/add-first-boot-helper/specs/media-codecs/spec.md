@@ -10,7 +10,8 @@ Packman.
 ### Requirement: Codecs only on request
 The system SHALL NOT have Packman's repo, Packman's key or any Packman package unless the user
 picked the codecs offer.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; fresh
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; fresh
 install and after a canceled or failed offer: no Packman repo, key or package).
 
 #### Scenario: Offer not picked
@@ -38,8 +39,10 @@ the log (`tests/varanus-firstboot/vm-test.sh`, 2026-12-22).
 The codecs offer SHALL switch to Packman's build every installed package that is in Varanus'
 codec list and that Packman has, together with the Packman packages those need, and SHALL
 leave every other installed package with the vendor it had.
-Verified by: `tests/packman/test.sh` case c (method only, docs/research/packman.md); not yet
-on an installed system (task 4.1).
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-23 (installed system,
+Secure Boot on; the offer through the window: the codec packages come from Packman, every other
+installed package keeps its vendor); method in `tests/packman/test.sh` case c
+(docs/research/packman.md).
 
 #### Scenario: Codec libraries switch
 - **WHEN** the codecs offer runs on a system with Tumbleweed's `libavcodec62` and `vlc`
@@ -52,7 +55,8 @@ on an installed system (task 4.1).
 ### Requirement: Codecs for players and browsers
 After the codecs offer, GStreamer and FFmpeg-based apps SHALL decode H.264, H.265 and AAC,
 and Firefox SHALL have OpenH264 from openSUSE's OpenH264 repo.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; after
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; after
 the offer through the window `gst-inspect-1.0` lists `avdec_h264` on Packman's `libavcodec62`,
 `avdec_h265`, `avdec_aac` and `openh264dec`; `mozilla-openh264` installed).
 

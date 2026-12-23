@@ -240,8 +240,11 @@ class Nvidia(Base):
         self.run_helper(w, w.nvidia_button)
         self.assertEqual(self.calls(), [["nvidia", "--accept-license"]])
         text = w.nvidia_status.text()
-        self.assertIn("Restart", text)
+        self.assertEqual(text, fb.NVIDIA_DONE)
         self.assertNotIn("varanus-secureboot", text)
+        # The line under the box's own "is installed" text doesn't say it again (VM, 2026-12-23).
+        self.assertNotIn("installed", text)
+        self.assertIn("installed", w.nvidia_text.text())
         self.assertTrue(w.nvidia_button.isHidden())
 
     def waiting(self, cert):

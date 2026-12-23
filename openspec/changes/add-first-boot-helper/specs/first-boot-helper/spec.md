@@ -12,7 +12,8 @@ When a user who may administer the system logs in to a graphical session, the he
 open if at least one of its offers applies to this system and isn't set up yet, unless that
 user turned it off. It SHALL NOT open by itself for other users, nor once every offer that
 applies is set up.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; window
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; window
 at the first login of the installer's user, none for a user not in `wheel`, none once the codecs
 are set up; log `build-out/vm/firstboot.out`).
 
@@ -31,7 +32,8 @@ are set up; log `build-out/vm/firstboot.out`).
 ### Requirement: The user can turn it off
 The helper SHALL let the user stop it from opening at their login, and SHALL stay available
 from the app menu after that.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; "Show at
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; "Show at
 login" off writes `autostart=false`, no window at the next login, `kioclient exec` of the menu
 entry opens it).
 
@@ -42,7 +44,8 @@ entry opens it).
 ### Requirement: Changes need an admin's password
 The helper SHALL change the system only after the system's admin authentication succeeds, and
 SHALL change nothing when it is canceled or fails.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; polkit
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; polkit
 dialog canceled: same repos, keys and package vendors, offer still listed).
 
 #### Scenario: Authentication canceled
@@ -53,7 +56,8 @@ dialog canceled: same repos, keys and package vendors, offer still listed).
 While it works, the helper SHALL show what it is doing. When a step fails (no network, a
 server down, a solver problem), it SHALL say which offer failed and why, SHALL keep that offer
 listed, and SHALL open again at the next login.
-Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 (installed system, Secure Boot on; with no
+Verified by: `tests/varanus-firstboot/vm-test.sh`, 33 pass on 2026-12-22 and with 0.1.3 on 2026-12-23
+(installed system, Secure Boot on; with no
 default route the window says it couldn't reach ftp.fau.de, removes the repo it added, and
 opens again at the next login).
 

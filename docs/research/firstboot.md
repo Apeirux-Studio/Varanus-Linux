@@ -1,0 +1,127 @@
+# varanus-firstboot: tests of the first-boot helper (2026-12-22 to 2026-12-23)
+
+Question: does `varanus-firstboot` (openspec change `add-first-boot-helper`) do on an installed
+Varanus system what its specs say: open at the right logins, set up Packman's codecs and
+NVIDIA's driver only on request and only with the pinned keys, wait for the signing
+certificate under Secure Boot, and keep the switched packages on updates?
+
+Background and the method it builds on: docs/research/packman.md (Packman, NVIDIA's repo, the
+license, GPU detection). The queued-certificate finding: docs/research/secureboot.md "A queued
+certificate, seen without root".
+
+## Container tests (tasks 3.1 to 3.8)
+
+Throwaway `opensuse/tumbleweed` containers, Recommends off. Run lines (from the repo root; each
+script's header has the details):
+
+```
+python3 -I tests/varanus-firstboot/state-test.py -v     # or in the container, as ui-test
+docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
+  'zypper -n -q in python313-PyQt6 gpg2 >/dev/null && \
+   QT_QPA_PLATFORM=offscreen python3 -I /w/tests/varanus-firstboot/ui-test.py -v'
+docker run --rm -v "$PWD/firstboot:/src:ro" -v "$PWD/build-out/nvidia:/rpms:ro" \
+  -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/root-test.sh
+docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash /w/tests/varanus-firstboot/install-test.sh
+docker run --rm -v "$PWD/docs/user:/guide:ro" -v "$PWD/build-out/firstboot:/fb:ro" \
+  -v "$PWD/build-out/secureboot:/sb:ro" -v "$PWD/build-out/nvidia:/rpms:ro" \
+  -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/guide-test.sh
+```
+
+Before them: `tools/local-build firstboot`, `tools/local-build secureboot` and
+`tools/local-build nvidia`. Logs: `build-out/firstboot-tests/`.
+
+| Test | Task | Covers | 2026-12-23, 0.1.3 |
+|---|---|---|---|
+| `state-test.py` | 3.2, 3.8 | GPU detection (sample sysfs trees), codecs set-up state from zypper's cache, license parsing, certificate flag, queued list and `MokNew` | 46 pass (1 skipped as root) |
+| `ui-test.py` | 3.3, 3.8 | `--autostart` rules, offers, failure texts, license checkbox, waiting boxes, success texts (fake root helper) | 24 pass |
+| `root-test.sh` | 3.1, 3.8 | Root helper: refusals, pinned keys, the codec switch, NVIDIA from a local repo, exit 9 when flagged, queued in `MokNew` or in the queued list | 51 pass |
+| `install-test.sh` | 3.4 | The RPM with Requires only, polkit action, desktop entries, `%check` | 28 pass |
+| `guide-test.sh` | 3.6 | Every command block of `docs/user/codecs-and-nvidia.md` | 103 pass |
+
+Earlier counts, by version: docs in tasks.md 3.1 to 3.8.
+
+## VM tests on an installed system (tasks 4.1 to 4.3)
+
+The install disk: `tests/installer/agama-vm-test.sh` with the local packages, Secure Boot on:
+
+```
+MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/secureboot build-out/desktop-kde build-out/base" \
+  tests/installer/agama-vm-test.sh > build-out/vm/agama-test-firstboot-0.1.3.out 2>&1
+```
+
+Then, in one VM (an overlay of that disk in `build-out/vm/firstboot/`):
+
+```
+KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1
+tests/varanus-firstboot/vm-nvidia-test.sh > build-out/vm/firstboot-nvidia.out 2>&1
+tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1
+```
+
+About 2.5 hours in all. The Varanus repos come from the mirror `build-out/vm/varanus-mirror/`
+of 2026-12-20 (kernel-cachyos 7.3.8); Tumbleweed, Packman and NVIDIA are live. Logins are real
+SDDM logins; the window is read and pressed through AT-SPI, the polkit password goes in by
+QEMU sendkey.
+
+| Run | Task | Date, versions | Result |
+|---|---|---|---|
+| Install (`agama-vm-test.sh`) | disk | 2026-12-23, firstboot 0.1.3, secureboot 0.3.1 | 184 pass, 0 fail (boot1 look checks too, after `look-check.sh`'s wait for the panels) |
+| `vm-test.sh` | 4.1 | 2026-12-22 (0.1.1), 2026-12-23 (0.1.2, 0.1.3) | 33 pass, 0 fail each |
+| `vm-nvidia-test.sh` | 4.2, 3.7 | 2026-12-23, 0.1.2 | 57 pass, 5 fail: the window can't read `MokNew` (task 3.7) |
+| `vm-nvidia-test.sh` | 4.2, 3.7 | 2026-12-23, 0.1.3 | 64 pass, 0 fail |
+| `vm-update-test.sh` | 4.3 | 2026-12-23, 0.1.2 and 0.1.3 | 14 pass, 0 fail, but `zypper up` and `dup` had nothing to do (installed the same day) |
+| `vm-update-test.sh` (`BOOT=1`) | 4.3 | 2026-12-23, 0.1.3, snapshot 20261222 | 14 pass, 0 fail: `up` upgraded 17 and added kernel-default 7.3.10 (no codec package), no vendor change; log `build-out/vm/firstboot-update-20261222.out` |
+
+What `vm-test.sh` (4.1) saw:
+- A fresh system has no Packman repo, key or package.
+- The installer's user (in `wheel`) gets the window at the first login, with the codecs offer
+  and no NVIDIA text (QEMU has no NVIDIA GPU); a user not in `wheel` gets none.
+- A canceled password prompt changes nothing (same repos, keys, vendors).
+- With no default route the window says it couldn't reach ftp.fau.de, removes the repo it
+  added, and opens again at the next login.
+- "Show at login" off: no window at the next login; the app menu entry still opens it.
+- The codecs offer: the codec packages come from Packman, every other package keeps its
+  vendor, no key question; `gst-inspect-1.0` lists `avdec_h264` (Tumbleweed's
+  `gstreamer-plugins-libav` on Packman's `libavcodec62`), `avdec_h265`, `avdec_aac` and
+  `openh264dec`. The next login opens no window.
+
+What `vm-nvidia-test.sh` (4.2) saw, with a sample Turing sysfs tree (0x10de:0x1e04) bound over
+`/sys/bus/pci/devices`:
+- Secure Boot on, OBS certificate enrolled: the window shows NVIDIA's license (from NVIDIA's
+  signed repo metadata), installs `varanus-nvidia` 0.1.0, NVIDIA's G07 userspace 620.85.02, the
+  cachyos KMP 620.85.02_k7.3.8_1 and switcheroo-control after "I accept" and the password, and
+  asks only for a restart. `nvidia.ko` is signed by the enrolled OBS certificate; kernel-default
+  has no NVIDIA module; NVIDIA's packages blacklist nouveau (modprobe.d and
+  `rd.driver.blacklist=nouveau`).
+- A throwaway certificate flagged by `varanus-secureboot check`: the box names
+  `sudo varanus-secureboot`, shows no license and no button; the root helper run directly
+  exits 9 with nothing added.
+- The same certificate queued by `sudo varanus-secureboot`: the flag is gone,
+  `/run/varanus-secureboot/enroll-queued` (0644) names it, the box asks for a restart and the
+  confirmation with no button; the root helper exits 9. After `mokutil --revoke-import` and a
+  check: flagged again, the queued list gone.
+- Secure Boot off (fresh OVMF vars): no flag, install, restart only.
+
+What `vm-update-test.sh` (4.3) saw: `zypper ref` with no key question; on the same day as the
+install `zypper up` and `zypper dup` had nothing to do; on the rerun with snapshot 20261222
+`zypper up` upgraded glibc, webkit2gtk, cpupower, xone, xpadneo and the release packages and
+added kernel-default 7.3.10, with no key question and no vendor change; 34 Packman and 27
+NVIDIA packages before and after; `zypper verify` clean. No codec package was updated yet, so
+this doesn't show the switched packages holding against a newer Tumbleweed build; the
+container test `tests/packman/test.sh` cases e to i does (docs/research/packman.md). Rerun on the kept disk after a later Tumbleweed
+snapshot: `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`.
+
+Screenshots, checked by eye (2026-12-23, 0.1.3): `build-out/vm/firstboot/*.png`, 19 files
+(`login1-window`, `cancel-*`, `nonet-*`, `login2-window`, `plain-desktop`, `menu-window`,
+`codecs-*`, `done-desktop`, `nvidia-sb-{enrolled,flagged,queued,off}-*`). Seen there and fixed
+in 0.1.3 after the run: the line under the NVIDIA box repeated "NVIDIA's driver is installed"
+(now "Done. Restart the computer to use it.", checked by `ui-test.py`). Left as is: after a
+canceled password prompt the log shows pkexec's own "Not authorized. This incident has been
+reported."; the status line above it says "Authentication was canceled or failed. Nothing was
+changed."
+
+## Not covered here
+
+- The driver loading on a real NVIDIA GPU, with Secure Boot on and off, and the "too old" text
+  on a Pascal GPU (task 5.3, hardware).
+- `varanus-firstboot` from `:Core` on a full ISO install (task 5.2, after the push).
+- Packman's own key extension (docs/research/packman.md "Key renewal" used a test key).

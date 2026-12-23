@@ -139,7 +139,7 @@ CERT_WAIT_TEXT = {
               "startup (press a key, then Enroll MOK, Continue, Yes, and the password you "
               "chose). Varanus Setup offers NVIDIA's driver at the next login after that.",
 }
-NVIDIA_DONE = "NVIDIA's driver is installed. Restart the computer to use it."
+NVIDIA_DONE = "Done. Restart the computer to use it."
 
 
 class Window(QWidget):

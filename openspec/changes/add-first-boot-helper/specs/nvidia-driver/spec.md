@@ -65,8 +65,12 @@ on 2026-12-22.
 Picking the NVIDIA offer SHALL install NVIDIA's G07 userspace, the open kernel module built
 for kernel-cachyos when that kernel is installed, and switcheroo-control, then SHALL tell the
 user to restart.
-Verified by: not yet (task 4.2 checks packages only, in a VM with no NVIDIA GPU; the driver
-loading needs hardware).
+Verified by: `tests/varanus-firstboot/vm-nvidia-test.sh`, 64 pass on 2026-12-23, packages only
+(installed system, a sample Turing sysfs tree, the offer through the window: with Secure Boot
+on and the certificate enrolled, and with Secure Boot off, it installs `varanus-nvidia`,
+NVIDIA's G07 userspace 620.85.02, the cachyos KMP 620.85.02_k7.3.8_1 with `nvidia.ko` signed by
+the enrolled OBS certificate, and switcheroo-control, then asks only for a restart). Not yet:
+the driver loading (hardware, task 5.3).
 
 #### Scenario: Install on a Varanus system
 - **WHEN** the NVIDIA offer finished on a system with kernel-cachyos
@@ -79,10 +83,14 @@ install NVIDIA's driver: it SHALL tell the user to run `sudo varanus-secureboot`
 confirm the enrollment, and SHALL offer no install. The root helper SHALL refuse the NVIDIA
 install in that state before any change. Once the certificate is enrolled, the helper SHALL
 offer the NVIDIA driver again.
-Verified by: `tests/varanus-firstboot/state-test.py`, 41 pass on 2026-12-23 (flag, `MokNew` with
-the certificate, another certificate, Secure Boot off); `ui-test.py`, 24 pass (box texts, no
-license or button while waiting, the helper's refusal); `root-test.sh`, 49 pass (exit 9,
-nothing added, flagged and queued). Not yet: the installed system (task 4.2, with 3.7).
+Verified by: `tests/varanus-firstboot/state-test.py`, 46 pass on 2026-12-23 (flag, the queued
+list, `MokNew` with the certificate, another certificate, Secure Boot off); `ui-test.py`, 24
+pass (box texts, no license or button while waiting, the helper's refusal); `root-test.sh`, 51
+pass (exit 9, nothing added: flagged, `MokNew`, the queued list);
+`tests/varanus-firstboot/vm-nvidia-test.sh`, 64 pass on 2026-12-23 (installed system, Secure
+Boot on: a throwaway certificate flagged, then queued by `sudo varanus-secureboot`; the window
+at login has the enroll text and no install button, the root helper refuses with nothing
+added; after `mokutil --revoke-import` it is flagged again).
 
 #### Scenario: Certificate flagged
 - **WHEN** Secure Boot is on and `varanus-secureboot` flagged the certificate

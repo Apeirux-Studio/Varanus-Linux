@@ -3,19 +3,34 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-third session): active change `openspec/changes/add-first-boot-helper/`
-> (in progress, 15/24 tasks; groups 1, 2.1-2.2, 3.1-3.6, 3.8, 4.1 done). Run the VM chain on the
-> 0.1.2 install disk (about 75 min):
-> `KEEP=1 tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1; tests/varanus-firstboot/vm-nvidia-test.sh > build-out/vm/firstboot-nvidia.out 2>&1; tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`
-> then stop the VM. Check every screenshot; record task 3.7 (run 2q of `vm-nvidia-test.sh`:
-> `MokNew` mode, a user's `mokutil --test-key`, `cert=queued`) in docs/research/secureboot.md;
-> tick 3.7 and 4.1 to 4.3 with the counts; update "Verified by:" in `specs/first-boot-helper`,
-> `specs/media-codecs` and `specs/nvidia-driver` ("Driver for the Varanus kernel" packages only,
-> "Waits for the signing certificate under Secure Boot"); write 4.4 (docs/research/firstboot.md).
-> Install disk: `build-out/vm/agama-run/` (Secure Boot on, local `varanus-firstboot` 0.1.2,
-> log `build-out/vm/agama-test-firstboot-0.1.2.out`). The mirror `build-out/vm/varanus-mirror/` is
-> 2026-12-20's (kernel 7.3.8): don't refresh it while xone has no 7.4 KMP. No VM is running.
-> Nothing pushed: the push is task 5.1 (user OK).
+> Next (2026-12-23, fifty-fourth session): active change `openspec/changes/add-first-boot-helper/`
+> (in progress, 18/24 tasks; groups 1 to 3, 4.1, 4.2, 4.4 done). Left before the push: 4.3 needs
+> a Tumbleweed snapshot that updates FFmpeg or GStreamer (check `zypper` changelog or
+> https://download.opensuse.org/tumbleweed/ snapshot lists), then rerun on the kept disk:
+> `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`
+> (about 10 min, powers nothing off by default: add KEEP=0), update `docs/research/firstboot.md`'s
+> 4.3 row and the "Switched packages stay on updates" line of `specs/media-codecs`, tick 4.3.
+> Don't run `vm-test.sh` or `agama-vm-test.sh` before that: they replace the disk
+> `build-out/vm/firstboot/` (overlay of `build-out/vm/agama-run/`, firstboot 0.1.3, secureboot
+> 0.3.1). If no such snapshot comes soon, ask the user whether to tick 4.3 on the evidence so far.
+> (user action) Then task 5.1: the push (OBS rebuilds `varanus-secureboot` 0.3.1,
+> `varanus-firstboot` 0.1.3, `varanus-desktop-kde` 0.5.0, `varanus-base` 0.8.1 in `:Core`), then
+> 5.2 full ISO install, 6.1 docs. The mirror `build-out/vm/varanus-mirror/` is 2026-12-20's: don't
+> refresh it while xone has no 7.4 KMP. No VM is running. 13 commits unpushed.
+> Done 2026-12-23 (fifty-third session): task 3.7: `MokNew` is mode 0600 while it waits and a
+> user's `mokutil --list-new` prints nothing (docs/research/secureboot.md "A queued certificate,
+> seen without root"), so the 0.1.2 window showed the install button with the certificate queued
+> (root helper refused). User's choice: a state file. `varanus-secureboot` 0.3.1: `check` writes
+> the pending certificates to `/run/varanus-secureboot/enroll-queued` (0644), `%post` runs it on
+> upgrade; `varanus-firstboot` 0.1.3 reads it, Requires `varanus-secureboot >= 0.3.1`, and the
+> NVIDIA success line is "Done. Restart the computer to use it." (was a repeat). Container
+> tests: state 46, UI 24, root 51, install 28, guide 103. Fresh install with both: 184 pass
+> (boot1 look checks fixed by `look-check.sh`'s panel wait); `vm-test.sh` 33, `vm-nvidia-test.sh`
+> 64, `vm-update-test.sh` 14, all 0 fail; screenshots checked by eye. Specs' "Verified by:"
+> updated; research note docs/research/firstboot.md (4.4). `vm-update-test.sh` takes `BOOT=1`:
+> its rerun on snapshot 20261222 upgraded 17 packages, no codec one, no vendor change.
+> Recommends drift CI fails daily since 2026-12-22: xone KMP only for 7.3.10, kernel 7.4.0
+> (expected, waiting on xone); `tools/recommends-drift-solve` now prints the `+problem` lines.
 > Done 2026-12-23 (fifty-second session): user decision "NVIDIA offer waits for the signing
 > certificate under Secure Boot" (decisions.md, design D8): `nvidia-common-G07` blacklists nouveau
 > for every kernel and kernel-default has no NVIDIA module. Task 3.8, `varanus-firstboot` 0.1.2:

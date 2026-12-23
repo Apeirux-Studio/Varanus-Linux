@@ -8,6 +8,9 @@ Wed Dec 23 14:20:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
     root-only while it waits, so the window, which runs as the user,
     showed the NVIDIA install button (the root helper refused it)
   * Requires varanus-secureboot >= 0.3.1
+  * After the NVIDIA install the line under the box says "Done.
+    Restart the computer to use it." instead of repeating that the
+    driver is installed
 
 -------------------------------------------------------------------
 Wed Dec 23 11:45:43 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>

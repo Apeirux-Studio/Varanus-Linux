@@ -87,11 +87,29 @@
   repo the offer added and couldn't refresh is removed again (a kept dead mirror would win over
   a retry's new mirror); the success line no longer repeats the panel text and the log ends at
   its last line. SDDM autologin needs `DISPLAYMANAGER_AUTOLOGIN` (docs/research/desktop-look.md).
-  Container tests on 0.1.1: root 44, guide 103, install 27, UI 21, state 33 pass.)
-- [ ] 4.2 Same VM: the window doesn't mention NVIDIA (QEMU has no NVIDIA GPU); then with a sample sysfs tree (Turing), the real window: with Secure Boot on and the certificate enrolled, the NVIDIA offer installs `varanus-nvidia` and the cachyos KMP and asks only for a restart; with the certificate flagged, the box names `sudo varanus-secureboot`, has no install button, and the root helper run directly refuses with nothing added; with the certificate queued, the box asks for a restart and confirmation; with Secure Boot off the install asks only for a restart. Verify the checks pass; update "Verified by:" in `specs/nvidia-driver` (packages only; driver loading stays "not yet") and "Waits for the signing certificate under Secure Boot"
-  (Run of 2026-12-23 still tested the first plan, install plus reminder with the certificate flagged: rerun after 3.8.)
+  Container tests on 0.1.1: root 44, guide 103, install 27, UI 21, state 33 pass.
+  Rerun 2026-12-23 with 0.1.2 and with 0.1.3 (fresh install): 33 pass, 0 fail each.)
+- [x] 4.2 Same VM: the window doesn't mention NVIDIA (QEMU has no NVIDIA GPU); then with a sample sysfs tree (Turing), the real window: with Secure Boot on and the certificate enrolled, the NVIDIA offer installs `varanus-nvidia` and the cachyos KMP and asks only for a restart; with the certificate flagged, the box names `sudo varanus-secureboot`, has no install button, and the root helper run directly refuses with nothing added; with the certificate queued, the box asks for a restart and confirmation; with Secure Boot off the install asks only for a restart. Verify the checks pass; update "Verified by:" in `specs/nvidia-driver` (packages only; driver loading stays "not yet") and "Waits for the signing certificate under Secure Boot"
+  (Done 2026-12-23: 64 pass, 0 fail, log `build-out/vm/firstboot-nvidia.out`, screenshots
+  `build-out/vm/firstboot/nvidia-*.png` checked by eye; on a fresh `agama-vm-test.sh` install
+  with local `varanus-firstboot` 0.1.3 and `varanus-secureboot` 0.3.1 (184 pass, 0 fail, the
+  boot1 look checks too: `look-check.sh`'s wait for the panels works), log
+  `build-out/vm/agama-test-firstboot-0.1.3.out`. Enrolled and Secure Boot off: install,
+  restart only; flagged and queued: enroll texts, no button, root helper exit 9. The 0.1.2 run
+  failed run 2q (5 fails: the window can't read `MokNew`), which is task 3.7's finding.)
 - [ ] 4.3 Same VM: `zypper dup` and `zypper up` after the codecs offer. Verify no package changes vendor; update the "Switched packages stay on updates" line in `specs/media-codecs`
-- [ ] 4.4 Research note docs/research/firstboot.md: run commands, results tables for 3.1 to 3.3 and 4.1 to 4.3, screenshot paths. Verify `tools/check docs/` passes
+  (Run 2026-12-23 with 0.1.2 and 0.1.3: 14 pass, 0 fail, but `up` and `dup` had nothing to do
+  on a same-day install. User, 2026-12-23: rerun on the kept disk `build-out/vm/firstboot/`
+  after a later Tumbleweed snapshot, best one that updates FFmpeg or GStreamer:
+  `BOOT=1 tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1`.
+  Don't run `vm-test.sh` or `agama-vm-test.sh` before that: they replace the disk.
+  First rerun, 2026-12-23 with `BOOT=1` (boots the kept disk; works): snapshot 20261222 came in,
+  `up` upgraded 17 packages and added kernel-default 7.3.10 (glibc, webkit2gtk, xone, xpadneo;
+  no codec package), `dup` nothing; 14 pass, 0 fail, no vendor change; log
+  `build-out/vm/firstboot-update-20261222.out`. Still open: a snapshot that updates FFmpeg or
+  GStreamer.)
+- [x] 4.4 Research note docs/research/firstboot.md: run commands, results tables for 3.1 to 3.3 and 4.1 to 4.3, screenshot paths. Verify `tools/check docs/` passes
+  (Done 2026-12-23: docs/research/firstboot.md; its 4.3 row gets the rerun's result.)
 
 ## 5. Publish
 

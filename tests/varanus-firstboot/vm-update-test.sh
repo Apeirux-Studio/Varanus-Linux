@@ -9,6 +9,8 @@
 # Needs network. Takes about 10 to 30 min (depends on how far Tumbleweed moved on).
 # Run from the repo root: tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1
 #   KEEP=0: power the VM off at the end (default: left running).
+#   BOOT=1: no VM running: boot the kept disk in $W first (Secure Boot on), as for a rerun
+#   after a later Tumbleweed snapshot, so the update has something to update.
 # Logs: build-out/vm/firstboot/update-*. Results: docs/research/firstboot.md.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -29,7 +31,12 @@ SB=1
 # shellcheck disable=SC1091
 . tests/varanus-firstboot/vm-lib.sh
 p=$(cat "$W/qemu.pid" 2>/dev/null)
-{ [ -n "$p" ] && [ -e "/proc/$p" ]; } || { echo "no VM running in $W (run vm-test.sh with KEEP=1, then vm-nvidia-test.sh)"; exit 1; }
+if ! { [ -n "$p" ] && [ -e "/proc/$p" ]; }; then
+  [ "${BOOT:-0}" = 1 ] && [ -f "$W/disk.qcow2" ] \
+    || { echo "no VM running in $W (run vm-test.sh with KEEP=1, then vm-nvidia-test.sh; or BOOT=1)"; exit 1; }
+  fb_start build-out/vm/ovmf/ovmf-x86_64-ms-4m-code.bin || { echo "the kept disk didn't boot"; exit 1; }
+  echo "== booted the kept disk in $W"
+fi
 fb_mirror
 # shellcheck disable=SC2329  # run by the EXIT trap
 cleanup() {

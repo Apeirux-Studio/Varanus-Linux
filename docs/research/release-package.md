@@ -1,8 +1,8 @@
 # Release package: what Tumbleweed's openSUSE-release does (2026-12-23)
 
 Question: what does a Varanus release package have to replace or keep, so os-release and the
-GRUB titles can say Varanus OS (roadmap order item 2)? Only metadata was read so far; nothing
-built or installed.
+GRUB titles can say Varanus OS (roadmap order item 2)? Metadata, package contents and the
+scripts that read them were inspected; no Varanus release package was built or installed.
 
 Run: `tools/tw-pkg info|files|rdeps|provides ...` against Tumbleweed 20261222 (commands in
 the table).
@@ -27,16 +27,75 @@ What this means (inferred, not tested):
 - Earlier finding: Agama's product file needs a product package, and without one the solver
   picks `Aeon-release` (docs/research/recommends-drift.md).
 
-Not checked yet: how `/etc/os-release` is packaged (symlink, `%config`?); where GRUB's titles
-come from on Varanus (`GRUB_DISTRIBUTOR` in `/etc/default/grub` or os-release `NAME`;
-docs/research/boot-default.md); which Tumbleweed tools read `/etc/products.d/baseproduct` or
-`product(openSUSE)` (zypper, Agama, `zypper dup` checks); how other Tumbleweed derivatives on
-OBS handle this.
+## Packaging, GRUB, EFI and zypp (2026-12-23)
+
+Run: `docker run --rm -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/inspect.sh`
+(Tumbleweed 20261222; grub2 2.16-7.1, shim 16.1-4.3). Sources read by hand are named per row.
+
+| Question | Result |
+|----------|--------|
+| How `/etc/os-release` is packaged | A plain symlink `../usr/lib/os-release`, not `%config`. `/usr/lib/os-release` is a plain file. No scriptlets or triggers. `/etc/products.d/baseproduct` is a symlink to `openSUSE.prod` |
+| Conflicts | `distribution-release` (only one release package at a time), `aaa_version`, old release names |
+| os-release text | `NAME="openSUSE Tumbleweed"`, `ID="opensuse-tumbleweed"`, `ID_LIKE="opensuse suse"`, `VERSION` commented out, `LOGO="distributor-logo-Tumbleweed"` |
+| GRUB menu titles (`grub2-mkconfig`) | `GRUB_DISTRIBUTOR` from `/etc/default/grub` if set (Tumbleweed ships it commented out). Else `GRUB_OS_ID` from `/etc/SUSE-brand`, only when that file's `VERSION` is 16.0 or newer (Tumbleweed has no `/etc/SUSE-brand`; `branding-openSUSE` ships `/usr/etc/SUSE-brand` with `VERSION = tumbleweed`). Else os-release `NAME` |
+| EFI directory (`shim-install`) | Sources `/etc/default/grub`; without `GRUB_DISTRIBUTOR` it uses os-release `NAME`. The first word, lowercased, is the directory (`/EFI/opensuse`) and the boot entry (`opensuse-secureboot`) |
+| Fallback `EFI/boot/bootx64.efi` | `shim-install` replaces an existing fallback only when it contains the CA string picked from that first word ("openSUSE Secure Boot CA1" for `opensuse*`). Any other name gives no CA string, so an existing fallback is never refreshed again. A missing fallback is still written. update-bootloader's `grub2-efi/install` has the same `NAME` check |
+| update-bootloader's EFI name | `lib_get_efi_distro_dir` reads os-release only, and only for log lines (`lib_efi_log_boot_entry`) |
+| GRUB theme class | `--class` comes from the same name. Our theme has `icon_width = 0`, so no class icon shows |
+| Our repo | No file hard-codes `EFI/opensuse` (grep, 2026-12-23) |
+| libzypp and `baseproduct` (source, github.com/openSUSE/libzypp master, `zypp/target/TargetImpl.cc`, `zypp/repo/RepoVariables.cc`) | Target distribution and label, and `$releasever` (the base product's version; falls back to the `distroverpkg` provider). No Varanus, Brave or `openSUSE-repos-Tumbleweed` repo file uses `$releasever` |
+| Who depends on product names (full dump of the repo solv files) | `distribution-release`: aaa_base, the kernels, `patterns-base-minimal_base`, rpmdevtools, supermin. `suse-release`: `rpm-repos-openSUSE-Tumbleweed`, `libdnf-repo-config-zypp`. `product(openSUSE)` only inside rich deps: `patterns-base-base` (purge-kernels-service, Recommends), `patterns-server-kvm_tools`, spack. `transactional-update` wants `product-update() = dup` |
+| Where `openSUSE-release` comes from | `openSUSE:Factory/000release-packages`, a `_multibuild` of openSUSE-, Aeon-, Kalpa-, MicroOS- and NonOss-release. All share `Source100: weakremovers.inc` (66,930 lines) by `%include`. Public: `https://build.opensuse.org/public/source/openSUSE:Factory/000release-packages/weakremovers.inc` (HTTP 200, no login). staging-bot commits it about twice a day |
+| How Aeon does it | Own os-release (`NAME="Aeon"`, `ID="aeon"`, `ID_LIKE="suse opensuse opensuse-tumbleweed ..."`), `/etc/products.d/Aeon.prod`, `Provides: product(Aeon)` and friends written in the spec, a `-appliance` flavor subpackage for `product_flavor(Aeon)`, `Conflicts: distribution-release`, baseproduct symlink made in `%post` |
+
+Other derivatives (OBS search `contains(@name,'-release') and starts-with(@project,'home:')`,
+specs read with `osc cat`, 2026-12-23):
+- GeckoLinux (dormant): keeps `openSUSE-release` as it is. Only Calamares' `efiBootloaderId`
+  says `geckolinux` (tarball `GeckoLinux_ROLLING_Plasma`).
+- Lyra OS (`home:rodrigosbrito:lyra`, Leap 16.1): keeps the base release package.
+  `lyra-release` replaces the `/etc/os-release` symlink with its own file in `%posttrans`, and
+  again from a `%transfiletriggerin` when an update of the base package puts the symlink back.
+  It saves the original for `--restore` on removal.
+- vexos-release, highwind-release and others: their own os-release with `Provides:
+  distribution-release` and `Conflicts: openSUSE-release`. None carries the `weakremover()`
+  list.
+- Gekkota (Slowroll): `Requires: openSUSE-release`, no os-release of its own.
+
+Installed systems and our repos (seen: `zypper lr` on the installed VM in
+`tests/varanus-firstboot/vm-update-test.sh`'s run of 2026-12-23, log
+`build-out/vm/firstboot-update-20261222.out`, lists `mirror-varanus-core`, `-gaming`, `-kernel`
+and `varanus-local`, which only the test's Agama profile adds; docs/research/branding.md saw the
+same): Agama writes the profile's `extraRepositories` into the target's `/etc/zypp/repos.d/` as
+plain repo files. It doesn't copy the ISO's own installation repos (decisions.md "Installer"). They point at
+`:Core`, `:Gaming` and `:Kernel` directly. No package owns them, so an update can't change
+them when `:Release` comes.
+
+Conclusions (inferred, not tested):
+- Any way that puts "Varanus" in the GRUB titles through `NAME` or `GRUB_DISTRIBUTOR` also
+  moves new bootloader installs to `/EFI/varanus` and stops the fallback refresh. Varanus
+  ships openSUSE's signed shim, so after a shim update the fallback would keep an old shim.
+  That matters on firmware that loses its boot entries, and if SBAT ever revokes that shim.
+- Only the `/etc/SUSE-brand` route changes the titles alone, and it needs a `VERSION` of 16.0
+  or newer in a SUSE file that isn't ours (a hack).
+- A replacement release package doesn't need to copy the list by hand: `%include` of
+  `weakremovers.inc`, kept current from the public URL (a `_service` or a daily sync like
+  `tools/kmp-sync`).
+- Agama product: with `product(Varanus)` provided, the product file could say
+  `base_product: Varanus`. Whether OBS home repos expose a `product:` solvable for it is not
+  checked.
+- Changing `ID` can break tools that test for `opensuse-tumbleweed`; Aeon keeps it in
+  `ID_LIKE`. Not checked which tools look.
 
 Options to weigh before a proposal (the user's call, with the `varanus-repos` question):
-1. `varanus-release` replacing `openSUSE-release` (Provides/Obsoletes), with a copy of its
-   `weakremover()` list taken at build time from Tumbleweed's package.
-2. A `_link` to Tumbleweed's `openSUSE-release` source with a patch for the os-release text,
-   rebuilt in `:Core` for each snapshot (keeps the list; needs a vendor and priority setup).
-3. Keep `openSUSE-release`; set only the visible names elsewhere (`GRUB_DISTRIBUTOR`, issue,
-   Plymouth, About page), leaving os-release as Tumbleweed's.
+1. `varanus-release` replacing `openSUSE-release` (as Aeon-release does: own os-release and
+   product file, `%include` of Factory's `weakremovers.inc`). The EFI directory and fallback
+   points above apply unless `NAME`'s first word stays "openSUSE".
+2. A `_link` to Factory's `000release-packages` with a patch for the os-release text, rebuilt
+   in `:Core` (keeps everything else; a multibuild of five products to trim, and a patch that
+   breaks when staging-bot changes the spec).
+3. Keep `openSUSE-release`; set only the visible names elsewhere (issue, Plymouth, About page,
+   GRUB titles via `GRUB_DISTRIBUTOR` with the EFI points above), leaving os-release as
+   Tumbleweed's (GeckoLinux).
+4. Keep `openSUSE-release`; a Varanus package writes `/etc/os-release` as a file and restores
+   it from a file trigger after each `openSUSE-release` update (Lyra). `rpm -V` reports the
+   changed symlink; the EFI points apply if `NAME` changes.

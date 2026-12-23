@@ -423,7 +423,7 @@ which breaks the exact-version require; one we build needs our certificate anywa
   2026-12-12). We ship only the repo definition and key, never Brave's binaries, so
   nothing non-redistributable is built or hosted on OBS. Whether the image profile or a
   `varanus-repos` package carries the repo is the same open question as for our own repos
-  (roadmap Phase 5).
+  (roadmap Phase 5; settled 2026-12-23 for our own repos: "Our repos on installed systems").
 - The first-boot helper offers Chrome, Chromium, Firefox and Vivaldi. Chromium and Firefox
   come from Tumbleweed; Chrome and Vivaldi need their vendors' repos, added only when chosen.
 - Unlike Packman and NVIDIA ("Codecs and NVIDIA"), this third-party repo is on by default.
@@ -464,7 +464,8 @@ every install); `brave-browser` in the product's `mandatory_packages` (built fir
 `varanus-installer` 0.2.6; the user can't say no); `Requires: brave-browser` in
 `varanus-desktop-kde` (the meta would need Brave's repo to install at all, and removing Brave
 would take the meta); a package that ships the `.repo` file (it can't exist before the
-install's own solve; the open `varanus-repos` question in "Browser"); a first-boot picker only
+install's own solve; the `varanus-repos` question in "Browser", since settled for our own
+repos only); a first-boot picker only
 (no browser at first login); the marker in a pattern repo on the ISO only, so installed systems
 never list it (user, 2026-12-16: keep it in `:Core`; its description says how to install Brave).
 Costs accepted: Brave's 120 MB download shows no progress bar, and Agama's required-space
@@ -1167,6 +1168,39 @@ Alternatives considered: the files inside `varanus-base` and `varanus-desktop-kd
 `plymouth-branding` provider, so the solver picks openSUSE's); `GRUB_THEME` set only by the
 installer's post script (existing installs never get it); always overwriting `GRUB_THEME` as
 openSUSE does; no Plymouth (text boot, as today).
+
+### Release package: `varanus-release` replaces `openSUSE-release`, as Aeon-release does (2026-12-23)
+A new `varanus-release` package (`:Core`) takes the place of Tumbleweed's `openSUSE-release`,
+built the way Tumbleweed's own Aeon-release is (`openSUSE:Factory/000release-packages`):
+- its own `/usr/lib/os-release` (`NAME="Varanus OS"`, `ID="varanus"`, `ID_LIKE` keeping
+  `opensuse-tumbleweed`, `opensuse` and `suse`) with the `/etc/os-release` symlink, so GRUB
+  titles, `hostnamectl` and the About page say Varanus OS;
+- its own `/etc/products.d/` file and `product(Varanus)`, plus what Tumbleweed packages need
+  from a release package: `distribution-release`, `suse-release`, `product-update() = dup`;
+- Tumbleweed's `weakremover()` list (about 67,000, how `zypper dup` drops removed packages) by
+  `%include` of Factory's `weakremovers.inc`, kept current by a daily sync.
+A name other than "openSUSE" also moves new bootloader installs to `/EFI/varanus` and stops
+shim-install refreshing an existing fallback `EFI/boot/bootx64.efi`: Varanus needs its own fix
+for the fallback. Details and evidence: docs/research/release-package.md.
+Reason: the user's choice (2026-12-23): fully ours, and the same model Tumbleweed uses for its
+own derivatives.
+Alternatives considered: a `_link` to `000release-packages` with a patch for the os-release
+text (a five-product multibuild to trim; staging-bot changes the spec about twice a day);
+keeping `openSUSE-release` and changing only visible names (GeckoLinux; tools still report
+openSUSE Tumbleweed); keeping it and rewriting `/etc/os-release` from a file trigger (Lyra OS;
+`rpm -V` flags it, two sources of truth).
+
+### Our repos on installed systems: a `varanus-repos` package with a zypp repo service (2026-12-23)
+A separate `varanus-repos` package ships our OBS repos as a zypp repo service, the way
+`openSUSE-repos-Tumbleweed` ships Tumbleweed's (`/usr/share/zypp/local/service/`,
+`/etc/zypp/services.d/`). A package update can then change the repo URLs on installed systems,
+for example to `:Release`. The image profile's `extraRepositories` stay, for the install
+itself; the post script removes the plain repo files Agama writes from them into the target.
+Reason: the user's choice (2026-12-23). Agama's copies point at `:Core`, `:Gaming` and `:Kernel`
+directly and no package owns them (docs/research/release-package.md).
+Alternatives considered: the service inside `varanus-release` (one package fewer, but the
+release package would carry repo config too); keeping Agama's plain files and moving them with
+a one-off migration script when `:Release` comes.
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

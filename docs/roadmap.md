@@ -3,12 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-seventh session): order item 2, the Release package. Research
-> started: docs/research/release-package.md (metadata only). Finish its "Not checked yet"
-> list, then put its three options and the `varanus-repos` question to the user (/decide)
-> before proposing an OpenSpec change. No active change. Key finding so far: Tumbleweed's
-> `openSUSE-release` carries ~67,000 `weakremover()` provides (how `zypper dup` drops removed
-> packages), so a plain replacement would lose them.
+> Next (2026-12-23, fifty-seventh session): order item 2. Decided (user, decisions.md
+> "Release package", "Our repos on installed systems"): `varanus-release` replaces
+> `openSUSE-release` as Aeon-release does (`%include` of Factory's `weakremovers.inc`), and a
+> `varanus-repos` package ships our repos as a zypp service. Next: /opsx:propose one change for
+> both. Its design must cover: the fallback `EFI/boot/bootx64.efi` that shim-install stops
+> refreshing under a non-openSUSE name, and the `/EFI/varanus` move; the daily
+> `weakremovers.inc` sync; Agama's `base_product` (does an OBS home repo expose
+> `product:Varanus`? untested); which tools test os-release `ID`; the post script dropping
+> Agama's plain repo files. Evidence: docs/research/release-package.md. No active change.
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
@@ -147,8 +150,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Order agreed 2026-12-21:
 > 1. First-boot helper (Packman / NVIDIA): shipped in `:Core` and archived 2026-12-23
 >    (`openspec/changes/archive/2026-12-23-add-first-boot-helper/`).
-> 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") with the
->    `varanus-repos` question.
+> 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") and
+>    `varanus-repos`: both decided 2026-12-23, OpenSpec change next.
 > 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
 >    drop-in (item 6); `:Optimized`; Later items.
 > Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
@@ -883,7 +886,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       read its theme, and the splash never asks (user chose to keep this layout, 2026-12-20;
       add-branding spec "Disk password at boot"). Options for a later change: a separate
       unencrypted `/boot` so Plymouth asks, or a BLS/systemd-boot setup with TPM unlock
-- [ ] Release package
+- [ ] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
+      our repos as a zypp service (decided 2026-12-23, decisions.md "Release package", "Our repos
+      on installed systems"; research docs/research/release-package.md). OpenSpec change not
+      proposed yet
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
       passes all 29 checks, docs/research/installer.md)
@@ -897,8 +903,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       (decisions.md "kernel-cachyos MOK enrollment"), the first user in `gamemode` and `lact`
       (docs/system-config.md), `compress=zstd:1`, SELinux, the default boot kernel
       (post script step 5; a package trigger runs before Agama writes the bootloader config,
-      so it stays in the post script, decided with the user 2026-12-12). Still to do there: decide whether the image profile or a `varanus-repos`
-      package adds our repos (with "Release package" and `:Release`). Our packages stay on OBS, not
+      so it stays in the post script, decided with the user 2026-12-12). Our repos: a `varanus-repos` package (decided
+      2026-12-23, "Release package" above). Our packages stay on OBS, not
       on the ISO: the repos gave 21 to 27 MB/s on 2026-12-21 (docs/research/mirrors.md "Our OBS
       repos"); an offline ISO is under "Later" (user, 2026-12-21)
   - [x] How the ISO loads our image profile without starting an install (2026-12-12,

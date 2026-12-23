@@ -3,18 +3,26 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, fifty-eighth session): apply `openspec/changes/add-release-package/`
-> (proposed, 4/4 artifacts, 0/28 tasks; `varanus-release` + `varanus-repos`). Start with task
-> 1.1 (scripts in `tests/release/` and the research note section exist: rerun both scripts
-> once to confirm, then tick) and 1.2 (/decide D5 fallback trigger, D4 sync to
-> main). (user action) Task 2.1 needs the user's License tag choice (proposed `MIT AND
-> GPL-2.0-or-later`, design Open Questions). Then 2.x container tests before any push.
+> Next (2026-12-23, fifty-ninth session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 5/29 tasks). Next is task 2.4 (`tests/release/install-test.sh`: local
+> `build-out/release/varanus-release-20261223-0.noarch.rpm` in a Tumbleweed container), then
+> 2.5 (the swap: Conflicts only vs `Obsoletes: openSUSE-release`), 2.6, 2.7 (efi-fallback
+> script and trigger). Nothing is pushed or on OBS yet; 3.2 (OBS meta) needs the user's OK.
+> In progress: `release/` builds clean (rpmlint clean, 67,028 weakremovers equal to
+> openSUSE-release 20261222's). It ships 70-network.issue and 90-varanus.issue beyond D1's list
+> (the console's IP line, as openSUSE-release has). License `MIT AND BSD-3-Clause` (user,
+> 2026-12-23; openSUSE-release is BSD-3-Clause, not GPL as the design first said).
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
 > Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
 > `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
 > No VM is running.
+> Done 2026-12-23 (fifty-eighth session): add-release-package tasks 1.1 to 2.3. Reran the
+> product and ID scans (added a `product(Plain)` control); decisions "Release package's
+> dropped-package list" and "EFI fallback refresh"; new `release/` (varanus-release),
+> `tools/release-sync` with `tests/release/sync-test.sh` (18 pass); `tools/check` skips the
+> bare-spec "unexpanded macro" warning for URL-encoded product provides.
 > Done 2026-12-23 (fifty-seventh session): proposed add-release-package. Verified first: a
 > `product() = Varanus` provide in a plain createrepo_c repo gives zypper a selectable
 > `product:Varanus` (so `base_product: Varanus` can work; `product(Varanus)` alone doesn't);

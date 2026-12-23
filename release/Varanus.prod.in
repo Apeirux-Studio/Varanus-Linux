@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<product schemeversion="0">
+  <vendor>Varanus OS</vendor>
+  <name>Varanus</name>
+  <version>@VERSION@</version>
+  <release>0</release>
+  <endoflife></endoflife>
+  <arch>x86_64</arch>
+  <cpeid>cpe:/o:varanus:varanus:@VERSION@</cpeid>
+  <productline>Varanus</productline>
+  <register>
+    <pool>
+    </pool>
+    <updates>
+    </updates>
+  </register>
+  <repositories>
+  </repositories>
+  <summary>Varanus OS</summary>
+  <shortsummary>Varanus OS</shortsummary>
+  <description>Varanus OS is a rolling gaming and performance distribution based on Tumbleweed.</description>
+  <linguas>
+    <language>en_US</language>
+  </linguas>
+  <urls>
+  </urls>
+  <installconfig>
+    <defaultlang>en_US</defaultlang>
+    <releasepackage name="varanus-release" flag="EQ" version="@VERSION@" release="@RELEASE@"/>
+  </installconfig>
+  <runtimeconfig/>
+</product>

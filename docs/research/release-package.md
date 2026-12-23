@@ -104,7 +104,9 @@ Options to weigh before a proposal (the user's call, with the `varanus-repos` qu
 
 Tumbleweed 20261222 containers. Scripts: `tests/release/product-solvable.sh`,
 `tests/release/id-scan.sh` (run lines in their headers). Rest read by hand
-(`rpm -q --scripts`, `rpm -qp --provides`).
+(`rpm -q --scripts`, `rpm -qp --provides`). Both scripts were rerun on 2026-12-23 (same
+snapshot) with the same results. `product-solvable.sh` now also builds a control package
+with only `product(Plain)`: `zypper se -t product` finds nothing for it (exit 104).
 
 | Question | Result |
 |----------|--------|
@@ -112,8 +114,18 @@ Tumbleweed 20261222 containers. Scripts: `tests/release/product-solvable.sh`,
 | Aeon-release provides besides the list | `product() = Aeon`, `product(Aeon)`, `product-label()`, `product-cpeid()`, `product-url(releasenotes)`, `product-endoflife()`, `product-update() = dup`, `system-installation() = Aeon`, `distribution-release`, `suse-release(-oss)`. Files: os-release pair and `Aeon.prod` only: no vendors file. The spec adds about 70 `weakremover()` lines of its own besides `%include %{SOURCE100}` |
 | `openSUSE-release`'s vendors file | `/etc/zypp/vendors.d/00-openSUSE.conf`: `vendors=openSUSE,obs://build.opensuse.org/openSUSE:Factory,SUSE,SUSE LLC <https://www.suse.com/>` |
 | Factory's list | `weakremovers.inc` rev 4471, 3,082,011 B, only `# <release>` comments and `Provides: weakremover(...)` lines |
+| Licenses (`rpm -qp --qf '%{LICENSE}'`, spec headers read 2026-12-23) | `openSUSE-release` is `BSD-3-Clause`, Aeon-release `GPL-2.0-or-later`. Both spec headers give the spec file the package's license. `weakremovers.inc` has no license header |
 | Tools that test os-release | `dkms` uses `ID_LIKE`'s first word (`opensuse*` → `/updates`). Only `fastfetch`, `distrobox-generate-entry`, `libKF6UserFeedbackCore` and Agama's `y2erb.rb` contain `opensuse-tumbleweed` (names, logos; inferred from strings) |
 | When shim updates the bootloader | `%post` flags `/run/update-bootloader/reinit`; `%posttrans` runs `update-bootloader --reinit`, which calls `shim-install` (the fallback test of `NAME` `openSUSE*` is in `/usr/lib/bootloader/grub2-efi/install`) |
 | `openSUSE-repos-Tumbleweed` | `ris` service `/usr/share/zypp/local/service/openSUSE/`; `%post` renames old plain repo files to `.rpmsave`; `%posttrans` `ZYPP_READONLY_HACK=1 zypper addservice`; `%postun` removes the service on erase; uses `/etc/zypp/vars.d/DIST_ARCH` |
 
 Used by openspec/changes/add-release-package/design.md.
+
+## First build of varanus-release (2026-12-23)
+
+`tools/release-sync` (Factory revision 4471) filled `release/weakremovers.inc`; `tools/local-build
+release` built `varanus-release-20261223-0.noarch.rpm`, rpmlint clean. Compared with the published
+`openSUSE-release` 20261222-4470.1 in a throwaway Tumbleweed container (`rpm -qp --provides`,
+`sort -u`, `comm`): 67,028 `weakremover()` provides each, none only on one side. The other provides
+are D1's (design add-release-package). `tests/release/sync-test.sh` covers the tool's refusals:
+18 pass.

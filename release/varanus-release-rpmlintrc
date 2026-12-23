@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# The product file must be replaced on every update (it carries the version), and nobody
+# edits it: openSUSE-release ships its openSUSE.prod the same way, without %config.
+addFilter("non-conffile-in-etc /etc/products.d/Varanus.prod")

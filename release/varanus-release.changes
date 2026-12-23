@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Wed Dec 23 19:29:36 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package: Varanus OS os-release, the Varanus product,
+  login greetings, Tumbleweed's zypp vendor group, the release
+  provides Tumbleweed packages need, and Tumbleweed's list of
+  dropped packages (openSUSE:Factory/000release-packages
+  revision 4471, 67028 entries); replaces openSUSE-release

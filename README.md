@@ -29,6 +29,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `beautyline-icon-theme/` | `beautyline-icon-theme` icon theme, artwork unmodified (noarch) |
 | `plasma-theme/` | `varanus-plasma-theme` Plasma panel theme: Sweet Ambar Blue recolored to the Varanus palette at build time (noarch) |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
+| `release/` | `varanus-release`: os-release, the Varanus product, login texts, Tumbleweed's vendor group and dropped-package list (from `tools/release-sync`); replaces `openSUSE-release` |
 | `firstboot/` | `varanus-firstboot`: first-login window (PyQt6) and polkit root helper that offer Packman codecs and NVIDIA's driver, with the vendors' pinned keys |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
@@ -48,7 +49,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `docs/user/` | Guides for Varanus users (Secure Boot key enrollment; codecs and the NVIDIA driver) |
 | `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `recommends-drift`, `vendor-keys-check`, `push-images` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `release-sync`, `recommends-drift`, `vendor-keys-check`, `push-images` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

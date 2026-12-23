@@ -30,6 +30,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `plasma-theme/` | `varanus-plasma-theme` Plasma panel theme: Sweet Ambar Blue recolored to the Varanus palette at build time (noarch) |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
 | `release/` | `varanus-release`: os-release, the Varanus product, login texts, Tumbleweed's vendor group and dropped-package list (from `tools/release-sync`); replaces `openSUSE-release` |
+| `repos/` | `varanus-repos`: our OBS repos as the zypp repo service `varanus`, the repo directory variable and the OBS project key |
 | `firstboot/` | `varanus-firstboot`: first-login window (PyQt6) and polkit root helper that offer Packman codecs and NVIDIA's driver, with the vendors' pinned keys |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |

@@ -1,0 +1,34 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The varanus zypp repo service (varanus-repos; design: openspec/changes/add-release-package
+     D6). zypper names the repos varanus:core, varanus:gaming and varanus:kernel. The CPU
+     target's repo directory comes from /etc/zypp/vars.d/varanus_repo_dir: the service keeps
+     the variable in each .repo file and libzypp expands it on use
+     (docs/research/release-package.md "varanus-repos"). The key is the one this package ships,
+     so none is fetched from the network. Settings as Agama's plain files had them: enabled,
+     autorefresh, default priority, keep-packages off. -->
+<repoindex ttl="0"
+    obsurl="https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:"
+    keyurl="file:///usr/lib/rpm/gnupg/keys/gpg-pubkey-017f0948-6b11fde0.asc">
+
+<repo url="%{obsurl}/Core/${varanus_repo_dir}/"
+    gpgkey="%{keyurl}"
+    alias="core"
+    name="Varanus Core"
+    enabled="true"
+    autorefresh="true"/>
+
+<repo url="%{obsurl}/Gaming/${varanus_repo_dir}/"
+    gpgkey="%{keyurl}"
+    alias="gaming"
+    name="Varanus Gaming"
+    enabled="true"
+    autorefresh="true"/>
+
+<repo url="%{obsurl}/Kernel/${varanus_repo_dir}/"
+    gpgkey="%{keyurl}"
+    alias="kernel"
+    name="Varanus Kernel"
+    enabled="true"
+    autorefresh="true"/>
+
+</repoindex>

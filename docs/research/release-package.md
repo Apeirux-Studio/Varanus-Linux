@@ -209,3 +209,62 @@ the push of 1028d93:
 | 51435084466, right after | "list unchanged (67030 lines)", changed=0, no commit |
 
 Not seen yet: a scheduled (cron) run. It uses the same job.
+
+## `varanus-repos`: zypp variable, key trust, Agama's repo settings (2026-12-23)
+
+Task 4.1 of `openspec/changes/add-release-package`. Run from the repo root (log in
+`build-out/repos-service-test.log`):
+
+    docker run --rm -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-test.sh
+
+Setup: local createrepo_c repos signed with throwaway GPG keys stand in for the OBS repos and
+key (packages signed with `rpmsign`, `repomd.xml.asc` and `repomd.xml.key` as OBS publishes).
+A `ris` service at `/usr/share/zypp/local/service/varanus/` is added and refreshed with the
+same commands as `openSUSE-repos-Tumbleweed`'s `%posttrans`. Its repo URL is
+`dir:/srv/${varanus_repo_dir}/core`, with `x86_64_v3` in `/etc/zypp/vars.d/varanus_repo_dir`,
+and `gpgkey="file:///usr/lib/rpm/gnupg/keys/gpg-pubkey-<id>-<created>.asc"`.
+
+| Case | Result |
+|------|--------|
+| `.repo` file the service writes | `baseurl=dir:/srv/${varanus_repo_dir}/core`: the variable is kept, not expanded |
+| `zypper lr -u` | `dir:/srv/x86_64_v3/core` |
+| Variable set to `x86_64_v4`, no service refresh | `lr -u` shows `.../x86_64_v4/core` at once; the refresh takes the v4 repo's package |
+| Same, after `zypper refs` | Same URL; the file still holds the variable |
+| A variable in `/usr/etc/zypp/vars.d/` only (libzypp 17.38.19) | Not read: `lr -u` shows `${...}` unexpanded. `openSUSE-repos-Tumbleweed` ships its `DIST_ARCH` in `/etc/zypp/vars.d/` |
+| First `zypper -n ref`, key only in `/usr/lib/rpm/gnupg/keys/` | Exit 4. zypper reads the key from the `gpgkey` file and asks "New repository or package signing key received" (fingerprint, `Rpm Name: gpg-pubkey-<id>-<created>`); `-n` rejects it. Key not in the rpm database after |
+| Same after `rpm --import` of the key file | Exit 0, no question; installing a package from the repo: exit 0, no question |
+| Repo signed by another key, same `gpgkey` line | Exit 4, with the trust question for that key; it is not imported |
+| `rpm --import` in `%post`, in `%posttrans`, `rpmkeys --import` in `%post` (package installed by zypper) | All three: scriptlet exit 1, "can't create transaction lock on /usr/lib/sysimage/rpm/.rpm.lock (Resource temporarily unavailable)", key not imported (zypper exit 0) |
+| `/usr/sbin/import-openSUSE-build-key` run after zypper exits | Exit 0, imports our key; the next `zypper -n ref -f` asks no question |
+
+`openSUSE-build-key` (1.0-69.1) is how Tumbleweed solves this. Its `%post` writes the trigger file
+`/var/lib/openSUSE-build-key/imported`, then enables and starts
+`openSUSE-build-key-import.timer` (`OnUnitActiveSec=5min`). The timer's service runs
+`import-openSUSE-build-key`. That script exits while `/run/zypp.pid` is set and runs
+`rpm --import` on each `/usr/lib/rpm/gnupg/keys/gpg-pubkey-*.asc` that isn't in the rpm
+database (all keys there since 2026-01-16, per its changelog). It disables the timer once every
+import has worked.
+
+Agama's plain repo files, read on the ISO Build6.2 install disk (Secure Boot on, `MIRROR=1`,
+so the aliases are `mirror-varanus-*`; a throwaway overlay booted with no network):
+
+| Setting | Value |
+|---------|-------|
+| File content | `[alias]`, `enabled=1`, `autorefresh=1`, `baseurl=` only (no `name`, `priority`, `keeppackages`, `gpgkey`) |
+| `zypper lr -d` | Priority 99 (default), Autorefresh On, Keep Packages Off, GPG Check on, GPG Key URI empty |
+| OBS key | `gpg-pubkey-017f0948-6b11fde0` already in the rpm database, from the profile's `gpgFingerprints` |
+
+Conclusions:
+- A `/etc/zypp/vars.d/` variable works in a `ris` repo URL. Changing it moves the repos at once,
+  so the "Later CPU targets" requirement holds with one `repoindex.xml` for every target.
+- `gpgkey=file://` alone doesn't stop the key question. The key has to be in the rpm database.
+  A package can't put it there from its own scriptlets.
+- User's choice (2026-12-23): `varanus-repos` ships the key in `/usr/lib/rpm/gnupg/keys/`, and
+  its `%post` arms `openSUSE-build-key`'s importer the way that package's own `%post` does.
+  Agama installs have the key already. The importer covers other paths (a converted
+  Tumbleweed, a new key file in an update). The timer itself (systemd, the 5-minute interval)
+  isn't checked in a container: task 6.1 checks it on the VM.
+- The service's repos get Agama's settings: enabled, autorefresh, default priority, keep-packages
+  off. Unlike Agama's files, they also get a name.
+- Inferred, not run: variable expansion works on the URL string, so an `https://` URL
+  behaves as `dir:` did here.

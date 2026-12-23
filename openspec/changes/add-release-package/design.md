@@ -175,22 +175,34 @@ Alternatives: keep `NAME`'s first word "openSUSE" (fails the goal); set `GRUB_DI
 - `/usr/share/zypp/local/service/varanus/repo/repoindex.xml` lists `core`, `gaming` and
   `kernel` (repo aliases `varanus:core` and so on), enabled and autorefreshed. URLs are
   `https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/<Project>/${varanus_repo_dir}/`.
-  Priority, refresh and keep-packages settings stay what Agama's plain files have today
-  (task 4.1 reads them off an installed VM first).
+  The settings stay what Agama's plain files have: default priority (99), autorefresh on,
+  keep-packages off (read off the Build6.2 install, task 4.1). Unlike Agama's files, each repo
+  also has a name.
 - `/etc/zypp/vars.d/varanus_repo_dir` holds `x86_64_v3`. The value comes from a spec macro
   with that default, so a later v4 or znver4 repo sets it in its prjconf and builds the same
-  spec. Whether libzypp expands a repo variable inside a `ris` URL is not verified: task 4.1
-  tests it. If it doesn't, the build writes the directory into `repoindex.xml` instead, and
-  the spec's "Later CPU targets" requirement is met per build.
+  spec. The service writes the variable into the `.repo` file unexpanded. libzypp expands it
+  when it uses the URL, so a changed value moves the repos at once (task 4.1).
 - The OBS project key (fingerprint `0D985E0046888A1368D57B7092F2ED99017F0948`, the one the
   profile pins) ships in `/usr/lib/rpm/gnupg/keys/`. Each repo's `gpgkey` is a `file://` URL to
-  it, so no key is fetched from the network. Whether the first refresh then trusts it without a
-  question, or `%post` must import it into the rpm database, is task 4.1's second check. The
-  vendor-keys workflow also watches this key (task 4.4).
+  it, so no key is fetched from the network. That alone isn't enough: the first refresh asks
+  to trust the key unless it is in the rpm database. A scriptlet can't import it, because rpm's
+  transaction lock is held (task 4.1). So `%post` arms `openSUSE-build-key`'s importer, as that
+  package's own `%post` does. It writes `/var/lib/openSUSE-build-key/imported` and enables and
+  starts `openSUSE-build-key-import.timer`. The timer's service imports every
+  `/usr/lib/rpm/gnupg/keys/gpg-pubkey-*.asc` that isn't in the rpm database once zypper has
+  finished. The package Requires `openSUSE-build-key`. Agama installs have the key already,
+  from the profile's `gpgFingerprints`. The importer covers a converted Tumbleweed and a new
+  key file in an update. The key file is named as rpm names the key,
+  `gpg-pubkey-017f0948-6b11fde0.asc` (user's choice, 2026-12-23; alternatives: no import, with
+  the usual one-time trust question off Agama; our own oneshot service). The vendor-keys
+  workflow also watches this key (task 4.4).
 - `%post` renames `varanus-core.repo`, `varanus-gaming.repo` and `varanus-kernel.repo` in
   `/etc/zypp/repos.d/` to `.rpmsave`. `%posttrans` adds the service and refreshes it under
-  `ZYPP_READONLY_HACK=1`, and `%postun` on erase removes it. All of this follows
-  `openSUSE-repos-Tumbleweed`.
+  `ZYPP_READONLY_HACK=1`. This follows `openSUSE-repos-Tumbleweed`. On erase, `%preun` removes
+  the service, not `%postun` as there: by `%postun` rpm has removed the `%ghost` service file.
+- In `/etc`, as zypp reads them only there (libzypp 17.38.19 doesn't read
+  `/usr/etc/zypp/vars.d/`, task 4.1): `vars.d/varanus_repo_dir` (`%config`, so the build's
+  value wins on update) and the `%ghost` `services.d/varanus.service`.
 
 `varanus-base` Requires both `varanus-release` and `varanus-repos`, so every edition gets them
 and removing either takes the meta-package with it. That is the same stance as for the

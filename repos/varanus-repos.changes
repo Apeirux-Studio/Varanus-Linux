@@ -1,0 +1,10 @@
+-------------------------------------------------------------------
+Wed Dec 23 21:17:08 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package: the Varanus OS repositories (Core, Gaming,
+  Kernel) as the zypp repo service "varanus", with the repo
+  directory from /etc/zypp/vars.d/varanus_repo_dir (x86_64_v3)
+- Ship the home:johnny_swingdice OBS project key; openSUSE-build-key's
+  importer puts it in the rpm database
+- Takes over the plain varanus-core, varanus-gaming and
+  varanus-kernel repo files (kept as .rpmsave)

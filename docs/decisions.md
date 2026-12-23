@@ -1235,6 +1235,12 @@ directly and no package owns them (docs/research/release-package.md).
 Alternatives considered: the service inside `varanus-release` (one package fewer, but the
 release package would carry repo config too); keeping Agama's plain files and moving them with
 a one-off migration script when `:Release` comes.
+Two of its files are in `/etc` (`# varanus-check: allow-etc`): `/etc/zypp/vars.d/varanus_repo_dir`
+and the `%ghost` `/etc/zypp/services.d/varanus.service`. libzypp reads repo variables and
+services only there; it doesn't read `/usr/etc/zypp/vars.d/` (2026-12-23,
+docs/research/release-package.md "varanus-repos"). Its key reaches the rpm database through
+`openSUSE-build-key`'s importer, since no scriptlet can import while rpm holds its lock
+(user's choice, 2026-12-23; design D6).
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

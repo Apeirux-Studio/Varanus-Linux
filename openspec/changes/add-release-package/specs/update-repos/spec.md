@@ -45,6 +45,11 @@ Verified by: not yet (task 4.3).
 - **WHEN** `zypper -n refresh` runs on a freshly installed system
 - **THEN** all three Varanus repos refresh with no key question
 
+#### Scenario: Installed where the key isn't trusted yet
+- **WHEN** the service package is installed on a system whose rpm database lacks the key
+- **THEN** within 10 minutes of the transaction's end, `zypper -n refresh` refreshes the
+  Varanus repos with no key question
+
 #### Scenario: Wrong signature
 - **WHEN** a Varanus repo's metadata is signed by a key the package doesn't ship
 - **THEN** the refresh of that repo fails
@@ -56,5 +61,5 @@ value.
 Verified by: not yet (task 4.3).
 
 #### Scenario: Variable changed
-- **WHEN** the variable names another repo directory and the services are refreshed
+- **WHEN** the variable names another repo directory
 - **THEN** all three repos point at that directory

@@ -3,20 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, sixty-first session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 12/29 tasks). Next is 4.1: container experiment (/experiment) for
-> `varanus-repos`: a `ris` service whose repo URL uses a `/etc/zypp/vars.d/` variable, a
-> `gpgkey=file://` key in `/usr/lib/rpm/gnupg/keys/` (does the first refresh ask; must `%post`
-> `rpm --import`), and the priority/autorefresh/keep-packages of Agama's plain `varanus-*.repo`
-> files on the last installed VM disk. Then 4.2 to 4.6.
+> Next (2026-12-23, sixty-second session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 14/29 tasks). Next is 4.3: `tests/repos/install-test.sh` (Tumbleweed container,
+> local RPM from `build-out/repos/`; cases in tasks.md, incl. the build-key importer run by hand),
+> then 4.4 to 4.6 (4.6 needs user OK: apply meta, push).
 > The scheduled (cron 06:17 UTC) `release-sync.yml` run hasn't been seen yet; check
 > `gh run list --workflow release-sync.yml`. Bot commits land on main: `git pull` first.
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
-> `varanus-firstboot` bump, not alone (a push would rebuild the package for a comment).
-> Mirror: `Core` refreshed 2026-12-23 (old copy in `build-out/vm/varanus-mirror-Core-20261220/`);
-> `Kernel` and `Gaming` are 2026-12-20's: don't refresh those while xone has no 7.4 KMP.
-> No VM is running.
+> `varanus-firstboot` bump, not alone.
+> Mirror: `Core` refreshed 2026-12-23; `Kernel` and `Gaming` are 2026-12-20's: don't refresh
+> those while xone has no 7.4 KMP. No VM is running.
+> Done 2026-12-23 (sixty-first session): add-release-package 4.1, 4.2. `tests/repos/service-test.sh`
+> (docs/research/release-package.md "varanus-repos"): a zypp variable in a `ris` URL is kept in the
+> `.repo` file and expanded on use (change moves repos at once); only `/etc/zypp/vars.d/` is read.
+> `gpgkey=file://` alone still asks (exit 4); `rpm --import` from scriptlets fails on rpm's lock;
+> `openSUSE-build-key`'s importer works. User's choice: `%post` arms that importer (D6, decisions.md).
+> Agama's files: priority 99, autorefresh, keep off. New `repos/` (varanus-repos 0.1.0, builds,
+> rpmlint clean, container smoke test ok; `%preun` removes the service), meta file, README row.
+> The import timer itself (systemd) is untested: task 6.1 checks it in the VM. Not pushed.
 > Done 2026-12-23 (sixtieth session): add-release-package 2.7, 3.1 to 3.3. New
 > `tests/release/efi-fallback-test.sh` (40 pass): shim's `%posttrans` reinit runs before our
 > `%transfiletriggerin` in zypper's default mode, with `ZYPP_SINGLE_RPMTRANS=1`, and with a

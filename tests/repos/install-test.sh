@@ -3,7 +3,7 @@
 # Install-test the local varanus-repos in a throwaway Tumbleweed container
 # (openspec/changes/add-release-package task 4.3; design D6; spec update-repos).
 # The key and refresh cases use the real OBS repos (network). The update case rebuilds the
-# local source RPM as 0.1.1 with Core moved, Kernel dropped and a repo "extra" added.
+# local source RPM one version up (<version>.1) with Core moved, Kernel dropped and a repo "extra" added.
 # Run from the repo root after tools/local-build repos:
 #   docker run --rm -v "$PWD/build-out/repos:/rpms:ro" -v "$PWD/tests/repos:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
@@ -36,7 +36,7 @@ zypper -n -q in -y --no-recommends rpm-build createrepo_c gpg2 >/dev/null 2>&1 |
 zypper -n -q mr -d --all >/dev/null
 check "control: OBS key not in the rpm database at start" not installed "$key"
 
-# 0.1.0 as built, and 0.1.1: Core at another project, Kernel replaced by "extra".
+# The version as built, and <version>.1: Core at another project, Kernel replaced by "extra".
 obs_vendor=obs://build.opensuse.org/home:johnny_swingdice
 rpm -i --define '_topdir /s' /rpms/varanus-repos-*.src.rpm 2>/dev/null || { echo "FAIL: src.rpm"; exit 1; }
 build() {
@@ -45,7 +45,8 @@ build() {
   mkdir -p "/r$1" && mv /s/RPMS/noarch/varanus-repos-*.rpm "/r$1/" && createrepo_c -q "/r$1"
 }
 build 1
-sed -i 's/^Version: .*/Version:        0.1.1/' /s/SPECS/varanus-repos.spec
+next=$(sed -n 's/^Version: *//p' /s/SPECS/varanus-repos.spec).1
+sed -i "s/^Version: .*/Version:        $next/" /s/SPECS/varanus-repos.spec
 sed -i -e 's|%{obsurl}/Core/|%{obsurl}/Core:/Next/|' -e 's|/Kernel/|/Extra/|' \
   -e 's/alias="kernel"/alias="extra"/' -e 's/Varanus Kernel/Varanus Extra/' \
   /s/SOURCES/repoindex.xml
@@ -144,7 +145,7 @@ zypper -n -q ar -G /r2 local2 >/dev/null && zypper -n -q ref local2 >/dev/null
 out=$(zypper -n up -y --no-recommends varanus-repos 2>&1); rc=$?
 check "zypper up varanus-repos (exit $rc)" test "$rc" = 0
 [ "$rc" = 0 ] || echo "$out" | tail -20
-check "varanus-repos 0.1.1 installed" test "$(rpm -q --qf '%{VERSION}' varanus-repos)" = 0.1.1
+check "varanus-repos $next installed" test "$(rpm -q --qf '%{VERSION}' varanus-repos)" = "$next"
 check "update: varanus:core moved" test "$(url varanus:core)" = "$obs/Core:/Next/x86_64_v3/"
 check "update: varanus:kernel removed" not has_repo varanus:kernel
 check "update: varanus:kernel.repo removed" test ! -e /etc/zypp/repos.d/varanus:kernel.repo

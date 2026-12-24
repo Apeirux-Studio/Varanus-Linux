@@ -17,7 +17,7 @@
 %global service_dir %{_datadir}/zypp/local/service/varanus
 %global obs_key gpg-pubkey-017f0948-6b11fde0
 Name:           varanus-repos
-Version:        0.1.0
+Version:        0.1.1
 Release:        0
 Summary:        Varanus OS repositories
 License:        MIT
@@ -73,10 +73,15 @@ for f in varanus-core varanus-gaming varanus-kernel; do
 done
 # rpm holds its lock during the transaction, so no scriptlet can import our key
 # (docs/research/release-package.md "varanus-repos"). openSUSE-build-key's importer does it
-# once zypper has finished; arm it as that package's own %%post does.
+# once zypper has finished; arm it as that package's own %%post does. Its timer has only
+# OnUnitActiveSec=5min, counted from the service's last run: while the service hasn't run
+# since boot the timer never fires (seen in the VM, 2026-12-24). So start the service as well.
+# This run aborts (zypper running) or fails on rpm's lock, and the timer then retries every
+# 5 minutes until the import works and the importer stops it.
 : > %{_localstatedir}/lib/openSUSE-build-key/imported
 test -x %{_bindir}/systemctl && systemctl enable openSUSE-build-key-import.timer &&
-  systemctl start openSUSE-build-key-import.timer || :
+  systemctl start openSUSE-build-key-import.timer &&
+  systemctl start --no-block openSUSE-build-key-import.service || :
 
 %posttrans
 # As openSUSE-repos-Tumbleweed: these zypper runs don't touch the running transaction.

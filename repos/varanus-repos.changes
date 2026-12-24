@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Thu Dec 24 14:33:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.1.1
+- Also start openSUSE-build-key-import.service in %post: its timer
+  counts from the service's last run and never fired while the
+  service hadn't run since boot, so a missing key was never imported
+
+-------------------------------------------------------------------
 Wed Dec 23 21:17:08 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package: the Varanus OS repositories (Core, Gaming,

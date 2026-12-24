@@ -47,13 +47,14 @@ BASELINE = REPO / "docs/recommends-baseline.txt"
 PRODUCT = REPO / "installer/varanus.yaml"
 # Vendor repos the post script adds when their marker pattern is picked (design.md D3).
 VENDOR_REPOS = REPO / "installer/vendor-repos"
-# What Agama adds for every install (storage and boot), and the release package of the
-# product (base_product: openSUSE). Without a product, the solver picks Aeon-release.
-AGAMA = "openSUSE-release kernel-default snapper btrfsprogs grub2-x86_64-efi shim"
+# What Agama adds for every install (storage and boot). Each side adds its release package
+# (the product's base_product); without one, the solver picks Aeon-release.
+AGAMA = "kernel-default snapper btrfsprogs grub2-x86_64-efi shim"
 # Stock: Agama's products.d/tumbleweed.yaml (mandatory_patterns [enhanced_base],
-# selinux preselected, mandatory_packages, optional os-prober) with KDE Plasma chosen.
+# selinux preselected, mandatory_packages, optional os-prober, base_product openSUSE) with
+# KDE Plasma chosen.
 STOCK = (f"pattern:enhanced_base pattern:selinux pattern:kde os-prober NetworkManager "
-         f"openSUSE-repos-Tumbleweed sudo-policy-wheel-auth-self {AGAMA}")
+         f"openSUSE-repos-Tumbleweed sudo-policy-wheel-auth-self openSUSE-release {AGAMA}")
 # Added to the product's list. Empty: the product file names every Varanus meta package. Use it
 # as a stand-in for a package that isn't on OBS yet.
 VARANUS_EXTRA = ""
@@ -98,7 +99,13 @@ def varanus_set():
     picked = user_patterns(text)
     vend = vendors(picked)
     extra = [p for ps in vend.values() for p in ps]
-    return " ".join(patterns + picked + pkgs + extra + VARANUS_EXTRA.split() + AGAMA.split()), vend
+    # Agama selects product:<base_product> (Varanus: varanus-release, from Varanus Core;
+    # openspec change add-release-package, design.md D7). Without base_product the product
+    # file names the release package in mandatory_packages (D7's fallback).
+    m = re.search(r"^\s*base_product:\s*(\S+)\s*$", text, re.M)
+    release = [f"product:{m.group(1)}"] if m else []
+    return " ".join(patterns + picked + pkgs + extra + release + VARANUS_EXTRA.split()
+                    + AGAMA.split()), vend
 
 
 def user_patterns(text):

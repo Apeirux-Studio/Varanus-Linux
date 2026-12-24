@@ -1,0 +1,107 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Post script step 4c (openspec change add-release-package, design.md D7, task 5.2): the plain
+# Varanus repo files Agama writes from the profile go once the varanus service is in the target.
+# The whole post script runs against scratch targets at /mnt in a throwaway container, with a
+# stub agama (`config show` gives {}); the other steps find no target system and only log
+# failures. Cases, each on a fresh /mnt:
+#   service    the service file, its three repo files (service=varanus), the three plain files,
+#              one .rpmsave copy (varanus-repos' %post), a Tumbleweed repo, caches: the plain
+#              files, the copy and their caches go; the service's files, Tumbleweed's and the
+#              service's caches stay
+#   noservice  plain files, no service file: all kept, the log says why
+#   none       the service and its files only: nothing removed, nothing else changed
+# Each case also checks that step 4c logs before step 6 (whose zypper would see both copies).
+# Run from the repo root after tools/local-build installer:
+#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
+#     opensuse/tumbleweed bash /t/post-repos-test.sh
+# shellcheck disable=SC2015  # `test && ok || bad`: ok only echoes, so bad runs only on a failed test
+set -uo pipefail
+
+post=/usr/libexec/varanus-installer/varanus-post.sh
+log=/var/log/varanus-post.log
+rd=/mnt/etc/zypp/repos.d
+cache=/mnt/var/cache/zypp
+pass=0 fail=0
+ok() { echo "PASS: $*"; pass=$((pass + 1)); }
+bad() { echo "FAIL: $*"; fail=$((fail + 1)); }
+
+zypper -n -q in --no-recommends jq util-linux findutils >/dev/null && command -v find >/dev/null || { echo "FAIL: tools"; exit 1; }
+rpm -i --nodeps /rpms/installer/varanus-installer-*.noarch.rpm || { echo "FAIL: install"; exit 1; }
+mkdir -p /usr/local/bin
+cat >/usr/local/bin/agama <<'EOF'
+#!/bin/bash
+case "$1 $2" in
+  "config show") echo '{}' ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod 0755 /usr/local/bin/agama
+export PATH=/usr/local/bin:$PATH
+
+# A plain file as Agama writes it from the profile, and a service repo file as zypper writes
+# it (seen 2026-12-24: the service's files end with service=varanus).
+plain() { printf '[%s]\nname=%s\nenabled=1\nautorefresh=1\nbaseurl=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/X/x86_64_v3/\ngpgcheck=1\n' "$1" "$1" >"$rd/$1.repo"; }
+# shellcheck disable=SC2016  # a literal ${varanus_repo_dir}, as zypper keeps it
+svc() { printf '# Repository %s is maintained by the varanus service.\n[%s]\nname=%s\nenabled=1\nautorefresh=1\nbaseurl=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/X/${varanus_repo_dir}/\nservice=varanus\n' "$1" "$1" "$1" >"$rd/$1.repo"; }
+fresh() {
+  find /mnt -mindepth 1 -delete; rm -f "$log"
+  mkdir -p "$rd" /mnt/etc/zypp/services.d
+  printf '[repo-oss]\nname=Tumbleweed OSS\nenabled=1\nbaseurl=http://download.opensuse.org/tumbleweed/repo/oss/\n' >"$rd/repo-oss.repo"
+}
+with_service() {
+  printf '[varanus]\nname=varanus\nenabled=1\nautorefresh=1\nurl=dir:/usr/share/zypp/local/service/varanus\ntype=ris\n' \
+    >/mnt/etc/zypp/services.d/varanus.service
+  for a in core gaming kernel; do svc "varanus:$a"; mkdir -p "$cache/raw/varanus:$a"; done
+}
+with_plain() {
+  for a in varanus-core varanus-gaming varanus-kernel; do
+    plain "$a"
+    mkdir -p "$cache/raw/$a" "$cache/solv/$a" "$cache/packages/$a"
+  done
+}
+files() { (cd "$rd" && printf '%s\n' * | sort | tr '\n' ' '); }
+run() { bash "$post"; grep -E '^(-- repos|RESULT plain)' "$log" | sed 's/^/   log: /'; }
+# 4c's RESULT line before step 6's first line.
+order() {
+  local a b
+  a=$(grep -n '^RESULT plain varanus repo files' "$log" | cut -d: -f1)
+  b=$(grep -nE '^(-- |RESULT )vendor ' "$log" | head -1 | cut -d: -f1)
+  [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] && ok "$1: step 4c before step 6" || bad "$1: step 4c line $a, step 6 line $b"
+}
+
+echo "== service"
+fresh; with_service; with_plain
+mv "$rd/varanus-gaming.repo" "$rd/varanus-gaming.repo.rpmsave"
+run
+want="repo-oss.repo varanus:core.repo varanus:gaming.repo varanus:kernel.repo "
+[ "$(files)" = "$want" ] && ok "service: only Tumbleweed's and the service's repo files left" || bad "service: files: $(files)"
+grep -qx 'RESULT plain varanus repo files removed: 3; service repos: 3' "$log" \
+  && ok "service: log counts 3 removed, 3 service repos" || bad "service: $(grep '^RESULT plain' "$log")"
+left=$(for a in varanus-core varanus-gaming varanus-kernel; do for c in raw solv packages; do [ -e "$cache/$c/$a" ] && echo "$c/$a"; done; done)
+[ -z "$left" ] && ok "service: plain repos' caches removed" || bad "service: caches left: $left"
+[ -d "$cache/raw/varanus:core" ] && ok "service: service repos' caches kept" || bad "service: service cache removed"
+grep -qx 'service=varanus' "$rd/varanus:core.repo" && ok "service: service repo file unchanged" || bad "service: service repo file changed"
+order service
+
+echo "== noservice"
+fresh; with_plain
+run
+want="repo-oss.repo varanus-core.repo varanus-gaming.repo varanus-kernel.repo "
+[ "$(files)" = "$want" ] && ok "noservice: plain files kept" || bad "noservice: files: $(files)"
+grep -qx 'RESULT plain varanus repo files kept: no varanus service in the target' "$log" \
+  && ok "noservice: log says why" || bad "noservice: $(grep '^RESULT plain' "$log")"
+[ -d "$cache/raw/varanus-core" ] && ok "noservice: caches kept" || bad "noservice: cache removed"
+order noservice
+
+echo "== none"
+fresh; with_service
+before=$(cd /mnt && find . | sort | md5sum)
+run
+[ "$(cd /mnt && find . | sort | md5sum)" = "$before" ] && ok "none: target unchanged" || bad "none: target changed"
+grep -qx 'RESULT plain varanus repo files removed: 0; service repos: 3' "$log" \
+  && ok "none: log counts 0 removed" || bad "none: $(grep '^RESULT plain' "$log")"
+order none
+
+echo "pass: $pass fail: $fail"
+[ "$fail" = 0 ]

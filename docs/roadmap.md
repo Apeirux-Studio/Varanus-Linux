@@ -3,12 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-third session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 19/29 tasks). Next is 5.2: installer (D7): `installer/varanus.yaml`
-> `base_product: Varanus`, `installer/varanus-post.sh` step 4c removes the target's plain
-> `varanus-*.repo`, tests, `tools/local-build installer`. Then 5.3, 5.4, and section 6 (VM).
-> Do NOT push `base/` (varanus-base 0.9.0, committed locally, unpushed) before 6.4: OBS would
-> publish it and a system with `openSUSE-release` then conflicts on `zypper up` (needs user OK).
+> Next (2026-12-24, sixty-fourth session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 21/29 tasks). Next is 5.4: mirror setup for VM tests (D8):
+> `tests/installer/mirror-repos.py` and `agama-vm-test.sh`'s alias map handle the service's
+> repos (`varanus:core` etc., not `varanus-core`); verify a `MIRROR=1` VM install refreshes only
+> mirror repos for Varanus. Then section 6 (VM: 6.1 checks whether Agama selects `product:Varanus`
+> from the profile's extra repo, else D7's fallback; and when it writes the plain repo files).
+> Do NOT push `base/` (varanus-base 0.9.0) or `installer/` (varanus-installer 0.2.9) before 6.4:
+> OBS would publish them and a system with `openSUSE-release` then conflicts on `zypper up`
+> (needs user OK).
+> Done 2026-12-24 (sixty-fourth session): 5.2, 5.3. Installer `base_product: Varanus`, post step
+> 4c removes plain `varanus-*.repo` (+ `.rpmsave`, caches; keeps `service=` files and keeps all if
+> no service in target), `tests/installer/post-repos-test.sh` (13 pass), install-test 55,
+> post-grub 25. `tools/recommends-drift`: Varanus side adds `product:<base_product>`, stock side
+> `openSUSE-release`: review=0 stale=0 on 20261222 with local base/release/repos + 7.3.10 kernel dirs.
 > The scheduled (cron 06:17 UTC) `release-sync.yml` run: check
 > `gh run list --workflow release-sync.yml`. Bot commits land on main: `git pull` first.
 > Done 2026-12-24 (sixty-third session): add-release-package 4.3 to 4.6, 5.1.

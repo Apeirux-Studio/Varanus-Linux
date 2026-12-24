@@ -167,7 +167,8 @@
         <package name="patterns-openSUSE-base"/>
         <package name="openSUSE-repos-Tumbleweed"/>
     </packages>
-    <!-- the product file's base_product is openSUSE; the live system is Tumbleweed -->
+    <!-- the live system is Tumbleweed (openSUSE-release); the system it installs gets
+         varanus-release through the product file's base_product: Varanus -->
     <packages type="bootstrap">
         <package name="udev"/>
         <package name="filesystem"/>

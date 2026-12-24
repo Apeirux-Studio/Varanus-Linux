@@ -9,6 +9,8 @@
 #      and tell the user about the MokManager screen (an Agama question, in the background)
 #   4. remove the selinux pattern packages the product selects for Agama's sake
 #   4b. flat GRUB menu, recovery entries with nomodeset (grub-menu), grub.cfg rebuilt
+#   4c. remove the plain Varanus repo files Agama writes from the profile: the varanus
+#      service (varanus-repos) has the same repos (before step 6, which runs zypper)
 #   5. set the default boot kernel with varanus-secureboot (kernel-default until the cert is enrolled)
 #   6. install the vendor apps (Brave) the user picked in the software step from their
 #      vendors' repos, with keys from the ISO, and tell the user if that fails; then remove
@@ -138,6 +140,30 @@ echo "-- selinux: $(grep -h '^GRUB_CMDLINE_LINUX_DEFAULT' /mnt/etc/default/grub)
 echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.autorelabel; do [ -e "$f" ] && printf '%s ' "$f"; done)"
 chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
+
+# 4c. Varanus repos (openspec change add-release-package, design.md D7; spec update-repos).
+# Agama writes the profile's extraRepositories (varanus-core, -gaming, -kernel) to the target
+# as plain repo files, which no package owns. varanus-repos' %post moves aside the ones present
+# when it is installed; this step removes those written later and the moved copies (on a fresh
+# install they are the installer's, not the user's), with their caches. The service's own
+# files (varanus:core.repo, ...) have a service= line and stay. If the service is missing, the
+# plain files stay, so the system still gets Varanus updates. Before step 6: its zypper would
+# refresh both copies.
+echo "-- repos: $(for f in /mnt/etc/zypp/repos.d/*; do [ -e "$f" ] && printf '%s ' "${f##*/}"; done)"
+if [ -s /mnt/etc/zypp/services.d/varanus.service ]; then
+  n=0
+  for f in /mnt/etc/zypp/repos.d/varanus-*.repo /mnt/etc/zypp/repos.d/varanus-*.repo.rpmsave; do
+    [ -f "$f" ] || continue
+    grep -q '^service=' "$f" && continue
+    rm -f "$f" && echo "-- repos: removed $f" && n=$((n + 1))
+  done
+  for a in varanus-core varanus-gaming varanus-kernel; do
+    rm -rf "/mnt/var/cache/zypp/raw/$a" "/mnt/var/cache/zypp/solv/$a" "/mnt/var/cache/zypp/packages/$a"
+  done
+  echo "RESULT plain varanus repo files removed: $n; service repos: $(grep -lx 'service=varanus' /mnt/etc/zypp/repos.d/*.repo 2>/dev/null | wc -l)"
+else
+  echo "RESULT plain varanus repo files kept: no varanus service in the target"
+fi
 
 # 6a. Vendor apps (openspec/changes/add-brave/design.md D1, D3, D10; decisions.md "Brave
 # install"). Agama never loads a vendor's repo, so no vendor's server can stop an install.

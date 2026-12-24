@@ -10,7 +10,7 @@ package, so an update can change the repos and no copy is left that no package o
 An installed system SHALL have Varanus's `Core`, `Gaming` and `Kernel` repos, enabled and
 refreshed automatically, from a zypp repo service named `varanus` that a package owns. It
 SHALL have no other repo file pointing at a Varanus OBS repo.
-Verified by: `tests/repos/install-test.sh` (container, task 4.3). Not yet: after an ISO install (task 6.1).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3); `tests/installer/post-repos-test.sh` (container, task 5.2: the post script removes the plain files Agama writes). Not yet: after an ISO install (task 6.1).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes

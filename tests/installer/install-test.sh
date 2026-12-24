@@ -55,6 +55,15 @@ check "grub-menu helper executable" test -x /usr/libexec/varanus-installer/grub-
 # shellcheck disable=SC2016  # literal text of the script
 check "post script step 4b runs grub-menu, then update-bootloader --refresh" \
   awk '/grub-menu \/mnt/ {a=NR} /update-bootloader --refresh/ && a {b=NR} /varanus-secureboot default/ && b {ok=1} END {exit !ok}' "$p6"
+# openspec change add-release-package, design.md D7: Agama selects product:Varanus, which
+# brings varanus-release; the system it installs never gets openSUSE-release.
+check "product's base product Varanus" grep -qx '  base_product: Varanus' /usr/share/agama/products.d/varanus.yaml
+check "product doesn't install openSUSE-release" \
+  sh -c "! grep -qE '^ +- openSUSE-release' /usr/share/agama/products.d/varanus.yaml"
+# Step 4c removes the plain Varanus repo files before step 6's zypper runs
+# (tests/installer/post-repos-test.sh runs the step).
+check "post script step 4c before step 6's zypper install" \
+  test "$(grep -nF 'RESULT plain varanus repo files removed' "$p6" | cut -d: -f1)" -lt "$(grep -nF 'zypper --root /mnt -n install' "$p6" | cut -d: -f1)"
 check "post script installs vendor apps before it removes the patterns" \
   test "$(grep -nF 'zypper --root /mnt -n install' "$p6" | cut -d: -f1)" -lt "$(grep -nF "'patterns-varanus-*'" "$p6" | cut -d: -f1)"
 check "product uses the Non-Oss repo (steam, wine-mono)" \

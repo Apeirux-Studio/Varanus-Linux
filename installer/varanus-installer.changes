@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Thu Dec 24 12:12:15 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.9:
+  * The product's base product is Varanus: Agama installs
+    varanus-release (product:Varanus from the Varanus Core repo)
+    instead of openSUSE-release.
+  * The post script removes the plain varanus-core, varanus-gaming
+    and varanus-kernel repo files Agama writes from the profile,
+    their .rpmsave copies and caches, once the varanus repo service
+    is in the target, so the installed system has each Varanus repo
+    once, from the service.
+
+-------------------------------------------------------------------
 Mon Dec 21 12:23:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.8:

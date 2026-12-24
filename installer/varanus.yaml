@@ -49,7 +49,11 @@ software:
     - varanus-desktop-kde
     - varanus-gaming
   optional_packages: []
-  base_product: openSUSE
+  # Agama selects product:Varanus (varanus-release, from the profile's varanus-core repo),
+  # so the installed system's base product is Varanus and openSUSE-release is never
+  # installed (openspec change add-release-package, design.md D7). The live system itself
+  # stays Tumbleweed (images/agama-installer.kiwi).
+  base_product: Varanus
 
 boot:
   default_efi_bootloader: grub2

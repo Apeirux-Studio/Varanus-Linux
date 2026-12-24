@@ -3,18 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-sixth session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 24/29 tasks). Next is 6.3: new `tests/release/vm-fallback-test.sh` on the kept
-> 6.1 disks, `build-out/vm/agama-run` (Secure Boot on) and `agama-run-nosb` (off); boot them as
-> `tests/release/vm-release-check.sh` does when run alone (mirror on port 8089, ssh 2223).
-> Open for 6.3: where to get an "older shim". `download.opensuse.org/history/` answered 200 but
-> no dated directory was found (unverified). If there is none, use a stand-in: the current shim
-> with bytes appended (it has the CA string and a different hash, so `efi-fallback` replaces it),
-> and say so in the note. Then 6.4 (user OK, lifts the hold).
+> Next (2026-12-24, sixty-seventh session): add-release-package 6.4 (user OK 2026-12-24, hold
+> lifted): the held commits are pushed; wait for OBS to rebuild `:Core` and `:Images`, then run
+> `tests/installer/agama-vm-test.sh` from the published ISO and repos (no local RPMs) with all 6.1
+> checks. Then 7.1, 7.2 and archive (user OK).
 > Idea: make agama-vm-test.sh stop and print Agama's issues when `agama install` is refused.
-> Hold: `base/` `installer/` until add-release-package 6.4 (user OK): OBS would publish
-> varanus-base 0.9.0 and varanus-installer 0.2.9, and a system with `openSUSE-release` then
-> conflicts on `zypper up`. Until then commits stay local from 391fbc5 on (`tools/push-check`).
+> Done 2026-12-24 (sixty-seventh session): 6.3. New `tests/release/vm-fallback-test.sh`: Secure
+> Boot on and off, 23 pass each, 0 fail (docs/research/release-package.md "EFI fallback in a
+> VM"). No older shim on the history mirror (snapshots from 2026-11-30, all shim 16.1, same
+> binary); the stand-in is the package's non-NX `shim.non-nx.efi`.
 > Done 2026-12-24 (sixty-sixth session): add-release-package 6.1, 6.2. New
 > `tests/release/vm-release-check.sh` (run by agama-vm-test.sh, or alone on a kept disk):
 > Secure Boot on 222 pass, off 166 pass, 0 fail (docs/research/release-package.md "Installed

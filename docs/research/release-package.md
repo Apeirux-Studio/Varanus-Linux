@@ -413,3 +413,30 @@ changed vendor. Afterwards `/usr/lib/os-release` was unchanged (Varanus OS),
 `varanus-release` 20261223-0 was kept with no `openSUSE-release`, Varanus was still the only
 (base) product, and `zypper verify` passed. `CODECS=0` skips the Packman codec checks, since
 no codecs offer ran on this disk.
+
+## EFI fallback in a VM (2026-12-24)
+
+Task 6.3, on both 6.1 disks (shim 16.1-4.3, `varanus-release-20261223-0`, kernel
+7.3.8-1-cachyos), with no VM running:
+
+    tests/release/vm-fallback-test.sh > build-out/vm/fallback-test-sb.out 2>&1
+    SECUREBOOT=0 tests/release/vm-fallback-test.sh > build-out/vm/fallback-test-nosb.out 2>&1
+
+Result: Secure Boot on 23 pass, off 23 pass, 0 fail.
+
+No older shim could be had. `download.opensuse.org/history/` keeps snapshots from 2026-11-30
+on, and each one has shim 16.1. `shim-16.1-4.2` (history 20261201) and `-4.3` ship the same
+signed binaries (sha256 `5b241af1...` for `shim.efi`). The stand-in for "the previous shim" is
+the package's other openSUSE-signed binary. `shim.efi` is the NX build (the same as
+`shim.nx.efi`), and `shim.non-nx.efi` is a different file (`31456bbe...`, the same as
+`shim-opensuse.efi`). Both carry the CA string and both boot. The test copies the non-NX build
+over `EFI/varanus/shim.efi` and `EFI/boot/bootx64.efi`, and appends bytes to `EFI/boot/fallback.efi`
+and `MokManager.efi`.
+
+| Check | Result |
+|-------|--------|
+| After the install | `EFI/boot/bootx64.efi`, `fallback.efi`, `MokManager.efi` are the package's; `EFI/varanus/boot.csv` is `shim.efi,varanus-secureboot`; NVRAM has `varanus-secureboot` (`shim.efi`) and `varanus-secureboot-non-nx` |
+| `zypper -n in -f --repo openSUSE:repo-oss shim` | Exit 0. The real `update-bootloader --reinit` put `shim.efi` back in `EFI/varanus`, then our trigger printed "refreshed" and copied it to the fallback, with `fallback.efi` and `MokManager.efi` from the package. No temporary file left; the journal has the line under `varanus-efi-fallback` |
+| `--repo` | Without it zypper exits 106: the refresh of agama-vm-test.sh's unsigned `varanus-local` stops at "unsigned, Continue?" (shim still installs) |
+| Every `Boot####` deleted, reboot | OVMF made its auto entries again and started `Boot0002 "UEFI Misc Device"` (the disk). shim found `fallback.efi`, which made `varanus-secureboot` (`\EFI\varanus\shim.efi`) from `boot.csv` and booted it with no extra reset (`BootCurrent` stayed 0002). Secure Boot still on (or off); the system was "running" |
+| `update-bootloader --reinit` after | `varanus-secureboot-non-nx` back (fallback.efi only makes the `boot.csv` entry); the fallback still current |

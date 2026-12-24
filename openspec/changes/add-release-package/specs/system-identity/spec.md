@@ -103,7 +103,7 @@ docs/research/release-package.md "Installed system checks, Secure Boot on and of
 When the fallback `EFI/boot/bootx64.efi` holds the shim Varanus ships, an update of shim SHALL
 also update the fallback and its MokManager, as Tumbleweed does for its own name. A fallback
 from another system (Windows, another distribution) SHALL be left alone.
-Verified by: tests/release/efi-fallback-test.sh (container, 2026-12-23; docs/research/release-package.md "EFI fallback refresh"); booting the fallback not yet (task 6.3).
+Verified by: tests/release/efi-fallback-test.sh (container, 2026-12-23), tests/release/vm-fallback-test.sh (VM, Secure Boot on and off, 2026-12-24); docs/research/release-package.md "EFI fallback refresh", "EFI fallback in a VM".
 
 #### Scenario: Shim update
 - **WHEN** a new shim is installed and the fallback holds the previous Varanus shim

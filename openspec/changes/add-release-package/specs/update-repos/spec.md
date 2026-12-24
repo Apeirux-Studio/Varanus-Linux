@@ -10,7 +10,7 @@ package, so an update can change the repos and no copy is left that no package o
 An installed system SHALL have Varanus's `Core`, `Gaming` and `Kernel` repos, enabled and
 refreshed automatically, from a zypp repo service named `varanus` that a package owns. It
 SHALL have no other repo file pointing at a Varanus OBS repo.
-Verified by: `tests/repos/install-test.sh` (container, task 4.3); `tests/installer/post-repos-test.sh` (container, task 5.2: the post script removes the plain files Agama writes). Not yet: after an ISO install (task 6.1).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3); `tests/installer/post-repos-test.sh` (container, task 5.2: the post script removes the plain files Agama writes); tests/release/vm-release-check.sh, 2026-12-24 (VM, Secure Boot on and off).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes
@@ -39,7 +39,7 @@ Verified by: `tests/repos/install-test.sh` (container, task 4.3).
 The installed system SHALL trust Varanus's repos with the signing key the service package
 ships. A refresh SHALL NOT ask the user to trust a key, and SHALL NOT trust a key fetched
 from the network for these repos.
-Verified by: `tests/repos/install-test.sh` (container, task 4.3; the importer run by hand). Not yet: the import timer under systemd and the first refresh after an ISO install (task 6.1).
+Verified by: `tests/repos/install-test.sh` (container, task 4.3; the importer run by hand); tests/release/vm-release-check.sh, 2026-12-24 (VM, Secure Boot on and off); docs/research/release-package.md "Installed system checks, Secure Boot on and off".
 
 #### Scenario: First refresh
 - **WHEN** `zypper -n refresh` runs on a freshly installed system

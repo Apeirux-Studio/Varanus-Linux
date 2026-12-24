@@ -9,8 +9,11 @@
 # Needs network. Takes about 10 to 30 min (depends on how far Tumbleweed moved on).
 # Run from the repo root: tests/varanus-firstboot/vm-update-test.sh > build-out/vm/firstboot-update.out 2>&1
 #   KEEP=0: power the VM off at the end (default: left running).
-#   BOOT=1: no VM running: boot the kept disk in $W first (Secure Boot on), as for a rerun
+#   BOOT=1: no VM running: boot the kept disk in $W first (Secure Boot on unless SECUREBOOT=0), for a rerun
 #   after a later Tumbleweed snapshot, so the update has something to update.
+#   W=build-out/vm/agama-run CODECS=0 [SECUREBOOT=0]: on a disk agama-vm-test.sh kept
+#   (add-release-package task 6.2): no codecs offer ran there, so the Packman package checks
+#   are skipped; the release checks (os-release unchanged, Varanus the only product) still run.
 # Logs: build-out/vm/firstboot/update-*. Results: docs/research/firstboot.md.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -20,12 +23,13 @@ ok() { echo "  PASS $*"; }
 bad() { echo "  FAIL $*"; fails=$((fails + 1)); }
 fails=0
 
-W=build-out/vm/firstboot
+W=${W:-build-out/vm/firstboot}
 PORT=${PORT:-2224}
+CODECS=${CODECS:-1}
 MIRROR_PORT=${MIRROR_PORT:-8089}
 KEEP=${KEEP:-1}
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
-SB=1
+SB=${SECUREBOOT:-1}
 # shellcheck disable=SC1091  # sourced from the repo root
 . tests/lib/vm.sh
 # shellcheck disable=SC1091
@@ -34,7 +38,8 @@ p=$(cat "$W/qemu.pid" 2>/dev/null)
 if ! { [ -n "$p" ] && [ -e "/proc/$p" ]; }; then
   [ "${BOOT:-0}" = 1 ] && [ -f "$W/disk.qcow2" ] \
     || { echo "no VM running in $W (run vm-test.sh with KEEP=1, then vm-nvidia-test.sh; or BOOT=1)"; exit 1; }
-  fb_start build-out/vm/ovmf/ovmf-x86_64-ms-4m-code.bin || { echo "the kept disk didn't boot"; exit 1; }
+  code=build-out/vm/ovmf/ovmf-x86_64-ms-4m-code.bin; [ "$SB" = 1 ] || code=build-out/vm/ovmf/ovmf-x86_64-4m-code.bin
+  fb_start "$code" || { echo "the kept disk didn't boot"; exit 1; }
   echo "== booted the kept disk in $W"
 fi
 fb_mirror
@@ -89,6 +94,13 @@ sed 's/^/    /' "$W/update-repos.txt"
 echo "    dupAllowVendorChange: $(g "grep -rhs '^ *solver.dupAllowVendorChange' /usr/etc/zypp/zypp.conf /usr/etc/zypp/zypp.conf.d/ /etc/zypp/zypp.conf /etc/zypp/zypp.conf.d/" | tr '\n' ';')"
 pm_start=$(vendors | grep -ci packman); nv_start=$(vendors | grep -ci nvidia)
 echo "    packages: $(vendors | wc -l), Packman's $pm_start, NVIDIA's $nv_start"
+# The release package (add-release-package task 6.2): os-release and the product before the updates.
+osr_start=$(g "cat /usr/lib/os-release")
+products() { g "zypper -n --no-refresh --xmlout products -i" | python3 -I -c '
+import sys, xml.etree.ElementTree as ET
+for p in ET.fromstring(sys.stdin.read()).iter("product"):
+    print(p.get("name"), "base" if p.get("isbase") in ("true", "1") else "addon")'; }
+echo "    $(g "rpm -q varanus-release"); products: $(products | tr '\n' ' ')"
 g "zypper -n ref" > "$W/update-ref.log" 2>&1 && ok "zypper ref" || bad "zypper ref: $(tail -3 "$W/update-ref.log" | tr '\n' ';')"
 
 echo "== zypper up"
@@ -101,10 +113,18 @@ echo "== afterwards"
   || bad "fewer Packman packages: $(vendors | grep -ci packman) (were $pm_start)"
 [ "$(vendors | grep -ci nvidia)" -ge "$nv_start" ] && ok "NVIDIA's packages: $(vendors | grep -ci nvidia) (were $nv_start)" \
   || bad "fewer NVIDIA packages: $(vendors | grep -ci nvidia) (were $nv_start)"
-for p in libavcodec62 gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs vlc; do
-  out=$(g "rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE} %{VENDOR}' $p" 2>&1)
-  [[ $out == *[Pp]ackman* ]] && ok "$out" || bad "$p: $out"
-done
+if [ "$CODECS" = 1 ]; then
+  for p in libavcodec62 gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs vlc; do
+    out=$(g "rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE} %{VENDOR}' $p" 2>&1)
+    [[ $out == *[Pp]ackman* ]] && ok "$out" || bad "$p: $out"
+  done
+fi
+[ "$(g "cat /usr/lib/os-release")" = "$osr_start" ] && ok "os-release unchanged: $(g ". /usr/lib/os-release; echo \$PRETTY_NAME")" \
+  || bad "os-release changed: $(g "grep -E '^(NAME|ID|VERSION_ID)=' /usr/lib/os-release" | tr '\n' ' ')"
+g "rpm -q varanus-release" >/dev/null && ! g "rpm -q openSUSE-release" >/dev/null 2>&1 \
+  && ok "$(g "rpm -q varanus-release") kept, no openSUSE-release" || bad "release packages: $(g "rpm -q varanus-release openSUSE-release" | tr '\n' ' ')"
+[ "$(products)" = "Varanus base" ] && ok "zypper products -i: Varanus is still the only (base) product" \
+  || bad "products after the updates: $(products | tr '\n' ';')"
 g "zypper -n --no-refresh ve" > "$W/update-verify.log" 2>&1 && ok "zypper verify: dependencies satisfied" \
   || bad "zypper verify: $(tail -3 "$W/update-verify.log" | tr '\n' ';')"
 

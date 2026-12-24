@@ -190,7 +190,11 @@ Alternatives: keep `NAME`'s first word "openSUSE" (fails the goal); set `GRUB_DI
   package's own `%post` does. It writes `/var/lib/openSUSE-build-key/imported` and enables and
   starts `openSUSE-build-key-import.timer`. The timer's service imports every
   `/usr/lib/rpm/gnupg/keys/gpg-pubkey-*.asc` that isn't in the rpm database once zypper has
-  finished. The package Requires `openSUSE-build-key`. Agama installs have the key already,
+  finished. Unlike that package, `%post` (0.1.1) also starts the service once (`--no-block`).
+  The timer has only `OnUnitActiveSec=5min`, which counts from the service's last run, and
+  the service is disabled by default, so the timer alone never fires (VM, task 6.1). The
+  service's run during the transaction aborts or fails on rpm's lock, and the timer retries
+  every 5 minutes until the import works. The package Requires `openSUSE-build-key`. Agama installs have the key already,
   from the profile's `gpgFingerprints`. The importer covers a converted Tumbleweed and a new
   key file in an update. The key file is named as rpm names the key,
   `gpg-pubkey-017f0948-6b11fde0.asc` (user's choice, 2026-12-23; alternatives: no import, with

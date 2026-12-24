@@ -11,7 +11,7 @@ An installed system's os-release SHALL give `NAME="Varanus OS"`, `PRETTY_NAME="V
 `ID="varanus"`, so `hostnamectl`, the desktop's About page and the console login say Varanus OS.
 No login text or os-release field SHALL say openSUSE Tumbleweed, except `ID_LIKE` and CPE names.
 Verified by: tests/release/install-test.sh, 2026-12-23 (container, os-release and
-login texts); VM not yet (task 6.1).
+login texts); tests/release/vm-release-check.sh, 2026-12-24 (VM, Secure Boot on and off).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes and the system boots
@@ -43,7 +43,7 @@ The installed system SHALL have exactly one base product, `Varanus`, and SHALL N
 `openSUSE-release` or another Tumbleweed release package installed. zypper SHALL keep the
 product up to date with `dup`.
 Verified by: tests/release/install-test.sh, 2026-12-23 (container); `:Core` lists
-`product:Varanus`, 2026-12-23; VM not yet (task 6.1); docs/research/release-package.md
+`product:Varanus`, 2026-12-23; tests/release/vm-release-check.sh, 2026-12-24 (VM); docs/research/release-package.md
 "Install and swap", "Published in `:Core`".
 
 #### Scenario: Product query
@@ -74,7 +74,8 @@ Verified by: tests/release/install-test.sh, 2026-12-23 (container); release-sync
 zypper SHALL treat the vendors Tumbleweed treats as one (openSUSE, Factory, SUSE) as one on
 Varanus too, so updates of Tumbleweed packages don't stop at a vendor change. Our OBS vendor
 SHALL NOT join that group.
-Verified by: tests/release/install-test.sh, 2026-12-23 (container); VM not yet (task 6.2).
+Verified by: tests/release/install-test.sh, 2026-12-23 (container); tests/varanus-firstboot/vm-update-test.sh,
+2026-12-24 (VM; docs/research/release-package.md "Updates on the installed system").
 
 #### Scenario: Update across Tumbleweed vendors
 - **WHEN** `zypper up` updates a package whose new build has another vendor of Tumbleweed's group
@@ -87,8 +88,8 @@ Verified by: tests/release/install-test.sh, 2026-12-23 (container); VM not yet (
 ### Requirement: The bootloader is installed under the Varanus name
 With UEFI, a new install SHALL put shim and GRUB in `/EFI/varanus` on the EFI system partition
 and add a firmware boot entry named `varanus-secureboot`, with Secure Boot on and off.
-Verified by: not yet (task 6.1); shim-install's naming
-(docs/research/release-package.md).
+Verified by: tests/release/vm-release-check.sh, 2026-12-24 (VM, Secure Boot on and off);
+docs/research/release-package.md "Installed system checks, Secure Boot on and off".
 
 #### Scenario: Firmware boot menu
 - **WHEN** the user opens the firmware's boot menu after the install

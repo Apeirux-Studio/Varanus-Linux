@@ -1240,7 +1240,9 @@ and the `%ghost` `/etc/zypp/services.d/varanus.service`. libzypp reads repo vari
 services only there; it doesn't read `/usr/etc/zypp/vars.d/` (2026-12-23,
 docs/research/release-package.md "varanus-repos"). Its key reaches the rpm database through
 `openSUSE-build-key`'s importer, since no scriptlet can import while rpm holds its lock
-(user's choice, 2026-12-23; design D6).
+(user's choice, 2026-12-23; design D6). Refined 2026-12-24: `%post` also starts the importer's
+service once, because its timer counts from the service's last run and never fired otherwise
+(VM, task 6.1).
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

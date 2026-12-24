@@ -263,7 +263,8 @@ Conclusions:
   its `%post` arms `openSUSE-build-key`'s importer the way that package's own `%post` does.
   Agama installs have the key already. The importer covers other paths (a converted
   Tumbleweed, a new key file in an update). The timer itself (systemd, the 5-minute interval)
-  isn't checked in a container: task 6.1 checks it on the VM.
+  isn't checked in a container. In the VM (task 6.1) it didn't fire until `%post` also
+  started its service: see "Installed system checks, Secure Boot on and off".
 - The service's repos get Agama's settings: enabled, autorefresh, default priority, keep-packages
   off. Unlike Agama's files, they also get a name.
 - Variable expansion works on the URL string, so an `https://` URL behaves as `dir:` did here
@@ -353,3 +354,62 @@ Result: 195 pass, 0 fail (log `build-out/vm/agama-5.4b.out`, disk `build-out/vm/
   reset its resolvables and reported "Failed to find the product Varanus", which says nothing
   about the product itself. The test went on to `agama install` despite Agama's 3 issues, and
   its log bundle was empty (45 bytes).
+
+## Installed system checks, Secure Boot on and off (2026-12-24)
+
+Task 6.1. `tests/release/vm-release-check.sh`, run by `tests/installer/agama-vm-test.sh` after
+the first boot (it can also run alone on a kept disk). Stock Agama ISO (agama 25+727) with
+local `varanus-installer` 0.2.9; local `varanus-base` 0.9.0, `varanus-release` 20261223,
+`varanus-repos` 0.1.1 via `varanus-local`:
+
+    [SECUREBOOT=0] TW_MIRROR=https://ftp.fau.de/opensuse MIRROR=1 \
+      LOCAL_RPMS="build-out/base build-out/release build-out/repos" tests/installer/agama-vm-test.sh
+
+| Check | Secure Boot on | Secure Boot off |
+|-------|----------------|-----------------|
+| Whole run | 222 pass, 0 fail (`build-out/vm/agama-6.1-sb.out`) | 166 pass, 0 fail (`build-out/vm/agama-6.1-nosb.out`) |
+| `hostnamectl` | Operating System: Varanus OS | same |
+| `agetty --show-issue` | "Welcome to Varanus OS - Kernel 7.3.10-1-default (tty1)." | same, kernel 7.3.8-1-cachyos |
+| `zypper products -i` | `Varanus` only, base; no `openSUSE-release` | same |
+| `grub.cfg` | 4 kernel entries "Varanus OS, with Linux ..."; no title names openSUSE or Tumbleweed; screenshot checked by eye | same |
+| ESP | `EFI/boot`, `EFI/varanus` (shim.efi, grub.efi, MokManager.efi, shim.non-nx.efi); no openSUSE directory | same |
+| `efibootmgr` | `varanus-secureboot` (`\EFI\varanus\shim.efi`) is BootCurrent, plus `varanus-secureboot-non-nx`; no openSUSE entry | same |
+| `zypper ls` / repo files | service `varanus` (ris); `varanus:core`, `:gaming`, `:kernel` once each, `service=varanus`; no plain `varanus-*.repo`; no other file points at our OBS project | same |
+| Post script timing | Agama had written the profile's repo files (`mirror-varanus-*`) and the service's when `varanus-post` ran | same |
+| Key import (below) | key back after 311 s; `zypper -n refresh -f` of 8 repos: exit 0, no question | 309 s; same |
+
+Key import: `rpm -e gpg-pubkey-017f0948-6b11fde0`, then a forced refresh of `mirror-varanus-core`
+fails on the key (exit 4, the control). Then `rpm -U --force --nosignature` of the
+`varanus-repos` RPM, and the rpm database is polled every 15 s for 10 minutes.
+
+- **Bug found and fixed (`varanus-repos` 0.1.1).** With 0.1.0 (the kept 5.4 disk, Secure Boot
+  on) the key never came back: the timer was enabled and active, but `systemctl list-timers`
+  showed NEXT `-`. `openSUSE-build-key-import.timer` has only `OnUnitActiveSec=5min`, which
+  counts from the service's last start. The service is disabled (no preset), so after a boot
+  it hasn't run, and the timer never fires. `openSUSE-build-key`'s own `%post` arms it the same
+  way, so Tumbleweed has the same gap (inferred from its scriptlet, not tested on Tumbleweed).
+  0.1.1's `%post` also runs `systemctl start --no-block openSUSE-build-key-import.service`.
+  In the VM that run came during `rpm -U` and failed on rpm's lock ("key 1 import failed"),
+  which keeps the trigger file. The timer fired 305 s later, imported the key, and the
+  importer disabled the timer. The service run within zypper exits early ("zypper is
+  running"), and the timer then retries in the same way (inferred from the script).
+- A plain `zypper -n refresh` with cached metadata checks no signature, so it passed with
+  the key missing. The check uses `refresh -f`, and skips `varanus-local`, the test's
+  unsigned repo, which asks for its own reason.
+- After the reinstall the service's repos stay disabled and uncached (MIRROR=1): the
+  `refresh-services` in `%posttrans` keeps the user's choice.
+- `tests/repos/install-test.sh` with 0.1.1: 56 pass. Its update case now builds one version
+  past the built one (`<version>.1`), not a fixed 0.1.1.
+
+## Updates on the installed system (2026-12-24)
+
+Task 6.2, on the Secure Boot 6.1 disk (Tumbleweed repos live, Varanus repos from the mirror):
+
+    W=build-out/vm/agama-run CODECS=0 BOOT=1 KEEP=0 tests/varanus-firstboot/vm-update-test.sh
+
+Result: 0 fail (`build-out/vm/release-update-sb.out`). `zypper -n up` upgraded 68 packages and
+`zypper -n dup` had nothing to do. Both exited 0 with no key question, and no installed package
+changed vendor. Afterwards `/usr/lib/os-release` was unchanged (Varanus OS),
+`varanus-release` 20261223-0 was kept with no `openSUSE-release`, Varanus was still the only
+(base) product, and `zypper verify` passed. `CODECS=0` skips the Packman codec checks, since
+no codecs offer ran on this disk.

@@ -104,6 +104,8 @@ case "$(basename "$(realpath "$ISO")")" in varanus-installer*)
 . tests/installer/look-check.sh
 # shellcheck source=tests/installer/boot-check.sh
 . tests/installer/boot-check.sh
+# shellcheck source=tests/release/vm-release-check.sh
+. tests/release/vm-release-check.sh
 [ -f "$ISO" ] || { echo "missing $ISO"; exit 1; }
 # Our own ISO (images/, built on OBS) already carries varanus-installer and loads the profile
 # at boot; the stock Agama ISO gets the RPM over ssh.
@@ -599,6 +601,17 @@ case $BRAVE in
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
+# Step 4c (openspec change add-release-package D7): when post runs, Agama has already written
+# the profile's repo files (mirror-varanus-* with MIRROR=1, else the plain varanus-*), and the
+# varanus service's; post removes the plain ones.
+pre=$(grep -m1 '^-- repos:' "$W/post.log")
+want='varanus-core.repo'; [ "$MIRROR" = 1 ] && want='mirror-varanus-core.repo'
+[[ " $pre " == *" $want "* && " $pre " == *" varanus:core.repo "* ]] \
+  && ok "post: the profile's repo files ($want) and the service's are there when post runs" \
+  || bad "post: repo files when post runs: ${pre#-- repos: }"
+grep -q '^RESULT plain varanus repo files removed: [0-9]*; service repos: 3' "$W/post.log" \
+  && ok "post: $(sed -n 's/^RESULT \(plain varanus repo files removed.*\)/\1/p' "$W/post.log")" \
+  || bad "post: $(grep -h '^RESULT plain varanus repo' "$W/post.log" || echo 'no step 4c result')"
 grep -q '^RESULT processes left in the target: none' "$W/post.log" || echo "  post: processes were left in the target and stopped"
 # Step 4b (openspec change add-flat-boot-menu): the flat GRUB menu was set and grub.cfg rebuilt.
 grep -q '^RESULT grub menu: .*submenus=0 ' "$W/post.log" && ok "post: flat GRUB menu set, grub.cfg rebuilt" \
@@ -811,6 +824,10 @@ read -r _ nnm < <(grep '^norm_nomodeset' "$W/grub-entries")
 [ "$nr" -gt 0 ] && [ "$rok" = "$nr" ] && ok "grub.cfg: every recovery entry has single nomodeset" \
   || bad "grub.cfg: $rok of $nr recovery entries have single nomodeset"
 [ "$nnm" = 0 ] && ok "grub.cfg: no normal entry has nomodeset" || bad "grub.cfg: $nnm normal entries have nomodeset"
+release_check
+echo "  CHECK the GRUB screenshot $W/boot1-kernel-$first-grub.png: entries read 'Varanus OS, with Linux ...'"
+# varanus-repos' scriptlets refresh the service: its repos stay disabled (spec update-repos).
+[ "$MIRROR" = 1 ] && mirror_repo_checks "after varanus-repos reinstalled"
 # Started by preset on the installed system (roadmap: the KIWI config.sh item, closed 2026-12-21).
 for u in scx.service ananicy-cpp.service; do
   [ "$(g "systemctl is-active $u")" = active ] && ok "$u active" || bad "$u: $(g "systemctl is-active $u")"

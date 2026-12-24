@@ -7,7 +7,8 @@
 # installed. OBS home projects are served from one host at about 40 KB/s per connection
 # (docs/research/installer.md), so large files are fetched in parallel byte ranges and
 # checked against the checksum in primary.xml (sha512 on OBS).
-# Usage: tests/installer/mirror-repos.py [Project ...]   (default: Core Gaming Kernel)
+# Usage: tests/installer/mirror-repos.py [Project ...]   (default: the projects of the varanus
+# repo service, repos/repoindex.xml: Core Gaming Kernel)
 import concurrent.futures as cf
 import gzip
 import hashlib
@@ -18,6 +19,7 @@ import urllib.request
 
 BASE = "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/{}/x86_64_v3/"
 OUT = "build-out/vm/varanus-mirror"
+SERVICE = "repos/repoindex.xml"
 PARTS = 16
 CHUNK_MIN = 4 << 20
 
@@ -79,6 +81,13 @@ def mirror(project):
         f.write(repomd)
 
 
-for p in sys.argv[1:] or ["Core", "Gaming", "Kernel"]:
+def service_projects():   # url="%{obsurl}/Core/${varanus_repo_dir}/" -> Core
+    projects = re.findall(r'<repo url="%\{obsurl\}/([^/"]+)/', open(SERVICE).read())
+    if not projects:
+        sys.exit(f"{SERVICE}: no repos")
+    return projects
+
+
+for p in sys.argv[1:] or service_projects():
     print(f"== {p}", flush=True)
     mirror(p)

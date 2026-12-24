@@ -36,7 +36,10 @@
 #   BOOT_ONLY=1: stop after the config checks of the configure step; no install.
 #   RESUME=1: pick up a run whose VM is still installing (e.g. after the caller died).
 #   MIRROR=1: take our OBS repos from build-out/vm/varanus-mirror (tests/installer/mirror-repos.py),
-#   served on the host; same signed metadata, so the GPG check is unchanged.
+#   served on the host; same signed metadata, so the GPG check is unchanged. The profile's repos
+#   become mirror-varanus-*, and a test post script, run before varanus-post, disables the
+#   varanus service's repos (repos/repoindex.xml, at OBS) in the target, so nothing refreshes
+#   them: not post step 6, not the installed system (openspec change add-release-package D8).
 #   LOCAL_RPMS="build-out/base ..." (with MIRROR=1): also serve those dirs' binary RPMs as an
 #   unsigned repo at priority 90, to test package changes not yet on OBS.
 #   TW_MIRROR=https://ftp.fau.de/opensuse: take Tumbleweed's oss, non-oss and update repos
@@ -391,8 +394,23 @@ if l10n:
 # Root ssh access to the installed system with the installer's key.
 ssh = ("#!/bin/bash\ninstall -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \\\n"
        "  && chroot /mnt systemctl enable sshd.service && echo ssh key copied > /var/log/test-ssh.log\n")
+# MIRROR=1: the service's repos (varanus:core, ...) point at OBS. Disable them in the target
+# before varanus-post, whose step 6 zypper refreshes every enabled repo. A repo the user
+# disables stays disabled when the service refreshes (tests/repos/install-test.sh).
+pre_post = []
+if mirror == "1":
+    import re
+    aliases = ["varanus:" + a for a in
+               re.findall(r'<repo\b[^>]*\balias="([^"]+)"', open("repos/repoindex.xml").read())]
+    pre_post = [{"name": "test-mirror", "chroot": False, "content": (
+        "#!/bin/bash\nexec >/var/log/test-mirror.log 2>&1\n"
+        "[ -e /var/log/varanus-post.log ] && echo 'order: after varanus-post' || echo 'order: before varanus-post'\n"
+        f"for a in {' '.join(aliases)}; do\n"
+        "  zypper --root /mnt -n modifyrepo -d \"$a\" && echo \"disabled $a\" || echo \"disable $a FAIL\"\n"
+        "done\n")}]
 # Ours as the profile names it (by URL), which a later load would otherwise drop.
-cfg["scripts"] = {"post": profile["scripts"]["post"] + [{"name": "test-ssh", "chroot": False, "content": ssh}]}
+cfg["scripts"] = {"post": pre_post + profile["scripts"]["post"]
+                  + [{"name": "test-ssh", "chroot": False, "content": ssh}]}
 print(json.dumps(cfg, indent=2))
 print(len(repos), file=sys.stderr)
 EOF
@@ -557,6 +575,14 @@ grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post sc
 grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
   || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
+if [ "$MIRROR" = 1 ]; then
+  g "cat /var/log/test-mirror.log" > "$W/test-mirror.log" 2>&1
+  grep -qx 'order: before varanus-post' "$W/test-mirror.log" && ok "test-mirror post script ran before varanus-post" \
+    || bad "test-mirror post script: $(head -1 "$W/test-mirror.log")"
+  n=$(grep -c '^disabled varanus:' "$W/test-mirror.log")
+  [ "$n" = 3 ] && ok "test-mirror: the service's 3 repos disabled in the target" \
+    || bad "test-mirror: $(grep -v '^order' "$W/test-mirror.log" | tr '\n' ' ')"
+fi
 # Post script step 6 (openspec add-brave design.md D1, D9, D10).
 case $BRAVE in
   on) grep -q '^RESULT vendor brave-browser installed: brave-browser' "$W/post.log" \
@@ -676,6 +702,27 @@ inr=$(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^
 echo "  zypper inr --dry-run would add Recommends: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
 g "test -f /usr/etc/zypp/zypp.conf.d/50-varanus.conf" && ok "varanus-settings onlyRequires drop-in present" || bad "no 50-varanus.conf"
 g "zypper -n --no-refresh lr -u" | grep -ci varanus | xargs -I{} echo "  varanus repos in the target: {}"
+# Varanus repos (openspec change add-release-package D7, D8). With MIRROR=1 only the mirror
+# (and varanus-local) may be refreshed: the service's repos at OBS are disabled and have no cache.
+if [ "$MIRROR" = 1 ]; then
+  mirror_repo_checks() {   # $1: when
+    local d e r
+    d=$(g "zypper -n --no-refresh lr -d" | awk -F'|' '{gsub(/ /,""); if ($2 ~ /^varanus:/) print $2, $4}' | sort | tr '\n' ' ')
+    [ "$d" = "varanus:core No varanus:gaming No varanus:kernel No " ] \
+      && ok "$1: the service's 3 repos present and disabled" || bad "$1: service repos (alias enabled): $d"
+    e=$(g "zypper -n --no-refresh lr -E" | awk -F'|' '{gsub(/ /,""); if (tolower($2) ~ /varanus/) print $2}' | sort | tr '\n' ' ')
+    [[ $e =~ ^(mirror-varanus-core mirror-varanus-gaming mirror-varanus-kernel )(varanus-local )?$ ]] \
+      && ok "$1: enabled Varanus repos: $e" || bad "$1: enabled Varanus repos: $e"
+    r=$(g "ls /var/cache/zypp/raw /var/cache/zypp/solv 2>/dev/null | grep '^varanus:' | sort -u | tr '\n' ' '")
+    [ -z "$r" ] && ok "$1: no cache of the service's repos (never refreshed)" || bad "$1: cache of $r"
+  }
+  mirror_repo_checks "after install"
+  out=$(g "LC_ALL=C zypper -n refresh 2>&1"); rc=$?
+  [ "$rc" = 0 ] && ok "zypper -n refresh: exit 0" || bad "zypper -n refresh: exit $rc: $(tail -3 <<<"$out" | tr '\n' ' ')"
+  mirror_repo_checks "after zypper refresh"
+  g "test -d /var/cache/zypp/raw/mirror-varanus-core" && ok "mirror-varanus-core refreshed" \
+    || bad "no cache of mirror-varanus-core after refresh"
+fi
 brave_checks() {
 # Brave (openspec add-brave, specs/web-browser): from Brave's repo, which matches what Brave's
   # own `zypper addrepo` writes (tests/brave/install-test.sh), with its key trusted.

@@ -8,7 +8,8 @@
 #   service    the service file, its three repo files (service=varanus), the three plain files,
 #              one .rpmsave copy (varanus-repos' %post), a Tumbleweed repo, caches: the plain
 #              files, the copy and their caches go; the service's files, Tumbleweed's and the
-#              service's caches stay
+#              service's caches stay, and so do other repos named like ours: varanus-local and
+#              mirror-varanus-core (as tests/installer/agama-vm-test.sh MIRROR=1 LOCAL_RPMS writes)
 #   noservice  plain files, no service file: all kept, the log says why
 #   none       the service and its files only: nothing removed, nothing else changed
 # Each case also checks that step 4c logs before step 6 (whose zypper would see both copies).
@@ -73,9 +74,11 @@ order() {
 echo "== service"
 fresh; with_service; with_plain
 mv "$rd/varanus-gaming.repo" "$rd/varanus-gaming.repo.rpmsave"
+plain varanus-local; plain mirror-varanus-core; mkdir -p "$cache/raw/varanus-local"
 run
-want="repo-oss.repo varanus:core.repo varanus:gaming.repo varanus:kernel.repo "
-[ "$(files)" = "$want" ] && ok "service: only Tumbleweed's and the service's repo files left" || bad "service: files: $(files)"
+want="mirror-varanus-core.repo repo-oss.repo varanus-local.repo varanus:core.repo varanus:gaming.repo varanus:kernel.repo "
+[ "$(files)" = "$want" ] && ok "service: only the plain Varanus files gone; varanus-local, mirror-varanus-core kept" || bad "service: files: $(files)"
+[ -d "$cache/raw/varanus-local" ] && ok "service: varanus-local's cache kept" || bad "service: varanus-local's cache removed"
 grep -qx 'RESULT plain varanus repo files removed: 3; service repos: 3' "$log" \
   && ok "service: log counts 3 removed, 3 service repos" || bad "service: $(grep '^RESULT plain' "$log")"
 left=$(for a in varanus-core varanus-gaming varanus-kernel; do for c in raw solv packages; do [ -e "$cache/$c/$a" ] && echo "$c/$a"; done; done)

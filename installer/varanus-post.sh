@@ -147,17 +147,18 @@ chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
 # when it is installed; this step removes those written later and the moved copies (on a fresh
 # install they are the installer's, not the user's), with their caches. The service's own
 # files (varanus:core.repo, ...) have a service= line and stay. If the service is missing, the
-# plain files stay, so the system still gets Varanus updates. Before step 6: its zypper would
+# plain files stay, so the system still gets Varanus updates. Only these three aliases: any
+# other repo (a user's own, a test's varanus-local) stays. Before step 6: its zypper would
 # refresh both copies.
 echo "-- repos: $(for f in /mnt/etc/zypp/repos.d/*; do [ -e "$f" ] && printf '%s ' "${f##*/}"; done)"
 if [ -s /mnt/etc/zypp/services.d/varanus.service ]; then
   n=0
-  for f in /mnt/etc/zypp/repos.d/varanus-*.repo /mnt/etc/zypp/repos.d/varanus-*.repo.rpmsave; do
-    [ -f "$f" ] || continue
-    grep -q '^service=' "$f" && continue
-    rm -f "$f" && echo "-- repos: removed $f" && n=$((n + 1))
-  done
   for a in varanus-core varanus-gaming varanus-kernel; do
+    for f in "/mnt/etc/zypp/repos.d/$a.repo" "/mnt/etc/zypp/repos.d/$a.repo.rpmsave"; do
+      [ -f "$f" ] || continue
+      grep -q '^service=' "$f" && continue
+      rm -f "$f" && echo "-- repos: removed $f" && n=$((n + 1))
+    done
     rm -rf "/mnt/var/cache/zypp/raw/$a" "/mnt/var/cache/zypp/solv/$a" "/mnt/var/cache/zypp/packages/$a"
   done
   echo "RESULT plain varanus repo files removed: $n; service repos: $(grep -lx 'service=varanus' /mnt/etc/zypp/repos.d/*.repo 2>/dev/null | wc -l)"

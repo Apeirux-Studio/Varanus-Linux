@@ -318,3 +318,38 @@ key whose name is already in the rpm database, though, so it wouldn't bring the 
 into an installed system. Whether rpm 6 or libzypp replace an expired trusted key with the
 extended copy from the `gpgkey` file has to be tested before 2029-02-10, with a throwaway key
 extended by hand.
+
+## VM install with the service, from the mirror (2026-12-24)
+
+Task 5.4, design D8. `tests/installer/agama-vm-test.sh` on the stock Agama ISO
+(agama 25+727) with `varanus-installer` 0.2.9 (`base_product: Varanus`), Secure Boot on:
+
+    TW_MIRROR=https://ftp.fau.de/opensuse MIRROR=1 \
+      LOCAL_RPMS="build-out/base build-out/release build-out/repos" tests/installer/agama-vm-test.sh
+
+Result: 195 pass, 0 fail (log `build-out/vm/agama-5.4b.out`, disk `build-out/vm/agama-run/`).
+
+- The test's mirror setup: Agama takes the profile's repos as `mirror-varanus-*`, and a
+  test-only post script (`test-mirror`, listed before `varanus-post`) runs
+  `zypper --root /mnt -n modifyrepo -d` on `varanus:core`, `varanus:gaming` and `varanus:kernel`.
+  Agama ran it before `varanus-post` (it logs whether `/var/log/varanus-post.log` exists yet).
+  On the installed system the three service repos are present and disabled; the enabled
+  Varanus repos are the three mirror repos and `varanus-local`; neither after the install nor
+  after `zypper -n refresh` is there a cache of a `varanus:*` repo. Post step 6's zypper
+  refreshed Brave's repo and the `openSUSE` service's repos only. In a container the same
+  `modifyrepo -d` keeps the repos disabled across `zypper refresh-services varanus`.
+- Agama picks the base product from an extra repo: the journal has "Selecting base product:
+  Varanus" and `job: install product:Varanus-20261223-0.noarch`, from the profile's Core repo,
+  then installs `varanus-release` (from `varanus-local`, as it was the newer build at
+  priority 90). `openSUSE-release` appears only as a candidate in Tumbleweed's oss repo. So
+  D7's fallback is not needed. The other 6.1 checks on the installed disk are still to do.
+- Bug found and fixed: post step 4c removed every `varanus-*.repo`, which included the test's
+  `varanus-local.repo` (and would include a user's own repo with such a name). It now removes
+  only `varanus-core`, `varanus-gaming` and `varanus-kernel`, as `varanus-repos`' `%post`
+  does; `tests/installer/post-repos-test.sh` covers it (14 pass).
+- `tests/installer/mirror-repos.py` takes its default projects from `repos/repoindex.xml`.
+- A first run without `TW_MIRROR` failed before the install: `download.opensuse.org` listed an
+  oss `appdata.xml.gz` that its mirrors didn't have yet (404, "not found on medium"). Agama then
+  reset its resolvables and reported "Failed to find the product Varanus", which says nothing
+  about the product itself. The test went on to `agama install` despite Agama's 3 issues, and
+  its log bundle was empty (45 bytes).

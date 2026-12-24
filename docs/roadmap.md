@@ -3,15 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-fourth session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 21/29 tasks). Next is 5.4: mirror setup for VM tests (D8):
-> `tests/installer/mirror-repos.py` and `agama-vm-test.sh`'s alias map handle the service's
-> repos (`varanus:core` etc., not `varanus-core`); verify a `MIRROR=1` VM install refreshes only
-> mirror repos for Varanus. Then section 6 (VM: 6.1 checks whether Agama selects `product:Varanus`
-> from the profile's extra repo, else D7's fallback; and when it writes the plain repo files).
+> Next (2026-12-24, sixty-fifth session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 22/29 tasks). Next is 6.1's remaining checks on an installed disk (stock
+> Agama ISO + local installer 0.2.9, since ISO Build6.2's 0.2.8 picks `openSUSE-release`, which
+> `varanus-base` 0.9.0 conflicts with; reword 6.1 that way): `hostnamectl`, GRUB titles, `/EFI/varanus`
+> and `efibootmgr`, no `opensuse-secureboot`, `zypper ls`/`lr`, key-import timer; Secure Boot on
+> and off. Run: `TW_MIRROR=https://ftp.fau.de/opensuse MIRROR=1 LOCAL_RPMS="build-out/base
+> build-out/release build-out/repos" tests/installer/agama-vm-test.sh` (195 pass last run; the
+> default Tumbleweed server listed files its mirrors lacked on 2026-12-24). Then 6.2, 6.3.
+> Idea: make agama-vm-test.sh stop and print Agama's issues when `agama install` is refused.
 > Hold: `base/` `installer/` until add-release-package 6.4 (user OK): OBS would publish
 > varanus-base 0.9.0 and varanus-installer 0.2.9, and a system with `openSUSE-release` then
 > conflicts on `zypper up`. Until then commits stay local from 391fbc5 on (`tools/push-check`).
+> Done 2026-12-24 (sixty-fifth session): 5.4. `MIRROR=1` runs a test post script that disables the
+> service's `varanus:*` repos in the target; installed system verified (disabled, uncached, only
+> mirror repos and `varanus-local` enabled). Agama selects `product:Varanus` from the extra repo
+> (D7 fallback not needed). Fixed post step 4c: it removed `varanus-local.repo` too; now only the
+> three plain aliases (post-repos-test 14 pass). Uncommitted until handoff commit.
 > Done 2026-12-24 (sixty-fourth session): 5.2, 5.3. Installer `base_product: Varanus`, post step
 > 4c removes plain `varanus-*.repo` (+ `.rpmsave`, caches; keeps `service=` files and keeps all if
 > no service in target), `tests/installer/post-repos-test.sh` (13 pass), install-test 55,

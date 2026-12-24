@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: End-of-session handoff for Varanus OS. Updates docs/roadmap.md (and decisions/research docs when needed) so the next session can resume with no context from this one, then commits and pushes. Use when the user runs /handoff or says they're wrapping up or ending the session.
+description: End-of-session handoff for Varanus OS. Updates docs/roadmap.md (and decisions/research docs when needed) so the next session can resume with no context from this one, then commits, and pushes unless a roadmap hold keeps package changes off OBS. Use when the user runs /handoff or says they're wrapping up or ending the session.
 model: sonnet
 ---
 
@@ -13,7 +13,8 @@ have in context, and use `--stat` instead of full diffs.
 ## Steps
 
 1. **See what changed.** Run `git status --short` and `git diff --stat`, plus
-   `git log --oneline origin/main..HEAD` for any unpushed commits.
+   `git log --oneline origin/main..HEAD` for any unpushed commits. Unpushed commits may be
+   held back on purpose (step 6): don't treat them as a mistake to fix.
 
 2. **Update `docs/roadmap.md`** (always):
    - Check off completed items. Add newly discovered tasks under the right phase.
@@ -21,6 +22,10 @@ have in context, and use `--stat` instead of full diffs.
    - Active OpenSpec changes (`openspec list`): link each from Next up as
      `openspec/changes/<name>/` with its state from `openspec status --change <name>`;
      don't copy its tasks. Drop the link of a change archived this session.
+   - Keep any `> Hold:` line under Next up while its condition stands, and remove it once
+     the hold is lifted. It names package directories (`` `base/` ``) that must not reach OBS
+     yet, what lifts the hold, and why. Add one when the session commits package changes
+     that mustn't publish yet (step 6), with what lifts it.
    - If work stopped mid-task, add a single `> In progress:` line under Next up:
      what's done, what's left, and any non-obvious state (e.g. "OBS build of X failing
      at step Y, log excerpt in docs/research/…"). Remove it when the work is finished.
@@ -46,10 +51,23 @@ have in context, and use `--stat` instead of full diffs.
    Write a conventional message (`feat:`, `fix:`, `docs:`, `chore:` …) describing what
    changed and why. End it with the attribution trailer required by the current
    environment, if there is one. Split unrelated changes into separate commits.
+   Commit in its own command, never chained with the push: a refused push must not cost
+   the commit.
 
-6. **Push.** Run `git push origin HEAD`. If the push fails (auth, rejected), report it.
-   Don't force-push.
+6. **Push, unless held.** A push to `main` is also an OBS write: every package follows
+   `main` through scmsync (decisions.md "Source delivery"), so OBS rebuilds and publishes
+   each package whose directory the push changes. First run `tools/push-check`, which lists
+   the packages the push would publish and checks them against the roadmap's `> Hold:` lines:
+   - `result=hold` (exit 3): don't push. The commits stay local, and nothing later in the
+     session pushes them either, docs commits included (they would carry the held ones).
+     Report which packages are held and what lifts the hold.
+   - `result=push`: run `git push origin HEAD` as its own command. If it publishes packages
+     (`publish` lines), name them when you report. If the push fails or is refused (auth,
+     rejected, a permission check), report it and leave the commits local; don't retry it
+     another way.
+   - `result=nothing`: nothing to push.
+   Don't force-push. Don't reorder or split commits to get around a hold.
 
 7. **Report to the user** in at most 5 lines: what was finished, what's next (from
-   Next up), and anything that needs their action. Suggest `/clear` or a new
+   Next up), whether it was pushed (or held, and why), and anything that needs their action. Suggest `/clear` or a new
    session before the next task.

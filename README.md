@@ -50,7 +50,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `docs/user/` | Guides for Varanus users (Secure Boot key enrollment; codecs and the NVIDIA driver) |
 | `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `release-sync`, `recommends-drift`, `vendor-keys-check`, `push-images` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `release-sync`, `recommends-drift`, `vendor-keys-check`, `push-images`, `push-check` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

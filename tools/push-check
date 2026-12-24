@@ -1,0 +1,41 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# What `git push origin HEAD` would publish on OBS, and whether a hold forbids it.
+#   tools/push-check [BASE]      (BASE defaults to origin/main)
+# Every OBS package follows main through per-package scmsync (decisions.md "Source
+# delivery"), so a push that changes a package's directory makes OBS rebuild and publish it.
+# A "> Hold:" line in docs/roadmap.md names directories that must not reach OBS yet, as
+# `dir/` tokens, with what lifts the hold, e.g.
+#   > Hold: `base/` `installer/` until add-release-package 6.4 (user OK): <why>
+# Prints one line per changed package directory ("publish <dir> <package>" or
+# "held <dir> <package>"), then commits=<n> and result=nothing (no commit to push),
+# push (nothing held is touched) or hold. Exit 0, or 3 on hold.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+base=${1:-origin/main}
+
+mapfile -t dirs < <(git diff --name-only "$base"..HEAD | cut -s -d/ -f1 | sort -u)
+mapfile -t held < <(grep '^> Hold:' docs/roadmap.md | sed 's/[ ,]/\n/g' | tr -d '`' |
+  grep -E '^[A-Za-z0-9._-]+/$' | tr -d / | sort -u || true)
+
+blocked=0
+for d in "${dirs[@]}"; do
+  for m in obs/packages/*.meta.xml; do
+    grep -q "subdir=$d#main" "$m" || continue
+    pkg=$(basename "$m" .meta.xml)
+    if grep -qxF "$d" <(printf '%s\n' "${held[@]}"); then
+      echo "held $d $pkg"; blocked=$((blocked + 1))
+    else
+      echo "publish $d $pkg"
+    fi
+  done
+done
+n=$(git rev-list --count "$base"..HEAD)
+echo "commits=$n"
+if [ "$blocked" -gt 0 ]; then
+  echo "result=hold"; exit 3
+elif [ "$n" -gt 0 ]; then
+  echo "result=push"
+else
+  echo "result=nothing"
+fi

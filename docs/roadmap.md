@@ -9,9 +9,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > repos (`varanus:core` etc., not `varanus-core`); verify a `MIRROR=1` VM install refreshes only
 > mirror repos for Varanus. Then section 6 (VM: 6.1 checks whether Agama selects `product:Varanus`
 > from the profile's extra repo, else D7's fallback; and when it writes the plain repo files).
-> Do NOT push `base/` (varanus-base 0.9.0) or `installer/` (varanus-installer 0.2.9) before 6.4:
-> OBS would publish them and a system with `openSUSE-release` then conflicts on `zypper up`
-> (needs user OK).
+> Hold: `base/` `installer/` until add-release-package 6.4 (user OK): OBS would publish
+> varanus-base 0.9.0 and varanus-installer 0.2.9, and a system with `openSUSE-release` then
+> conflicts on `zypper up`. Until then commits stay local from 391fbc5 on (`tools/push-check`).
 > Done 2026-12-24 (sixty-fourth session): 5.2, 5.3. Installer `base_product: Varanus`, post step
 > 4c removes plain `varanus-*.repo` (+ `.rpmsave`, caches; keeps `service=` files and keeps all if
 > no service in target), `tests/installer/post-repos-test.sh` (13 pass), install-test 55,

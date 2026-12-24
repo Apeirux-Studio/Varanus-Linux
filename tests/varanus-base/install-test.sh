@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Install-test varanus-base (with varanus-settings) in a throwaway Tumbleweed container.
-# Run from the repo root after tools/local-build settings, secureboot, branding and base:
+# Run from the repo root after tools/local-build settings, secureboot, branding, release,
+# repos and base:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
@@ -24,9 +25,26 @@ check "control: wireplumber alone does not pull pipewire-pulseaudio" not grep -q
 # The branding packages as a repo, so the solver picks them up wherever they are required.
 zypper -n -q ar -t plaindir /rpms/branding varanus-branding >/dev/null &&
   zypper -n -q ref varanus-branding >/dev/null 2>&1
+# The container starts with openSUSE-release: first the one-time switch to varanus-release
+# (add-release-package task 2.5; Conflicts only, so it needs --force-resolution).
+zypper -n -q --no-gpg-checks in -y --force-resolution /rpms/release/varanus-release-*.noarch.rpm \
+  >/dev/null || { echo "FAIL: switch to varanus-release"; exit 1; }
 zypper -n -q --no-gpg-checks in -y /rpms/settings/varanus-settings-*.noarch.rpm \
-  /rpms/secureboot/varanus-secureboot-*.noarch.rpm /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
+  /rpms/secureboot/varanus-secureboot-*.noarch.rpm /rpms/repos/varanus-repos-*.noarch.rpm \
+  /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-base varanus-settings | tr '\n' ' ')"
+
+# Release and repos (add-release-package D6): base requires both.
+check "varanus-release installed" installed varanus-release
+check "openSUSE-release not installed" not quiet rpm -q openSUSE-release
+check "varanus-repos installed" installed varanus-repos
+check "zypper ls lists the varanus service" grep -q '| varanus *| ' <<<"$(zypper -n --no-refresh ls)"
+plan=$(zypper -n rm -D varanus-repos 2>&1)
+check "removing varanus-repos takes varanus-base with it" grep -qw varanus-base <<<"$plan"
+# The rest of the test runs against Tumbleweed and the local RPMs only: the service's repos
+# would ask for our key (tests/repos/install-test.sh covers them) and offer OBS's builds.
+zypper -n -q mr -d varanus:core varanus:gaming varanus:kernel >/dev/null ||
+  { echo "FAIL: disable the varanus repos"; fail=1; }
 
 # Boot splash and menu (decisions.md "Branding packages").
 for p in plymouth plymouth-dracut plymouth-branding-varanus; do check "$p installed" installed "$p"; done

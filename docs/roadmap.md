@@ -3,12 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-23, sixty-second session): continue `openspec/changes/add-release-package/`
-> (4/4 artifacts, 14/29 tasks). Next is 4.3: `tests/repos/install-test.sh` (Tumbleweed container,
-> local RPM from `build-out/repos/`; cases in tasks.md, incl. the build-key importer run by hand),
-> then 4.4 to 4.6 (4.6 needs user OK: apply meta, push).
-> The scheduled (cron 06:17 UTC) `release-sync.yml` run hasn't been seen yet; check
+> Next (2026-12-24, sixty-third session): continue `openspec/changes/add-release-package/`
+> (4/4 artifacts, 19/29 tasks). Next is 5.2: installer (D7): `installer/varanus.yaml`
+> `base_product: Varanus`, `installer/varanus-post.sh` step 4c removes the target's plain
+> `varanus-*.repo`, tests, `tools/local-build installer`. Then 5.3, 5.4, and section 6 (VM).
+> Do NOT push `base/` (varanus-base 0.9.0, committed locally, unpushed) before 6.4: OBS would
+> publish it and a system with `openSUSE-release` then conflicts on `zypper up` (needs user OK).
+> The scheduled (cron 06:17 UTC) `release-sync.yml` run: check
 > `gh run list --workflow release-sync.yml`. Bot commits land on main: `git pull` first.
+> Done 2026-12-24 (sixty-third session): add-release-package 4.3 to 4.6, 5.1.
+> `tests/repos/install-test.sh` (55 pass), `tools/vendor-keys-check` `OWN_KEYS` watches our
+> OBS key (19 pass), `varanus-repos` 0.1.0-1.1 published in `:Core` (pushed, e0d19eb),
+> `varanus-base` 0.9.0 requires release and repos (install test 148 pass).
+> Open: our OBS key expires 2029-02-10; whether an extended key replaces the installed one
+> is untested (docs/research/release-package.md "Watching our OBS key").
 > `firstboot/varanus-firstboot.spec` line 26 still names the change's old path
 > (`openspec/changes/add-first-boot-helper/design.md`): fix it with the next
 > `varanus-firstboot` bump, not alone.

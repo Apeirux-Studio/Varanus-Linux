@@ -32,7 +32,7 @@
 
 ## 5. Wiring and the installed system
 
-- [ ] 5.1 `varanus-base`: Requires `varanus-release` and `varanus-repos` (D6), version bump, `.changes`. Verify `tools/local-build base` builds and `tests/varanus-base/` install test passes with the local `release` and `repos` RPMs
+- [x] 5.1 `varanus-base`: Requires `varanus-release` and `varanus-repos` (D6), version bump, `.changes`. Verify `tools/local-build base` builds and `tests/varanus-base/` install test passes with the local `release` and `repos` RPMs. Result (2026-12-24): `varanus-base` 0.9.0 builds, rpmlint 0 errors and 0 warnings; the install test (148 pass) first switches to `varanus-release` with `--force-resolution` (task 2.5), then checks both packages and the service, and that removing `varanus-repos` takes `varanus-base`. After that it disables the service's repos, so the rest runs on Tumbleweed and local RPMs only
 - [ ] 5.2 Installer (D7): `installer/varanus.yaml` `base_product: Varanus`; `installer/varanus-post.sh` step 4c removes the target's plain `varanus-*.repo`; kiwi comment; `tests/installer/post-grub-test.sh` or a new post test covers 4c; `tests/installer/install-test.sh` updated. Verify `tools/local-build installer` builds and both tests pass
 - [ ] 5.3 `tools/recommends-drift`: the Varanus side names `varanus-release`. Verify a drift run (with the local builds and the 7.3.10 kernel dirs while xone lacks a 7.4 KMP) has review=0 and the stock side unchanged
 - [ ] 5.4 Mirror setup for VM tests (D8): `tests/installer/mirror-repos.py` and `agama-vm-test.sh`'s alias map handle the service's repos. Verify a VM install with `MIRROR=1` refreshes only mirror repos for Varanus

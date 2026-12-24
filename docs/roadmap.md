@@ -3,10 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-seventh session): archive `openspec/changes/add-release-package/`
-> (user OK; 28/29 tasks, 6.5 hardware stays open as with add-flat-boot-menu), syncing the delta
-> specs `system-identity`, `update-repos`, `boot-menu`. Then order item 3 (below): QEMU boot test
-> in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in; `:Optimized`.
+> Next (2026-12-24, sixty-seventh session): order item 3 (below): QEMU boot test in CI →
+> `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in; `:Optimized`.
+> Package comments still name `openspec/changes/add-release-package` (now under `archive/`):
+> `base/varanus-base.spec`, `release/varanus-release.spec`, `repos/varanus-repos.spec`,
+> `repos/repoindex.xml`. Fix each with that package's next bump, not alone (as for
+> `varanus-firstboot`).
 > Idea: make agama-vm-test.sh stop and print Agama's issues when `agama install` is refused.
 > Done 2026-12-24 (sixty-seventh session): 6.3. New `tests/release/vm-fallback-test.sh`: Secure
 > Boot on and off, 23 pass each, 0 fail (docs/research/release-package.md "EFI fallback in a
@@ -16,7 +18,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `varanus-installer` 0.2.9, `varanus-repos` 0.1.1; the ISO needed `osc rebuild` (Build6.4).
 > Published ISO, mirror `Core` refreshed (Kernel, Gaming still 2026-12-20's), no local RPMs:
 > Secure Boot on 228 pass, off 172 pass, 0 fail (docs/research/release-package.md "Published
-> ISO install"). 7.1, 7.2 done. No VM is running.
+> ISO install"). 7.1, 7.2 done. Change archived (user OK; 6.5 hardware open), delta specs
+> synced: new main specs `system-identity`, `update-repos`; `boot-menu` gains "Entries carry the
+> Varanus name". No VM is running.
 > Done 2026-12-24 (sixty-sixth session): add-release-package 6.1, 6.2. New
 > `tests/release/vm-release-check.sh` (run by agama-vm-test.sh, or alone on a kept disk):
 > Secure Boot on 222 pass, off 166 pass, 0 fail (docs/research/release-package.md "Installed
@@ -956,7 +960,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
       our repos as a zypp service (decided 2026-12-23, decisions.md "Release package", "Our repos
       on installed systems"; research docs/research/release-package.md). OpenSpec change
-      `openspec/changes/add-release-package/`: published in `:Core`, ISO Build6.4 installs with
+      `openspec/changes/archive/2026-12-24-add-release-package/` (archived 2026-12-24; specs
+      `system-identity`, `update-repos`, `boot-menu`): published in `:Core`, ISO Build6.4 installs with
       all checks passing, Secure Boot on and off (2026-12-24). Hardware check (task 6.5) open
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7

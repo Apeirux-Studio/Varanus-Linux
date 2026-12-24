@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Test varanus-release's EFI fallback refresh (openspec/changes/add-release-package, task 2.7;
+# Test varanus-release's EFI fallback refresh (openspec/changes/archive/2026-12-24-add-release-package, task 2.7;
 # design D5; docs/decisions.md "EFI fallback refresh"): the packaged efi-fallback script on fake
 # ESP trees, then its %transfiletriggerin under zypper, which must run after shim's %posttrans.
 # Run from the repo root after tools/local-build release (/boot/efi must be a mount point):

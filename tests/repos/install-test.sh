@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Install-test the local varanus-repos in a throwaway Tumbleweed container
-# (openspec/changes/add-release-package task 4.3; design D6; spec update-repos).
+# (openspec/changes/archive/2026-12-24-add-release-package task 4.3; design D6; spec update-repos).
 # The key and refresh cases use the real OBS repos (network). The update case rebuilds the
 # local source RPM one version up (<version>.1) with Core moved, Kernel dropped and a repo "extra" added.
 # Run from the repo root after tools/local-build repos:

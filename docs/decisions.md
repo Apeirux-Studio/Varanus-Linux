@@ -1206,7 +1206,7 @@ and the list is pasted into a spec, so it is checked line by line.
 Alternatives considered: an OBS `_service` with `download_url` (not rerun daily under
 `scmsync`, not in git); reading the published `openSUSE-release` RPM's provides (needs rpm
 tooling and a 60 MB download in the Action); a pull request each day (a click for data only).
-Design: openspec/changes/add-release-package/design.md D4.
+Design: openspec/changes/archive/2026-12-24-add-release-package/design.md D4.
 
 ### EFI fallback refresh: a transaction file trigger in `varanus-release` (2026-12-23)
 Under the name `varanus`, shim-install and update-bootloader no longer refresh an existing
@@ -1222,7 +1222,7 @@ Boot on and off; it lives in the package whose name change causes the need, on e
 Alternatives considered: keep "openSUSE" as `NAME`'s first word (fails the Varanus name);
 set `GRUB_DISTRIBUTOR` (changes the titles too); patch or divert `shim-install` (Tumbleweed's
 file); `shim-install --removable` on each update (overwrites another system's fallback).
-Design: openspec/changes/add-release-package/design.md D5.
+Design: openspec/changes/archive/2026-12-24-add-release-package/design.md D5.
 
 ### Our repos on installed systems: a `varanus-repos` package with a zypp repo service (2026-12-23)
 A separate `varanus-repos` package ships our OBS repos as a zypp repo service, the way

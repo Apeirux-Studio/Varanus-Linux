@@ -119,7 +119,7 @@ with only `product(Plain)`: `zypper se -t product` finds nothing for it (exit 10
 | When shim updates the bootloader | `%post` flags `/run/update-bootloader/reinit`; `%posttrans` runs `update-bootloader --reinit`, which calls `shim-install` (the fallback test of `NAME` `openSUSE*` is in `/usr/lib/bootloader/grub2-efi/install`) |
 | `openSUSE-repos-Tumbleweed` | `ris` service `/usr/share/zypp/local/service/openSUSE/`; `%post` renames old plain repo files to `.rpmsave`; `%posttrans` `ZYPP_READONLY_HACK=1 zypper addservice`; `%postun` removes the service on erase; uses `/etc/zypp/vars.d/DIST_ARCH` |
 
-Used by openspec/changes/add-release-package/design.md.
+Used by openspec/changes/archive/2026-12-24-add-release-package/design.md.
 
 ## First build of varanus-release (2026-12-23)
 
@@ -212,7 +212,7 @@ Not seen yet: a scheduled (cron) run. It uses the same job.
 
 ## `varanus-repos`: zypp variable, key trust, Agama's repo settings (2026-12-23)
 
-Task 4.1 of `openspec/changes/add-release-package`. Run from the repo root (log in
+Task 4.1 of `openspec/changes/archive/2026-12-24-add-release-package`. Run from the repo root (log in
 `build-out/repos-service-test.log`):
 
     docker run --rm -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-test.sh

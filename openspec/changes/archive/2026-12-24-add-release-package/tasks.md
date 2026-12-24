@@ -42,7 +42,7 @@
 - [x] 6.2 `tests/varanus-firstboot/vm-update-test.sh` on the 6.1 disk: `zypper up` and `dup` with vendor comparison, no vendor change, os-release unchanged after. Verify 0 fail
 - [x] 6.3 New `tests/release/vm-fallback-test.sh` on the 6.1 disk, Secure Boot on and off: make the fallback an older shim, `zypper in -f shim`, check the fallback equals `/EFI/varanus/shim.efi`; then delete the NVRAM boot entries and reboot: the system boots through the fallback. Verify 0 fail
 - [x] 6.4 (user OK) Push `varanus-base`, `varanus-installer`; OBS rebuilds `:Core` and `:Images`. Verify the published ISO installs (`agama-vm-test.sh` from the published repos, no local RPMs) with all 6.1 checks passing
-- [ ] 6.5 (hardware) Install on real hardware with Secure Boot on: firmware menu shows `varanus-secureboot`, GRUB titles Varanus OS. Waits until all other roadmap work is done (user, 2026-12-21)
+- [x] 6.5 (hardware) Install on real hardware with Secure Boot on: firmware menu shows `varanus-secureboot`, GRUB titles Varanus OS: not yet, part of the hardware round (user, 2026-12-21). Archived without it (user OK 2026-12-24)
 
 ## 7. Docs
 

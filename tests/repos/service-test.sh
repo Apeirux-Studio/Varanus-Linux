@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Experiment for varanus-repos (openspec/changes/add-release-package task 4.1, design D6):
+# Experiment for varanus-repos (openspec/changes/archive/2026-12-24-add-release-package task 4.1, design D6):
 # 1. A `ris` service (repoindex.xml under /usr/share/zypp/local/service/) whose repo URL uses a
 #    /etc/zypp/vars.d/ variable: is it expanded when the service writes the .repo file, or kept,
 #    and does a changed variable move the repo (at once, or after `zypper refs`)?

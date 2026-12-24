@@ -138,8 +138,9 @@ small external helpers:
 - **GitHub** hosts the source of truth (this repo). OBS builds straight from it via
   per-package scmsync (see "Source delivery" below).
 - **GitHub Actions** handles scheduled polling of upstream (CachyOS `linux-cachyos`
-  and `CachyOS/linux` releases), because OBS has no cron. It also runs QEMU boot tests on the ISO
-  before `osc release`.
+  and `CachyOS/linux` releases), because OBS has no cron. It also runs the QEMU VM test that
+  gates `osc release` into `:Release` (see "Release flow"; changed 2026-12-24: a package VM
+  test, not the ISO).
 
 Revisit self-hosted OBS only if we want a full Tumbleweed rebuild. That is likely
 beyond public OBS fair use.
@@ -153,8 +154,10 @@ home:<user>:Varanus           container project, metadata only
   :Gaming      ananicy-cpp + rules, Bottles, gaming tools Tumbleweed lacks (no Proton RPM, see "Gaming package set")
   :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags
   :Images      KIWI live ISO
+  :Testing     frozen candidate: CI releases :Core, :Gaming, :Kernel here, then tests it
   :Release     the single published repo users add; tested builds released here
 ```
+`:Testing` added 2026-12-24 ("Release flow").
 Desktop add-ons are in `:Core` (2026-12-14) because `varanus-desktop-kde` is there and requires
 them. Alternatives: a `:Desktop` subproject (one more repo on every system for four packages);
 `:Gaming` (wrong layer).
@@ -1243,6 +1246,32 @@ docs/research/release-package.md "varanus-repos"). Its key reaches the rpm datab
 (user's choice, 2026-12-23; design D6). Refined 2026-12-24: `%post` also starts the importer's
 service once, because its timer counts from the service's last run and never fired otherwise
 (VM, task 6.1).
+
+### Release flow: CI releases into a frozen `:Testing`, tests it in a VM, then releases it into `:Release` (2026-12-24)
+A GitHub Actions workflow (daily cron, and by hand) does the release:
+- When every build in `:Core`, `:Gaming` and `:Kernel` has settled and something differs from
+  `:Release`, it runs `osc release` (release targets with `trigger="manual"`) into `:Testing`.
+  Nothing builds in `:Testing`, so its repo stays as released.
+- A package VM test on the GitHub runner (KVM; Tumbleweed cloud image, Secure Boot on) installs
+  the Varanus set from `:Testing` as Agama would, enrolls the MOK, boots kernel-cachyos, and
+  checks that the KMPs load and that SDDM and Plasma start. It also updates a system installed
+  from the current `:Release` to the candidate.
+- If the test passes, `:Testing` is released into `:Release`. The CI uses OBS release tokens
+  (GitHub secrets), not our password. The full Agama ISO install stays a local test.
+- In the same change, installed systems move to the single `:Release` repo through the
+  `varanus-repos` service, the image profile's install repos become `:Release`, and `:Images`
+  builds from `:Release` instead of `:Core`.
+Reason: users get only tested builds, and what ships is exactly what was tested, because
+`osc release` copies whatever is built at that moment (user's choices, 2026-12-24).
+Alternatives considered: releasing straight from the build projects behind a checksum check
+(a rebuild can still land between the check and the release); the full Agama ISO install in CI
+(needs a candidate ISO, takes up to 2 h, and its screen checks are fragile on shared runners);
+running after every push (more runs and more waiting on OBS); switching users over in a
+later change.
+Unverified (2026-12-24), to check on OBS first: that a project can be both a release target and a
+release source (`:Testing`); that our home project's key signs `:Testing` and `:Release` (`varanus-repos` pins
+that key); what a release token may be scoped to. Verified 2026-12-24: free GitHub-hosted
+Linux runners expose `/dev/kvm` (the job must make it usable by the runner user with a udev rule).
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

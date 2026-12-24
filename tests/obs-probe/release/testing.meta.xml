@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Throwaway stand-in for :Testing (tests/obs-probe/release/run.sh). Nothing builds here. -->
+<project name="home:johnny_swingdice:Varanus:RelProbe:Testing">
+  <title>Varanus OS: release probe, Testing (throwaway)</title>
+  <description>Short-lived probe: a frozen candidate repo that only receives releases. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe/release</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <build>
+    <disable/>
+  </build>
+  <repository name="x86_64_v3">
+    <releasetarget project="home:johnny_swingdice:Varanus:RelProbe:Release" repository="x86_64_v3" trigger="manual"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

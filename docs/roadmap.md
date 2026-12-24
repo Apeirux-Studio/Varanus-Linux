@@ -3,8 +3,31 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-seventh session): order item 3 (below): QEMU boot test in CI →
-> `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in; `:Optimized`.
+> Next (2026-12-24, sixty-eighth session): order item 3, change `openspec/changes/add-release-flow/`
+> (proposal and specs done, `openspec validate --strict` valid; design.md and tasks.md to write).
+> 1. Read `build-out/obs-probe-release.out` (tests/obs-probe/release/run.sh, user OK, run in the
+>    background); record steps 2 to 5 in docs/research/release-flow.md "OBS probe" (now
+>    "Pending"). Then (user OK) `PART=cleanup tests/obs-probe/release/run.sh`, and check
+>    `tools/tw osc token` for a leftover release token if the run died before its EXIT trap.
+> 2. Write design.md and tasks.md. The specs' "Verified by:" lines name task numbers tasks.md
+>    must match: 1.2 OBS probe and signing, 2.1 to 2.4 CI VM test, 3.4 workflow run, 4.2
+>    `varanus-repos` update, 4.3 install and post tests, 5.2 installer profile, 6.1 and 6.2
+>    published run and ISO install.
+> 3. Later in item 3: the mirror-speed drop-in (item 6), `:Optimized`.
+> In progress: OBS probe. Step 1 passed: the RPM in `:RelProbe:Testing` is byte for byte the build,
+> and the copy has no scmsync (sources and `_scmsync.obsinfo` copied). Step 2's `osc rebuild` had not
+> started on OBS after about 5 min (build history bcnt 1). If it never ran, the frozen check needs
+> another way to make a new build, such as a source change. Still to run: steps 3 to 5 (chained release with a generic token,
+> `OBS:LimitReleaseSourceProject`, signing keys). The throwaway projects
+> `home:johnny_swingdice:Varanus:RelProbe{,:Testing,:Release}` are on OBS.
+> Done 2026-12-24 (sixty-eighth session): decision "Release flow" (user's choices: frozen `:Testing`, a
+> package VM test on the GitHub runner, daily cron, users and installer move to `:Release` in the
+> same change). docs/research/release-flow.md: OBS source (a release token with no package releases
+> one named package per `/trigger/release` call, run as its owner; names kept; source limit
+> attribute), GitHub runners have `/dev/kvm`, `tests/repos/service-move-test.sh` (3 repos to 1 at
+> the next up/dup/ref, no question; `dup` downgrades unreleased newer builds). xone 0.6.0
+> (2026-12-23) has the 7.4 fix, Factory still 0.5.8: wait. Recommends drift still fails on xone
+> (expected). No VM is running.
 > Package comments still name `openspec/changes/add-release-package` (now under `archive/`):
 > `base/varanus-base.spec`, `release/varanus-release.spec`, `repos/varanus-repos.spec`,
 > `repos/repoindex.xml`. Fix each with that package's next bump, not alone (as for
@@ -1014,7 +1037,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] First-boot helper (Packman / NVIDIA opt-in): `varanus-firstboot` 0.1.3 in `:Core`, pulled
       in by `varanus-desktop-kde` 0.5.0 (2026-12-23; `openspec/changes/archive/2026-12-23-add-first-boot-helper/`;
       docs/research/firstboot.md). Real NVIDIA GPU: not yet
-- [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
+- [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`: decided 2026-12-24
+      (decisions.md "Release flow"): release into a frozen `:Testing`, package VM test on the
+      runner, then `:Testing` → `:Release`; installed systems, the installer and `:Images` move
+      to `:Release` in the same OpenSpec change. First: the OBS checks the entry lists as unverified
 
 ## Later
 - [ ] x86_64_v4 + znver4 repositories with automatic repo selection by CPU

@@ -3,15 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-seventh session): add-release-package 6.4 (user OK 2026-12-24, hold
-> lifted): the held commits are pushed; wait for OBS to rebuild `:Core` and `:Images`, then run
-> `tests/installer/agama-vm-test.sh` from the published ISO and repos (no local RPMs) with all 6.1
-> checks. Then 7.1, 7.2 and archive (user OK).
+> Next (2026-12-24, sixty-seventh session): archive `openspec/changes/add-release-package/`
+> (user OK; 28/29 tasks, 6.5 hardware stays open as with add-flat-boot-menu), syncing the delta
+> specs `system-identity`, `update-repos`, `boot-menu`. Then order item 3 (below): QEMU boot test
+> in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed drop-in; `:Optimized`.
 > Idea: make agama-vm-test.sh stop and print Agama's issues when `agama install` is refused.
 > Done 2026-12-24 (sixty-seventh session): 6.3. New `tests/release/vm-fallback-test.sh`: Secure
 > Boot on and off, 23 pass each, 0 fail (docs/research/release-package.md "EFI fallback in a
 > VM"). No older shim on the history mirror (snapshots from 2026-11-30, all shim 16.1, same
 > binary); the stand-in is the package's non-NX `shim.non-nx.efi`.
+> 6.4 (user OK): hold lifted, 7 commits pushed; OBS published `varanus-base` 0.9.0,
+> `varanus-installer` 0.2.9, `varanus-repos` 0.1.1; the ISO needed `osc rebuild` (Build6.4).
+> Published ISO, mirror `Core` refreshed (Kernel, Gaming still 2026-12-20's), no local RPMs:
+> Secure Boot on 228 pass, off 172 pass, 0 fail (docs/research/release-package.md "Published
+> ISO install"). 7.1, 7.2 done. No VM is running.
 > Done 2026-12-24 (sixty-sixth session): add-release-package 6.1, 6.2. New
 > `tests/release/vm-release-check.sh` (run by agama-vm-test.sh, or alone on a kept disk):
 > Secure Boot on 222 pass, off 166 pass, 0 fail (docs/research/release-package.md "Installed
@@ -948,10 +953,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       read its theme, and the splash never asks (user chose to keep this layout, 2026-12-20;
       add-branding spec "Disk password at boot"). Options for a later change: a separate
       unencrypted `/boot` so Plymouth asks, or a BLS/systemd-boot setup with TPM unlock
-- [ ] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
+- [x] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
       our repos as a zypp service (decided 2026-12-23, decisions.md "Release package", "Our repos
       on installed systems"; research docs/research/release-package.md). OpenSpec change
-      `openspec/changes/add-release-package/` proposed 2026-12-23
+      `openspec/changes/add-release-package/`: published in `:Core`, ISO Build6.4 installs with
+      all checks passing, Secure Boot on and off (2026-12-24). Hardware check (task 6.5) open
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
       passes all 29 checks, docs/research/installer.md)

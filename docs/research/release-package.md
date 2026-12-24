@@ -440,3 +440,26 @@ and `MokManager.efi`.
 | `--repo` | Without it zypper exits 106: the refresh of agama-vm-test.sh's unsigned `varanus-local` stops at "unsigned, Continue?" (shim still installs) |
 | Every `Boot####` deleted, reboot | OVMF made its auto entries again and started `Boot0002 "UEFI Misc Device"` (the disk). shim found `fallback.efi`, which made `varanus-secureboot` (`\EFI\varanus\shim.efi`) from `boot.csv` and booted it with no extra reset (`BootCurrent` stayed 0002). Secure Boot still on (or off); the system was "running" |
 | `update-bootloader --reinit` after | `varanus-secureboot-non-nx` back (fallback.efi only makes the `boot.csv` entry); the fallback still current |
+
+## Published ISO install (2026-12-24)
+
+Task 6.4. After the push (user OK), OBS published `varanus-base` 0.9.0-1.1,
+`varanus-installer` 0.2.9-1.1 and `varanus-repos` 0.1.1-1.1 in `:Core`. The ISO didn't rebuild
+by itself: it was rebuilt after `tools/tw osc rebuild home:johnny_swingdice:Varanus:Images
+agama-installer:Varanus_KDE x86_64_v3 x86_64` (Build6.4, which carries `varanus-installer`
+0.2.9; Build6.3 from 2026-12-23 still had 0.2.8). The mirror's `Core` was refreshed
+(`tests/installer/mirror-repos.py Core`). `Kernel` and `Gaming` stay at 2026-12-20, because xone
+has no KMP for kernel-cachyos 7.4. No local RPMs, so every Varanus package came from the signed
+published repos.
+
+    MIRROR=1 ISO=build-out/vm/varanus-iso/6.4/varanus-installer*.iso tests/installer/agama-vm-test.sh \
+      > build-out/vm/agama-6.4-sb.out 2>&1
+    SECUREBOOT=0 MIRROR=1 ISO=build-out/vm/varanus-iso/6.4/varanus-installer*.iso \
+      tests/installer/agama-vm-test.sh > build-out/vm/agama-6.4-nosb.out 2>&1
+
+| Run | Result |
+|-----|--------|
+| Secure Boot on | 228 pass, 0 fail |
+| Secure Boot off | 172 pass, 0 fail |
+| Release checks (both) | Varanus is the only (base) product, Varanus OS in `hostnamectl`, all 4 kernel entries "Varanus OS, with Linux ...", booted through `varanus-secureboot`, the import timer put our key back after 309 s (on) and 310 s (off), `zypper -n refresh -f` asked nothing |
+| GRUB screenshots (`boot2-grub.png`), checked by eye | Varanus theme; titles as above; kernel-cachyos highlighted as the default |

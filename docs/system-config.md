@@ -102,6 +102,14 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   only if it is installed before the user's first login (openspec `desktop-kde-look`, "Pinned
   apps"); installed later, it adds no pin of its own
 
+## Identity and repos (varanus-release, varanus-repos; `:Core`, 2026-12-24)
+- [x] os-release, product and login texts: `varanus-release` replaces `openSUSE-release`
+      (Varanus OS in `hostnamectl`, GRUB titles, the console greeting; Varanus is the base
+      product). Spec `system-identity` (change add-release-package); evidence:
+      docs/research/release-package.md
+- [x] Our OBS repos as the zypp repo service `varanus` with our OBS key (`varanus-repos`), no
+      plain Varanus repo file on an installed system. Spec `update-repos`
+
 ## First-boot helper (standalone, not KDE-specific)
 Neither the codecs nor the NVIDIA driver can be built or bundled on public OBS.
 - [x] Opt-in codecs: Packman Essentials switch list + OpenH264 (`varanus-firstboot` 0.1.3,

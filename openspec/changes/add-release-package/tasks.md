@@ -41,13 +41,13 @@
 - [x] 6.1 VM install (`tests/installer/agama-vm-test.sh`, the stock Agama ISO with local `varanus-installer` 0.2.9, plus local RPMs via `varanus-local`; ISO Build6.2's installer 0.2.8 picks `openSUSE-release`, which `varanus-base` 0.9.0 conflicts with), Secure Boot on and off; checks in `tests/release/vm-release-check.sh`: Agama selects `product:Varanus` (else D7's fallback), no `openSUSE-release`, `hostnamectl` says Varanus OS, GRUB titles "Varanus OS, with Linux ..." (screenshot checked by eye), `/EFI/varanus` and `varanus-secureboot` in `efibootmgr`, no `opensuse-secureboot`, `zypper ls`/`lr` as spec `update-repos`, no plain Varanus repo file, and when Agama writes those files relative to the post script; then `rpm -e gpg-pubkey-017f0948-6b11fde0`, reinstall `varanus-repos` from its RPM file (`rpm -U --force --nosignature`), and within 10 minutes the import timer has put the key back and `zypper -n ref` asks no question. Verify all checks pass; update the specs' "Verified by:"
 - [x] 6.2 `tests/varanus-firstboot/vm-update-test.sh` on the 6.1 disk: `zypper up` and `dup` with vendor comparison, no vendor change, os-release unchanged after. Verify 0 fail
 - [x] 6.3 New `tests/release/vm-fallback-test.sh` on the 6.1 disk, Secure Boot on and off: make the fallback an older shim, `zypper in -f shim`, check the fallback equals `/EFI/varanus/shim.efi`; then delete the NVRAM boot entries and reboot: the system boots through the fallback. Verify 0 fail
-- [ ] 6.4 (user OK) Push `varanus-base`, `varanus-installer`; OBS rebuilds `:Core` and `:Images`. Verify the published ISO installs (`agama-vm-test.sh` from the published repos, no local RPMs) with all 6.1 checks passing
+- [x] 6.4 (user OK) Push `varanus-base`, `varanus-installer`; OBS rebuilds `:Core` and `:Images`. Verify the published ISO installs (`agama-vm-test.sh` from the published repos, no local RPMs) with all 6.1 checks passing
 - [ ] 6.5 (hardware) Install on real hardware with Secure Boot on: firmware menu shows `varanus-secureboot`, GRUB titles Varanus OS. Waits until all other roadmap work is done (user, 2026-12-21)
 
 ## 7. Docs
 
-- [ ] 7.1 docs/research/release-package.md: results of 2.4 to 2.7, 4.1, 4.3, 6.1 to 6.3 (dated, commands, tables); README layout rows for `release/` and `repos/`. Verify `tools/check docs/ README.md` passes
-- [ ] 7.2 docs/roadmap.md: tick the "Release package" item, Next up moves to order item 3; docs/system-config.md: tick shipped items (os-release, repos). Verify `tools/check docs/` passes
+- [x] 7.1 docs/research/release-package.md: results of 2.4 to 2.7, 4.1, 4.3, 6.1 to 6.3 (dated, commands, tables); README layout rows for `release/` and `repos/`. Verify `tools/check docs/ README.md` passes
+- [x] 7.2 docs/roadmap.md: tick the "Release package" item, Next up moves to order item 3; docs/system-config.md: tick shipped items (os-release, repos). Verify `tools/check docs/` passes
 
 ## Workflow follow-up
 

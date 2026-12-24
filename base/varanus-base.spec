@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.8.1
+Version:        0.9.0
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -42,6 +42,10 @@ Source0:        LICENSE
 #   gamemoded runs its CPU, GPU and sysctl helpers through pkexec, which nothing requires.
 # - scx: sched-ext CPU schedulers. varanus-settings' preset enables scx.service, which
 #   runs Tumbleweed's default scx_flash (docs/decisions.md "sched-ext").
+# - varanus-release and varanus-repos (openspec/changes/add-release-package, design D6):
+#   Varanus's os-release and product in place of openSUSE-release, and our OBS repos as the
+#   zypp service "varanus". Every edition gets them through this package, and removing
+#   either takes it with it, as for the branding packages.
 # - varanus-secureboot: enrolls the kernel-cachyos signing cert in MOK under Secure
 #   Boot when root is locked, and reminds the user at login until it is enrolled
 #   (docs/decisions.md "kernel-cachyos MOK enrollment").
@@ -345,6 +349,8 @@ Requires:       update-bootloader
 Requires:       upower
 Requires:       usbutils
 Requires:       util-linux
+Requires:       varanus-release
+Requires:       varanus-repos
 Requires:       varanus-secureboot
 Requires:       varanus-settings
 Requires:       vim

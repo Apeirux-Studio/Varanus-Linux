@@ -4,18 +4,8 @@
     "onlyRequired": true,
     "extraRepositories": [
       {
-        "alias": "varanus-core",
-        "url": "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/",
-        "gpgFingerprints": ["0D985E0046888A1368D57B7092F2ED99017F0948"]
-      },
-      {
-        "alias": "varanus-gaming",
-        "url": "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Gaming/x86_64_v3/",
-        "gpgFingerprints": ["0D985E0046888A1368D57B7092F2ED99017F0948"]
-      },
-      {
-        "alias": "varanus-kernel",
-        "url": "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Kernel/x86_64_v3/",
+        "alias": "varanus-release",
+        "url": "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Release/x86_64_v3/",
         "gpgFingerprints": ["0D985E0046888A1368D57B7092F2ED99017F0948"]
       }
     ]

@@ -10,14 +10,15 @@
 
 # Varanus's OBS repos as a zypp repo service, the way openSUSE-repos-Tumbleweed ships
 # Tumbleweed's (docs/decisions.md "Our repos on installed systems"; design:
-# openspec/changes/add-release-package/design.md D6).
+# openspec/changes/archive/2026-12-24-add-release-package/design.md D6; one repo since
+# openspec/changes/add-release-flow/design.md D6).
 # The CPU target's repo directory. A later target's project sets it in its prjconf
 # (Macros: %%varanus_repo_dir x86_64_v4) and builds this same spec.
 %{!?varanus_repo_dir:%global varanus_repo_dir x86_64_v3}
 %global service_dir %{_datadir}/zypp/local/service/varanus
 %global obs_key gpg-pubkey-017f0948-6b11fde0
 Name:           varanus-repos
-Version:        0.1.1
+Version:        0.2.0
 Release:        0
 Summary:        Varanus OS repositories
 License:        MIT
@@ -38,9 +39,10 @@ Requires(preun): zypper
 BuildArch:      noarch
 
 %description
-The Varanus OS repositories (Core, Gaming and Kernel on the openSUSE
-Build Service) as the zypp repo service "varanus", with the key their
-metadata is signed with. A package update can move the repositories.
+The Varanus OS repository (Release on the openSUSE Build Service,
+which holds only tested builds) as the zypp repo service "varanus",
+with the key its metadata is signed with. A package update can move
+the repositories.
 
 %prep
 cp %{SOURCE0} .
@@ -59,12 +61,14 @@ install -D -m 0644 %{SOURCE2} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/%{obs_ke
 
 %check
 test "$(cat %{buildroot}%{_sysconfdir}/zypp/vars.d/varanus_repo_dir)" = %{varanus_repo_dir}
-test "$(grep -c '<repo ' %{buildroot}%{service_dir}/repo/repoindex.xml)" = 3
+test "$(grep -c '<repo ' %{buildroot}%{service_dir}/repo/repoindex.xml)" = 1
+grep -q 'alias="release"' %{buildroot}%{service_dir}/repo/repoindex.xml
 grep -q 'gpg-pubkey-017f0948-6b11fde0.asc' %{buildroot}%{service_dir}/repo/repoindex.xml
 
 %post
-# The plain repo files Agama writes from the image profile: the service takes them over.
-for f in varanus-core varanus-gaming varanus-kernel; do
+# The plain repo files Agama writes from the image profile (one, varanus-release, since
+# varanus-installer moved to :Release; the three older ones before): the service takes them over.
+for f in varanus-release varanus-core varanus-gaming varanus-kernel; do
   if [ -f %{_sysconfdir}/zypp/repos.d/$f.repo ]; then
     echo "The varanus service now manages repository $f."
     echo "Storing the old copy as %{_sysconfdir}/zypp/repos.d/$f.repo.rpmsave"

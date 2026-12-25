@@ -5,7 +5,7 @@
 # greeting say Varanus OS; Varanus is the only base product and no openSUSE-release is
 # installed; GRUB's kernel entries read "Varanus OS, with Linux ..."; shim and GRUB sit in
 # /EFI/varanus and the firmware boots the `varanus-secureboot` entry, with no openSUSE entry;
-# `zypper ls`/`lr` show the `varanus` service and its three repos, and no plain Varanus repo
+# `zypper ls`/`lr` show the `varanus` service and its one repo, and no plain Varanus repo
 # file; then our OBS key is removed from rpm, varanus-repos reinstalled from its RPM file with
 # rpm, and openSUSE-build-key's import timer must put the key back within 10 minutes, after
 # which `zypper -n refresh` asks no question.
@@ -75,23 +75,23 @@ for t in kern: print(t)')
     && ok "zypper ls: the varanus service (ris)" || bad "zypper ls: $(tr '\n' ';' <<<"$out")"
   out=$(g "cd /etc/zypp/repos.d && for f in *.repo; do printf '%s %s %s\n' \"\$f\" \"\$(sed -n 's/^service=//p' \"\$f\")\" \"\$(sed -n 's/^enabled=//p' \"\$f\")\"; done")
   t=$(awk '$2 == "varanus" {print $1}' <<<"$out" | sort | tr '\n' ' ')
-  [ "$t" = "varanus:core.repo varanus:gaming.repo varanus:kernel.repo " ] \
-    && ok "zypper lr: core, gaming, kernel once each, from the varanus service" || bad "service repo files: $t"
+  [ "$t" = "varanus:release.repo " ] \
+    && ok "zypper lr: release once, the varanus service's only repo" || bad "service repo files: $t"
   if [ "${MIRROR:-0}" != 1 ]; then
-    [ "$(awk '$2 == "varanus" && $3 == 1' <<<"$out" | wc -l)" = 3 ] && ok "the service's 3 repos enabled" \
+    [ "$(awk '$2 == "varanus" && $3 == 1' <<<"$out" | wc -l)" = 1 ] && ok "the service's repo enabled" \
       || bad "service repos enabled: $(awk '$2 == "varanus" {print $1, $3}' <<<"$out" | tr '\n' ' ')"
   fi
-  t=$(g "ls /etc/zypp/repos.d | grep -E '^varanus-(core|gaming|kernel)\\.repo'")
-  [ -z "$t" ] && ok "no plain varanus-core/gaming/kernel repo file" || bad "plain repo files: $(tr '\n' ' ' <<<"$t")"
+  t=$(g "ls /etc/zypp/repos.d | grep -E '^varanus-(release|core|gaming|kernel)\\.repo'")
+  [ -z "$t" ] && ok "no plain varanus-release/core/gaming/kernel repo file" || bad "plain repo files: $(tr '\n' ' ' <<<"$t")"
   t=$(g "grep -l 'johnny_swingdice' /etc/zypp/repos.d/*.repo | xargs -r grep -L '^service=varanus'")
   [ -z "$t" ] && ok "no repo file outside the service points at our OBS project" || bad "outside the service: $(tr '\n' ' ' <<<"$t")"
   # Key import timer (design D6): our key gone from rpm, varanus-repos reinstalled with rpm.
   key=$(g "rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE}\n'" | grep -i "$OBS_KEY_ID")
   [ -n "$key" ] && ok "our OBS key in rpm after the install ($key)" || bad "our OBS key not in rpm after the install"
-  repo=$(g "zypper -n --no-refresh lr -E" | awk -F'|' '{gsub(/ /,"",$2); if ($2 ~ /^(mirror-varanus-core|varanus:core)$/) print $2}' | head -1)
+  repo=$(g "zypper -n --no-refresh lr -E" | awk -F'|' '{gsub(/ /,"",$2); if ($2 ~ /^(mirror-varanus-release|varanus:release)$/) print $2}' | head -1)
   rpmfile=$(find build-out/repos -maxdepth 1 -name 'varanus-repos-*.noarch.rpm' | sort | tail -1)
   if [ -z "$repo" ] || [ -z "$rpmfile" ]; then
-    bad "key timer: skipped (enabled core repo '$repo', RPM '$rpmfile')"
+    bad "key timer: skipped (enabled release repo '$repo', RPM '$rpmfile')"
   else
     if [ -n "$key" ]; then
       g "rpm -e $key" && ! g "rpm -q $key" >/dev/null 2>&1 && ok "rpm -e $key" || bad "rpm -e $key"

@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Fri Dec 25 15:48:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.0:
+  * The profile has one Varanus repo, varanus-release, at the
+    Release project, which holds only builds that passed the
+    release test (it had varanus-core, varanus-gaming and
+    varanus-kernel).
+  * The post script also removes the plain varanus-release repo
+    file, its .rpmsave copy and cache, once the varanus repo
+    service is in the target.
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

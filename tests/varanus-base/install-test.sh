@@ -43,8 +43,8 @@ plan=$(zypper -n rm -D varanus-repos 2>&1)
 check "removing varanus-repos takes varanus-base with it" grep -qw varanus-base <<<"$plan"
 # The rest of the test runs against Tumbleweed and the local RPMs only: the service's repos
 # would ask for our key (tests/repos/install-test.sh covers them) and offer OBS's builds.
-zypper -n -q mr -d varanus:core varanus:gaming varanus:kernel >/dev/null ||
-  { echo "FAIL: disable the varanus repos"; fail=1; }
+zypper -n -q mr -d varanus:release >/dev/null ||
+  { echo "FAIL: disable the varanus repo"; fail=1; }
 
 # Boot splash and menu (decisions.md "Branding packages").
 for p in plymouth plymouth-dracut plymouth-branding-varanus; do check "$p installed" installed "$p"; done

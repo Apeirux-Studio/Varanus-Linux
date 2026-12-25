@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.2.9
+Version:        0.3.0
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -149,7 +149,7 @@ bash -n %{buildroot}%{_libexecdir}/varanus-installer/grub-menu
 # it (docs/research/installer.md "A user's profile replaces our scripts").
 jq -e '.product.id == "Varanus" and .software.onlyRequired
        and ([.software.extraRepositories[].alias]
-            == ["varanus-core", "varanus-gaming", "varanus-kernel"])
+            == ["varanus-release"])
        and .scripts.post == [{"name": "varanus-post", "chroot": false,
          "url": "file://%{_libexecdir}/varanus-installer/varanus-post.sh"}]' \
   %{SOURCE2} >/dev/null

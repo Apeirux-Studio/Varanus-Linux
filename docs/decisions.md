@@ -857,6 +857,7 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
   0.5.8 doesn't build on 7.4 (`snd_card_free_on_error()` removed; fixed upstream in
   dlundqvist/xone 4ec0b748, no release yet), so 7.4 has no xone module until a release
   reaches Factory. Alternative: carry 4ec0b748 (applies to 0.5.8 with no fuzz).
+  Since 2026-12-25 such a failure also holds every release ("Release flow").
 - Which package requires the KMPs: see "KMP install" (2026-12-10).
 
 Reason: least packaging work, no vendor or repo-priority questions, and module versions that
@@ -1268,10 +1269,20 @@ Alternatives considered: releasing straight from the build projects behind a che
 (needs a candidate ISO, takes up to 2 h, and its screen checks are fragile on shared runners);
 running after every push (more runs and more waiting on OBS); switching users over in a
 later change.
-Unverified (2026-12-24), to check on OBS first: that a project can be both a release target and a
-release source (`:Testing`); that our home project's key signs `:Testing` and `:Release` (`varanus-repos` pins
-that key); what a release token may be scoped to. Verified 2026-12-24: free GitHub-hosted
-Linux runners expose `/dev/kvm` (the job must make it usable by the runner user with a udev rule).
+Verified 2026-12-24 (docs/research/release-flow.md "OBS probe"): a project can be both a
+release target and a release source (`:Testing`); a released copy has the same RPM bytes and
+stays as released after a new build; a token with no package releases over `/trigger/release`;
+`OBS:LimitReleaseSourceProject` refuses other sources. `:Testing` and `:Release` need a
+`<path>` (with builds disabled), or OBS marks them "no build type" and never publishes; with
+one, both are signed with our home project's key, the one `varanus-repos` pins. Free
+GitHub-hosted Linux runners expose `/dev/kvm` (the job must make it usable by the runner user
+with a udev rule).
+Changed 2026-12-25: a failed or unsettled build in `:Core`, `:Gaming` or `:Kernel` holds the
+whole release, so `:Release` is never a mix of new and held builds (user's choice). With
+"KMPs for kernel-cachyos" (failures on a newer kernel aren't patched) that means a KMP that
+fails on a new kernel series holds every package, the kernel included, until a fixed release
+reaches Factory. Alternatives considered: a failed package keeps its last released build
+(needs a rule that holds the kernel back with its KMPs); a list of packages that may fail.
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

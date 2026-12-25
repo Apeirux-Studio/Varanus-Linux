@@ -9,6 +9,9 @@
   </build>
   <repository name="x86_64_v3">
     <releasetarget project="home:johnny_swingdice:Varanus:RelProbe:Release" repository="x86_64_v3" trigger="manual"/>
+    <!-- A path gives the repo a build type (Factory's prjconf). With no path OBS marks the repo
+         "broken: no build type" and publishes nothing (seen 2026-12-24). Builds stay disabled. -->
+    <path project="openSUSE:Factory" repository="snapshot"/>
     <arch>x86_64</arch>
   </repository>
 </project>

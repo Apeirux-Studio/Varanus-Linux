@@ -17,6 +17,9 @@ paths:
   Those writes go to the public server, so the guard hook asks the user first. Never
   edit meta on the web UI or via `osc meta -e` without mirroring it back here.
 - Only ever write to `home:<user>:Varanus*` projects. Read-only access to `openSUSE:*`.
+- A project that only receives releases (`<build><disable/>`) still needs a `<path>` in its
+  repository (`openSUSE:Factory/snapshot`). Without one OBS marks it "broken: no build type"
+  and never publishes it (docs/research/release-flow.md "OBS probe").
 - Repository names describe the CPU target: `x86_64_v3` now; `x86_64_v4`, `znver4` later.
   Scope optimisation flags in prjconf with `%if "%_repository" == "x86_64_v3"` so new
   targets mean new repositories, not restructuring. i586 keeps baseline flags.

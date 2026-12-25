@@ -19,7 +19,7 @@ Verified by: not yet (tasks 4.3, 5.2, 6.2).
 A build SHALL reach `:Release` only after the release test passed on the same binaries. What
 `:Release` holds after a release SHALL be byte for byte the RPMs the test installed. When the
 test fails, `:Release` SHALL stay as it was.
-Verified by: not yet (tasks 1.2, 3.4, 6.1).
+Verified by: OBS copy and source limit: docs/research/release-flow.md "OBS probe", 2026-12-24. Workflow: not yet (tasks 3.4, 6.1).
 
 #### Scenario: Test passes
 - **WHEN** the release workflow tests a candidate and every check passes

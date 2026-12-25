@@ -6,7 +6,7 @@
 # (scmsync from cpu-check/ on main). Checks:
 #   1. `osc release` copies the build into Testing: same RPM bytes; is scmsync kept in the copy?
 #      Does Testing schedule a build or sync of its own?
-#   2. Frozen: a rebuild in the build project leaves Testing's RPM unchanged.
+#   2. Frozen: a new build in the build project (a source change) leaves Testing's RPM unchanged.
 #   3. Chained: a generic release token (no package; GitHub would hold it) releases Testing into
 #      Release over /trigger/release. Release then has the bytes of the first build.
 #   4. OBS:LimitReleaseSourceProject on Release refuses a release straight from the build project.
@@ -14,6 +14,7 @@
 #      the key varanus-repos pins. The RPMs keep their build signature (same bytes).
 # OBS writes: creates the three projects, a token (deleted at exit), a rebuild, releases.
 # Usage (repo root): tests/obs-probe/release/run.sh      PART=cleanup: delete the three projects.
+#   PART=signing: on kept projects, reapply the Testing and Release metas and run step 5 only.
 # Logs and RPMs: build-out/obs-probe-release/. Results: docs/research/release-flow.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -26,6 +27,7 @@ D=build-out/obs-probe-release
 DL=https://download.opensuse.org/repositories
 API=https://api.opensuse.org
 M=tests/obs-probe/release
+OLD=9bee060b09e79213ab4e664860195abfbcf818c2
 ok() { echo "  PASS $*"; }
 bad() { echo "  FAIL $*"; fails=$((fails + 1)); }
 fails=0
@@ -61,6 +63,7 @@ rpmsum() {
 # signer URL: key ID that signed a published repomd.xml (waits up to 30 min for publishing).
 signer() {
   local i
+  rm -f "$D/asc" "$D/xml"
   for i in $(seq 90); do
     if curl -sfL "$1/repodata/repomd.xml.asc" -o "$D/asc" && curl -sfL "$1/repodata/repomd.xml" -o "$D/xml"; then
       gpg --list-packets "$D/asc" 2>/dev/null | grep -o 'keyid [0-9A-F]*' | head -1 | cut -d' ' -f2
@@ -71,6 +74,7 @@ signer() {
 }
 repourl() { echo "$DL/${1//:/:\/}/$R"; }
 
+if [ "${PART:-}" != signing ]; then
 echo "== set up"
 sed '/<releasetarget/d' $M/src.meta.xml > "$D/src-bare.meta.xml"
 o meta prj -F "$D/src-bare.meta.xml" "$P" &&
@@ -95,17 +99,21 @@ rpms "$P:Testing" | tee "$D/testing1.list"
 t1=$(rpmsum "$P:Testing" testing1)
 [ -n "$t1" ] && [ "$t1" = "$src1" ] && ok "Testing's RPM is the build's RPM" || bad "Testing sha256 '$t1' vs build '$src1'"
 
-echo "== 2. frozen: rebuild in $P"
-o rebuild "$P" "$PKG" "$R" "$A"
+echo "== 2. frozen: new build in $P"
+# `osc rebuild` is no use here: build-compare finds the result identical, the job ends
+# "unchanged" and OBS keeps the old RPM (seen 2026-12-24). A source change makes a real new
+# build: scmsync to 9bee060, the first cpu-check commit, whose LICENSE differs from main's.
+sed "s|#main<|#$OLD<|" $M/pkg.meta.xml > "$D/pkg-old.meta.xml"
+o meta pkg -F "$D/pkg-old.meta.xml" "$P" "$PKG" || bad "scmsync to $OLD"
 for i in $(seq 180); do
   sleep 10
   now=$(rpms "$P"); [ -n "$now" ] && [ "$now" != "$(cat "$D/src1.list")" ] && break
-  [ $((i % 6)) = 1 ] && echo "  (waiting for the rebuild)"
+  [ $((i % 6)) = 1 ] && echo "  (waiting for the new build)"
 done
-succeeded "$P" || bad "rebuild in $P"
+succeeded "$P" || bad "new build in $P"
 rpms "$P" | tee "$D/src2.list"
-src2=$(rpmsum "$P" src2); echo "  rebuild sha256 $src2"
-[ "$src2" != "$src1" ] && ok "the rebuild made a new RPM" || bad "rebuild RPM is unchanged; frozen check proves nothing"
+src2=$(rpmsum "$P" src2); echo "  new build sha256 $src2"
+[ "$src2" != "$src1" ] && ok "the new build made a new RPM" || bad "new RPM is unchanged; frozen check proves nothing"
 sleep 60
 t2=$(rpmsum "$P:Testing" testing2)
 [ "$t2" = "$src1" ] && ok "Testing still has the first build after the rebuild" || bad "Testing changed: '$t2'"
@@ -141,6 +149,12 @@ if o meta attribute "$P:Release" -a OBS:LimitReleaseSourceProject -s "$P:Testing
   grep -qi 'error\|not listed' "$D/limit-testing.txt" && bad "release from Testing refused" || ok "release from Testing still allowed"
 else
   bad "could not set OBS:LimitReleaseSourceProject"
+fi
+
+fi
+if [ "${PART:-}" = signing ]; then
+  o meta prj -F $M/release.meta.xml "$P:Release" && o meta prj -F $M/testing.meta.xml "$P:Testing" || exit 1
+  rpmsum "$P:Release" release1 >/dev/null
 fi
 
 echo "== 5. signing"

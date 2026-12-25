@@ -3,23 +3,24 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-24, sixty-eighth session): order item 3, change `openspec/changes/add-release-flow/`
-> (proposal and specs done, `openspec validate --strict` valid; design.md and tasks.md to write).
-> 1. Read `build-out/obs-probe-release.out` (tests/obs-probe/release/run.sh, user OK, run in the
->    background); record steps 2 to 5 in docs/research/release-flow.md "OBS probe" (now
->    "Pending"). Then (user OK) `PART=cleanup tests/obs-probe/release/run.sh`, and check
->    `tools/tw osc token` for a leftover release token if the run died before its EXIT trap.
-> 2. Write design.md and tasks.md. The specs' "Verified by:" lines name task numbers tasks.md
->    must match: 1.2 OBS probe and signing, 2.1 to 2.4 CI VM test, 3.4 workflow run, 4.2
->    `varanus-repos` update, 4.3 install and post tests, 5.2 installer profile, 6.1 and 6.2
->    published run and ISO install.
-> 3. Later in item 3: the mirror-speed drop-in (item 6), `:Optimized`.
-> In progress: OBS probe. Step 1 passed: the RPM in `:RelProbe:Testing` is byte for byte the build,
-> and the copy has no scmsync (sources and `_scmsync.obsinfo` copied). Step 2's `osc rebuild` had not
-> started on OBS after about 5 min (build history bcnt 1). If it never ran, the frozen check needs
-> another way to make a new build, such as a source change. Still to run: steps 3 to 5 (chained release with a generic token,
-> `OBS:LimitReleaseSourceProject`, signing keys). The throwaway projects
-> `home:johnny_swingdice:Varanus:RelProbe{,:Testing,:Release}` are on OBS.
+> Next (2026-12-25, sixty-ninth session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done, `openspec validate --strict` valid; tasks 3/22: 1.1 to 1.3).
+> 1. Task 1.4 (user OK given 2026-12-25, not started): write `obs/testing.meta.xml` and
+>    `obs/release.meta.xml` (D1: build disabled, a path to `openSUSE:Factory/snapshot` for the
+>    build type) and the release targets in core/gaming/kernel,
+>    then apply with `osc meta prj` and set the `OBS:LimitReleaseSourceProject` attribute on
+>    `:Release` (= `:Testing`). Model: `tests/obs-probe/release/*.meta.xml`.
+> 2. Then 2.1 to 2.3 (`tests/release/ci-vm-test.sh` on the host), 3.1 to 3.3 (`tools/obs-release`,
+>    its test, `release.yml`).
+> 3. The first release (3.4) waits for a building xone (Factory still 0.5.8).
+> 4. Later in item 3: the mirror-speed drop-in (item 6), `:Optimized`.
+> Done 2026-12-25 (sixty-ninth session): OBS probe (docs/research/release-flow.md "OBS probe"), all
+> 5 steps pass. `osc rebuild` ends "unchanged" (build-compare), so step 2 now changes the source
+> (scmsync to 9bee060). Repos with no `<path>` are "broken: no build type" and never publish;
+> with a Factory path they publish only the released RPMs, signed with `:Core`'s key. `/public/`
+> API reads need no login. Probe projects deleted (user OK); no release token was left (EXIT
+> trap). design.md (D1 to D8) and tasks.md written. Task 1.3: decision "Release flow" changed
+> (user's choice): a failed or unsettled build holds every release. No VM is running.
 > Done 2026-12-24 (sixty-eighth session): decision "Release flow" (user's choices: frozen `:Testing`, a
 > package VM test on the GitHub runner, daily cron, users and installer move to `:Release` in the
 > same change). docs/research/release-flow.md: OBS source (a release token with no package releases

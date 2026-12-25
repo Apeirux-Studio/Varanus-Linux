@@ -53,5 +53,28 @@ build at the next `dup`, and stays at the newer build under `up`.
 
 ## OBS probe (2026-12-24)
 
-Pending: `tests/obs-probe/release/run.sh` (throwaway projects
-`home:johnny_swingdice:Varanus:RelProbe{,:Testing,:Release}`, package `varanus-cpu-check`).
+Run: `tests/obs-probe/release/run.sh` (repo root; OBS writes, user OK), then
+`PART=signing tests/obs-probe/release/run.sh` for step 5 alone. Throwaway projects
+`home:johnny_swingdice:Varanus:RelProbe{,:Testing,:Release}`, package `varanus-cpu-check`
+(scmsync `cpu-check/` on main), release targets as decided: build project to `:Testing` to
+`:Release`, all `trigger="manual"`. Output: `build-out/obs-probe-release.out`.
+
+| Step | Result |
+|------|--------|
+| 1. `osc release` build project to `:Testing` | PASS. `:Testing`'s RPM has the build's sha256 and file name (`-0.1.0-1.1`). The copy has no scmsync; its sources are copied with `_scmsync.obsinfo` |
+| `osc rebuild` with unchanged sources | The job ran (bcnt 2) and ended `code="unchanged"`: build-compare kept the first RPM. A rebuild alone makes no new binaries |
+| 2. Frozen: a new build in the build project (scmsync to 9bee060, whose LICENSE differs) | PASS. New RPM `-0.1.0-2.1`, other sha256; `:Testing` still has the first build's bytes |
+| 3. Generic release token (`osc token --create --operation release`, no package), `POST /trigger/release?project=:Testing&package=varanus-cpu-check` | PASS. `code="ok"`; `:Release` has the first build's sha256 and file name. The same call with no package also answers `ok` |
+| 4. `OBS:LimitReleaseSourceProject` = `:Testing` on `:Release` | PASS. A release from the build project into `:Release`: HTTP 403 "Source project is not listed in OBS:LimitReleaseSourceProject attribute"; `:Release` unchanged. A release from `:Testing` is still allowed |
+| Repos with no `<path>` (`<build><disable/>`, arch only) | Not published: `_result` code and state `broken`, "no build type". `repodata/` is 404 on download.opensuse.org and downloadcontent.opensuse.org |
+| 5. Signing, after adding `<path project="openSUSE:Factory" repository="snapshot"/>` to both (builds still disabled; `PART=signing`) | PASS. Both repos `published`, the package `disabled`. `:Testing`'s and `:Release`'s repomd.xml signed by `92F2ED99017F0948`, the same key as `:Core`'s. Each published repo lists only the released build (`-0.1.0-1.1` noarch and src), nothing from the path |
+| RPM signature after two releases | Key ID `92f2ed99017f0948`, the same key as `:Core`'s repomd (same bytes as the build) |
+| The token at exit | Deleted by the script's EXIT trap: `osc token` lists only the GitHub workflow token |
+
+Also seen (curl, 2026-12-24): `https://api.opensuse.org/public/build/<prj>/_result` and
+`.../public/build/<prj>/<repo>/<arch>/<pkg>` answer without login (package codes, repo state,
+binary file names); `/build/<prj>/_result` without `/public` answers 401. So a CI can check
+build state and compare binaries with no secret.
+
+Cleanup (`PART=cleanup`, user OK, 2026-12-25): the three projects deleted
+(`/public/build/...RelProbe/_result` answers 404); no release token left.

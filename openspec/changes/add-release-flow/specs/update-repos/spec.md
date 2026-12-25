@@ -38,7 +38,7 @@ Verified by: tests/repos/install-test.sh; tests/repos/service-move-test.sh, 2026
 The installed system SHALL trust Varanus's repos with the signing key the service package
 ships. A refresh SHALL NOT ask the user to trust a key, and SHALL NOT trust a key fetched
 from the network for these repos.
-Verified by: tests/repos/install-test.sh; tests/release/vm-release-check.sh, 2026-12-24; docs/research/release-package.md "Installed system checks". `:Release` signed by that key: not yet (task 1.2).
+Verified by: tests/repos/install-test.sh; tests/release/vm-release-check.sh, 2026-12-24; docs/research/release-package.md "Installed system checks". A release project signed by that key: docs/research/release-flow.md "OBS probe", 2026-12-24.
 
 #### Scenario: First refresh
 - **WHEN** `zypper -n refresh` runs on a freshly installed system

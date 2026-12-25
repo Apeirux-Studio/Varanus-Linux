@@ -1,0 +1,218 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+# The release workflow's only link to OBS (openspec/changes/add-release-flow design.md D3;
+# decisions.md "Release flow"). Reads go to the anonymous /public/ API; only `release` sends
+# the token, taken from $OBS_RELEASE_TOKEN and never printed.
+#   status             settled builds? which packages differ from :Testing and :Release
+#   release SRC PKG... POST /trigger/release for each package (into SRC's manual targets)
+#   same SRC... DST    every package of SRC has the same RPM file names in DST
+#   wait-published PRJ wait until PRJ's repository is published
+#   list PRJ           "<pkg> <rpm>" for each binary RPM of PRJ (a candidate's fingerprint)
+#   orphans            packages in :Testing or :Release that no build project has
+# Projects are short names (Core, Testing) under home:johnny_swingdice:Varanus, or full names.
+# Output lines (status): "unsettled <prj> <pkg|-> <code>", "testing <prj> <pkg>", "release <prj> <pkg>".
+# Exit: 0 ok (status: settled; same: same), 1 error, 2 not the same, 3 not settled.
+# Usage: tools/obs-release [--api URL] [--timeout S] <command> [args]
+import argparse
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+PREFIX = "home:johnny_swingdice:Varanus"
+BUILD = ["Core", "Gaming", "Kernel"]
+REPO, ARCH = "x86_64_v3", "x86_64"
+SETTLED = {"succeeded", "disabled", "excluded"}
+NO_BINARIES = {"disabled", "excluded"}
+API = "https://api.opensuse.org"
+
+
+def die(msg):
+    print(f"obs-release: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def full(prj):
+    return prj if prj.startswith("home:") else f"{PREFIX}:{prj}"
+
+
+def short(prj):
+    return prj[len(PREFIX) + 1:] if prj.startswith(PREFIX + ":") else prj
+
+
+def http(url, data=None, headers=None, tries=4):
+    """GET (or POST with data) url; the body. Retries network errors and 5xx answers."""
+    for n in range(tries):
+        req = urllib.request.Request(url, data=data, headers=headers or {},
+                                     method="POST" if data is not None else "GET")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")
+            if e.code < 500 or n == tries - 1:
+                # Only the URL and OBS's answer: the request headers (the token) are never shown.
+                summary = ET.fromstring(body).findtext("summary") if body.lstrip().startswith("<") else body[:200]
+                die(f"{req.get_method()} {url}: HTTP {e.code}: {summary}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if n == tries - 1:
+                die(f"{req.get_method()} {url}: {getattr(e, 'reason', e)}")
+        time.sleep(5 * (n + 1))
+
+
+def public(path):
+    return ET.fromstring(http(f"{API}/public/{path}"))
+
+
+def q(name):
+    return urllib.parse.quote(name, safe=":")
+
+
+def results(prj):
+    """(repository code, dirty, {package: code}) of prj's x86_64_v3 repository."""
+    for r in public(f"build/{q(full(prj))}/_result").iter("result"):
+        if r.get("repository") == REPO and r.get("arch") == ARCH:
+            return (r.get("state") or r.get("code"), r.get("dirty") == "true",
+                    {s.get("package"): s.get("code") for s in r.iter("status")})
+    die(f"{full(prj)} has no {REPO}/{ARCH} repository")
+
+
+def packages(prj):
+    """Package names of prj's sources (released packages appear here in :Testing, :Release)."""
+    return [e.get("name") for e in public(f"source/{q(full(prj))}").iter("entry")]
+
+
+def rpms(prj, pkg):
+    """The package's binary RPM file names, sorted (no .src.rpm, logs, _buildenv, _statistics)."""
+    names = (b.get("filename") for b in public(f"build/{q(full(prj))}/{REPO}/{ARCH}/{q(pkg)}").iter("binary"))
+    return sorted(n for n in names if n.endswith(".rpm") and not n.endswith(".src.rpm"))
+
+
+def build_packages():
+    """{package: (project, code)} of the build projects, and the unsettled findings."""
+    pkgs, unsettled = {}, []
+    for prj in BUILD:
+        state, dirty, codes = results(prj)
+        if state != "published" or dirty:
+            unsettled.append((prj, "-", f"{state}{' dirty' if dirty else ''}"))
+        for pkg, code in codes.items():
+            if ":" in pkg:
+                die(f"{prj}/{pkg}: multibuild flavors are not handled")
+            if pkg in pkgs:
+                die(f"{pkg} is in {pkgs[pkg][0]} and {prj}: package names must be unique (design D1)")
+            pkgs[pkg] = (prj, code)
+            if code not in SETTLED:
+                unsettled.append((prj, pkg, code))
+    return pkgs, unsettled
+
+
+def cmd_status(_args):
+    pkgs, unsettled = build_packages()
+    for u in unsettled:
+        print("unsettled", *u)
+    if unsettled:
+        return 3
+    have = {t: set(packages(t)) for t in ("Testing", "Release")}
+    for pkg, (prj, code) in sorted(pkgs.items(), key=lambda kv: (kv[1][0], kv[0])):
+        if code in NO_BINARIES:
+            continue
+        mine = rpms(prj, pkg)
+        for t in ("Testing", "Release"):
+            if pkg not in have[t] or rpms(t, pkg) != mine:
+                print(t.lower(), prj, pkg)
+    return 0
+
+
+def cmd_release(args):
+    token = os.environ.get("OBS_RELEASE_TOKEN", "")
+    if not token:
+        die("OBS_RELEASE_TOKEN is not set")
+    for pkg in args.pkg:
+        url = f"{API}/trigger/release?project={q(full(args.src))}&package={q(pkg)}"
+        body = http(url, data=b"", headers={"Authorization": f"Token {token}"}, tries=1)
+        code = ET.fromstring(body).get("code")
+        if code != "ok":
+            die(f"release {short(full(args.src))}/{pkg}: OBS answered {code}")
+        print("released", short(full(args.src)), pkg)
+    return 0
+
+
+def with_binaries(prj):
+    """prj's packages that can have binaries: a build project's not disabled or excluded."""
+    if short(full(prj)) not in BUILD:
+        return sorted(packages(prj))
+    return sorted(p for p, c in results(prj)[2].items() if c not in NO_BINARIES)
+
+
+def cmd_list(args):
+    for pkg in with_binaries(args.prj):
+        for f in rpms(args.prj, pkg):
+            print(pkg, f)
+    return 0
+
+
+def cmd_same(args):
+    dst = set(packages(args.dst))
+    differs = 0
+    for src in args.src:
+        for pkg in with_binaries(src):
+            mine = rpms(src, pkg)
+            if pkg not in dst or rpms(args.dst, pkg) != mine:
+                print("differs", short(full(src)), pkg)
+                differs += 1
+    return 2 if differs else 0
+
+
+def cmd_wait_published(args):
+    end = time.time() + args.timeout
+    while True:
+        state, dirty, _ = results(args.prj)
+        if state == "published" and not dirty:
+            print("published", short(full(args.prj)))
+            return 0
+        if time.time() > end:
+            print("unsettled", short(full(args.prj)), "-", state + (" dirty" if dirty else ""))
+            return 3
+        time.sleep(30)
+
+
+def cmd_orphans(_args):
+    built = set()
+    for prj in BUILD:
+        built |= set(results(prj)[2])
+    for t in ("Testing", "Release"):
+        for pkg in packages(t):
+            if pkg not in built:
+                print("orphan", t, pkg)
+    return 0
+
+
+def main():
+    global API
+    ap = argparse.ArgumentParser(description="The release workflow's OBS calls (add-release-flow D3).")
+    ap.add_argument("--api", default=os.environ.get("OBS_API", API), help="OBS API base URL")
+    ap.add_argument("--timeout", type=int, default=3600, help="wait-published: seconds (default 3600)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    p = sub.add_parser("release")
+    p.add_argument("src")
+    p.add_argument("pkg", nargs="+")
+    p = sub.add_parser("same")
+    p.add_argument("src", nargs="+")
+    p.add_argument("dst")
+    p = sub.add_parser("wait-published")
+    p.add_argument("prj")
+    p = sub.add_parser("list")
+    p.add_argument("prj")
+    sub.add_parser("orphans")
+    args = ap.parse_args()
+    API = args.api.rstrip("/")
+    return {"status": cmd_status, "release": cmd_release, "same": cmd_same,
+            "wait-published": cmd_wait_published, "list": cmd_list, "orphans": cmd_orphans}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

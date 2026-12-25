@@ -3,17 +3,34 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, sixty-ninth session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done, `openspec validate --strict` valid; tasks 3/22: 1.1 to 1.3).
-> 1. Task 1.4 (user OK given 2026-12-25, not started): write `obs/testing.meta.xml` and
->    `obs/release.meta.xml` (D1: build disabled, a path to `openSUSE:Factory/snapshot` for the
->    build type) and the release targets in core/gaming/kernel,
->    then apply with `osc meta prj` and set the `OBS:LimitReleaseSourceProject` attribute on
->    `:Release` (= `:Testing`). Model: `tests/obs-probe/release/*.meta.xml`.
-> 2. Then 2.1 to 2.3 (`tests/release/ci-vm-test.sh` on the host), 3.1 to 3.3 (`tools/obs-release`,
->    its test, `release.yml`).
-> 3. The first release (3.4) waits for a building xone (Factory still 0.5.8).
+> Next (2026-12-25, seventieth session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 7/22: 1.1 to 1.4, 3.1 to 3.3).
+> 1. Finish 2.1 and 2.2 (`tests/release/ci-vm-test.sh`, run on the host:
+>    `SERVE=build-out/vm/varanus-mirror tests/release/ci-vm-test.sh > build-out/vm/ci-release.out 2>&1`,
+>    about 35 min). Run 3 had 5 FAIL (tasks.md 2.1 says which); fix them, rerun to 0 fail.
+> 2. Then 2.3, the update half: a second VM from `BASE_REPO` (the mirror until `:Release` has
+>    packages), then the candidate and `zypper -n dup`. For the forced failure, a test-only
+>    `FORCE_MISSING=<pkg>` (a zypper lock in the guest) keeps the repos signed. First check
+>    which package requires the KMPs (`rpm -q --whatrequires`).
+> 3. 2.4 and 3.4 need the user's OK (push of `.github/workflows/`, needs the `workflow` scope;
+>    secret `OBS_RELEASE_TOKEN`). The first release (3.4) waits for a building xone (Factory
+>    still 0.5.8).
 > 4. Later in item 3: the mirror-speed drop-in (item 6), `:Optimized`.
+> In progress: 2.1/2.2. Run 3: install (1721 packages, 1299 s), key-pinned ref, provenance
+> (28 RPMs, all candidate files) and sha256 pass. FAIL: the `pattern:` installed-checks
+> (probably the test's `rpm -q --whatprovides` quoting); default target stays
+> `multi-user.target`, so no SDDM greeter; default boot is `kernel-default` 7.3.10 (newer after
+> the `dup`) instead of kernel-cachyos 7.3.8. For the last two, check what Agama and the post
+> script do, and do the same in the test. No VM is running.
+> Done 2026-12-25 (seventieth session): 1.4 (user OK): `:Testing` and `:Release` created
+> (`obs/testing.meta.xml`, `obs/release.meta.xml`), release targets on `:Core`, `:Gaming`,
+> `:Kernel`, `OBS:LimitReleaseSourceProject` on `:Release`; live metas equal the files, both
+> repos `published`, no rebuild. 3.1 `tools/obs-release` (+ `list`), 3.2
+> `tests/release/obs-release-test.sh` with stub `obs-stub.py` (19 pass), 3.3
+> `.github/workflows/release.yml` (actionlint clean, not pushed or run). design.md D3/D5 now
+> include `list`, the promote checks and the `bootstrap` guard. `/public/source/<prj>` lists
+> `:Testing`/`:Release` packages, `_result` doesn't (release-flow.md). The /osc skill has the
+> attribute command.
 > Done 2026-12-25 (sixty-ninth session): OBS probe (docs/research/release-flow.md "OBS probe"), all
 > 5 steps pass. `osc rebuild` ends "unchanged" (build-compare), so step 2 now changes the source
 > (scmsync to 9bee060). Repos with no `<path>` are "broken: no build type" and never publish;

@@ -93,8 +93,13 @@ A Python 3 stdlib tool, the only code that talks to OBS in the workflow:
   copy keeps its names (probe step 1). The tool prints which packages differ.
 - `release SRC [PKG...]`: one `POST /trigger/release?project=SRC&package=PKG` per package.
   The token comes from the environment.
+- Package lists: `_result` for the build projects. `:Testing` and `:Release` build nothing,
+  so `_result` lists none of their packages; `/public/source/<prj>` does, since a release
+  copies the sources (curl, 2026-12-25).
 - `same A B`: true when every package of A has the same RPM file names in B.
 - `wait-published PRJ`: wait for the repo state `published`.
+- `list PRJ`: each binary RPM's package and file name, the candidate's fingerprint for
+  `promote`.
 - `orphans`: packages in `:Testing` or `:Release` that no build project has. The token can't
   delete, so the run lists them in its summary and a person removes them (`osc rdelete`, user
   OK).
@@ -136,9 +141,15 @@ runs never touch `:Testing` at once. Jobs:
    (a mixed candidate). Then `wait-published :Testing`.
 2. `test` (needs `candidate`, `timeout-minutes: 180`): the udev rule for `/dev/kvm`, QEMU and
    socat from Ubuntu, `ci-vm-test.sh`. Artifacts are uploaded always.
-3. `promote` (needs `test`): `same Testing` against what `candidate` released (no change since
-   the test), then `release :Testing` for each package that differs from `:Release`, then
-   `same Testing Release`. The summary lists the released NEVRAs and `orphans`.
+3. `promote` (needs `test`): `list Testing` equals the `candidate` job's (no change since
+   the test), and every RPM of ours the test installed is a `:Testing` file (so a stale
+   mirror can't pass an older build). Then `release :Testing` for each package that differs
+   from `:Release`, then `same Testing Release`. The summary lists the released NEVRAs and
+   `orphans`.
+An empty `:Release` releases nothing unless the run is by hand with `bootstrap`: until then
+the test has no update half. After the release calls, `candidate` waits until `:Testing`
+has every binary before `wait-published` (a precaution: whether OBS copies them before the
+call returns is unverified).
 Third-party actions are pinned to SHAs. The token is used only in `candidate` and `promote`.
 Alternative: one job (simpler, but a test failure would hold the token's step logs together
 with the VM's).

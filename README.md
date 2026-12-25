@@ -16,7 +16,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 
 | Path | Contents |
 |---|---|
-| `obs/` | OBS project meta + prjconf, applied with `osc meta` |
+| `obs/` | OBS project meta + prjconf, applied with `osc meta`; `testing.meta.xml` and `release.meta.xml` build nothing and receive the release flow's copies |
 | `kernel-cachyos/` | Kernel spec, config, CachyOS patch handling |
 | `xpadneo/` | `xpadneo-kmp-cachyos`, KMP-only copy of Factory's xpadneo (`:Kernel`) |
 | `xone/` | `xone-kmp-cachyos`, KMP-only copy of Factory's xone, signed (`:Kernel`) |
@@ -45,12 +45,12 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `patterns/` | `patterns-varanus`: software patterns, the optional apps in the installer's software step (removed after the install); Tumbleweed users may keep them (`:Core`) |
 | `branding/` | `varanus-branding`: GRUB theme, Plymouth splash, logos and wallpapers; `art/` holds the art layers and `render` (docs/branding/README.md) |
 | `images/` | Installer ISO: `_link` to Factory's `agama-installer` plus our kiwi file, pushed with `tools/push-images` |
-| `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
+| `.github/workflows/` | Scheduled upstream checks, ISO boot tests; `release.yml` tests the builds and releases them to `:Testing`, then `:Release` |
 | `docs/` | Design notes and decisions |
 | `docs/user/` | Guides for Varanus users (Secure Boot key enrollment; codecs and the NVIDIA driver) |
 | `openspec/` | OpenSpec: `specs/` = shipped, verified behavior; `changes/` = behavior changes in progress and archived |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `release-sync`, `recommends-drift`, `vendor-keys-check`, `push-images`, `push-check` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump`, `kmp-sync`, `release-sync`, `recommends-drift`, `vendor-keys-check`, `push-images`, `push-check`, `obs-release` (the release workflow's OBS calls) |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

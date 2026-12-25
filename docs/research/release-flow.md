@@ -78,3 +78,14 @@ build state and compare binaries with no secret.
 
 Cleanup (`PART=cleanup`, user OK, 2026-12-25): the three projects deleted
 (`/public/build/...RelProbe/_result` answers 404); no release token left.
+
+## Package lists of the release targets (2026-12-25)
+Seen with curl against the empty `:Testing` (created that day) and against `:Core`. A project
+with `<build><disable/>` answers `/public/build/<prj>/_result` with its repository state only:
+no `<status>` per package, so `_result` can't list released packages there. The anonymous
+`/public/source/<prj>` lists a project's packages (200, no login), and a release copies the
+sources (probe step 1), so `tools/obs-release` reads `:Testing` and `:Release` packages from
+there. Inferred for a target that holds packages; the probe's `osc results` of `:Testing`
+(build-out/obs-probe-release/testing-results.txt) was empty too, while `osc ls` listed the package.
+Repro: `curl -s https://api.opensuse.org/public/build/home:johnny_swingdice:Varanus:Testing/_result`
+and `.../public/source/home:johnny_swingdice:Varanus:Testing`.

@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: MIT
+# The release flow (decisions.md "Release flow"; openspec/changes/add-release-flow design.md D5):
+# installed systems and the installer take Varanus packages only from :Release, which holds
+# only RPMs the release test installed. Daily, after the pushing workflows (kernel-bump 05:17,
+# kmp-sync 05:47, release-sync 06:17 UTC) and the OBS builds they start:
+#   candidate  all builds of :Core, :Gaming and :Kernel settled? Release what differs from
+#              :Testing into :Testing (frozen), wait until it is published.
+#   test       tests/release/ci-vm-test.sh installs the candidate in a VM and boots it.
+#   promote    :Testing unchanged since the test, so release what differs into :Release.
+# A failed or unsettled build, a mixed candidate or a failed test releases nothing (the run
+# says why). Idempotent: with nothing new it releases nothing. All OBS calls go through
+# tools/obs-release; the token (secret OBS_RELEASE_TOKEN, `osc token --create --operation
+# release`, no package) is used only in candidate and promote, and the tool never prints it.
+
+name: Release
+
+on:
+  schedule:
+    - cron: "37 11 * * *"
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "First release: :Release is empty, so the test has no update half"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      test: ${{ steps.candidate.outputs.test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release the settled builds that differ into :Testing
+        id: candidate
+        env:
+          OBS_RELEASE_TOKEN: ${{ secrets.OBS_RELEASE_TOKEN }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
+        run: |
+          note() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          stop() { note "$1"; echo "::notice::$1"; echo "test=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          mkdir -p out
+          set +e; tools/obs-release status > out/status.txt; rc=$?; set -e
+          cat out/status.txt
+          if [ "$rc" = 3 ]; then
+            note '```'; cat out/status.txt >> "$GITHUB_STEP_SUMMARY"; note '```'
+            stop "Nothing released: a build is not settled (above)."
+          fi
+          [ "$rc" = 0 ]
+          grep -q '^release ' out/status.txt || stop "Nothing new: :Release has every build."
+          if [ -z "$(tools/obs-release list Release)" ] && [ "$BOOTSTRAP" != true ]; then
+            stop ":Release is empty. The first release runs by hand with bootstrap."
+          fi
+          awk '$1 == "testing" {print $2, $3}' out/status.txt | while read -r prj pkg; do
+            tools/obs-release release "$prj" "$pkg"
+          done
+          # Wait until :Testing has every binary (whether OBS copies before the call returns is unverified).
+          for _ in $(seq 60); do
+            tools/obs-release same Core Gaming Kernel Testing > out/same.txt && break
+            sleep 30
+          done
+          if [ -s out/same.txt ]; then
+            set +e; tools/obs-release status > out/status2.txt; rc=$?; set -e
+            [ "$rc" = 3 ] && stop "Nothing tested: a build changed while :Testing was filled ($(tr '\n' ' ' < out/status2.txt))."
+            stop "Nothing tested: a mixed candidate, :Testing differs in $(tr '\n' ' ' < out/same.txt)."
+          fi
+          sleep 60   # let OBS's publisher see the copies before waiting for it
+          tools/obs-release wait-published Testing
+          tools/obs-release list Testing > out/candidate.txt
+          note "Candidate: $(wc -l < out/candidate.txt) RPMs in :Testing."
+          echo "test=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: candidate
+          path: out/
+          if-no-files-found: ignore
+
+  test:
+    needs: candidate
+    if: needs.candidate.outputs.test == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: KVM, QEMU and the Tumbleweed VM inputs
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils socat xorriso
+          mkdir -p build-out/vm/ovmf
+          # The same firmware as the host tests: Tumbleweed's qemu-ovmf-x86_64.
+          docker run --rm -v "$PWD/build-out/vm/ovmf:/out" opensuse/tumbleweed sh -c \
+            'zypper -n -q in --no-recommends qemu-ovmf-x86_64 && cp /usr/share/qemu/ovmf-x86_64-4m-code.bin /usr/share/qemu/ovmf-x86_64-4m-vars.bin /usr/share/qemu/ovmf-x86_64-ms-4m-code.bin /usr/share/qemu/ovmf-x86_64-ms-4m-vars.bin /out/'
+          curl -fsSL -o build-out/vm/tw-cloud.qcow2 \
+            https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2
+
+      - name: Release test (Secure Boot on)
+        run: tests/release/ci-vm-test.sh 2>&1 | tee build-out/vm/ci-release.out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-test
+          path: |
+            build-out/vm/ci-release.out
+            build-out/vm/ci-release/
+            !build-out/vm/ci-release/disk.qcow2
+            !build-out/vm/ci-release/vars.bin
+            !build-out/vm/ci-release/key
+            !build-out/vm/ci-release/key.pub
+            !build-out/vm/ci-release/seed*
+          if-no-files-found: ignore
+
+  promote:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate
+          path: candidate
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-test
+          path: release-test
+
+      - name: Release the tested :Testing into :Release
+        env:
+          OBS_RELEASE_TOKEN: ${{ secrets.OBS_RELEASE_TOKEN }}
+        run: |
+          note() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          tools/obs-release list Testing > now.txt
+          if ! cmp -s candidate/candidate.txt now.txt; then
+            echo "::error:::Testing changed since the candidate job; nothing released."
+            diff candidate/candidate.txt now.txt || true
+            exit 1
+          fi
+          # Every RPM the test installed is a file of :Testing (not an older mirror copy).
+          missing=$(awk 'NR == FNR {have[$2]; next} !($1 in have)' now.txt release-test/ci-release/ours.txt)
+          if [ -n "$missing" ]; then
+            echo "::error::The test installed RPMs that :Testing doesn't have: $missing"
+            exit 1
+          fi
+          set +e; tools/obs-release same Testing Release > diff.txt; rc=$?; set -e
+          [ "$rc" = 0 ] && { note "Nothing to release: :Release already has :Testing."; exit 0; }
+          [ "$rc" = 2 ]
+          awk '{print $3}' diff.txt | xargs tools/obs-release release Testing
+          for _ in $(seq 60); do tools/obs-release same Testing Release > left.txt && break; sleep 30; done
+          [ ! -s left.txt ] || { echo "::error:::Release still differs: $(tr '\n' ' ' < left.txt)"; exit 1; }
+          sleep 60
+          tools/obs-release wait-published Release
+          note "Released into :Release:"
+          note '```'
+          awk 'NR == FNR {pkg[$3]; next} $1 in pkg {sub(/\.rpm$/, "", $2); print $2}' diff.txt now.txt >> "$GITHUB_STEP_SUMMARY"
+          note '```'
+          tools/obs-release orphans > orphans.txt
+          if [ -s orphans.txt ]; then
+            note "Orphans (no build project has them; remove by hand with \`osc rdelete\`):"
+            sed 's/^/- /' orphans.txt >> "$GITHUB_STEP_SUMMARY"
+          fi

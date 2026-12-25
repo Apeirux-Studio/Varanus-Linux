@@ -3,25 +3,30 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, seventieth session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 7/22: 1.1 to 1.4, 3.1 to 3.3).
-> 1. Finish 2.1 and 2.2 (`tests/release/ci-vm-test.sh`, run on the host:
->    `SERVE=build-out/vm/varanus-mirror tests/release/ci-vm-test.sh > build-out/vm/ci-release.out 2>&1`,
->    about 35 min). Run 3 had 5 FAIL (tasks.md 2.1 says which); fix them, rerun to 0 fail.
-> 2. Then 2.3, the update half: a second VM from `BASE_REPO` (the mirror until `:Release` has
->    packages), then the candidate and `zypper -n dup`. For the forced failure, a test-only
->    `FORCE_MISSING=<pkg>` (a zypper lock in the guest) keeps the repos signed. First check
->    which package requires the KMPs (`rpm -q --whatrequires`).
-> 3. 2.4 and 3.4 need the user's OK (push of `.github/workflows/`, needs the `workflow` scope;
->    secret `OBS_RELEASE_TOKEN`). The first release (3.4) waits for a building xone (Factory
->    still 0.5.8).
-> 4. Later in item 3: the mirror-speed drop-in (item 6), `:Optimized`.
-> In progress: 2.1/2.2. Run 3: install (1721 packages, 1299 s), key-pinned ref, provenance
-> (28 RPMs, all candidate files) and sha256 pass. FAIL: the `pattern:` installed-checks
-> (probably the test's `rpm -q --whatprovides` quoting); default target stays
-> `multi-user.target`, so no SDDM greeter; default boot is `kernel-default` 7.3.10 (newer after
-> the `dup`) instead of kernel-cachyos 7.3.8. For the last two, check what Agama and the post
-> script do, and do the same in the test. No VM is running.
+> Next (2026-12-25, seventy-first session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 10/22: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3).
+> 1. 2.4 (user's choice pending): run `Release` by hand with `test_only` (no secret, no OBS
+>    write; candidate = the build projects). Live `:Kernel` has kernel-cachyos 7.4.0 but
+>    `xone-kmp-cachyos` for 7.3.10 (xone build fails), so the run likely FAILs at install on
+>    xone. The user chooses: run now (download speed, dup time) or wait until xone builds.
+>    Record time, both hosts' speed, login time in release-flow.md; answer design.md's last
+>    two Open Questions.
+> 2. 3.4 (user OK, secret `OBS_RELEASE_TOKEN`): first release with `bootstrap`, after xone
+>    builds (Factory xone still 0.5.8; 0.6.0 has the 7.4 fix).
+> 3. Then 4.x (`varanus-repos` 0.2.0, one repo), 5.x, 6.x. Later in item 3: mirror-speed
+>    drop-in (item 6), `:Optimized`.
+> Repo moved (2026-12-25): GitHub `Apeirux-Studio/Varanus-Linux` (user transferred it from
+> `Nwyfre`). All references, OBS project and package metas (scmsync) updated and applied (user
+> OK); 15 packages got a `.changes` entry for `URL:`. `images/agama-installer.kiwi` changed
+> too: it reaches OBS only with the next `tools/push-images`. Check that the first OBS builds
+> after the move fetched from the new URL. No VM is running.
+> Done 2026-12-25 (seventy-first session): 2.1 to 2.3. `tests/release/ci-vm-test.sh` run 6:
+> 0 fail (54 PASS, 35.5 min), install half (Secure Boot, MOK, kernel-cachyos, KMPs, SDDM
+> theme, Plasma) and update half (second VM, `dup` to the candidate). The test now does what
+> the installer does where the cloud image differs (release-flow.md "Release test on the
+> host"). `FORCE_MISSING=xone-kmp-cachyos` FAILs naming it. Workflow: `test_only`,
+> `candidate`, `base` dispatch inputs; download-speed step; summary; the install VM's disk is
+> removed before the update VM (runner disk).
 > Done 2026-12-25 (seventieth session): 1.4 (user OK): `:Testing` and `:Release` created
 > (`obs/testing.meta.xml`, `obs/release.meta.xml`), release targets on `:Core`, `:Gaming`,
 > `:Kernel`, `OBS:LimitReleaseSourceProject` on `:Release`; live metas equal the files, both
@@ -708,7 +713,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    without `TW_MIRROR`.
 
 ## Phase 0: Setup
-- [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
+- [x] Local repo + layout; GitHub repo `Apeirux-Studio/Varanus-Linux` (moved from `Nwyfre/Varanus-Linux` on 2026-12-25; origin uses HTTPS + repo-local `gh` credential helper)
 - [x] License: MIT + SPDX exceptions + TRADEMARKS.md
 - [x] `/handoff` project skill
 - [x] First commit + push

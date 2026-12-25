@@ -46,6 +46,12 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` runs each step with -eo pipefail; GitHub's default (bash -e) lets
+# `ci-vm-test.sh | tee` pass when the test fails (run 51847176667).
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: release
   cancel-in-progress: false
@@ -134,8 +140,9 @@ jobs:
           img=tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2
           for host in download.opensuse.org downloadcontent.opensuse.org; do
             out=/dev/null; [ "$host" = download.opensuse.org ] && out=build-out/vm/tw-cloud.qcow2
+            # Only download.opensuse.org's copy is needed; the other host is a measurement.
             curl -fsSL --max-time 300 -o "$out" -w "$host: %{size_download} bytes in %{time_total} s, %{speed_download} B/s\n" \
-              "https://$host/$img" | tee -a build-out/vm/download-speed.txt
+              "https://$host/$img" | tee -a build-out/vm/download-speed.txt || [ "$host" != download.opensuse.org ]
           done
 
       - name: Release test (Secure Boot on)
@@ -157,8 +164,8 @@ jobs:
         run: |
           {
             echo '```'
-            cat build-out/vm/download-speed.txt 2>/dev/null
-            grep -E 'zypper (dup|install) \(|optional KMP|plasmashell runs|^run time|^fails|^  failed:' build-out/vm/ci-release.out 2>/dev/null
+            cat build-out/vm/download-speed.txt 2>/dev/null || true
+            grep -E 'zypper (dup|install)|FAIL|optional KMP|plasmashell runs|^run time|^fails|^  failed:' build-out/vm/ci-release.out 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -201,6 +208,9 @@ jobs:
           OBS_RELEASE_TOKEN: ${{ secrets.OBS_RELEASE_TOKEN }}
         run: |
           note() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          # The test's own verdict too, not only the job's (a hidden exit status passed one before).
+          grep -q '^fails: 0 ' release-test/ci-release.out ||
+            { echo "::error::The release test did not pass: $(grep '^fails:' release-test/ci-release.out || echo 'no result')"; exit 1; }
           tools/obs-release list Testing > now.txt
           if ! cmp -s candidate/candidate.txt now.txt; then
             echo "::error:::Testing changed since the candidate job; nothing released."

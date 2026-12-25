@@ -203,6 +203,25 @@ Nothing new (run 51844963026, `gh workflow run release.yml --ref main`, 20:40 UT
 success with `::warning::Left out: Kernel/xone (failed)` and `::notice::Nothing new: :Release has
 every build.`; test and promote skipped; nothing released.
 
+Unsettled builds (run 51846512443, dispatched about 1 min after the push of 74b48f1, which
+changed `varanus-repos` and `varanus-installer`): candidate success, its `status` lists
+`unsettled Core - published dirty`, `unsettled Core klassy blocked`, `unsettled Core
+plasma-panel-colorizer blocked`, `unsettled Gaming - published dirty`, `unsettled Gaming Bottles
+blocked`, `left Kernel xone failed`, then `::notice::Nothing released: a build is not settled
+(above).`; test and promote skipped. OBS also queued packages we didn't change (`klassy`,
+`plasma-panel-colorizer`, `Bottles`); why (our change or a Factory one) is not checked.
+
+Forced test failure (run 51847176667, `-f force_missing=varanus-base`, 20:59 to 21:05 UTC):
+candidate released `varanus-installer` 0.3.0 and `varanus-repos` 0.2.0 into `:Testing`; the
+test VM's `zypper install` FAILed (varanus-base locked), `fails: 1`. But the `test` job passed
+and `promote` ran: GitHub's default shell is `bash -e` with no pipefail, so
+`ci-vm-test.sh | tee` returned `tee`'s 0. Promote then failed by chance (exit 2: `awk` found no
+`ours.txt`, which the test writes only after the install). `:Release` unchanged (`list Release`
+before and after equal, 46 RPMs). A failure after the install would have released an untested
+candidate. Fix: `defaults: run: shell: bash` (`-eo pipefail`), promote also requires
+`fails: 0` in the test's `ci-release.out`, and the install FAIL line now names the package
+(`providing varanus-base…`, `remove lock … varanus-base…`). Rerun pending.
+
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
 `W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`

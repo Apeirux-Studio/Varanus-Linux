@@ -145,7 +145,7 @@ runs never touch `:Testing` at once. Jobs:
    (a mixed candidate). Then `wait-published :Testing`.
 2. `test` (needs `candidate`, `timeout-minutes: 180`): the udev rule for `/dev/kvm`, QEMU and
    socat from Ubuntu, `ci-vm-test.sh`. Artifacts are uploaded always.
-3. `promote` (needs `test`): `list Testing` equals the `candidate` job's (no change since
+3. `promote` (needs `test`): the test's `ci-release.out` says `fails: 0`, `list Testing` equals the `candidate` job's (no change since
    the test), and every RPM of ours the test installed is a `:Testing` file (so a stale
    mirror can't pass an older build). Then `release :Testing` for each package that differs
    from `:Release`, then `same Testing Release`. The summary lists the released NEVRAs and
@@ -154,7 +154,8 @@ An empty `:Release` releases nothing unless the run is by hand with `bootstrap`:
 the test has no update half. After the release calls, `candidate` waits until `:Testing`
 has every binary before `wait-published` (a precaution: whether OBS copies them before the
 call returns is unverified).
-Third-party actions are pinned to SHAs. The token is used only in `candidate` and `promote`.
+Every step runs with `shell: bash` (`-eo pipefail`), so `ci-vm-test.sh | tee` fails with
+the test (run 51847176667). Third-party actions are pinned to SHAs. The token is used only in `candidate` and `promote`.
 Alternative: one job (simpler, but a test failure would hold the token's step logs together
 with the VM's).
 

@@ -10,6 +10,8 @@ paths:
   before assuming a push will work.
 - Pin third-party actions to a full commit SHA with a version comment
   (`uses: actions/checkout@<sha> # v4.2.2`).
+- Set `defaults: run: shell: bash` (runs steps with `-eo pipefail`). GitHub's default
+  `bash -e` has no pipefail: `test.sh | tee log` passes when the test fails.
 - Top-level `permissions:` minimal (`contents: read`); widen per job only as needed.
 - Secrets (OBS token etc.) come from repository secrets, never inline, never echoed.
 - Scheduled jobs must be idempotent: re-running with no upstream change does nothing.

@@ -195,7 +195,7 @@ g "rpm -q openSUSE-release" >/dev/null 2>&1 && bad "openSUSE-release still insta
 drop=(); g "rpm -q kernel-default-base" >/dev/null 2>&1 && drop=('!kernel-default-base')
 z install in --no-recommends --auto-agree-with-licenses --allow-vendor-change "${want[@]}" "${drop[@]}" \
   && ok "zypper install ($(( $(date +%s) - t0 )) s): $(grep -E '^[0-9]+ new packages? to install' "$W/install.log" | head -1)" \
-  || { bad "zypper install: $( { grep -E '^Problem|requires|nothing provides|locked' "$W/install.log" | head -4; tail -2 "$W/install.log"; } | tr '\n' ';')"; exit 1; }
+  || { bad "zypper install: $( { grep -E '^Problem|requires|nothing provides|providing|lock' "$W/install.log" | head -4; tail -2 "$W/install.log"; } | tr '\n' ';')"; exit 1; }
 grep -qiE 'reject the key|trust the key|\[r/t/a|Signature verification failed' "$W/install.log" \
   && bad "a key question or signature failure in the install log" || ok "no key question"
 # Patterns by their pattern() value: rpm --whatprovides can't match a versioned capability

@@ -207,3 +207,55 @@ xone 0.5.8 doesn't build on kernel-cachyos 7.4 (decisions.md "KMPs for kernel-ca
 404); the yuga projects moved to `devel:microos:yuga:*`, which carry an older xone. No OBS
 project builds 0.6.0, so there is no repo to take it from. It would not fit anyway: our KMP
 must match Tumbleweed's userspace `xone` version (decisions.md "KMPs for kernel-cachyos").
+
+## Kernel update with no matching KMP (2026-12-25)
+
+Question (decisions.md "KMP install", changed 2026-12-25: controller KMPs installed by hand):
+when kernel-cachyos updates to a version xone has no build for, does the old
+`xone-kmp-cachyos` stay installed and usable on the previous kernel, and what does
+`zypper purge-kernels` do with it? Run command in `tests/kmp/kernel-update-test.sh`'s header
+(throwaway container, 1.5 min). Setup: OBS RPMs from `build-out/`, kernel-cachyos 7.3.8,
+7.3.10 and 7.4.0 (`7.4.0.1-1.1`); xone and xpadneo KMPs for 7.3.8 and 7.3.10, xpadneo only
+for 7.4.0 (xone 0.5.8 fails on 7.4); kernel-default installed as on Varanus; `--no-recommends`.
+Each step swaps the repos for the next published state of `:Kernel`. OBS keeps a failed
+package's last binaries published: on 2026-12-25 `:Kernel`'s repo had kernel-cachyos 7.4.0 and
+`xone-kmp-cachyos-0.5.8_k7.3.10_1` (read from `download.opensuse.org`), so the 7.4.0 state
+keeps the 7.3.10 xone KMP.
+
+| Case | Result |
+|---|---|
+| `zypper in kernel-default kernel-cachyos xone-kmp-cachyos xpadneo-kmp-cachyos` (7.3.8) | KMPs and their userspace installed; `xone_dongle` in `updates/`, `modprobe -n` ok |
+| `zypper dup` to 7.3.10 | new kernel and both new KMPs installed next to the old ones (multiversion) |
+| `zypper dup` to 7.4.0, old xone KMP still published | exit 0, no question; new: kernel-cachyos 7.4.0 and its xpadneo KMP only; removed: none |
+| after it | both old xone KMPs installed, `modprobe -n` ok on 7.3.8 and 7.3.10; 7.4.0 has no xone module and no `weak-updates` link; `zypper up` "Nothing to do" |
+| dry-run `dup` to 7.4.0, old xone KMP orphaned (in no repo) | also installs Tumbleweed's `xone-kmp-default` (for kernel-default; meets `xone`'s `Requires: xone-kmp = 0.5.8`) |
+| `purge-kernels`, running `7.4.0-1-cachyos` (the kernel's real uname) | nothing removed: "Running kernel ... Not installed! NOT removing any packages for flavor cachyos" |
+| `purge-kernels`, running `7.4.0.1-1-cachyos` (a uname that matches the edition) | removes kernel-cachyos 7.3.8 with its xone and xpadneo KMPs; keeps 7.3.10 and 7.4.0 |
+| then `multiversion.kernels = latest,running` (drop-in) | removes nothing: "xone ... should not be removed, skipping kernel-cachyos-7.3.10" |
+
+- A kernel update with no matching controller KMP doesn't fail or ask, and the previous
+  kernel keeps its KMP and module files. Whether the module loads after booting the previous
+  kernel is not run here (no boot in a container); the same KMP builds loaded on their own
+  kernel in a VM ("Module loading in a VM", 7.3.8). Inferred, not booted: it loads on 7.3.10.
+- purge-kernels removes an old kernel together with that kernel's KMPs. It never removes the
+  last kernel whose KMP provides `xone-kmp`: that would take the userspace `xone`, which is
+  not a KMP, so libzypp skips the kernel. A hand-installed xone stays usable on that kernel
+  until a new xone build arrives. Once one does, `zypper dup` installs it next to the others,
+  as in the 7.3.10 step.
+- The orphaned case pulls `xone-kmp-default`. On `:Release` the old KMP stays until a
+  release replaces it (decisions.md "Release flow"), so users should not hit it.
+- **Bug (all kernel-cachyos, not only xone):** with the default
+  `multiversion.kernels = latest,latest-1,running`, purge-kernels never removes a kernel-cachyos
+  while a kernel-cachyos is running. libzypp (`zypp/PurgeKernels.cc`, `setUnameR` and
+  `versionMatch`, read 2026-12-25) turns uname `7.4.0-1-cachyos` into the edition `7.4.0-1`
+  and compares it with each package's edition minus its build counter: `7.4.0.1-1.1` gives
+  `7.4.0.1-1`, never equal. The `.1` is `cachy_rel` in `Version: %{kver}.%{cachy_rel}`
+  (`kernel-cachyos.spec`). `varanus-base` requires `purge-kernels-service`, and the kernel
+  scriptlets arm it (`/boot/do_purge_kernels`) on each kernel install, but old kernel-cachyos
+  builds pile up. With kernel-default running, the cachyos flavor is not the running one and
+  is purged normally (from the same source, not run).
+- Test notes: a container sees the host's `uname -r` (`7.3.9-1-cachyos`), so the test
+  preloads a `uname()` that reports `FAKE_UNAME_R`. A `zypp.conf.d` drop-in without a
+  `[main]` header is ignored. A container also sees the host's `/sys`: without kernel-default
+  installed, the orphaned `dup` also pulled kernel-default and packages with modalias
+  Supplements for the host's AMD hardware (`ucode-amd`, `ryzen_smu-kmp-default`, Mesa).

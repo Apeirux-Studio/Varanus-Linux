@@ -87,7 +87,10 @@ A Python 3 stdlib tool, the only code that talks to OBS in the workflow:
   code is `succeeded`, `disabled` or `excluded`, and each repo's state is `published`. Any
   `scheduled`, `building`, `dispatching`, `signing`, `finished`, `blocked`, `failed`,
   `unresolvable` or `broken` makes the run end with nothing released, naming the package and
-  code. Otherwise, compare each package's RPM file names (`<binary filename>` without
+  code. The exception is the optional controller KMPs, `xpadneo` and `xone` in `:Kernel`
+  (decisions.md "KMP install", "Release flow", changed 2026-12-25): any state of theirs other
+  than settled leaves that package out of the candidate, named in the output, and holds
+  nothing else. Otherwise, compare each package's RPM file names (`<binary filename>` without
   `.src.rpm`, `_buildenv`, logs) with the same package in `:Testing` and `:Release`. File
   names carry the release number, which grows with every build that OBS keeps, and a released
   copy keeps its names (probe step 1). The tool prints which packages differ.
@@ -187,8 +190,10 @@ existing systems.
 ## Risks / Trade-offs
 
 - [One failed build blocks every release] → Chosen (decisions.md "Release flow", changed
-  2026-12-25): `:Release` is never a mix. Today `xone` fails on 7.4, so the first release waits
-  until Factory has a fixed xone (0.6.0 was released upstream 2026-12-23).
+  2026-12-25): `:Release` is never a mix. Changed again 2026-12-25: `xpadneo` and `xone` are
+  exempt, since users install them by hand and the previous kernel keeps its KMP
+  (docs/research/kmp.md "Kernel update with no matching KMP"). Today `xone` fails on 7.4; the
+  first release no longer waits for a fixed xone.
 - [Release into `:Release` isn't atomic: one call per package] → The calls run back to back,
   and OBS publishes after the copies. A refresh in between can see a mix for a few minutes.
   If a call fails, the run fails, and the next run releases what still differs. Accepted.

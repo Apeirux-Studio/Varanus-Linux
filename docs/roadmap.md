@@ -3,20 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, seventy-second session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 13/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1).
-> 1. Section 8 (decision 2026-12-25, user's choice: xpadneo and xone installed by hand, and
->    never hold a release; decisions.md "KMP install", "Release flow"): 8.1 experiment (old KMP
->    on the previous kernel, purge-kernels), 8.2 delta spec, 8.3 `varanus-gaming` bump
->    without the two requires, 8.4 `tools/obs-release` exemption and the release test's NOTE,
->    8.5 docs. Push 8.3 (user OK) so `:Gaming` builds it.
+> Next (2026-12-25, seventy-third session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 15/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1, 8.2).
+> 1. Section 8 rest (xpadneo and xone installed by hand, never hold a release; decisions.md
+>    "KMP install", "Release flow"): 8.3 `varanus-gaming` bump without the two requires (+
+>    `tests/varanus-gaming/install-test.sh`, `tests/kmp/conditional-require-test.sh`), 8.4
+>    `tools/obs-release status` exemption (+ its test case) and `ci-vm-test.sh` installing
+>    them only when the candidate fits its kernel, 8.5 docs. Push 8.3 (user OK) so `:Gaming`
+>    builds it.
 > 2. Then 2.4 (user OK: push; `test_only`) and 3.4 (user OK, secret `OBS_RELEASE_TOKEN`,
->    `bootstrap`): no longer wait on xone 0.6.0 (Factory still 0.5.8; no OBS project has 0.6.0,
->    docs/research/kmp.md "xone 0.6.0 on OBS").
-> 3. After 3.4: merge branch `one-release-repo` (local, not pushed; see below) into main
->    (user OK) and push; rerun `tests/repos/install-test.sh` (no NOTE once `:Release` has
->    metadata); finish 4.3 (`mirror-repos.py` run, VM tests), 5.2 (also move
->    `tools/recommends-drift-solve` off its hard-coded Core/Gaming/Kernel), 5.3, 6.x.
+>    `bootstrap`): no longer wait on xone 0.6.0 (Factory still 0.5.8).
+> 3. After 3.4: merge branch `one-release-repo` into main and push (user OK given 2026-12-25;
+>    the branch forks at 31573ec, so a merge commit); rerun `tests/repos/install-test.sh` (no
+>    NOTE once `:Release` has metadata); finish 4.3 (`mirror-repos.py` run, VM tests), 5.2
+>    (also move `tools/recommends-drift-solve` off its hard-coded Core/Gaming/Kernel), 5.3, 6.x.
+> New bug (8.1, 2026-12-25): purge-kernels never removes a kernel-cachyos while one runs
+> (Version `7.4.0.1` vs uname `7.4.0-1`; docs/research/kmp.md "Kernel update with no matching
+> KMP"). Fix (user's choice): decisions.md "kernel-cachyos version" (`Version: %{kver}`) in its
+> own OpenSpec change, to propose (spec, `kernel-cachyos.spec`, `tools/kernel-bump`, a purge
+> test); it must land with the next kernel version (7.4.1 or later), not within 7.4.0.
+> Done 2026-12-25 (seventy-second session): 8.1 (`tests/kmp/kernel-update-test.sh`: old KMPs kept
+> on a kernel update with no xone build; purge-kernels keeps the last kernel with an xone KMP;
+> OBS keeps a failed package's last build published), 8.2 (delta spec, design.md).
 > Branch `one-release-repo` (2026-12-25, one commit on top of main): `varanus-repos` 0.2.0
 > (one repo `varanus:release`), `varanus-installer` 0.3.0 (profile repo `varanus-release`),
 > and the tests moved to one repo. Not on main because a push would make OBS build both in

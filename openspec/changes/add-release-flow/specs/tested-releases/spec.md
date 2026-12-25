@@ -42,11 +42,19 @@ Verified by: OBS copy and source limit: docs/research/release-flow.md "OBS probe
 The release workflow SHALL start a candidate only when no build in `:Core`, `:Gaming` or
 `:Kernel` is scheduled, building, failed, unresolvable or broken, and something differs from
 `:Release`. Otherwise it SHALL end without changing `:Testing` or `:Release` and say why.
-Verified by: not yet (task 3.4).
+The optional controller KMPs (`xpadneo`, `xone` in `:Kernel`) SHALL NOT hold a release: the
+workflow SHALL leave such a build out and name it.
+Verified by: not yet (tasks 3.4, 8.4).
 
 #### Scenario: A build failed
 - **WHEN** one package's build in `:Kernel` failed
 - **THEN** the workflow releases nothing and reports that package
+
+#### Scenario: An optional controller KMP failed
+- **WHEN** xone's build in `:Kernel` failed and the other builds settled with changes
+- **THEN** the workflow tests and releases the other changes
+- **AND** it names xone as left out
+- **AND** `:Release` keeps the xone build it had, if any
 
 #### Scenario: Nothing new
 - **WHEN** every package in the build projects matches `:Release`
@@ -63,7 +71,8 @@ Verified by: tests/release/ci-vm-test.sh, host, 2026-12-25 (release-flow.md "Rel
 #### Scenario: Fresh install of the candidate
 - **WHEN** the test installs the candidate under Secure Boot and reboots after enrollment
 - **THEN** the running kernel is kernel-cachyos with Secure Boot on
-- **AND** each `*-kmp-cachyos` module loads, or fails only with "No such device"
+- **AND** each installed `*-kmp-cachyos` module loads, or fails only with "No such device"
+- **AND** xpadneo's and xone's KMPs are installed when the candidate has a build for its kernel, and a note names any that are missing
 - **AND** SDDM's login screen comes up and a Plasma session starts
 
 #### Scenario: Update from the last release

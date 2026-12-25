@@ -824,6 +824,22 @@ gates `:Release` on a VM boot test, new series can be pushed automatically too.
 Alternatives considered: always a PR (kernel updates wait on the user); always push (a
 broken new series would only show up as a failed OBS build).
 
+### kernel-cachyos version: the kernel version alone, as kernel-default (2026-12-25)
+`Version:` is `%{kver}` (7.4.1), not `%{kver}.%{cachy_rel}` (7.4.0.1). The CachyOS tag's
+release (`cachy_rel`) stays in the spec's `cachy_tag` and the `.changes` entry, not in the
+version. The uname (`<kver>-<checkin>-cachyos`) doesn't change. A CachyOS re-tag of the same
+kernel version still updates: OBS's checkin counter in `Release:` grows with each commit.
+The switch comes with the next kernel version (7.4.1 or later): `7.4.0` sorts below the
+current `7.4.0.1`, so changing it within 7.4.0 would be a downgrade.
+Reason: purge-kernels never removed an old kernel-cachyos while one was running. libzypp
+turns the uname `7.4.0-1-cachyos` into the edition `7.4.0-1` and compares it with each
+package's edition minus the build counter (`7.4.0.1-1`), so it never found the running kernel
+and kept every kernel-cachyos (docs/research/kmp.md "Kernel update with no matching KMP").
+Plan and checks: its own OpenSpec change (user's choice).
+Alternatives considered: keep the version and put `cachy_rel` in the uname
+(`7.4.0.1-1-cachyos` through `LOCALVERSION`): no wait, but an unusual uname that KMP names and
+SUSE's kernelrelease scripts would have to accept; record the bug and fix it later.
+
 ### KMPs for kernel-cachyos: KMP-only copies of Factory's specs, tracking Factory's versions (2026-12-09)
 Tumbleweed ships xpadneo, xone and nvidia-open-driver-G07-signed, building only
 `-kmp-default` and `-kmp-longterm`. We carry our own copy of each Factory spec in git
@@ -894,9 +910,12 @@ the CUDA variant.
   missing controller module doesn't break the system. It only means no module on the newest
   kernel, and the previous kernel (multiversion) keeps its own; the require instead blocked
   fresh installs, and with "Release flow" every release, when xone 0.5.8 failed on 7.4.
-  Wired pads still work through the in-kernel xpad driver. Unverified: that the old module
-  stays installed and loads on the previous kernel after a kernel update with no matching
-  KMP, and what purge-kernels does with it when it removes that kernel (experiment pending).
+  Wired pads still work through the in-kernel xpad driver. Tested 2026-12-25
+  (docs/research/kmp.md "Kernel update with no matching KMP"): `zypper dup` to a kernel with
+  no xone build exits 0 with no question and keeps the old KMPs and their module files
+  (OBS keeps the failed package's last build published); purge-kernels removes old kernels
+  with their KMPs but never the last one with an xone KMP, since that would take the
+  userspace `xone`. Unverified: the module loading after a boot into the previous kernel.
   Alternatives considered: the installer installs them when available (Agama
   `optional_packages`); that plus a first-boot helper offer; xone only (xpadneo kept).
   NVIDIA stays as above: `nvidia-common-G07` blacklists nouveau, so a missing NVIDIA module

@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Fri Dec 25 17:01:37 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.0:
+  * No longer require xpadneo-kmp-cachyos and xone-kmp-cachyos
+    with kernel-cachyos: a driver build missing for a new kernel
+    must not hold an update. The description says how to install
+    them by hand
+  * Summary and description say Varanus OS
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

@@ -9,9 +9,9 @@
 #
 
 Name:           varanus-gaming
-Version:        0.5.0
+Version:        0.6.0
 Release:        0
-Summary:        Varanus Linux gaming packages
+Summary:        Varanus OS gaming packages
 License:        MIT
 URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
@@ -27,13 +27,9 @@ Requires:       (ananicy-cpp if varanus-needs-x86-64-v3-cpu)
 # - Bottles: Wine prefix manager (decisions.md "Gaming package set").
 # - game-devices-udev: controller udev rules that add to steam-devices (21 more devices,
 #   joystick classification for 8BitDo pads); docs/research/game-devices-udev.md.
-# Built in :Kernel, only where kernel-cachyos is installed (decisions.md "KMP install"),
-# so Tumbleweed users of patterns-varanus aren't moved to our kernel; they come along
-# whenever kernel-cachyos is installed, before or after this package (docs/research/kmp.md):
-# - xpadneo-kmp-cachyos, xone-kmp-cachyos: Xbox controller drivers (Bluetooth; wireless
-#   dongle and wired). Each KMP requires Tumbleweed's userspace package at its version.
-#   Naming the KMPs matters: Tumbleweed's xpadneo requires an unversioned xpadneo-kmp,
-#   which xpadneo-kmp-default (and so kernel-default) could satisfy.
+# Not required: the Xbox controller KMPs xpadneo-kmp-cachyos and xone-kmp-cachyos
+# (built in :Kernel). Users install them by hand, since a build missing for a new
+# kernel-cachyos must not hold an update or a release (decisions.md "KMP install").
 # From Tumbleweed (decisions.md "Gaming package set"); steam and wine-mono come from
 # the Non-OSS repo:
 # - steam pulls in the 32-bit Vulkan driver matching each installed 64-bit one.
@@ -64,8 +60,6 @@ Requires:       (ananicy-cpp if varanus-needs-x86-64-v3-cpu)
 #   in the "lact" group to change GPU settings.
 Requires:       (selinux-policy-targeted-gaming if selinux-policy-targeted)
 Requires:       (typelib-1_0-AppIndicator3-0_1 or typelib-1_0-AyatanaAppIndicator3-0_1)
-Requires:       (xone-kmp-cachyos if kernel-cachyos)
-Requires:       (xpadneo-kmp-cachyos if kernel-cachyos)
 Requires:       Bottles
 Requires:       Mesa-libEGL1-32bit
 Requires:       Mesa-libGL1-32bit
@@ -97,20 +91,22 @@ Requires:       winetricks
 BuildArch:      noarch
 
 %description
-Metapackage that hard-requires the gaming packages Varanus Linux builds itself,
+Metapackage that hard-requires the gaming packages Varanus OS builds itself,
 on top of varanus-base:
 - ananicy-cpp with the CachyOS rules, which renices and reprioritizes known
   processes (games, compilers, background services), started at boot
 - Bottles, a Wine prefix manager
 - game-devices-udev, udev rules that give the logged-in user access to more game
   controllers and VR devices
-- with kernel-cachyos, the xpadneo and xone Xbox controller drivers built for it
 
 and the gaming software that Tumbleweed ships: Steam (with its controller udev
 rules), Lutris, ProtonPlus, Wine
 (staging, with Gecko, Mono and the 32-bit libraries games need), winetricks,
 protontricks, gamescope, MangoHud, vkBasalt, GOverlay (with vkSumi) and LACT,
 plus the 32-bit NVK Vulkan driver and AMD anti-lag layer.
+
+The Xbox controller drivers for kernel-cachyos are not included. To install
+them: zypper install xpadneo-kmp-cachyos xone-kmp-cachyos
 
 %prep
 cp %{SOURCE0} .

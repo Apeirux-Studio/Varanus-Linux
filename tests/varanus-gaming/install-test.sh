@@ -3,15 +3,16 @@
 # Install-test varanus-gaming and the ananicy-cpp and lactd presets in a throwaway
 # Tumbleweed container, in each install order rpm can produce. The stock image has
 # Non-OSS enabled (steam, wine-mono). Run from the repo root after tools/local-build
-# for settings, secureboot, base, gaming, bottles, ananicy-cpp, ananicy-rules-cachyos,
-# game-devices-udev, cpu-check and needs-x86-64-v3-cpu:
+# for settings, secureboot, branding, release, repos, base, gaming, bottles, ananicy-cpp,
+# ananicy-rules-cachyos, game-devices-udev, cpu-check and needs-x86-64-v3-cpu:
 #   for o in together ananicy-first settings-first; do
 #     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
 #       opensuse/tumbleweed bash /t/install-test.sh "$o"; done
-# with-kernel: as together, plus kernel-cachyos, whose KMPs varanus-gaming then requires.
-# Also mount the OBS RPMs (tools/tw osc getbinaries) as /kernel and /kmp:
+# with-kernel: as together, plus kernel-cachyos, which brings no controller KMP; then the
+# by-hand install the description gives (decisions.md "KMP install", changed 2026-12-25).
+# Also mount the OBS RPMs of one kernel version (tools/tw osc getbinaries) as /kernel, /kmp:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
-#     -v "$PWD/build-out/obs-kernel-7.3.8:/kernel:ro" -v "$PWD/build-out/obs-kmp:/kmp:ro" \
+#     -v "$PWD/build-out/obs-kernel-7.3.10:/kernel:ro" -v "$PWD/build-out/obs-kmp-7.3.10:/kmp:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh with-kernel
 set -uo pipefail
 order=${1:?usage: install-test.sh together|ananicy-first|settings-first|with-kernel}
@@ -34,6 +35,7 @@ ananicy=(/rpms/ananicy-cpp/ananicy-cpp-[0-9]*.x86_64.rpm
          /rpms/needs-x86-64-v3-cpu/varanus-needs-x86-64-v3-cpu-[0-9]*.x86_64.rpm)
 ours=(/rpms/settings/varanus-settings-[0-9]*.noarch.rpm
       /rpms/secureboot/varanus-secureboot-[0-9]*.noarch.rpm
+      /rpms/repos/varanus-repos-[0-9]*.noarch.rpm
       /rpms/base/varanus-base-[0-9]*.noarch.rpm)
 gaming=(/rpms/gaming/varanus-gaming-[0-9]*.noarch.rpm)
 
@@ -43,6 +45,13 @@ if [ "$order" = with-kernel ]; then
   fi
 fi
 zypper -n -q ref >/dev/null
+# varanus-base requires plymouth-branding-varanus: the branding packages as a repo. The
+# container starts with openSUSE-release: first the one-time switch to varanus-release
+# (Conflicts only, so it needs --force-resolution; as tests/varanus-base/install-test.sh).
+zypper -n -q ar -t plaindir /rpms/branding varanus-branding >/dev/null &&
+  zypper -n -q ref varanus-branding >/dev/null 2>&1
+zypper -n -q --no-gpg-checks in -y --force-resolution /rpms/release/varanus-release-[0-9]*.noarch.rpm \
+  >/dev/null || { echo "FAIL: [$order] switch to varanus-release"; exit 1; }
 case "$order" in
   together)       inst "${ours[@]}" "${gaming[@]}" "${ananicy[@]}" ;;  # what the installer does
   with-kernel)    inst "${ours[@]}" "${gaming[@]}" "${ananicy[@]}" kernel-cachyos ;;
@@ -71,15 +80,22 @@ check "installed: an AppIndicator typelib (Lutris tray)" \
   quiet bash -c 'rpm -q typelib-1_0-AppIndicator3-0_1 || rpm -q typelib-1_0-AyatanaAppIndicator3-0_1'
 check "/etc/ssl/certs/ca-certificates.crt exists (ca-certificates-steamtricks)" \
   test -s /etc/ssl/certs/ca-certificates.crt
-# The controller KMPs come only with kernel-cachyos (decisions.md "KMP install").
+# No controller KMP comes with varanus-gaming, with or without kernel-cachyos; users
+# install them by hand (decisions.md "KMP install", changed 2026-12-25).
+[ "$order" = with-kernel ] && check "installed: kernel-cachyos" quiet rpm -q kernel-cachyos
+for p in xpadneo-kmp-cachyos xone-kmp-cachyos xpadneo xone; do
+  check "not installed: $p" quiet bash -c "! rpm -q $p"
+done
+[ "$order" = with-kernel ] || check "not installed: kernel-cachyos" quiet bash -c '! rpm -q kernel-cachyos'
 if [ "$order" = with-kernel ]; then
-  for p in kernel-cachyos xpadneo-kmp-cachyos xone-kmp-cachyos xpadneo xone; do
-    check "installed: $p" quiet rpm -q "$p"
+  # The command varanus-gaming's description gives; each KMP pulls its userspace.
+  check "by hand: zypper install xpadneo-kmp-cachyos xone-kmp-cachyos" \
+    quiet zypper -n --no-gpg-checks in xpadneo-kmp-cachyos xone-kmp-cachyos
+  for p in xpadneo-kmp-cachyos xone-kmp-cachyos xpadneo xone; do
+    check "installed after by hand: $p" quiet rpm -q "$p"
   done
-else
-  for p in kernel-cachyos xpadneo-kmp-cachyos xone-kmp-cachyos; do
-    check "not installed: $p" quiet bash -c "! rpm -q $p"
-  done
+  check "description gives the command" \
+    quiet bash -c 'rpm -q --qf "%{DESCRIPTION}" varanus-gaming | grep -q "zypper install xpadneo-kmp-cachyos xone-kmp-cachyos"'
 fi
 check "no kernel-default or -kmp-default" \
   quiet bash -c '! rpm -qa --qf "%{NAME}\n" | grep -qE "^kernel-default$|-kmp-default$"'

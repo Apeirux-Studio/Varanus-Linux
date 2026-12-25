@@ -906,7 +906,8 @@ the CUDA variant.
   is enrolled ("NVIDIA offer waits for the signing certificate under Secure Boot").
 - Changed 2026-12-25 (user's choice): `varanus-gaming` no longer requires
   `xpadneo-kmp-cachyos` or `xone-kmp-cachyos`. Users who want them install them by hand
-  (`zypper in xone-kmp-cachyos`, documented); nothing installs them by default. Reason: a
+  (`zypper in xone-kmp-cachyos`, docs/user/xbox-controllers.md and `varanus-gaming`'s
+  description, 0.6.0); nothing installs them by default. Reason: a
   missing controller module doesn't break the system. It only means no module on the newest
   kernel, and the previous kernel (multiversion) keeps its own; the require instead blocked
   fresh installs, and with "Release flow" every release, when xone 0.5.8 failed on 7.4.

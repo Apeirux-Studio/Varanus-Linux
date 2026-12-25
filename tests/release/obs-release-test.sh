@@ -3,7 +3,8 @@
 # tools/obs-release against a stand-in OBS (tests/release/obs-stub.py), add-release-flow task 3.2:
 # settled and differs, nothing new, one package scheduled, one failed, a dirty repository,
 # a mixed candidate, an orphan, release calls with the token (and a refused one), and the
-# token string never in the tool's output.
+# token string never in the tool's output. Task 8.4: an optional controller KMP (xone,
+# xpadneo in :Kernel) that failed or is unsettled holds nothing, named as "left".
 # Usage: tests/release/obs-release-test.sh   (no network, no VM; a few seconds)
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -63,6 +64,22 @@ elif case == "new":        # a package :Testing and :Release don't have yet
     B[f"{P}:Gaming"]["pkgs"]["lact"] = {"code": "succeeded", "rpms": ["lact-0.8-1.1.x86_64_v3.rpm"]}
 elif case == "orphan":     # removed from :Gaming, still in :Release
     B[f"{P}:Release"]["pkgs"]["old-tool"] = {"rpms": ["old-tool-1-1.1.noarch.rpm"]}
+elif case.startswith("opt"):
+    # xone in :Kernel, released before as its 7.3.8 build. The stub lists no binaries for the
+    # failed build (unverified what OBS lists then; the tool skips it either way).
+    old = ["xone-kmp-cachyos-0.5.8_k7.3.8_1-1.1.x86_64.rpm"]
+    for t in ("Testing", "Release"):
+        B[f"{P}:{t}"]["pkgs"]["xone"] = {"rpms": old}
+    B[f"{P}:Kernel"]["pkgs"]["xone"] = {"code": "failed", "rpms": []}
+    if case == "optfail":      # xone failed, varanus-base has a new build
+        B[f"{P}:Core"]["pkgs"]["varanus-base"]["rpms"] = ["varanus-base-0.9.0-1.2.x86_64_v3.rpm"]
+    elif case == "opthold":    # xone failed and kernel-cachyos is scheduled: the kernel holds
+        B[f"{P}:Kernel"]["pkgs"]["kernel-cachyos"]["code"] = "scheduled"
+    elif case == "optblocked":  # xone waits on the kernel's new build: not settled, left out
+        B[f"{P}:Kernel"]["pkgs"]["xone"]["code"] = "blocked"
+    elif case == "optnew":     # xone built for the new kernel: released like any package
+        B[f"{P}:Kernel"]["pkgs"]["xone"] = {"code": "succeeded",
+                                           "rpms": ["xone-kmp-cachyos-0.6.0_k7.4.0_1-1.1.x86_64.rpm"]}
 json.dump(s, sys.stdout)
 EOF
 }
@@ -89,6 +106,19 @@ case_ dirty; rel status
 [ "$rc" = 3 ] && [ "$out" = "unsettled Core - published dirty" ] && ok "a dirty repository: exit 3" \
   || bad "dirty: exit $rc: $out"
 
+case_ optfail; rel status
+[ "$rc" = 0 ] && [ "$out" = $'left Kernel xone failed\ntesting Core varanus-base\nrelease Core varanus-base' ] \
+  && ok "optional xone failed: exit 0, named as left, varanus-base still listed" || bad "optfail: exit $rc: $out"
+case_ optblocked; rel status
+[ "$rc" = 0 ] && [ "$out" = "left Kernel xone blocked" ] && ok "optional xone blocked: exit 0, left, nothing else" \
+  || bad "optblocked: exit $rc: $out"
+case_ opthold; rel status
+[ "$rc" = 3 ] && [ "$out" = $'unsettled Kernel kernel-cachyos scheduled\nleft Kernel xone failed' ] \
+  && ok "optional xone failed, kernel-cachyos scheduled: exit 3, the kernel holds" || bad "opthold: exit $rc: $out"
+case_ optnew; rel status
+[ "$rc" = 0 ] && [ "$out" = $'testing Kernel xone\nrelease Kernel xone' ] \
+  && ok "optional xone built: listed for both, no left line" || bad "optnew: exit $rc: $out"
+
 echo "== same"
 case_ same; rel same Core Gaming Kernel Testing
 [ "$rc" = 0 ] && [ -z "$out" ] && ok "build projects = :Testing (a disabled package skipped)" || bad "same: exit $rc: $out"
@@ -99,6 +129,14 @@ case_ tested; rel same Testing Release
 [ "$rc" = 2 ] && [ "$out" = "differs Testing varanus-base" ] && ok ":Testing vs :Release: varanus-base differs" \
   || bad "Testing vs Release: exit $rc: $out"
 
+case_ optfail; rel same Kernel Testing
+[ "$rc" = 0 ] && [ -z "$out" ] && ok "a left-out xone is no mixed candidate (same skips it)" || bad "same optfail: exit $rc: $out"
+case_ optfail; rel list Kernel
+[ "$rc" = 0 ] && [ "$out" = "kernel-cachyos kernel-cachyos-7.3.8.1-1.9.x86_64.rpm" ] && ok "list skips a left-out xone" \
+  || bad "list optfail: exit $rc: $out"
+case_ optnew; rel same Kernel Testing
+[ "$rc" = 2 ] && [ "$out" = "differs Kernel xone" ] && ok "a built xone is compared like any package" \
+  || bad "same optnew: exit $rc: $out"
 case_ same; rel list Kernel
 [ "$rc" = 0 ] && [ "$out" = "kernel-cachyos kernel-cachyos-7.3.8.1-1.9.x86_64.rpm" ] && ok "list: package and RPM, no src.rpm or logs" \
   || bad "list: exit $rc: $out"

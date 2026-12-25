@@ -1,11 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Does a noarch meta with `Requires: (<name>-kmp-cachyos if kernel-cachyos)` (planned for
-# varanus-gaming) pull the KMPs only where kernel-cachyos is installed, in either order,
-# with Recommends off? Builds a throwaway meta, then installs meta and kernel both ways.
+# Does a noarch meta with `Requires: (<name>-kmp-cachyos if kernel-cachyos)` pull the KMPs
+# only where kernel-cachyos is installed, in either order, with Recommends off? Builds a
+# throwaway meta, then installs meta and kernel both ways. varanus-gaming 0.5.0 required the
+# controller KMPs this way; 0.6.0 dropped it (decisions.md "KMP install", changed
+# 2026-12-25). The test stays as the record of how such a require behaves.
 # Runs in a throwaway Tumbleweed container, with the OBS RPMs (tools/tw osc getbinaries):
-#   docker run --rm -v "$PWD/build-out/obs-kernel-7.3.8:/kernel:ro" \
-#     -v "$PWD/build-out/obs-kmp:/kmp:ro" -v "$PWD/tests/kmp:/t:ro" \
+#   docker run --rm -v "$PWD/build-out/obs-kernel-7.3.10:/kernel:ro" \
+#     -v "$PWD/build-out/obs-kmp-7.3.10:/kmp:ro" -v "$PWD/tests/kmp:/t:ro" \
 #     opensuse/tumbleweed bash /t/conditional-require-test.sh
 # Results: docs/research/kmp.md
 set -uo pipefail

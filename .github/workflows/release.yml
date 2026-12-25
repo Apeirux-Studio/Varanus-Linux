@@ -10,7 +10,7 @@
 # By hand with test_only: the test job alone, on the given repos (default: the build
 # projects), no secret and no OBS write; promote never runs then.
 # A failed or unsettled build, a mixed candidate or a failed test releases nothing (the run
-# says why). Idempotent: with nothing new it releases nothing. All OBS calls go through
+# says why); a failed or unsettled optional controller KMP (xpadneo, xone) is left out, named. Idempotent: with nothing new it releases nothing. All OBS calls go through
 # tools/obs-release; the token (secret OBS_RELEASE_TOKEN, `osc token --create --operation
 # release`, no package) is used only in candidate and promote, and the tool never prints it.
 
@@ -71,6 +71,9 @@ jobs:
             stop "Nothing released: a build is not settled (above)."
           fi
           [ "$rc" = 0 ]
+          # Optional controller KMPs (xpadneo, xone) that aren't settled hold nothing (design D3).
+          left=$(awk '$1 == "left" {printf "%s/%s (%s) ", $2, $3, $4}' out/status.txt)
+          [ -z "$left" ] || { note "Left out, optional and not settled: $left"; echo "::warning::Left out: $left"; }
           grep -q '^release ' out/status.txt || stop "Nothing new: :Release has every build."
           if [ -z "$(tools/obs-release list Release)" ] && [ "$BOOTSTRAP" != true ]; then
             stop ":Release is empty. The first release runs by hand with bootstrap."
@@ -149,7 +152,7 @@ jobs:
           {
             echo '```'
             cat build-out/vm/download-speed.txt 2>/dev/null
-            grep -E 'zypper (dup|install) \(|plasmashell runs|^run time|^fails|^  failed:' build-out/vm/ci-release.out 2>/dev/null
+            grep -E 'zypper (dup|install) \(|optional KMP|plasmashell runs|^run time|^fails|^  failed:' build-out/vm/ci-release.out 2>/dev/null
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 

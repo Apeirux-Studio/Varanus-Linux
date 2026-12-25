@@ -10,7 +10,9 @@
 #   list PRJ           "<pkg> <rpm>" for each binary RPM of PRJ (a candidate's fingerprint)
 #   orphans            packages in :Testing or :Release that no build project has
 # Projects are short names (Core, Testing) under home:johnny_swingdice:Varanus, or full names.
-# Output lines (status): "unsettled <prj> <pkg|-> <code>", "testing <prj> <pkg>", "release <prj> <pkg>".
+# Output lines (status): "unsettled <prj> <pkg|-> <code>", "left <prj> <pkg> <code>",
+# "testing <prj> <pkg>", "release <prj> <pkg>". "left": an optional package (OPTIONAL) that
+# isn't settled; it holds nothing and is left out of the candidate (`same`, `list` skip it).
 # Exit: 0 ok (status: settled; same: same), 1 error, 2 not the same, 3 not settled.
 # Usage: tools/obs-release [--api URL] [--timeout S] <command> [args]
 import argparse
@@ -27,6 +29,9 @@ BUILD = ["Core", "Gaming", "Kernel"]
 REPO, ARCH = "x86_64_v3", "x86_64"
 SETTLED = {"succeeded", "disabled", "excluded"}
 NO_BINARIES = {"disabled", "excluded"}
+# The controller KMPs users install by hand: a failed or unsettled build of theirs holds no
+# release (decisions.md "KMP install", "Release flow", changed 2026-12-25; design D3).
+OPTIONAL = {("Kernel", "xpadneo"), ("Kernel", "xone")}
 API = "https://api.opensuse.org"
 
 
@@ -91,9 +96,15 @@ def rpms(prj, pkg):
     return sorted(n for n in names if n.endswith(".rpm") and not n.endswith(".src.rpm"))
 
 
+def left_out(prj, pkg, code):
+    """True for an optional package whose build isn't settled: it is left out of the candidate."""
+    return (short(full(prj)), pkg) in OPTIONAL and code not in SETTLED
+
+
 def build_packages():
-    """{package: (project, code)} of the build projects, and the unsettled findings."""
-    pkgs, unsettled = {}, []
+    """{package: (project, code)} of the build projects, the unsettled findings and the
+    left-out optional packages (project, package, code)."""
+    pkgs, unsettled, left = {}, [], []
     for prj in BUILD:
         state, dirty, codes = results(prj)
         if state != "published" or dirty:
@@ -104,20 +115,24 @@ def build_packages():
             if pkg in pkgs:
                 die(f"{pkg} is in {pkgs[pkg][0]} and {prj}: package names must be unique (design D1)")
             pkgs[pkg] = (prj, code)
-            if code not in SETTLED:
+            if left_out(prj, pkg, code):
+                left.append((prj, pkg, code))
+            elif code not in SETTLED:
                 unsettled.append((prj, pkg, code))
-    return pkgs, unsettled
+    return pkgs, unsettled, left
 
 
 def cmd_status(_args):
-    pkgs, unsettled = build_packages()
+    pkgs, unsettled, left = build_packages()
     for u in unsettled:
         print("unsettled", *u)
+    for lo in left:
+        print("left", *lo)
     if unsettled:
         return 3
     have = {t: set(packages(t)) for t in ("Testing", "Release")}
     for pkg, (prj, code) in sorted(pkgs.items(), key=lambda kv: (kv[1][0], kv[0])):
-        if code in NO_BINARIES:
+        if code in NO_BINARIES or left_out(prj, pkg, code):
             continue
         mine = rpms(prj, pkg)
         for t in ("Testing", "Release"):
@@ -141,10 +156,12 @@ def cmd_release(args):
 
 
 def with_binaries(prj):
-    """prj's packages that can have binaries: a build project's not disabled or excluded."""
+    """prj's packages that can have binaries: a build project's not disabled or excluded, and
+    not an optional one left out."""
     if short(full(prj)) not in BUILD:
         return sorted(packages(prj))
-    return sorted(p for p, c in results(prj)[2].items() if c not in NO_BINARIES)
+    return sorted(p for p, c in results(prj)[2].items()
+                  if c not in NO_BINARIES and not left_out(prj, p, c))
 
 
 def cmd_list(args):

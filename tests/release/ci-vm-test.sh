@@ -14,6 +14,9 @@
 #   4. Every installed RPM with our vendor must be a file from the candidate repos (keep-packages
 #      cache); their sha256 go to $W/sha256.txt.
 #   5. As the post script: drop the selinux pattern packages, run `varanus-secureboot default`.
+#   5b. The optional controller KMPs, which users install by hand (task 8.4; decisions.md "KMP
+#      install"): each one the candidate has a build of for its kernel-cachyos is installed,
+#      as `zypper install <kmp>`; one with no such build gives a NOTE, never a FAIL.
 #   6. Reboot, enroll the MOK over the QEMU monitor (kernel-default runs), reboot again, check
 #      kernel-cachyos runs by default and each *-kmp-cachyos module loads or fails only with
 #      "No such device".
@@ -231,6 +234,31 @@ local img_target; img_target=$(g "readlink /etc/systemd/system/default.target")
 }
 
 install_set candidate "${cands[@]}" || { bad "the candidate has no varanus-release"; exit 1; }
+uname_r=$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")
+
+echo "== optional controller KMPs (installed by hand; task 8.4)"
+# A KMP built for uname_r 7.3.10-1-cachyos has version <upstream>_k7.3.10_1 (Factory's kmp
+# naming). With none for this kernel, `zypper install` would pull an older kernel-cachyos
+# the candidate doesn't have, or fail: the release must not wait on it (xone on 7.4).
+kv=${uname_r%-cachyos}; kv=${kv//-/_}
+cr=(); for i in $(seq "${#cands[@]}"); do cr+=(-r "candidate-$i"); done
+optional=()
+for k in xpadneo-kmp-cachyos xone-kmp-cachyos; do
+  vers=$(g "zypper -n --no-refresh se -s -x -t package ${cr[*]} $k" 2>/dev/null \
+    | awk -F'|' -v k="$k" '{gsub(/ /, "", $2); gsub(/ /, "", $4)} $2 == k {print $4}' | sort -u)
+  if grep -q "_k${kv}-" <<<"$vers"; then
+    optional+=("$k")
+  else
+    echo "  NOTE optional KMP $k: no build for $uname_r in the candidate (has: $(echo "${vers:-none}" | tr '\n' ' ')): not installed"
+  fi
+done
+if [ ${#optional[@]} -gt 0 ]; then
+  z optional in --no-recommends "${optional[@]}" \
+    && ok "optional KMP by hand: zypper install ${optional[*]}" \
+    || bad "optional KMP install: $( { grep -E '^Problem|requires|nothing provides|locked' "$W/optional.log" | head -4; tail -2 "$W/optional.log"; } | tr '\n' ';')"
+  [ "$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")" = "$uname_r" ] \
+    && ok "kernel-cachyos unchanged by the optional KMPs ($uname_r)" || bad "the optional KMPs changed kernel-cachyos"
+fi
 
 echo "== where our packages came from"
 # Cached candidate RPMs (keep-packages) by file name, and the installed packages with our vendor.
@@ -246,7 +274,6 @@ awk 'NR == FNR {want[$1]; next} $2 in want' "$W/ours.txt" "$W/sha256-all.txt" > 
   || bad "sha256.txt has $(wc -l < "$W/sha256.txt") lines, want $nours"
 others=$(g "rpm -qa --qf '%{VENDOR}\n'" | grep -c 'johnny_swingdice' | tr -d ' ')
 [ "$others" = "$nours" ] || bad "packages from our OBS home with another vendor string: $((others - nours))"
-uname_r=$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")
 # The installer's first user is in wheel (sudo-policy-wheel-auth-self); SDDM preselects the only one.
 g "useradd -m -G wheel $USERNAME && echo '$USERNAME:$USERPW' | chpasswd" && ok "test user $USERNAME" || bad "useradd $USERNAME"
 if [ "$SB" = 1 ]; then
@@ -280,7 +307,13 @@ state=$(g "systemctl is-system-running --wait" 2>/dev/null)
 
 if [ "$running" = "$uname_r" ]; then
   mapfile -t kmps < <(g "rpm -qa --qf '%{NAME}\n' '*-kmp-cachyos'" | sort)
-  [ ${#kmps[@]} -gt 0 ] && ok "KMPs installed: ${kmps[*]}" || bad "no *-kmp-cachyos package installed"
+  if [ ${#kmps[@]} -gt 0 ]; then
+    ok "KMPs installed: ${kmps[*]}"
+  elif [ ${#optional[@]} -gt 0 ]; then
+    bad "no *-kmp-cachyos package installed (the optional ones were)"
+  else
+    echo "  NOTE no *-kmp-cachyos installed: no optional KMP fits $uname_r, no NVIDIA driver"
+  fi
   for name in "${kmps[@]}"; do
     for mod in $(g "rpm -ql $name | grep -E '/$uname_r/.*\\.ko(\\.[a-z]+)?\$' | xargs -rn1 basename | sed 's/\\.ko.*//'"); do
       out=$(g "modprobe $mod 2>&1"); rc=$?

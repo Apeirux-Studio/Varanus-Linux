@@ -44,7 +44,7 @@ The release workflow SHALL start a candidate only when no build in `:Core`, `:Ga
 `:Release`. Otherwise it SHALL end without changing `:Testing` or `:Release` and say why.
 The optional controller KMPs (`xpadneo`, `xone` in `:Kernel`) SHALL NOT hold a release: the
 workflow SHALL leave such a build out and name it.
-Verified by: not yet (tasks 3.4, 8.4).
+Verified by: not yet (task 3.4); `status` by tests/release/obs-release-test.sh.
 
 #### Scenario: A build failed
 - **WHEN** one package's build in `:Kernel` failed

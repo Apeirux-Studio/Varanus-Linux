@@ -156,6 +156,50 @@ vendor, our 28 packages are the candidate's files. With different base and candi
 update does real work only after the first release (task 3.4).
 Not covered here: the Brave pattern's post step (Brave's repo and app, a vendor's package).
 
+## Release test on the GitHub runner (2026-12-25)
+Run: `gh workflow run release.yml --ref main -f test_only=true` (task 2.4), run 51836546598,
+runner image `ubuntu-26.04` (20261214.36.1). Candidate: the OBS build repos `:Core`, `:Gaming`,
+`:Kernel` (`x86_64_v3`); base: the empty `:Release`. Secure Boot on; the VM has 4 vCPUs, 6 GB
+(`tests/lib/vm.sh`), Plasma on llvmpipe. Results from the `release-test` artifact
+(`ci-release.out`, `download-speed.txt`).
+
+| Check | Result |
+|---|---|
+| Fails | 0 (30 PASS), exit 0; `candidate` and `promote` skipped, as `test_only` wants |
+| Time | `test` job 9 min 17 s (19:28:49 to 19:38:06 UTC); the script 8 min 24 s. Host run 6: 35.5 min with both halves |
+| Install half | cloud image `dup` 3 s (nothing to do); product install 312 s, 1714 new packages (host run 6: 946 s) |
+| Download speed, cloud image (318 308 864 bytes), one sample each | `download.opensuse.org` 6.8 s, 46.6 MB/s; `downloadcontent.opensuse.org` 5.3 s, 60.6 MB/s |
+| Boots | boot 2 MOK enrollment on kernel-default 7.3.10; boot 3 kernel-cachyos `7.4.0-2-cachyos` by default, system `running` |
+| KMPs | xone NOTE (only `0.5.8_k7.3.10_1-2.10`, not installed); xpadneo installed by hand, `hid-xpadneo` loads, signature accepted (taint `O`), kernel unchanged |
+| Desktop | SDDM with the Varanus theme, Plasma's splash (6 frames), `plasmashell` 4 s after the login |
+| Update half | NOTE "the base repos have no metadata (nothing released yet): update half skipped": the fix after run 7 works |
+
+`download.opensuse.org` is fast enough: the test keeps it. Both hosts were within 1.3 times
+of each other in this one sample. Plasma on llvmpipe on the runner came up as fast as on the
+host (4 s vs 5 s). This was one run, so nothing here is known about flakiness yet. The faster
+install (312 s vs 946 s) is probably the runner's download speed; that is inferred, not measured
+on the host.
+
+## First release, bootstrap (2026-12-25)
+Run: `gh workflow run release.yml --ref main -f bootstrap=true` (task 3.4, D8 step 2), run
+51838579718, 17 min in all (19:46:02 to 20:03:05 UTC), every job success.
+
+| Job | Result |
+|---|---|
+| candidate (3 min 24 s) | `status`: `left Kernel xone failed`, 26 packages `testing`/`release`. Released the 26 into `:Testing`; `same Core Gaming Kernel Testing` empty, then `wait-published Testing`. `candidate.txt`: 46 binary RPMs of 26 packages |
+| test (9 min 17 s) | 0 fail; 27 installed packages with our vendor, each a file of `:Testing`. xone: "has: none" (not in `:Testing`), not installed. Update half skipped (`:Release` empty) |
+| promote (2 min 34 s) | `:Testing` unchanged since candidate, the test's RPMs all in it; released into `:Release`, `same Testing Release` empty |
+
+Check after the run (scratchpad script, stdlib): `:Testing` and `:Release` publish the same 72
+RPMs (binary and src) with the same checksums in `primary.xml`. The 27 RPMs the test installed,
+downloaded from `:Release` (`download.opensuse.org`), pass `sha256sum -c` against the test's
+`sha256.txt` (27 OK). `:Release` now has a signed `repomd.xml` (`repomd.xml.asc` HTTP 200).
+OBS's `primary.xml` checksums are sha512, not sha256: compare by downloading, or with sha512.
+
+Nothing new (run 51844963026, `gh workflow run release.yml --ref main`, 20:40 UTC): candidate
+success with `::warning::Left out: Kernel/xone (failed)` and `::notice::Nothing new: :Release has
+every build.`; test and promote skipped; nothing released.
+
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
 `W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`

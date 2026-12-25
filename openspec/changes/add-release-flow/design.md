@@ -213,5 +213,9 @@ bump released from `:Core`, and repath `:Images` to `:Core`. The two projects ca
 ## Open Questions
 
 - Is `download.opensuse.org` fast enough for `:Testing` on the runner, or should the test use
-  `downloadcontent.opensuse.org` (no mirror redirect)? Unverified; task 2.4 measures it.
-- Plasma under llvmpipe on a 4 vCPU runner: login time and stability. Unverified; task 2.4.
+  `downloadcontent.opensuse.org` (no mirror redirect)? Answered (2026-12-25, task 2.4): fast
+  enough, kept. 46.6 MB/s vs 60.6 MB/s for the cloud image, one sample each; the product
+  install took 312 s (release-flow.md "Release test on the GitHub runner").
+- Plasma under llvmpipe on a 4 vCPU runner: login time and stability. Answered (2026-12-25,
+  task 2.4): `plasmashell` 4 s after the login and the splash shows, the same as on the host.
+  This was one run; flakiness is still unknown, so the daily runs will show it.

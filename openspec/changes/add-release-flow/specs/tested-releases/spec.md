@@ -58,7 +58,7 @@ Tumbleweed system with Secure Boot on. It enrolls the signing certificate and bo
 kernel-cachyos, then checks the KMPs load and SDDM and Plasma start. It SHALL also update a
 system installed from the current `:Release` to the candidate, with no question and no
 vendor change.
-Verified by: not yet (tasks 2.1 to 2.4).
+Verified by: tests/release/ci-vm-test.sh, host, 2026-12-25 (release-flow.md "Release test on the host"); runner: not yet (task 2.4).
 
 #### Scenario: Fresh install of the candidate
 - **WHEN** the test installs the candidate under Secure Boot and reboots after enrollment

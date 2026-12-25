@@ -13,10 +13,17 @@
 #      user patterns it preselects, with --no-recommends (solver.onlyRequires).
 #   4. Every installed RPM with our vendor must be a file from the candidate repos (keep-packages
 #      cache); their sha256 go to $W/sha256.txt.
-#   5. Reboot, enroll the MOK over the QEMU monitor, check kernel-cachyos runs, Secure Boot is
-#      on, and each *-kmp-cachyos module loads or fails only with "No such device".
+#   5. As the post script: drop the selinux pattern packages, run `varanus-secureboot default`.
+#   6. Reboot, enroll the MOK over the QEMU monitor (kernel-default runs), reboot again, check
+#      kernel-cachyos runs by default and each *-kmp-cachyos module loads or fails only with
+#      "No such device".
 # Desktop (task 2.2): a test user's login on SDDM's Varanus theme, Plasma's splash and
 # plasmashell running (look_login, tests/installer/look-check.sh). Screenshots in $W.
+# Update half (task 2.3): a second VM installs the same way from BASE_REPO (the last release),
+# then its Varanus repos are replaced by the candidate and `zypper -n dup` runs: exit 0, no
+# key question, no installed package changes vendor, our packages are the candidate's files.
+# A BASE_REPO with no varanus-release (an empty :Release, before the first release) gives a
+# NOTE and no FAIL.
 # Not done here: the Brave pattern's post step (adds Brave's repo and app; a vendor's
 # package, not ours). The pattern package itself is installed.
 # Inputs:
@@ -24,7 +31,12 @@
 #   SERVE=dir  serve dir on 127.0.0.1:$SERVE_PORT; with no CANDIDATE, each subdir of dir that has
 #              repodata/repomd.xml is a candidate repo. E.g. SERVE=build-out/vm/varanus-mirror
 #              (tests/installer/mirror-repos.py: the OBS repos with their signed metadata).
-#   SECUREBOOT (default 1), W, PORT, KEEP=1 (leave the VM running), BASE and OVMF (tests/lib/vm.sh).
+#   BASE_REPO  repo URLs of the last release (default: :Release; with SERVE and no CANDIDATE,
+#              the served repos, so the update has nothing to do but must still pass).
+#   FORCE_MISSING=pkg  test the test: a zypper lock in the install VM hides pkg as if the
+#              candidate lacked it (the repos stay signed); the run must FAIL naming pkg.
+#   SECUREBOOT (default 1), W, PORT (the update VM uses PORT+1), KEEP=1 (leave the last VM
+#   running), BASE and OVMF (tests/lib/vm.sh).
 # Usage: [SERVE=build-out/vm/varanus-mirror] tests/release/ci-vm-test.sh > build-out/vm/ci-release.out 2>&1
 # Logs and the sha256 list: $W (default build-out/vm/ci-release). Results: docs/research/release-flow.md.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
@@ -61,6 +73,10 @@ if [ -n "$SERVE" ]; then
 fi
 CANDIDATE=${CANDIDATE:-$OBS/Testing/x86_64_v3/}
 read -ra cands <<<"$CANDIDATE"
+[ -n "$SERVE" ] && BASE_REPO=${BASE_REPO:-$CANDIDATE}
+BASE_REPO=${BASE_REPO:-$OBS/Release/x86_64_v3/}
+read -ra bases <<<"$BASE_REPO"
+FORCE_MISSING=${FORCE_MISSING:-}
 
 # The installer's package set: installer/varanus.yaml, read as tools/recommends-drift reads it.
 mapfile -t want < <(python3 -I - installer/varanus.yaml <<'EOF'
@@ -99,6 +115,7 @@ plasma_up() { g "pgrep -u $USERNAME -x plasmashell" >/dev/null 2>&1; }
 . tests/installer/boot-check.sh
 # shellcheck disable=SC1091
 . tests/installer/look-check.sh
+W0=$W
 vm_start || exit 1
 mkdir -p "$W"
 if [ -n "$SERVE" ]; then
@@ -106,7 +123,13 @@ if [ -n "$SERVE" ]; then
 fi
 # shellcheck disable=SC2329  # run by the EXIT trap
 cleanup() {
+  # The summary, also after an early exit (a FAIL that stops the run).
+  echo "run time: $((SECONDS / 60)) min $((SECONDS % 60)) s"
+  echo "fails: $fails (logs and sha256.txt in $W0)"
+  for f in "${failed[@]}"; do echo "  failed: $f"; done
   [ "$KEEP" = 1 ] && echo "VM left running: W=$W PORT=$PORT" || stop_vm
+  # The install VM, if the update VM is the current one.
+  [ "$KEEP" != 1 ] && [ -f "$W0/qemu.pid" ] && kill "$(cat "$W0/qemu.pid")" 2>/dev/null
   [ -n "$srv" ] && kill "$srv" 2>/dev/null
 }
 trap cleanup EXIT
@@ -114,7 +137,14 @@ trap cleanup EXIT
 z() { local log=$1; shift; g "zypper -n $*" > "$W/$log.log" 2>&1; }
 
 echo "== candidate: ${cands[*]}; secure boot: $SB"
+echo "== base (last release): ${bases[*]}"
 echo "== packages: ${want[*]}"
+
+# install_set <tag> <url>...: in the current VM, install the product from the repos <url>
+# (aliases <tag>-1, -2, ...) the way the installer does, then the post script's steps.
+# Returns 2, with a NOTE, if the repos have no varanus-release (an empty :Release).
+install_set() {
+local tag=$1 n=0 t0 url; shift
 echo "== boot 1: stock Tumbleweed ($(basename "$BASE"))"
 wait_ssh || exit 1
 g cloud-init status --wait >/dev/null 2>&1
@@ -131,18 +161,24 @@ z ref ref && z dup dup --no-recommends --auto-agree-with-licenses \
   && ok "zypper dup ($(( $(date +%s) - t0 )) s): $(grep -E '^[0-9]+ packages? to upgrade' "$W/dup.log" | head -1)" \
   || { bad "zypper dup: $(tail -3 "$W/dup.log" | tr '\n' ';')"; exit 1; }
 
-echo "== candidate repos, key $(basename "$KEY")"
+echo "== $tag repos, key $(basename "$KEY")"
 gput "$KEY" || exit 1
 g "rpm --import /root/$(basename "$KEY")" && ok "key imported" || bad "rpm --import $(basename "$KEY")"
-n=0
-for url in "${cands[@]}"; do
+for url in "$@"; do
   n=$((n + 1))
-  z "ar-$n" ar -f -k -p 90 "$url" "candidate-$n" || { bad "zypper ar $url: $(tail -2 "$W/ar-$n.log" | tr '\n' ';')"; exit 1; }
+  z "ar-$n" ar -f -k -p 90 "$url" "$tag-$n" || { bad "zypper ar $url: $(tail -2 "$W/ar-$n.log" | tr '\n' ';')"; exit 1; }
 done
-# No --gpg-auto-import-keys: the candidate must be signed with the pinned key.
-z ref-cand ref && ok "zypper ref: candidate metadata signed with the pinned key" \
-  || { bad "zypper ref with the candidate: $(grep -iE 'signature|key|error' "$W/ref-cand.log" | head -3 | tr '\n' ';')"; exit 1; }
+# No --gpg-auto-import-keys: the repos must be signed with the pinned key.
+z "ref-$tag" ref && ok "zypper ref: $tag metadata signed with the pinned key" \
+  || { bad "zypper ref with the $tag repos: $(grep -iE 'signature|key|error' "$W/ref-$tag.log" | head -3 | tr '\n' ';')"; exit 1; }
 g "zypper -n --no-refresh lr -P -u" > "$W/repos.txt" 2>&1
+local r; r=$(seq -f "$tag-%g" "$n" | paste -sd, -)
+if ! g "zypper -n --no-refresh se -x -t package -r ${r//,/ -r } varanus-release" >/dev/null 2>&1; then
+  echo "  NOTE the $tag repos have no varanus-release (nothing released yet): skipped"; return 2
+fi
+if [ "$tag" = candidate ] && [ -n "$FORCE_MISSING" ]; then
+  z lock al "$FORCE_MISSING" && echo "  NOTE FORCE_MISSING: $FORCE_MISSING locked, as if the candidate lacked it"
+fi
 
 echo "== install (as the installer: varanus-release first, then the product's list)"
 t0=$(date +%s)
@@ -156,14 +192,45 @@ g "rpm -q openSUSE-release" >/dev/null 2>&1 && bad "openSUSE-release still insta
 drop=(); g "rpm -q kernel-default-base" >/dev/null 2>&1 && drop=('!kernel-default-base')
 z install in --no-recommends --auto-agree-with-licenses --allow-vendor-change "${want[@]}" "${drop[@]}" \
   && ok "zypper install ($(( $(date +%s) - t0 )) s): $(grep -E '^[0-9]+ new packages? to install' "$W/install.log" | head -1)" \
-  || { bad "zypper install: $(tail -5 "$W/install.log" | tr '\n' ';')"; exit 1; }
+  || { bad "zypper install: $( { grep -E '^Problem|requires|nothing provides|locked' "$W/install.log" | head -4; tail -2 "$W/install.log"; } | tr '\n' ';')"; exit 1; }
 grep -qiE 'reject the key|trust the key|\[r/t/a|Signature verification failed' "$W/install.log" \
   && bad "a key question or signature failure in the install log" || ok "no key question"
+# Patterns by their pattern() value: rpm --whatprovides can't match a versioned capability
+# ("pattern() = x" finds nothing), so list the providers, as the post script's pattern_pkg does.
+g "rpm -q --whatprovides 'pattern()' --qf '[%{=NAME} %{PROVIDENAME} %{PROVIDEVERSION}\n]'" 2>/dev/null \
+  | awk '$2 == "pattern()" {print $3}' | sort -u > "$W/patterns.txt"
 for p in "${want[@]}"; do
-  case $p in pattern:*) q="--whatprovides 'pattern() = ${p#pattern:}'" ;; *) q=$p ;; esac
-  g "rpm -q $q" >/dev/null 2>&1 || bad "not installed: $p"
+  case $p in
+    pattern:*) grep -qxF "${p#pattern:}" "$W/patterns.txt" || bad "not installed: $p" ;;
+    *) g "rpm -q $p" >/dev/null 2>&1 || bad "not installed: $p" ;;
+  esac
 done
 ok "the product's ${#want[@]} packages and patterns: checked (a FAIL above names any missing)"
+# As the post script (installer/varanus-post.sh steps 4 and 5): drop the selinux pattern
+# packages (their contents stay, Required by varanus-base), and set the default boot kernel
+# with varanus-secureboot (kernel-default while the cert is only queued).
+# The cloud image also has patterns-base-base (requires minimal_base; seen 2026-12-25), which
+# an installer's empty root never gets: it goes too.
+pats="patterns-base-selinux patterns-base-minimal_base"
+g "rpm -q patterns-base-base" >/dev/null 2>&1 && pats+=" patterns-base-base"
+g "rpm -e $pats" && ok "selinux pattern packages removed" || bad "rpm -e $pats"
+# Agama writes GRUB_DEFAULT=saved (docs/research/installer.md); the cloud image keeps
+# Tumbleweed's GRUB_DEFAULT=0 (boot-default.md), where no default can be set. Do as Agama.
+g "sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' /etc/default/grub && update-bootloader --refresh" > "$W/grub-saved.log" 2>&1 \
+  && ok "GRUB_DEFAULT=saved, as Agama writes it" || bad "GRUB_DEFAULT=saved: $(tail -2 "$W/grub-saved.log" | tr '\n' ';')"
+g "varanus-secureboot default" > "$W/secureboot-default.log" 2>&1 \
+  && grep -q '^default: boot entry set to' "$W/secureboot-default.log" \
+  && ok "varanus-secureboot $(grep '^default:' "$W/secureboot-default.log" | tr '\n' ' ')" \
+  || bad "varanus-secureboot default: $(tail -2 "$W/secureboot-default.log" | tr '\n' ';')"
+# The cloud image sets its own default target in /etc; an installer's empty root has none, so
+# the vendor's (graphical.target) applies. Drop the image's link, as for kernel-default-base.
+local img_target; img_target=$(g "readlink /etc/systemd/system/default.target")
+[ -n "$img_target" ] && { echo "  NOTE the cloud image's default.target -> $img_target: removed"; g "rm -f /etc/systemd/system/default.target"; }
+[ "$(g systemctl get-default)" = graphical.target ] && ok "default target graphical.target" \
+  || bad "default target: $(g systemctl get-default)"
+}
+
+install_set candidate "${cands[@]}" || { bad "the candidate has no varanus-release"; exit 1; }
 
 echo "== where our packages came from"
 # Cached candidate RPMs (keep-packages) by file name, and the installed packages with our vendor.
@@ -182,21 +249,31 @@ others=$(g "rpm -qa --qf '%{VENDOR}\n'" | grep -c 'johnny_swingdice' | tr -d ' '
 uname_r=$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")
 # The installer's first user is in wheel (sudo-policy-wheel-auth-self); SDDM preselects the only one.
 g "useradd -m -G wheel $USERNAME && echo '$USERNAME:$USERPW' | chpasswd" && ok "test user $USERNAME" || bad "useradd $USERNAME"
-[ "$(g systemctl get-default)" = graphical.target ] && ok "default target graphical.target" \
-  || bad "default target: $(g systemctl get-default)"
 if [ "$SB" = 1 ]; then
   g "mokutil --list-new 2>/dev/null | grep -q 'OBS Project'" && ok "kernel-cachyos %post queued the OBS cert" \
     || bad "the OBS cert is not queued for MOK enrollment"
 fi
 
-echo "== boot 2: reboot with no bootloader changes"
-if [ "$SB" = 1 ]; then reboot_vm mok; else reboot_vm; fi || { bad "no ssh after the reboot"; exit 1; }
-running=$(g uname -r)
-[ "$running" = "$uname_r" ] && ok "booted kernel-cachyos $running by default" || bad "default boot is $running, not kernel-cachyos $uname_r"
+# decisions.md "Default boot kernel", as tests/installer/agama-vm-test.sh: under Secure Boot
+# the first boot enrolls the cert in MokManager and runs kernel-default; its
+# varanus-secureboot-default unit then moves the default to kernel-cachyos for the next boot.
 if [ "$SB" = 1 ]; then
+  echo "== boot 2: MOK enrollment, kernel-default"
+  reboot_vm mok || { bad "no ssh after the reboot"; exit 1; }
+  running=$(g uname -r)
+  [[ $running == *-default ]] && ok "first boot: kernel-default $running (cert not enrolled at install)" \
+    || bad "first boot is $running, not kernel-default"
   grep -q 'SecureBoot enabled' <<<"$(g mokutil --sb-state)" && ok "SecureBoot enabled" || bad "SB state after the reboot: $(g mokutil --sb-state 2>&1)"
   g "mokutil --list-enrolled | grep -q 'OBS Project'" && ok "OBS cert enrolled in MOK" || bad "OBS cert not enrolled"
+  g "systemctl is-system-running --wait" >/dev/null 2>&1
+  echo "  unit: $(g "journalctl -b -u varanus-secureboot-default -o cat --no-pager | grep '^default:'" | tr '\n' ' ')"
+  echo "== boot 3: the default after enrollment"
+else
+  echo "== boot 2: the default boot kernel"
 fi
+reboot_vm || { bad "no ssh after the reboot"; exit 1; }
+running=$(g uname -r)
+[ "$running" = "$uname_r" ] && ok "booted kernel-cachyos $running by default" || bad "default boot is $running, not kernel-cachyos $uname_r"
 state=$(g "systemctl is-system-running --wait" 2>/dev/null)
 [ "$state" = running ] && ok "system running" \
   || { bad "system state: $state"; g "systemctl --failed --no-legend" | sed 's/^/    /'; }
@@ -224,9 +301,12 @@ fi
 
 echo "== desktop (task 2.2)"
 if wait_for 180 greeter_up; then
-  look_login boot2
+  look_login cachyos
   if wait_for 300 plasma_up; then
-    ok "plasmashell runs as $USERNAME"
+    # Login to Plasma: the age of the user's systemd (started by the login) minus plasmashell's.
+    ages=$(g "ps -u $USERNAME -o etimes=,comm=")
+    lt=$(awk '$2 == "systemd" {print $1; exit}' <<<"$ages"); pt=$(awk '$2 == "plasmashell" {print $1; exit}' <<<"$ages")
+    ok "plasmashell runs as $USERNAME, started $((lt - pt)) s after the login"
     sleep 20; shot desktop
   else
     bad "no plasmashell for $USERNAME after the login"; shot no-plasma
@@ -236,6 +316,54 @@ else
 fi
 command -v magick >/dev/null && for f in "$W"/*.ppm; do [ -e "$f" ] && magick "$f" "${f%.ppm}.png" && rm -f "$f"; done
 
-echo "fails: $fails (logs and sha256.txt in $W)"
-for f in "${failed[@]}"; do echo "  failed: $f"; done
+echo "== update half (task 2.3): the last release, then the candidate"
+stop_vm   # the install VM; its logs stay in $W0, its disk goes (the runner's disk is small)
+rm -f "$W0/disk.qcow2"
+W=$W0/update PORT=$((PORT + 1))
+vm_start || exit 1
+trap cleanup EXIT
+mkdir -p "$W"
+install_set base "${bases[@]}"; rc=$?
+if [ $rc = 0 ]; then
+  echo "== update: the candidate replaces the base repos"
+  for ((i = 1; i <= ${#bases[@]}; i++)); do z "rr-$i" rr "base-$i" || bad "zypper rr base-$i"; done
+  n=0
+  for url in "${cands[@]}"; do
+    n=$((n + 1)); z "ar-cand-$n" ar -f -k -p 90 "$url" "candidate-$n" || bad "zypper ar $url"
+  done
+  z ref-cand ref || bad "zypper ref with the candidate: $(grep -iE 'signature|key|error' "$W/ref-cand.log" | head -3 | tr '\n' ';')"
+  vendors() { g "rpm -qa --qf '%{NAME} %{VENDOR} %{VERSION}-%{RELEASE}\n' | sort"; }
+  vendors > "$W/dup-before.txt"
+  # As a user's update: no --allow-vendor-change, so vendor stickiness applies.
+  g "zypper -n dup --no-recommends --auto-agree-with-licenses" > "$W/dup-cand.log" 2>&1; rc=$?
+  echo "    zypper -n dup exit $rc; $(grep -E '^[0-9]+ packages? to (upgrade|install|remove|downgrade)|^Nothing to do' "$W/dup-cand.log" | tr '\n' ';')"
+  # 102/103: done, a reboot or zypper restart needed (zypper's informational exits).
+  case $rc in 0|102|103) ok "update: zypper dup finished (exit $rc)" ;; *) bad "update: zypper dup exit $rc: $(tail -3 "$W/dup-cand.log" | tr '\n' ';')" ;; esac
+  grep -qiE 'reject the key|trust the key|\[r/t/a|Signature verification failed|^Problem' "$W/dup-cand.log" \
+    && bad "update: a question or signature failure in the log" || ok "update: no question"
+  vendors > "$W/dup-after.txt"
+  changed=$(python3 -I - "$W/dup-before.txt" "$W/dup-after.txt" <<'EOF'
+import sys
+def load(p):
+    d = {}
+    for ln in open(p):
+        parts = ln.split()
+        if len(parts) >= 3:
+            d.setdefault(parts[0], " ".join(parts[1:-1]))
+    return d
+b, a = load(sys.argv[1]), load(sys.argv[2])
+print(" ".join(f"{n}: {b[n]} -> {a[n]};" for n in sorted(b) if n in a and a[n] != b[n]))
+EOF
+)
+  [ -z "$changed" ] && ok "update: no installed package changed vendor" || bad "update: vendor changes: $changed"
+  # Our installed packages must now be the candidate's builds: the files the install VM got.
+  g "rpm -qa --qf '%{VENDOR}\t%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm\n'" | awk -F'\t' -v v="$VENDOR" '$1 == v {print $2}' | sort > "$W/ours.txt"
+  stale=$(comm -23 "$W/ours.txt" "$W0/cached.txt")
+  [ -z "$stale" ] && ok "update: our $(wc -l < "$W/ours.txt") packages are the candidate's files" \
+    || bad "update: not the candidate's build: $(tr '\n' ' ' <<<"$stale")"
+elif [ $rc != 2 ]; then
+  bad "update half: install from the base repos failed"
+fi
+
+# W stays the update VM's, so the EXIT trap stops it (and prints the summary).
 exit "$fails"

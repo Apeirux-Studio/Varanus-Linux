@@ -89,3 +89,47 @@ there. Inferred for a target that holds packages; the probe's `osc results` of `
 (build-out/obs-probe-release/testing-results.txt) was empty too, while `osc ls` listed the package.
 Repro: `curl -s https://api.opensuse.org/public/build/home:johnny_swingdice:Varanus:Testing/_result`
 and `.../public/source/home:johnny_swingdice:Varanus:Testing`.
+
+## Release test on the host (2026-12-25)
+Run: `SERVE=build-out/vm/varanus-mirror tests/release/ci-vm-test.sh > build-out/vm/ci-release.out 2>&1`
+(repo root, host QEMU/KVM, Secure Boot on). Candidate and base: the mirror's three signed repos
+(`tests/installer/mirror-repos.py`, OBS state of 2026-12-20/24), served on 10.0.2.2:8091, since
+`:Testing` and `:Release` hold no packages yet. Forced failure:
+`W=build-out/vm/ci-release-force FORCE_MISSING=xone-kmp-cachyos SERVE=... tests/release/ci-vm-test.sh`.
+
+The cloud image differs from an installer's empty root. Each difference the runs found, and
+what the test now does about it, as the installer or its post script would:
+
+| Seen | Cause | The test |
+|------|-------|----------|
+| `kernel-default-base` conflicts with `kernel-default` | in the cloud image only | removes it in the install transaction (`!kernel-default-base`) |
+| openSUSE branding not replaced | vendor stickiness against the image's installed packages | `--allow-vendor-change` on the install only; the update half has no such flag |
+| `pattern:selinux` and `pattern:varanus_brave` "not installed" | the test's `rpm -q --whatprovides 'pattern() = x'`: rpm can't match a versioned capability | lists `pattern()` providers and matches the value, as the post script's `pattern_pkg` |
+| `rpm -e patterns-base-selinux patterns-base-minimal_base` refused | the image's `patterns-base-base` requires `pattern() = minimal_base` | removes `patterns-base-base` too when present (post step 4 otherwise) |
+| default target `multi-user.target` | the image's `/etc/systemd/system/default.target` → `multi-user.target` | removes the link; the vendor's `graphical.target` applies |
+| default boot kernel-default 7.3.10 (sorts highest), not kernel-cachyos 7.3.8 | the image keeps `GRUB_DEFAULT=0`; `varanus-secureboot default` then changes nothing. Agama writes `GRUB_DEFAULT=saved` (installer.md) | sets `GRUB_DEFAULT=saved`, `update-bootloader --refresh`, then `varanus-secureboot default` (post step 5) |
+| boot after enrollment still kernel-default | as designed (decisions.md "Default boot kernel"): the cert is only queued at install | boots twice: MOK enrollment on kernel-default, then kernel-cachyos by default |
+
+Results:
+
+| Run | Fails | Notes |
+|-----|-------|-------|
+| 3 | 5 | patterns check, default target, default boot (table above), so no greeter |
+| 4 | 3 | pattern removal, `GRUB_DEFAULT`, so kernel-default at boot 3. Desktop checks pass on kernel-default |
+| 5 | 0 (54 PASS) | install half and update half; times below |
+| 6 (final script) | 0 (54 PASS) | same checks as run 5; 35.5 min in all (09:19 to 09:54), both VMs stopped at the end. Install half: `dup` 133 s, install 946 s; update half: `dup` 80 s, install 725 s |
+| forced (`FORCE_MISSING=xone-kmp-cachyos`) | 1, exit 1 | `zypper install` FAIL: "varanus-gaming-0.5.0-3.1.noarch requires '(xone-kmp-cachyos if kernel-cachyos)', but this requirement cannot be provided"; the summary names it |
+
+Run 5, install half: cloud image `dup` 154 s (302 upgrades); product install 1185 s (1721 new
+packages); 28 installed packages have our vendor, each a file from the candidate repos
+(sha256 list in `$W/sha256.txt`). Boot 2: MokManager enrolls the OBS cert, kernel-default
+runs, Secure Boot on. Boot 3: kernel-cachyos 7.3.8-1-cachyos by default, system `running`;
+`xone-kmp-cachyos` (9 modules) and `xpadneo-kmp-cachyos` (`hid-xpadneo`) load with their
+signatures accepted (taint `O`, no `E`). SDDM's greeter has the Varanus theme, Plasma's splash
+shows after the test user's login, `plasmashell` runs as that user.
+Run 5, update half (a second VM, installed the same way from the base repos, `dup` 173 s,
+install 1174 s): the candidate replaces the base repos; `zypper -n dup` exits 0 ("Nothing to
+do": base and candidate are the same mirror), no question, no installed package changes
+vendor, our 28 packages are the candidate's files. With different base and candidate the
+update does real work only after the first release (task 3.4).
+Not covered here: the Brave pattern's post step (Brave's repo and app, a vendor's package).

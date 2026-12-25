@@ -7,6 +7,8 @@
 #              :Testing into :Testing (frozen), wait until it is published.
 #   test       tests/release/ci-vm-test.sh installs the candidate in a VM and boots it.
 #   promote    :Testing unchanged since the test, so release what differs into :Release.
+# By hand with test_only: the test job alone, on the given repos (default: the build
+# projects), no secret and no OBS write; promote never runs then.
 # A failed or unsettled build, a mixed candidate or a failed test releases nothing (the run
 # says why). Idempotent: with nothing new it releases nothing. All OBS calls go through
 # tools/obs-release; the token (secret OBS_RELEASE_TOKEN, `osc token --create --operation
@@ -23,6 +25,18 @@ on:
         description: "First release: :Release is empty, so the test has no update half"
         type: boolean
         default: false
+      test_only:
+        description: "Only the release test, on the repos below: no OBS write, no secret"
+        type: boolean
+        default: false
+      candidate:
+        description: "test_only: candidate repo URLs (empty: the build projects :Core, :Gaming, :Kernel)"
+        type: string
+        default: ""
+      base:
+        description: "test_only: base repo URLs for the update half (empty: :Release)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -33,6 +47,7 @@ concurrency:
 
 jobs:
   candidate:
+    if: ${{ !inputs.test_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     outputs:
@@ -88,7 +103,8 @@ jobs:
 
   test:
     needs: candidate
-    if: needs.candidate.outputs.test == 'true'
+    # Also when candidate is skipped (test_only).
+    if: ${{ !cancelled() && (inputs.test_only || needs.candidate.outputs.test == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -106,11 +122,36 @@ jobs:
           # The same firmware as the host tests: Tumbleweed's qemu-ovmf-x86_64.
           docker run --rm -v "$PWD/build-out/vm/ovmf:/out" opensuse/tumbleweed sh -c \
             'zypper -n -q in --no-recommends qemu-ovmf-x86_64 && cp /usr/share/qemu/ovmf-x86_64-4m-code.bin /usr/share/qemu/ovmf-x86_64-4m-vars.bin /usr/share/qemu/ovmf-x86_64-ms-4m-code.bin /usr/share/qemu/ovmf-x86_64-ms-4m-vars.bin /out/'
-          curl -fsSL -o build-out/vm/tw-cloud.qcow2 \
-            https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2
+          # The cloud image, and the download speed of both openSUSE hosts on this runner.
+          img=tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2
+          for host in download.opensuse.org downloadcontent.opensuse.org; do
+            out=/dev/null; [ "$host" = download.opensuse.org ] && out=build-out/vm/tw-cloud.qcow2
+            curl -fsSL --max-time 300 -o "$out" -w "$host: %{size_download} bytes in %{time_total} s, %{speed_download} B/s\n" \
+              "https://$host/$img" | tee -a build-out/vm/download-speed.txt
+          done
 
       - name: Release test (Secure Boot on)
-        run: tests/release/ci-vm-test.sh 2>&1 | tee build-out/vm/ci-release.out
+        env:
+          TEST_ONLY: ${{ inputs.test_only }}
+          IN_CANDIDATE: ${{ inputs.candidate }}
+          IN_BASE: ${{ inputs.base }}
+        run: |
+          if [ "$TEST_ONLY" = true ]; then
+            obs=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:
+            export CANDIDATE=${IN_CANDIDATE:-"$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/"}
+            [ -z "$IN_BASE" ] || export BASE_REPO=$IN_BASE
+          fi
+          tests/release/ci-vm-test.sh 2>&1 | tee build-out/vm/ci-release.out
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '```'
+            cat build-out/vm/download-speed.txt 2>/dev/null
+            grep -E 'zypper (dup|install) \(|plasmashell runs|^run time|^fails|^  failed:' build-out/vm/ci-release.out 2>/dev/null
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -118,16 +159,19 @@ jobs:
           name: release-test
           path: |
             build-out/vm/ci-release.out
+            build-out/vm/download-speed.txt
             build-out/vm/ci-release/
-            !build-out/vm/ci-release/disk.qcow2
-            !build-out/vm/ci-release/vars.bin
-            !build-out/vm/ci-release/key
-            !build-out/vm/ci-release/key.pub
-            !build-out/vm/ci-release/seed*
+            !build-out/vm/ci-release/**/disk.qcow2
+            !build-out/vm/ci-release/**/vars.bin
+            !build-out/vm/ci-release/**/key
+            !build-out/vm/ci-release/**/key.pub
+            !build-out/vm/ci-release/**/seed*
+            !build-out/vm/ci-release/**/mon.sock
           if-no-files-found: ignore
 
   promote:
     needs: test
+    if: ${{ !inputs.test_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

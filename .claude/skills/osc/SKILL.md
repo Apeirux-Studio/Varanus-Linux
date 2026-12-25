@@ -111,10 +111,15 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
 - A push that OBS never syncs: check the deliveries first. 2026-12-25, after the repo moved
   to `Apeirux-Studio`: every push got 403 `<status code="not_enabled_token">` ("This token
   is not enabled"; read it with `gh api .../hooks/720600209/deliveries/<id> --jq
-  .response.payload`), so `_scmsync.obsinfo` stayed at an old commit. Why OBS disabled the
-  token is unknown. Fix: the user re-enables the token in the OBS web UI (profile, Tokens),
-  then (user OK, GitHub write) `gh api -X POST .../hooks/720600209/deliveries/<id>/attempts`
-  for the latest push; OBS answered 200 and synced every package to `main` within a minute.
+  .response.payload`), so `_scmsync.obsinfo` stayed at an old commit. Cause: the token's SCM
+  token (a GitHub token of the old owner) couldn't write commit statuses on the org repo;
+  GitHub refused OBS's report ("Failed to report back to GitHub: Request is forbidden" in the
+  token's run log), and OBS then disabled the token. Fix (user, OBS web UI, profile, Tokens,
+  13358): a new fine-grained GitHub token, owner `Apeirux-Studio`, Commit statuses read and
+  write, in "SCM token"; enable; never "Regenerate Token" (the webhook secret is its string).
+  Then (user OK, GitHub write) `gh api -X POST .../hooks/720600209/deliveries/<id>/attempts`
+  for the latest push. Good: 200, and `gh api repos/.../commits/<sha>/statuses` shows OBS's
+  pending, then success.
 - Verified 2026-12-04 (push of cf647fc, varanus-settings 0.2.0): `trigger_services` in
   `.obs/workflows.yml` re-syncs scmsync packages. r2 appeared 4 s after the webhook
   delivery and built without manual steps. So after a push, just check

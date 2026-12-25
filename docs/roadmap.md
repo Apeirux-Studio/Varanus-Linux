@@ -5,10 +5,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > Next (2026-12-25, seventy-fourth session): order item 3, change `openspec/changes/add-release-flow/`
 > (all planning artifacts done; tasks 18/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1 to 8.5).
-> 0. (user action) OBS workflow token 13358 (GitHub webhook 720600209) was disabled again after
->    one successful redelivery (push of 6fda4d0: 403 `not_enabled_token`). Look in the OBS web UI
->    why it disables itself (perhaps its GitHub SCM token can't reach `Apeirux-Studio`); until
->    fixed, no push reaches OBS (the /osc skill, "A push that OBS never syncs").
 > 1. 2.4 (user OK: push is done; dispatch `release.yml` with `test_only`): the first runner run
 >    also checks the new update-half skip (empty `:Release` has no `repomd.xml`), not rerun on
 >    the host. Record time, download speeds, Plasma login time in release-flow.md.
@@ -27,8 +23,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > requires; built on OBS), 8.4 (`obs-release` `left` lines; `ci-vm-test.sh` installs a KMP only
 > with a build for its kernel: run 7 on the OBS repos, install half 0 fail, xone NOTE, xpadneo
 > loads; update-half FAIL on the empty `:Release` fixed after), 8.5 docs/user/xbox-controllers.md.
-> OBS webhook: every push after the repo move got 403 "token not enabled"; the user re-enabled
-> it, a redelivery synced every package to main (the /osc skill has the steps). No VM is running.
+> OBS webhook: every push after the repo move got 403 "token not enabled": GitHub refused OBS's
+> status report (old owner's SCM token), so OBS disabled the token. Fixed with a new SCM token
+> for the org repo (the /osc skill has the steps). No VM is running.
 > Done 2026-12-25 (seventy-second session): 8.1 (`tests/kmp/kernel-update-test.sh`: old KMPs kept
 > on a kernel update with no xone build; purge-kernels keeps the last kernel with an xone KMP;
 > OBS keeps a failed package's last build published), 8.2 (delta spec, design.md).

@@ -220,7 +220,53 @@ and `promote` ran: GitHub's default shell is `bash -e` with no pipefail, so
 before and after equal, 46 RPMs). A failure after the install would have released an untested
 candidate. Fix: `defaults: run: shell: bash` (`-eo pipefail`), promote also requires
 `fails: 0` in the test's `ci-release.out`, and the install FAIL line now names the package
-(`providing varanus-base…`, `remove lock … varanus-base…`). Rerun pending.
+(`providing varanus-base…`, `remove lock … varanus-base…`).
+
+Rerun with the fix (run 51848901117, 875fdf0, same input, 21:14 to 21:18 UTC): candidate success
+(nothing new for `:Testing`), `test` failure: `FAIL zypper install: … providing
+varanus-base.noarch = 0.9.0-3.1; Solution 2: remove lock to allow installation of
+varanus-base-0.9.0-3.1.noarch…`, `fails: 1`, exit 1; `promote` skipped; `list Release` equal to
+the bootstrap state.
+
+## Second release, the first with an update half (2026-12-25)
+Run: `gh workflow run release.yml --ref main` (run 51849525613, 21:19 to 21:41 UTC, 22 min;
+test job 18 min, script 16 min 51 s). Candidate: `varanus-repos` 0.2.0-1.1 and
+`varanus-installer` 0.3.0-1.1 (already in `:Testing` from run 51847176667), the rest as
+released. Base: `:Release` with the bootstrap release.
+
+| Check | Result |
+|---|---|
+| Fails | 0 (47 PASS); candidate, test, promote success |
+| Install half | product install 374 s (1714 new); xone NOTE, xpadneo loads; desktop as before |
+| Update half | second VM installed from `:Release` (354 s); the test then swaps its repo `base-1` (`:Release`) for `candidate-1` (`:Testing`); `zypper -n dup` exit 0, "1 package to upgrade": `varanus-repos` 0.1.1-3.1 to 0.2.0-1.1; no question, no vendor change, our 26 packages are the candidate's files |
+| After promote | `:Release` has `varanus-repos-0.2.0-1.1` and `varanus-installer-0.3.0-1.1`; `status` exit 0, only `left Kernel xone failed` |
+
+The update half's repos are the test's own (`zypper ar`), not the ones the `varanus-repos`
+service writes, so this run checks the package update, not the service's move from three
+repos to one. That move is `tests/repos/install-test.sh` (67 pass after the first release).
+
+Checks after the run (task 6.1): the 27 RPMs the test installed, downloaded from `:Release`,
+pass `sha256sum -c` against the run's `sha256.txt` (27 OK, `varanus-repos-0.2.0-1.1` among
+them). `tests/repos/install-test.sh` with the released RPMs in place of a local build
+(`varanus-repos-0.2.0-1.1.noarch.rpm` and its `.src.rpm` from `:Release` mounted at `/rpms`,
+the header's command otherwise): 67 pass, 0 fail, no NOTE; the move case installs 0.1.1, then
+`zypper -n up` (exit 0, no key question) takes 0.2.0-1.1, the three repos and their files are
+gone, `varanus:release` is listed once, enabled, and refreshes (exit 0, no key question).
+
+## Agama install from the one repo (2026-12-25)
+Run (task 4.3): `tests/installer/mirror-repos.py` (default project from `repos/repoindex.xml`:
+`Release`; 44 s, 268 MB, signed metadata copied), then
+`MIRROR=1 tests/installer/agama-vm-test.sh > build-out/vm/agama-release-43.out 2>&1`: stock
+Agama ISO, local `varanus-installer` 0.3.0-0, Secure Boot on, 34 min (22:24 to 22:58 UTC).
+0 fail (220 PASS), the VM powered off.
+
+| Check | Result |
+|---|---|
+| Profile | 1 repo (`mirror-varanus-release`), no Brave repo, onlyRequired; install 10 min, rc 0 |
+| Post script | `plain varanus repo files removed: 0; service repos: 1`; the service's `varanus:release` disabled in the target by the test's mirror post script |
+| Installed system | only `mirror-varanus-release` enabled, before and after `zypper refresh`; the service's repo present, disabled, never refreshed |
+| `vm-release-check.sh` (`release_check`) | `zypper ls` the `varanus` service; `zypper lr` `release` once, its only repo; no plain varanus-release/core/gaming/kernel repo file; the key removed, `varanus-repos` 0.2.0 reinstalled with `rpm -U --force`, the import timer puts the key back, `zypper -n refresh -f` (6 repos) exit 0, no key question |
+| Boots | kernel-default 7.3.10 first (MOK), then kernel-cachyos; GRUB theme, splash and desktop checks pass |
 
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):

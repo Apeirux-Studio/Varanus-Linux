@@ -3,22 +3,33 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, seventy-fourth session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 18/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1 to 8.5).
-> 1. 2.4 (user OK: push is done; dispatch `release.yml` with `test_only`): the first runner run
->    also checks the new update-half skip (empty `:Release` has no `repomd.xml`), not rerun on
->    the host. Record time, download speeds, Plasma login time in release-flow.md.
-> 2. 3.4 (user OK, user adds secret `OBS_RELEASE_TOKEN`, then `bootstrap` dispatch). xone is
->    left out (`left Kernel xone failed`), so nothing waits on xone 0.6.0 any more.
-> 3. After 3.4: merge branch `one-release-repo` into main and push (user OK given 2026-12-25;
->    the branch forks at 31573ec, so a merge commit); rerun `tests/repos/install-test.sh` (no
->    NOTE once `:Release` has metadata); finish 4.3 (`mirror-repos.py` run, VM tests), 5.2
->    (also move `tools/recommends-drift-solve` off its hard-coded Core/Gaming/Kernel), 5.3, 6.x.
+> Next (2026-12-26, seventy-fifth session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 22/27: open 5.2, 5.3, 6.2, 7.1, 7.2).
+> 1. 5.2: run `tests/installer/agama-vm-test.sh` without `MIRROR` (stock ISO, local
+>    `varanus-installer` 0.3.0 in build-out/installer, Secure Boot on; packages straight from
+>    OBS, may take up to 2 h). Its new non-mirror checks (one enabled repo `varanus:release` at
+>    `:Release`, refresh, every package of ours in it) have not run in a VM yet. Then tick 5.2.
+> 2. 5.3 (user OK: OBS write): `obs/images.meta.xml` paths to `:Release`; `:Release` already
+>    has `varanus-installer` 0.3.0. Then 6.2 (published ISO, Secure Boot on and off), 7.1, 7.2.
+> 3. Watch the daily `release.yml` (11:37 UTC) and `recommends-drift.yml` runs: drift should
+>    pass now (xone isn't in `:Release`; local run `review=0`). `recommends-drift.yml` has the
+>    same `| tee` with no pipefail that hid a failed test in `release.yml`: ask the user before
+>    changing it.
 > New bug (8.1, 2026-12-25): purge-kernels never removes a kernel-cachyos while one runs
 > (Version `7.4.0.1` vs uname `7.4.0-1`; docs/research/kmp.md "Kernel update with no matching
 > KMP"). Fix (user's choice): decisions.md "kernel-cachyos version" (`Version: %{kver}`) in its
 > own OpenSpec change, to propose (spec, `kernel-cachyos.spec`, `tools/kernel-bump`, a purge
 > test); it must land with the next kernel version (7.4.1 or later), not within 7.4.0.
+> Done 2026-12-25 (seventy-fourth session): 2.4 (runner test, run 51836546598: 0 fail, 9 min;
+> download.opensuse.org 46.6 MB/s, kept), 3.4 (secret `OBS_RELEASE_TOKEN` set by the user;
+> bootstrap run 51838579718 released 26 packages; nothing-new, unsettled and forced-failure runs
+> pass), 4.3 (`MIRROR=1` Agama run, 220 PASS), 6.1 (run 51849525613 released `varanus-repos`
+> 0.2.0 and `varanus-installer` 0.3.0 with the first update half; 0.1.1 systems move at
+> `zypper up`). Branch `one-release-repo` merged (b1bd48d) and pushed. Bug found and fixed:
+> `release.yml` steps had no pipefail, so a failed test passed and `promote` ran (stopped by
+> chance); now `shell: bash` and promote checks `fails: 0` (rule in github-actions.md). A push
+> touching no package still makes `:Core`/`:Gaming` dirty for a minute or two. All in
+> docs/research/release-flow.md. No VM is running.
 > Done 2026-12-25 (seventy-third session): 8.3 `varanus-gaming` 0.6.0 (no controller KMP
 > requires; built on OBS), 8.4 (`obs-release` `left` lines; `ci-vm-test.sh` installs a KMP only
 > with a build for its kernel: run 7 on the OBS repos, install half 0 fail, xone NOTE, xpadneo
@@ -29,13 +40,6 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Done 2026-12-25 (seventy-second session): 8.1 (`tests/kmp/kernel-update-test.sh`: old KMPs kept
 > on a kernel update with no xone build; purge-kernels keeps the last kernel with an xone KMP;
 > OBS keeps a failed package's last build published), 8.2 (delta spec, design.md).
-> Branch `one-release-repo` (2026-12-25, one commit on top of main): `varanus-repos` 0.2.0
-> (one repo `varanus:release`), `varanus-installer` 0.3.0 (profile repo `varanus-release`),
-> and the tests moved to one repo. Not on main because a push would make OBS build both in
-> `:Core` while `:Release` has no metadata (404: OBS publishes none for an empty repo): 0.1.1
-> systems would move to an empty repo and ISO installs would fail. When merged, push only
-> after 3.4. Results: tasks.md 4.1, 4.2, 5.1, 4.3 progress; docs/research/release-flow.md
-> "varanus-repos 0.2.0 install test". No VM is running.
 > Repo moved (2026-12-25): GitHub `Apeirux-Studio/Varanus-Linux` (user transferred it from
 > `Nwyfre`). All references, OBS project and package metas (scmsync) updated and applied (user
 > OK); 15 packages got a `.changes` entry for `URL:`. `images/agama-installer.kiwi` changed

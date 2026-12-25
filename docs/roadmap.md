@@ -3,16 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, seventy-third session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 15/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1, 8.2).
-> 1. Section 8 rest (xpadneo and xone installed by hand, never hold a release; decisions.md
->    "KMP install", "Release flow"): 8.3 `varanus-gaming` bump without the two requires (+
->    `tests/varanus-gaming/install-test.sh`, `tests/kmp/conditional-require-test.sh`), 8.4
->    `tools/obs-release status` exemption (+ its test case) and `ci-vm-test.sh` installing
->    them only when the candidate fits its kernel, 8.5 docs. Push 8.3 (user OK) so `:Gaming`
->    builds it.
-> 2. Then 2.4 (user OK: push; `test_only`) and 3.4 (user OK, secret `OBS_RELEASE_TOKEN`,
->    `bootstrap`): no longer wait on xone 0.6.0 (Factory still 0.5.8).
+> Next (2026-12-25, seventy-fourth session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 18/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1 to 8.5).
+> 1. 2.4 (user OK: push is done; dispatch `release.yml` with `test_only`): the first runner run
+>    also checks the new update-half skip (empty `:Release` has no `repomd.xml`), not rerun on
+>    the host. Record time, download speeds, Plasma login time in release-flow.md.
+> 2. 3.4 (user OK, user adds secret `OBS_RELEASE_TOKEN`, then `bootstrap` dispatch). xone is
+>    left out (`left Kernel xone failed`), so nothing waits on xone 0.6.0 any more.
 > 3. After 3.4: merge branch `one-release-repo` into main and push (user OK given 2026-12-25;
 >    the branch forks at 31573ec, so a merge commit); rerun `tests/repos/install-test.sh` (no
 >    NOTE once `:Release` has metadata); finish 4.3 (`mirror-repos.py` run, VM tests), 5.2
@@ -22,6 +19,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > KMP"). Fix (user's choice): decisions.md "kernel-cachyos version" (`Version: %{kver}`) in its
 > own OpenSpec change, to propose (spec, `kernel-cachyos.spec`, `tools/kernel-bump`, a purge
 > test); it must land with the next kernel version (7.4.1 or later), not within 7.4.0.
+> Done 2026-12-25 (seventy-third session): 8.3 `varanus-gaming` 0.6.0 (no controller KMP
+> requires; built on OBS), 8.4 (`obs-release` `left` lines; `ci-vm-test.sh` installs a KMP only
+> with a build for its kernel: run 7 on the OBS repos, install half 0 fail, xone NOTE, xpadneo
+> loads; update-half FAIL on the empty `:Release` fixed after), 8.5 docs/user/xbox-controllers.md.
+> OBS webhook: every push after the repo move got 403 "token not enabled"; the user re-enabled
+> it, a redelivery synced every package to main (the /osc skill has the steps). No VM is running.
 > Done 2026-12-25 (seventy-second session): 8.1 (`tests/kmp/kernel-update-test.sh`: old KMPs kept
 > on a kernel update with no xone build; purge-kernels keeps the last kernel with an xone KMP;
 > OBS keeps a failed package's last build published), 8.2 (delta spec, design.md).
@@ -35,8 +38,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Repo moved (2026-12-25): GitHub `Apeirux-Studio/Varanus-Linux` (user transferred it from
 > `Nwyfre`). All references, OBS project and package metas (scmsync) updated and applied (user
 > OK); 15 packages got a `.changes` entry for `URL:`. `images/agama-installer.kiwi` changed
-> too: it reaches OBS only with the next `tools/push-images`. Check that the first OBS builds
-> after the move fetched from the new URL. No VM is running.
+> too: it reaches OBS only with the next `tools/push-images`. The builds after the move fetched
+> from the new URL (`_scmsync.obsinfo`, 2026-12-25).
 > Done 2026-12-25 (seventy-first session): 2.1 to 2.3. `tests/release/ci-vm-test.sh` run 6:
 > 0 fail (54 PASS, 35.5 min), install half (Secure Boot, MOK, kernel-cachyos, KMPs, SDDM
 > theme, Plasma) and update half (second VM, `dup` to the candidate). The test now does what

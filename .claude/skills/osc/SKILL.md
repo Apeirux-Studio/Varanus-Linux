@@ -108,6 +108,13 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
   `gh api repos/Apeirux-Studio/Varanus-Linux/hooks/720600209/deliveries --jq '.[]|"\(.event) \(.status_code)"'`.
   Workflow runs are visible in the OBS web UI under the token. `osc api /workflow_runs`
   returns 404.
+- A push that OBS never syncs: check the deliveries first. 2026-12-25, after the repo moved
+  to `Apeirux-Studio`: every push got 403 `<status code="not_enabled_token">` ("This token
+  is not enabled"; read it with `gh api .../hooks/720600209/deliveries/<id> --jq
+  .response.payload`), so `_scmsync.obsinfo` stayed at an old commit. Why OBS disabled the
+  token is unknown. Fix: the user re-enables the token in the OBS web UI (profile, Tokens),
+  then (user OK, GitHub write) `gh api -X POST .../hooks/720600209/deliveries/<id>/attempts`
+  for the latest push; OBS answered 200 and synced every package to `main` within a minute.
 - Verified 2026-12-04 (push of cf647fc, varanus-settings 0.2.0): `trigger_services` in
   `.obs/workflows.yml` re-syncs scmsync packages. r2 appeared 4 s after the webhook
   delivery and built without manual steps. So after a push, just check

@@ -155,3 +155,22 @@ do": base and candidate are the same mirror), no question, no installed package 
 vendor, our 28 packages are the candidate's files. With different base and candidate the
 update does real work only after the first release (task 3.4).
 Not covered here: the Brave pattern's post step (Brave's repo and app, a vendor's package).
+
+## Optional controller KMPs in the release test (2026-12-25)
+Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
+`W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`
+(`obs=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:`).
+
+| Check | Result |
+|---|---|
+| `varanus-gaming` 0.6.0-1.1, kernel-cachyos 7.4.0.1-2.1 (uname `7.4.0-2-cachyos`) | installed, 27 packages with our vendor, sha256 list written |
+| xone (`:Kernel` failed on 7.4; candidate has only `0.5.8_k7.3.10_1-2.10`) | NOTE, not installed |
+| xpadneo `0.10.5_k7.4.0_2-4.1` | `zypper install` exit 0, kernel unchanged; `hid-xpadneo` loads, signature accepted (taint `O`) |
+| Desktop | plasmashell 5 s after the login |
+| Update half, `BASE_REPO` = empty `:Release` | FAIL: no `repomd.xml` (HTTP 404), `zypper ref` fails |
+
+The KMP suffix `_k<kver>_<n>` and the uname `<kver>-<n>-cachyos` both take `<n>` from the
+kernel's checkin count (`source_rel` in `kernel-cachyos.spec`), so the test matches them.
+Fix after run 7: the update half first checks each base repo's `repomd.xml` from the host; with
+none, a NOTE and no second VM. Not rerun yet (task 2.4 runs it on the runner).
+`tools/obs-release status` the same day: `left Kernel xone failed`, nothing else unsettled.

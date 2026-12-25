@@ -350,6 +350,18 @@ fi
 command -v magick >/dev/null && for f in "$W"/*.ppm; do [ -e "$f" ] && magick "$f" "${f%.ppm}.png" && rm -f "$f"; done
 
 echo "== update half (task 2.3): the last release, then the candidate"
+# An empty :Release has no repomd.xml (OBS publishes no metadata for an empty repo; 404 seen
+# 2026-12-25), so zypper can't refresh it: that is "nothing released yet", checked from here
+# before a second VM is booted.
+base_meta=0
+for url in "${bases[@]}"; do
+  u=${url//10.0.2.2/127.0.0.1}
+  curl -fsS -o /dev/null --max-time 60 "${u%/}/repodata/repomd.xml" 2>/dev/null && base_meta=1
+done
+if [ "$base_meta" = 0 ]; then
+  echo "  NOTE the base repos have no metadata (nothing released yet): update half skipped"
+  exit "$fails"
+fi
 stop_vm   # the install VM; its logs stay in $W0, its disk goes (the runner's disk is small)
 rm -f "$W0/disk.qcow2"
 W=$W0/update PORT=$((PORT + 1))

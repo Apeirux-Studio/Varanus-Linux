@@ -13,7 +13,7 @@
 # Version is the date of the Factory dropped-package list it carries: tools/release-sync
 # sets it (decisions.md "Release package's dropped-package list").
 Name:           varanus-release
-Version:        20261223
+Version:        20261225
 Release:        0
 Summary:        Varanus OS release files
 # MIT: our files. BSD-3-Clause: weakremovers.inc, copied from openSUSE-release

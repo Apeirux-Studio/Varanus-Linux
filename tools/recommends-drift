@@ -32,6 +32,7 @@ Prints key=value lines: snapshot= review=<count> stale=<count> digest=<hash of b
 import argparse
 import fnmatch
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -45,6 +46,9 @@ BASELINE = REPO / "docs/recommends-baseline.txt"
 # The installer's product file; its mandatory patterns and packages, and the user patterns
 # it preselects, are the Varanus set (a default install gets all of them).
 PRODUCT = REPO / "installer/varanus.yaml"
+# The installer's profile: its extraRepositories are the Varanus repos a new install gets
+# (one, varanus-release at :Release; openspec/changes/add-release-flow design D6).
+PROFILE = REPO / "installer/profile.json"
 # Vendor repos the post script adds when their marker pattern is picked (design.md D3).
 VENDOR_REPOS = REPO / "installer/vendor-repos"
 # What Agama adds for every install (storage and boot). Each side adds its release package
@@ -128,6 +132,14 @@ def user_patterns(text):
     return picked
 
 
+def profile_repos():
+    """'alias=url ...' of the profile's extraRepositories."""
+    repos = json.loads(PROFILE.read_text()).get("software", {}).get("extraRepositories", [])
+    if not repos:
+        die(f"{PROFILE}: no software.extraRepositories")
+    return " ".join(f"{r['alias']}={r['url']}" for r in repos)
+
+
 def solve(outdir, local):
     """Solve in a container; each dir in local is mounted and added as a plaindir repo."""
     mounts = []
@@ -137,9 +149,9 @@ def solve(outdir, local):
         mounts += ["-v", f"{Path(d).resolve()}:/local/{n}:ro"]
     varanus, vend = varanus_set()
     env = {**os.environ, "STOCK": STOCK, "VARANUS": varanus, "LOCAL": str(len(local)),
-           "VENDORS": " ".join(vend)}
+           "VENDORS": " ".join(vend), "REPOS": profile_repos()}
     r = subprocess.run(
-        ["docker", "run", "--rm", "-e", "STOCK", "-e", "VARANUS", "-e", "LOCAL", "-e", "VENDORS",
+        ["docker", "run", "--rm", "-e", "STOCK", "-e", "VARANUS", "-e", "LOCAL", "-e", "VENDORS", "-e", "REPOS",
          *mounts, "-v", f"{VENDOR_REPOS}:/vendor:ro",
          "-v", f"{REPO / 'tools/recommends-drift-solve'}:/solve:ro", "-v", f"{outdir}:/out",
          "opensuse/tumbleweed", "bash", "-c", "bash /solve /out; rc=$?; chmod -R a+rwX /out; exit $rc"],

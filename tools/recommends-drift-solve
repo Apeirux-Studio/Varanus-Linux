@@ -9,15 +9,15 @@
 #   <out>/snapshot     the Tumbleweed snapshot (openSUSE-release version) both were solved on
 # The package sets come from tools/recommends-drift as STOCK=... and VARANUS=... (env);
 # LOCAL=N says /local/0 .. /local/N-1 hold local RPM builds to solve with (--local).
+# REPOS="ALIAS=URL ..." are the Varanus repos (the installer profile's extraRepositories).
 # VENDORS="ALIAS ..." names the folders in /vendor (installer/vendor-repos) whose repo to add.
 #
 #   recommends-drift-solve OUTDIR
 set -euo pipefail
 
 out=${1:?usage: recommends-drift-solve OUTDIR}
-: "${STOCK:?}" "${VARANUS:?}"
+: "${STOCK:?}" "${VARANUS:?}" "${REPOS:?}"
 Z=zypper
-OBS=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:
 
 # Our packages are RPM arch x86_64_v3, which libzypp hides on older CPUs: the Varanus
 # side would then fail with "nothing provides varanus-needs-x86-64-v3-cpu".
@@ -27,9 +27,9 @@ if ! grep -q 'x86-64-v3 (supported' <<<"$(/lib64/ld-linux-x86-64.so.2 --help)"; 
 fi
 
 $Z -n -q in --no-recommends libsolv-tools >/dev/null
-for sub in Core Gaming Kernel; do
+for r in $REPOS; do
   # Metadata only, nothing is installed: no gpgcheck needed for a dry run.
-  $Z -n -q ar -G -p 90 "$OBS/$sub/x86_64_v3/" "varanus-$sub" >/dev/null
+  $Z -n -q ar -G -p 90 "${r#*=}" "${r%%=*}" >/dev/null
 done
 # Vendor repos of the preselected vendor apps (Brave's), from the vendor's own .repo file, as
 # the installer's post script adds them: same alias and URL, default priority.

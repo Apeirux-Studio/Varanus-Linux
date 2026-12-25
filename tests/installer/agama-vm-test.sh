@@ -735,6 +735,22 @@ if [ "$MIRROR" = 1 ]; then
   mirror_repo_checks "after zypper refresh"
   g "test -d /var/cache/zypp/raw/mirror-varanus-release" && ok "mirror-varanus-release refreshed" \
     || bad "no cache of mirror-varanus-release after refresh"
+else
+  # From OBS (openspec change add-release-flow task 5.2): one enabled Varanus repo, the
+  # service's varanus:release at :Release, and every package of ours is one of its files.
+  rel=${REPO_URL//\{p\}/Release}
+  e=$(g "zypper -n --no-refresh lr -E -u" | awk -F'|' '{gsub(/ /,""); if (tolower($2) ~ /varanus/) print $2, $NF}' | tr '\n' ' ')
+  [ "$e" = "varanus:release $rel " ] && ok "one enabled Varanus repo: varanus:release at :Release" \
+    || bad "enabled Varanus repos (alias URL): $e"
+  out=$(g "LC_ALL=C zypper -n refresh varanus:release 2>&1"); rc=$?
+  [ "$rc" = 0 ] && ok "zypper -n refresh varanus:release: exit 0" || bad "refresh varanus:release: exit $rc: $(tail -2 <<<"$out" | tr '\n' ' ')"
+  ours=$(g "rpm -qa --qf '%{VENDOR}\t%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n'" \
+    | awk -F'\t' '$1 == "obs://build.opensuse.org/home:johnny_swingdice" {print $2}' | sort)
+  avail=$(g "LC_ALL=C zypper -n --no-refresh se -s -t package -r varanus:release" \
+    | awk -F'|' '{gsub(/ /, ""); if ($3 == "package") print $2 "-" $4 "." $5}' | sort -u)
+  notrel=$(comm -23 <(echo "$ours") <(echo "$avail") | tr '\n' ' ')
+  [ -n "$ours" ] && [ -z "$notrel" ] && ok "our $(wc -l <<<"$ours") installed packages are all in varanus:release" \
+    || bad "installed packages of ours not in varanus:release: ${notrel:-none installed}"
 fi
 brave_checks() {
 # Brave (openspec add-brave, specs/web-browser): from Brave's repo, which matches what Brave's

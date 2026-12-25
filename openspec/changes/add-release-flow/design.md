@@ -169,7 +169,7 @@ system moves at its next `up`, `dup` or `ref` (research, `service-move-test.sh`)
 removal list until the ISO built from `:Release` is published. `tests/installer/mirror-repos.py`
 reads `repoindex.xml` and follows by itself. The alias map in `agama-vm-test.sh` and the checks
 in `post-repos-test.sh`, `install-test.sh` and `vm-release-check.sh` change to one repo.
-`tools/recommends-drift` reads the repos from the profile, so it follows (task 5.2 checks).
+`tools/recommends-drift-solve` lists Core, Gaming and Kernel itself (found 2026-12-25, not from the profile as first thought); task 5.2 moves it to the profile's repo once `:Release` has a release.
 `obs/images.meta.xml` paths to `:Release` instead of `:Core`. It is applied only once
 `:Release` holds the new `varanus-installer`.
 

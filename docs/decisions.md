@@ -857,7 +857,8 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
   0.5.8 doesn't build on 7.4 (`snd_card_free_on_error()` removed; fixed upstream in
   dlundqvist/xone 4ec0b748, no release yet), so 7.4 has no xone module until a release
   reaches Factory. Alternative: carry 4ec0b748 (applies to 0.5.8 with no fuzz).
-  Since 2026-12-25 such a failure also holds every release ("Release flow").
+  Since 2026-12-25 such a failure also holds every release ("Release flow"), except for
+  xpadneo and xone (changed the same day, "KMP install").
 - Which package requires the KMPs: see "KMP install" (2026-12-10).
 
 Reason: least packaging work, no vendor or repo-priority questions, and module versions that
@@ -867,7 +868,7 @@ Tumbleweed's names, and Varanus has no vendor or priority policy); an OBS `_link
 openSUSE:Factory (not in git, and the flavor change needs a patch anyway); G06 as well;
 the CUDA variant.
 
-### KMP install: varanus-gaming requires the controller KMPs if kernel-cachyos; NVIDIA via a `varanus-nvidia` meta (2026-12-10)
+### KMP install: controller KMPs installed by hand; NVIDIA via a `varanus-nvidia` meta (2026-12-10, changed 2026-12-25)
 - **xpadneo, xone:** `varanus-gaming` gets `Requires: (xpadneo-kmp-cachyos if kernel-cachyos)`
   and the same for xone. The KMPs pull their userspace at the same version. Tested
   2026-12-10 (docs/research/kmp.md): the KMPs come along whichever of kernel-cachyos and the
@@ -887,6 +888,19 @@ the CUDA variant.
   Changed 2026-12-23: that holds only until NVIDIA's driver is installed (`nvidia-common-G07`
   blacklists nouveau for every kernel), so the helper installs it only once the certificate
   is enrolled ("NVIDIA offer waits for the signing certificate under Secure Boot").
+- Changed 2026-12-25 (user's choice): `varanus-gaming` no longer requires
+  `xpadneo-kmp-cachyos` or `xone-kmp-cachyos`. Users who want them install them by hand
+  (`zypper in xone-kmp-cachyos`, documented); nothing installs them by default. Reason: a
+  missing controller module doesn't break the system. It only means no module on the newest
+  kernel, and the previous kernel (multiversion) keeps its own; the require instead blocked
+  fresh installs, and with "Release flow" every release, when xone 0.5.8 failed on 7.4.
+  Wired pads still work through the in-kernel xpad driver. Unverified: that the old module
+  stays installed and loads on the previous kernel after a kernel update with no matching
+  KMP, and what purge-kernels does with it when it removes that kernel (experiment pending).
+  Alternatives considered: the installer installs them when available (Agama
+  `optional_packages`); that plus a first-boot helper offer; xone only (xpadneo kept).
+  NVIDIA stays as above: `nvidia-common-G07` blacklists nouveau, so a missing NVIDIA module
+  leaves no working display.
 - Open: the window after NVIDIA's repo publishes a new version and before our KMP syncs
   (up to a day plus the OBS build), when `nvidia-common-G07` requires a KMP version we don't
   have yet.
@@ -1283,6 +1297,12 @@ whole release, so `:Release` is never a mix of new and held builds (user's choic
 fails on a new kernel series holds every package, the kernel included, until a fixed release
 reaches Factory. Alternatives considered: a failed package keeps its last released build
 (needs a rule that holds the kernel back with its KMPs); a list of packages that may fail.
+Changed again 2026-12-25 (user's choice, with "KMP install"): a failed or unsettled
+`xpadneo` or `xone` build in `:Kernel` doesn't hold the release; their last released build
+stays in `:Release`. The release test installs those KMPs only when the candidate has a build
+that fits its kernel, and otherwise gives a NOTE, not a FAIL. Every other package, NVIDIA's KMP
+included, still holds the release. Reason: neither is required any more, so a gap breaks no
+install or update.
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.

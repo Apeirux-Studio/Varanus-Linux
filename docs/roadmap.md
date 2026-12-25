@@ -3,18 +3,27 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-25, seventy-first session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 10/22: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3).
-> 1. 2.4 (user's choice pending): run `Release` by hand with `test_only` (no secret, no OBS
->    write; candidate = the build projects). Live `:Kernel` has kernel-cachyos 7.4.0 but
->    `xone-kmp-cachyos` for 7.3.10 (xone build fails), so the run likely FAILs at install on
->    xone. The user chooses: run now (download speed, dup time) or wait until xone builds.
->    Record time, both hosts' speed, login time in release-flow.md; answer design.md's last
->    two Open Questions.
-> 2. 3.4 (user OK, secret `OBS_RELEASE_TOKEN`): first release with `bootstrap`, after xone
->    builds (Factory xone still 0.5.8; 0.6.0 has the 7.4 fix).
-> 3. Then 4.x (`varanus-repos` 0.2.0, one repo), 5.x, 6.x. Later in item 3: mirror-speed
->    drop-in (item 6), `:Optimized`.
+> Next (2026-12-25, seventy-second session): order item 3, change `openspec/changes/add-release-flow/`
+> (all planning artifacts done; tasks 13/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1).
+> 1. Section 8 (decision 2026-12-25, user's choice: xpadneo and xone installed by hand, and
+>    never hold a release; decisions.md "KMP install", "Release flow"): 8.1 experiment (old KMP
+>    on the previous kernel, purge-kernels), 8.2 delta spec, 8.3 `varanus-gaming` bump
+>    without the two requires, 8.4 `tools/obs-release` exemption and the release test's NOTE,
+>    8.5 docs. Push 8.3 (user OK) so `:Gaming` builds it.
+> 2. Then 2.4 (user OK: push; `test_only`) and 3.4 (user OK, secret `OBS_RELEASE_TOKEN`,
+>    `bootstrap`): no longer wait on xone 0.6.0 (Factory still 0.5.8; no OBS project has 0.6.0,
+>    docs/research/kmp.md "xone 0.6.0 on OBS").
+> 3. After 3.4: merge branch `one-release-repo` (local, not pushed; see below) into main
+>    (user OK) and push; rerun `tests/repos/install-test.sh` (no NOTE once `:Release` has
+>    metadata); finish 4.3 (`mirror-repos.py` run, VM tests), 5.2 (also move
+>    `tools/recommends-drift-solve` off its hard-coded Core/Gaming/Kernel), 5.3, 6.x.
+> Branch `one-release-repo` (2026-12-25, one commit on top of main): `varanus-repos` 0.2.0
+> (one repo `varanus:release`), `varanus-installer` 0.3.0 (profile repo `varanus-release`),
+> and the tests moved to one repo. Not on main because a push would make OBS build both in
+> `:Core` while `:Release` has no metadata (404: OBS publishes none for an empty repo): 0.1.1
+> systems would move to an empty repo and ISO installs would fail. When merged, push only
+> after 3.4. Results: tasks.md 4.1, 4.2, 5.1, 4.3 progress; docs/research/release-flow.md
+> "varanus-repos 0.2.0 install test". No VM is running.
 > Repo moved (2026-12-25): GitHub `Apeirux-Studio/Varanus-Linux` (user transferred it from
 > `Nwyfre`). All references, OBS project and package metas (scmsync) updated and applied (user
 > OK); 15 packages got a `.changes` entry for `URL:`. `images/agama-installer.kiwi` changed

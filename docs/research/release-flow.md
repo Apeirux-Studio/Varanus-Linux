@@ -51,6 +51,28 @@ So an update of `varanus-repos` moves every installed system to `:Release` at it
 `zypper up`, `dup` or `ref`. A package built after the last release goes back to the released
 build at the next `dup`, and stays at the newer build under `up`.
 
+## varanus-repos 0.2.0 install test (2026-12-25)
+
+Run: the commands in the header of `tests/repos/install-test.sh` (after `tools/local-build
+repos`; 0.1.1 is built from `git archive dbf17d2 repos`). 65 pass, 0 fail, 40 s.
+
+| Case | Result |
+|------|--------|
+| Plain `varanus-release`, `-core`, `-gaming`, `-kernel` files, then install 0.2.0 | all four moved to `.rpmsave`; one repo, `varanus:release`, URL `.../Varanus:/Release/x86_64_v3/`, `${varanus_repo_dir}` kept in the file, gpgkey the packaged file |
+| Key not in the rpm database | refresh fails with the key question; after the importer, refresh exit 0, no question, `(r ) Yes` |
+| Another key's signature | refresh fails, the key isn't imported |
+| `varanus_repo_dir` = `x86_64_v4` | the repo points at `x86_64_v4` |
+| User disables `varanus:release`, update moves its URL and adds `extra` | moved, still disabled; `extra` enabled |
+| 0.1.1 (three repos), then a plain `zypper -n up` with 0.2.0 available | exit 0, no key question; the three repos and their files gone, `varanus:release` listed once, enabled |
+
+`:Release` has no `repodata/repomd.xml` (404) while it has no packages: OBS publishes no
+metadata for an empty repo. zypper then fails to build that repo's cache, even under
+`--no-refresh` (exit 106, "Repository type can't be determined"). So until the first release
+the test refreshes `:Core` instead (same `gpgkey` line, same signing key: "OBS probe"), writes
+the plain `varanus-release.repo` disabled, and skips the refresh after the move, each with a
+NOTE. Rerun it after the first release (task 3.4) for the real refreshes. The same 404 means
+0.2.0 must not reach a system before `:Release` has a release (design D8 keeps that order).
+
 ## OBS probe (2026-12-24)
 
 Run: `tests/obs-probe/release/run.sh` (repo root; OBS writes, user OK), then

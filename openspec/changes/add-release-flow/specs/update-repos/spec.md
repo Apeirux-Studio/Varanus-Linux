@@ -4,7 +4,7 @@
 An installed system SHALL have Varanus's `Release` repo, enabled and refreshed automatically,
 from a zypp repo service named `varanus` that a package owns. It SHALL have no other repo
 file pointing at a Varanus OBS repo.
-Verified by: three-repo form: tests/repos/install-test.sh, tests/installer/post-repos-test.sh, tests/release/vm-release-check.sh (2026-12-24). One repo: not yet (tasks 4.2, 4.3, 6.2).
+Verified by: three-repo form: tests/repos/install-test.sh, tests/installer/post-repos-test.sh, tests/release/vm-release-check.sh (2026-12-24). One repo: tests/repos/install-test.sh (2026-12-25); the others not yet (tasks 4.3, 6.2).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes
@@ -19,7 +19,7 @@ Verified by: three-repo form: tests/repos/install-test.sh, tests/installer/post-
 When a new version of the service package changes a repo's URL, adds a repo or removes one,
 the installed system SHALL use the new set after that package's update, with no step by the
 user.
-Verified by: tests/repos/install-test.sh; tests/repos/service-move-test.sh, 2026-12-24; docs/research/release-flow.md "Moving the service to one repo". Package update: not yet (task 4.2).
+Verified by: tests/repos/install-test.sh; tests/repos/service-move-test.sh, 2026-12-24; docs/research/release-flow.md "Moving the service to one repo". Package update: tests/repos/install-test.sh, 0.1.1 to 0.2.0, 2026-12-25.
 
 #### Scenario: Repo URL changed
 - **WHEN** an update of the service package points a repo at another OBS project

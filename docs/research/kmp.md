@@ -189,3 +189,21 @@ Run (OBS RPMs from `build-out/`, kernel 7.3.8.1-1.1, KMPs release 1.1):
   NVIDIA's 620.73.04 userspace to meet `nvidia-common-G07`'s `-kmp = <version>` require,
   and pulled kernel-default 7.3.7.
 - Not tested: module loading with a GPU, the first-boot helper path.
+
+## xone 0.6.0 on OBS (checked 2026-12-25)
+
+xone 0.5.8 doesn't build on kernel-cachyos 7.4 (decisions.md "KMPs for kernel-cachyos"); 0.6.0
+(2026-12-23) has the fix. Where OBS has it, read anonymously from
+`api.opensuse.org/public/source/<prj>/xone/xone.spec` and `tools/tw osc search --package xone`:
+
+| Project | xone |
+|---------|------|
+| `openSUSE:Factory` | 0.5.8 (revision 5) |
+| `hardware` (Factory's devel project) | 0.5.8, no open request |
+| `devel:microos:yuga:unstable` / `:testing` / `:stable` | 0.4.2 / 0.3+git2.bbf0dcc / same |
+| `home:zs-ko:branches:hardware`, `home:dirkmueller:Factory` | 0.5.8 |
+
+`home:Tobi_Peter:yuga:unstable` no longer exists (OBS "Project not found", its `.repo` URL
+404); the yuga projects moved to `devel:microos:yuga:*`, which carry an older xone. No OBS
+project builds 0.6.0, so there is no repo to take it from. It would not fit anyway: our KMP
+must match Tumbleweed's userspace `xone` version (decisions.md "KMPs for kernel-cachyos").

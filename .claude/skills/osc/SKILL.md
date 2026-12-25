@@ -50,7 +50,14 @@ Writes (the guard hook makes the user confirm each one; tell them what it will c
 ```bash
 tools/tw osc meta prj -F obs/<sub>.meta.xml <project>
 tools/tw osc meta prjconf -F obs/<sub>.prjconf <project>
+# :Release's source limit (attributes aren't in project meta; read with `osc meta attribute <prj>`):
+tools/tw osc meta attribute home:johnny_swingdice:Varanus:Release \
+  -a OBS:LimitReleaseSourceProject -s home:johnny_swingdice:Varanus:Testing --create
 ```
+`:Core`, `:Gaming` and `:Kernel` have a manual release target to `:Testing`, and `:Testing`
+one to `:Release` (`obs/testing.meta.xml`, `obs/release.meta.xml`; decisions.md "Release
+flow"). Releasing is the job of `.github/workflows/release.yml` (add-release-flow 3.3):
+no `osc release` by hand outside a test (user OK).
 Changing project flags (e.g. `<debuginfo>`) in a meta doesn't rebuild anything; OBS only
 rebuilds on source or dependency changes. Follow with
 `tools/tw osc rebuild <project> [<pkg>]` (a write, asks the user). Verified 2026-12-04.

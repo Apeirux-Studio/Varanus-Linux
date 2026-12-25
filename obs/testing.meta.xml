@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply: tools/tw osc meta prj -F obs/testing.meta.xml home:johnny_swingdice:Varanus:Testing
+     Nothing builds here. The release workflow (.github/workflows/release.yml) releases the
+     build projects' (:Core, :Gaming, :Kernel) binaries here as the frozen candidate, tests
+     them, then releases them on to :Release (decisions.md "Release flow"). -->
+<project name="home:johnny_swingdice:Varanus:Testing">
+  <title>Varanus OS: Testing</title>
+  <description>Release candidate for Varanus OS: a frozen copy of the Core, Gaming and Kernel builds that the release test installs. Not meant for installed systems; use the Release repository. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <build>
+    <disable/>
+  </build>
+  <repository name="x86_64_v3">
+    <releasetarget project="home:johnny_swingdice:Varanus:Release" repository="x86_64_v3" trigger="manual"/>
+    <!-- The path only gives the repository a build type (Factory's prjconf). With no path OBS
+         marks it "broken: no build type" and never publishes (docs/research/release-flow.md
+         "OBS probe"). No :Core path: nothing builds here, so no Optflags to inherit. -->
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

@@ -16,6 +16,9 @@
        (decisions.md "CPU-target flags"), then the Tumbleweed snapshot. Add i586 when a
        32-bit gaming library lands here. -->
   <repository name="x86_64_v3">
+    <!-- The release workflow copies tested builds from here to :Testing (decisions.md
+         "Release flow"). Manual: OBS never releases on its own. -->
+    <releasetarget project="home:johnny_swingdice:Varanus:Testing" repository="x86_64_v3" trigger="manual"/>
     <path project="home:johnny_swingdice:Varanus:Core" repository="x86_64_v3"/>
     <path project="openSUSE:Factory" repository="snapshot"/>
     <arch>x86_64</arch>

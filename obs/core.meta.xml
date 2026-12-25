@@ -16,6 +16,9 @@
        x86_64 only for now: everything here is noarch or 64-bit. Add i586 (baseline
        flags) when a 32-bit gaming library lands in a project that paths to this one. -->
   <repository name="x86_64_v3">
+    <!-- The release workflow copies tested builds from here to :Testing (decisions.md
+         "Release flow"). Manual: OBS never releases on its own. -->
+    <releasetarget project="home:johnny_swingdice:Varanus:Testing" repository="x86_64_v3" trigger="manual"/>
     <path project="openSUSE:Factory" repository="snapshot"/>
     <arch>x86_64</arch>
   </repository>

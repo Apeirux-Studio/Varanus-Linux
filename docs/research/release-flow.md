@@ -55,6 +55,9 @@ build at the next `dup`, and stays at the newer build under `up`.
 
 Run: the commands in the header of `tests/repos/install-test.sh` (after `tools/local-build
 repos`; 0.1.1 is built from `git archive dbf17d2 repos`). 65 pass, 0 fail, 40 s.
+Rerun 2026-12-25 after the first release (main at b1bd48d): 67 pass, 0 fail, no NOTE: the key
+and refresh cases use `:Release` itself, and the move case's `zypper -n ref` of `varanus:release`
+runs: exit 0, no key question.
 
 | Case | Result |
 |------|--------|

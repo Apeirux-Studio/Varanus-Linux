@@ -134,7 +134,8 @@ Alternative: install with Agama in CI (rejected in the decision).
 
 ### D5. `.github/workflows/release.yml`
 Daily at 11:37 UTC, after the pushing workflows and the OBS builds they start, and by hand
-(`workflow_dispatch`, input `bootstrap` for the first release). Top-level
+(`workflow_dispatch`: `bootstrap` for the first release; `test_only` with `candidate` and
+`base` for the test job alone; `force_missing` to make the test fail on purpose). Top-level
 `permissions: contents: read`. `concurrency: release`, `cancel-in-progress: false`, so two
 runs never touch `:Testing` at once. Jobs:
 1. `candidate`: `obs-release status`. When nothing differs from `:Release`, or a build isn't

@@ -9,6 +9,7 @@
 #   promote    :Testing unchanged since the test, so release what differs into :Release.
 # By hand with test_only: the test job alone, on the given repos (default: the build
 # projects), no secret and no OBS write; promote never runs then.
+# force_missing (by hand) makes the test fail on purpose (tests/release/ci-vm-test.sh FORCE_MISSING).
 # A failed or unsettled build, a mixed candidate or a failed test releases nothing (the run
 # says why); a failed or unsettled optional controller KMP (xpadneo, xone) is left out, named. Idempotent: with nothing new it releases nothing. All OBS calls go through
 # tools/obs-release; the token (secret OBS_RELEASE_TOKEN, `osc token --create --operation
@@ -35,6 +36,10 @@ on:
         default: ""
       base:
         description: "test_only: base repo URLs for the update half (empty: :Release)"
+        type: string
+        default: ""
+      force_missing:
+        description: "Test the test: hide this package in the install VM, so the test fails and nothing is released"
         type: string
         default: ""
 
@@ -138,6 +143,7 @@ jobs:
           TEST_ONLY: ${{ inputs.test_only }}
           IN_CANDIDATE: ${{ inputs.candidate }}
           IN_BASE: ${{ inputs.base }}
+          FORCE_MISSING: ${{ inputs.force_missing }}
         run: |
           if [ "$TEST_ONLY" = true ]; then
             obs=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:

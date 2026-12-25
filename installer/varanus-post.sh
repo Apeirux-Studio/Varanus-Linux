@@ -141,19 +141,21 @@ echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.a
 chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
 
-# 4c. Varanus repos (openspec change add-release-package, design.md D7; spec update-repos).
-# Agama writes the profile's extraRepositories (varanus-core, -gaming, -kernel) to the target
-# as plain repo files, which no package owns. varanus-repos' %post moves aside the ones present
+# 4c. Varanus repos (openspec/changes/archive/2026-12-24-add-release-package design.md D7,
+# openspec/changes/add-release-flow design.md D7; spec update-repos).
+# Agama writes the profile's extraRepositories (varanus-release; varanus-core, -gaming, -kernel
+# before add-release-flow) to the target as plain repo files, which no package owns. varanus-repos' %post moves aside the ones present
 # when it is installed; this step removes those written later and the moved copies (on a fresh
 # install they are the installer's, not the user's), with their caches. The service's own
-# files (varanus:core.repo, ...) have a service= line and stay. If the service is missing, the
-# plain files stay, so the system still gets Varanus updates. Only these three aliases: any
+# files (varanus:release.repo) have a service= line and stay. If the service is missing, the
+# plain files stay, so the system still gets Varanus updates. The three older aliases stay in
+# the list until an ISO built from :Release is published. Only these aliases: any
 # other repo (a user's own, a test's varanus-local) stays. Before step 6: its zypper would
 # refresh both copies.
 echo "-- repos: $(for f in /mnt/etc/zypp/repos.d/*; do [ -e "$f" ] && printf '%s ' "${f##*/}"; done)"
 if [ -s /mnt/etc/zypp/services.d/varanus.service ]; then
   n=0
-  for a in varanus-core varanus-gaming varanus-kernel; do
+  for a in varanus-release varanus-core varanus-gaming varanus-kernel; do
     for f in "/mnt/etc/zypp/repos.d/$a.repo" "/mnt/etc/zypp/repos.d/$a.repo.rpmsave"; do
       [ -f "$f" ] || continue
       grep -q '^service=' "$f" && continue

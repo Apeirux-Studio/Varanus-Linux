@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Fri Dec 25 15:39:07 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0
+- One repository, varanus:release, at the Release project, which
+  holds only builds that passed the release test; the core, gaming
+  and kernel repositories go at the next zypper up, dup or refresh
+- Also take over a plain varanus-release repo file (kept as .rpmsave)
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

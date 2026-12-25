@@ -89,15 +89,16 @@ EOF
 chmod 755 /tmp/stub/agama
 check "load-profile runs" quiet env PATH="/tmp/stub:$PATH" /usr/libexec/varanus-installer/load-profile
 post=/usr/libexec/varanus-installer/varanus-post.sh
-check "loaded profile: product Varanus, onlyRequired, 3 signed Varanus repos" quiet jq -e '
+check "loaded profile: product Varanus, onlyRequired, 1 signed Varanus repo" quiet jq -e '
   .product.id == "Varanus" and .software.onlyRequired
   and ([.software.extraRepositories[] | select((.alias | startswith("varanus-"))
-       and .gpgFingerprints == ["0D985E0046888A1368D57B7092F2ED99017F0948"])] | length) == 3' \
+       and .gpgFingerprints == ["0D985E0046888A1368D57B7092F2ED99017F0948"])] | length) == 1' \
   /tmp/loaded.json
 # No vendor repo: Agama never loads one, so no vendor's server can stop an install. The post
 # script adds a picked one after the install (openspec/changes/add-brave/design.md D1).
-check "loaded profile: 3 repos in all, none of them Brave's" quiet jq -e '
-  [.software.extraRepositories[].alias] == ["varanus-core", "varanus-gaming", "varanus-kernel"]
+check "loaded profile: 1 repo in all, not Brave's" quiet jq -e '
+  [.software.extraRepositories[] | [.alias, .url]] == [["varanus-release",
+    "https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Release/x86_64_v3/"]]
   and ([.. | strings | select(test("brave"; "i"))] | length) == 0' /tmp/loaded.json
 check "loaded profile: / with compress=zstd:1" \
   quiet jq -e '[.storage.drives[0].partitions[] | select(.filesystem.path == "/")][0].filesystem.mountOptions == ["compress=zstd:1"]' \

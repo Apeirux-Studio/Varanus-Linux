@@ -37,7 +37,7 @@
 #   RESUME=1: pick up a run whose VM is still installing (e.g. after the caller died).
 #   MIRROR=1: take our OBS repos from build-out/vm/varanus-mirror (tests/installer/mirror-repos.py),
 #   served on the host; same signed metadata, so the GPG check is unchanged. The profile's repos
-#   become mirror-varanus-*, and a test post script, run before varanus-post, disables the
+#   become mirror-varanus-* (mirror-varanus-release), and a test post script, run before varanus-post, disables the
 #   varanus service's repos (repos/repoindex.xml, at OBS) in the target, so nothing refreshes
 #   them: not post step 6, not the installed system (openspec change add-release-package D8).
 #   LOCAL_RPMS="build-out/base ..." (with MIRROR=1): also serve those dirs' binary RPMs as an
@@ -136,7 +136,7 @@ qemu_up() {   # $@: extra drives
 # shellcheck disable=SC2329  # run by the EXIT trap
 cleanup() { stop_vm; [ -n "${srv:-}" ] && kill "$srv" 2>/dev/null; }
 if [ "$MIRROR" = 1 ]; then
-  [ -f build-out/vm/varanus-mirror/Kernel/repodata/repomd.xml ] || { echo "no mirror; run tests/installer/mirror-repos.py"; exit 1; }
+  [ -f build-out/vm/varanus-mirror/Release/repodata/repomd.xml ] || { echo "no mirror; run tests/installer/mirror-repos.py"; exit 1; }
   rm -rf build-out/vm/varanus-mirror/local
   if [ -n "$LOCAL_RPMS" ]; then
     mkdir -p build-out/vm/varanus-mirror/local
@@ -368,7 +368,7 @@ url, mirror, local, locale, keymap, brave, encrypt, password = sys.argv[2:10]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
-    names = {"varanus-core": "Core", "varanus-gaming": "Gaming", "varanus-kernel": "Kernel"}
+    names = {"varanus-release": "Release"}
     # New aliases: Agama keeps a repo it already added when only the URL of its alias changes
     # (seen 2026-12-14: the OBS repos stayed in use, not the mirror).
     prefix = "mirror-" if mirror == "1" else ""
@@ -396,7 +396,7 @@ if l10n:
 # Root ssh access to the installed system with the installer's key.
 ssh = ("#!/bin/bash\ninstall -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \\\n"
        "  && chroot /mnt systemctl enable sshd.service && echo ssh key copied > /var/log/test-ssh.log\n")
-# MIRROR=1: the service's repos (varanus:core, ...) point at OBS. Disable them in the target
+# MIRROR=1: the service's repo (varanus:release) points at OBS. Disable them in the target
 # before varanus-post, whose step 6 zypper refreshes every enabled repo. A repo the user
 # disables stays disabled when the service refreshes (tests/repos/install-test.sh).
 pre_post = []
@@ -501,13 +501,13 @@ c = json.loads(sys.argv[1])
 sw, sc = c.get("software", {}), c.get("scripts", {})
 checks = {"product Varanus": c.get("product", {}).get("id") == "Varanus",
           "onlyRequired": sw.get("onlyRequired") is True,
-          "3 repos": len(sw.get("extraRepositories", [])) == 3,
+          "1 repo": len(sw.get("extraRepositories", [])) == 1,
           "no Brave repo": not [r for r in sw.get("extraRepositories", []) if "brave" in r.get("alias", "")],
           "post script by URL": [(s["name"], s.get("url")) for s in sc.get("post", [])]
                                == [("varanus-post", "file:///usr/libexec/varanus-installer/varanus-post.sh")],
           "storage": "storage" in c}
 print(", ".join(k for k, v in checks.items() if not v))' "$c")
-  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 3 repos and no Brave repo, post script by URL, storage" \
+  [ -z "$missing" ] && ok "profile in Agama: product Varanus, onlyRequired, 1 repo and no Brave repo, post script by URL, storage" \
     || bad "profile in Agama after the unit lacks: $missing (full: $W/config-after-profile.json)"
   if [ "$PACKAGED" = 1 ]; then
     grep -q 'Configuration loaded from label://OEMDRV/autoinst.json' "$W/load-profile.log" \
@@ -582,7 +582,7 @@ if [ "$MIRROR" = 1 ]; then
   grep -qx 'order: before varanus-post' "$W/test-mirror.log" && ok "test-mirror post script ran before varanus-post" \
     || bad "test-mirror post script: $(head -1 "$W/test-mirror.log")"
   n=$(grep -c '^disabled varanus:' "$W/test-mirror.log")
-  [ "$n" = 3 ] && ok "test-mirror: the service's 3 repos disabled in the target" \
+  [ "$n" = 1 ] && ok "test-mirror: the service's repo disabled in the target" \
     || bad "test-mirror: $(grep -v '^order' "$W/test-mirror.log" | tr '\n' ' ')"
 fi
 # Post script step 6 (openspec add-brave design.md D1, D9, D10).
@@ -601,15 +601,15 @@ case $BRAVE in
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
-# Step 4c (openspec change add-release-package D7): when post runs, Agama has already written
-# the profile's repo files (mirror-varanus-* with MIRROR=1, else the plain varanus-*), and the
-# varanus service's; post removes the plain ones.
+# Step 4c (openspec change add-release-package D7, add-release-flow D7): when post runs, Agama
+# has already written the profile's repo file (mirror-varanus-release with MIRROR=1, else the
+# plain varanus-release), and the varanus service's; post removes the plain one.
 pre=$(grep -m1 '^-- repos:' "$W/post.log")
-want='varanus-core.repo'; [ "$MIRROR" = 1 ] && want='mirror-varanus-core.repo'
-[[ " $pre " == *" $want "* && " $pre " == *" varanus:core.repo "* ]] \
+want='varanus-release.repo'; [ "$MIRROR" = 1 ] && want='mirror-varanus-release.repo'
+[[ " $pre " == *" $want "* && " $pre " == *" varanus:release.repo "* ]] \
   && ok "post: the profile's repo files ($want) and the service's are there when post runs" \
   || bad "post: repo files when post runs: ${pre#-- repos: }"
-grep -q '^RESULT plain varanus repo files removed: [0-9]*; service repos: 3' "$W/post.log" \
+grep -q '^RESULT plain varanus repo files removed: [0-9]*; service repos: 1' "$W/post.log" \
   && ok "post: $(sed -n 's/^RESULT \(plain varanus repo files removed.*\)/\1/p' "$W/post.log")" \
   || bad "post: $(grep -h '^RESULT plain varanus repo' "$W/post.log" || echo 'no step 4c result')"
 grep -q '^RESULT processes left in the target: none' "$W/post.log" || echo "  post: processes were left in the target and stopped"
@@ -721,10 +721,10 @@ if [ "$MIRROR" = 1 ]; then
   mirror_repo_checks() {   # $1: when
     local d e r
     d=$(g "zypper -n --no-refresh lr -d" | awk -F'|' '{gsub(/ /,""); if ($2 ~ /^varanus:/) print $2, $4}' | sort | tr '\n' ' ')
-    [ "$d" = "varanus:core No varanus:gaming No varanus:kernel No " ] \
-      && ok "$1: the service's 3 repos present and disabled" || bad "$1: service repos (alias enabled): $d"
+    [ "$d" = "varanus:release No " ] \
+      && ok "$1: the service's repo present and disabled" || bad "$1: service repos (alias enabled): $d"
     e=$(g "zypper -n --no-refresh lr -E" | awk -F'|' '{gsub(/ /,""); if (tolower($2) ~ /varanus/) print $2}' | sort | tr '\n' ' ')
-    [[ $e =~ ^(mirror-varanus-core mirror-varanus-gaming mirror-varanus-kernel )(varanus-local )?$ ]] \
+    [[ $e =~ ^(mirror-varanus-release )(varanus-local )?$ ]] \
       && ok "$1: enabled Varanus repos: $e" || bad "$1: enabled Varanus repos: $e"
     r=$(g "ls /var/cache/zypp/raw /var/cache/zypp/solv 2>/dev/null | grep '^varanus:' | sort -u | tr '\n' ' '")
     [ -z "$r" ] && ok "$1: no cache of the service's repos (never refreshed)" || bad "$1: cache of $r"
@@ -733,8 +733,8 @@ if [ "$MIRROR" = 1 ]; then
   out=$(g "LC_ALL=C zypper -n refresh 2>&1"); rc=$?
   [ "$rc" = 0 ] && ok "zypper -n refresh: exit 0" || bad "zypper -n refresh: exit $rc: $(tail -3 <<<"$out" | tr '\n' ' ')"
   mirror_repo_checks "after zypper refresh"
-  g "test -d /var/cache/zypp/raw/mirror-varanus-core" && ok "mirror-varanus-core refreshed" \
-    || bad "no cache of mirror-varanus-core after refresh"
+  g "test -d /var/cache/zypp/raw/mirror-varanus-release" && ok "mirror-varanus-release refreshed" \
+    || bad "no cache of mirror-varanus-release after refresh"
 fi
 brave_checks() {
 # Brave (openspec add-brave, specs/web-browser): from Brave's repo, which matches what Brave's

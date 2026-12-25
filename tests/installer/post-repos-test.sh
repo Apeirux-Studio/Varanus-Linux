@@ -1,15 +1,17 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Post script step 4c (openspec change add-release-package, design.md D7, task 5.2): the plain
-# Varanus repo files Agama writes from the profile go once the varanus service is in the target.
+# Post script step 4c (openspec/changes/archive/2026-12-24-add-release-package design.md D7,
+# task 5.2; one repo since openspec/changes/add-release-flow D7, task 4.3): the plain Varanus
+# repo files Agama writes from the profile go once the varanus service is in the target.
 # The whole post script runs against scratch targets at /mnt in a throwaway container, with a
 # stub agama (`config show` gives {}); the other steps find no target system and only log
 # failures. Cases, each on a fresh /mnt:
-#   service    the service file, its three repo files (service=varanus), the three plain files,
+#   service    the service file, its repo file varanus:release (service=varanus), the plain
+#              varanus-release and the three older plain files (varanus-core, -gaming, -kernel),
 #              one .rpmsave copy (varanus-repos' %post), a Tumbleweed repo, caches: the plain
-#              files, the copy and their caches go; the service's files, Tumbleweed's and the
-#              service's caches stay, and so do other repos named like ours: varanus-local and
-#              mirror-varanus-core (as tests/installer/agama-vm-test.sh MIRROR=1 LOCAL_RPMS writes)
+#              files, the copy and their caches go; the service's file, Tumbleweed's and the
+#              service's cache stay, and so do other repos named like ours: varanus-local and
+#              mirror-varanus-release (as tests/installer/agama-vm-test.sh MIRROR=1 LOCAL_RPMS writes)
 #   noservice  plain files, no service file: all kept, the log says why
 #   none       the service and its files only: nothing removed, nothing else changed
 # Each case also checks that step 4c logs before step 6 (whose zypper would see both copies).
@@ -53,10 +55,11 @@ fresh() {
 with_service() {
   printf '[varanus]\nname=varanus\nenabled=1\nautorefresh=1\nurl=dir:/usr/share/zypp/local/service/varanus\ntype=ris\n' \
     >/mnt/etc/zypp/services.d/varanus.service
-  for a in core gaming kernel; do svc "varanus:$a"; mkdir -p "$cache/raw/varanus:$a"; done
+  svc varanus:release; mkdir -p "$cache/raw/varanus:release"
 }
+plains="varanus-release varanus-core varanus-gaming varanus-kernel"
 with_plain() {
-  for a in varanus-core varanus-gaming varanus-kernel; do
+  for a in $plains; do
     plain "$a"
     mkdir -p "$cache/raw/$a" "$cache/solv/$a" "$cache/packages/$a"
   done
@@ -74,23 +77,23 @@ order() {
 echo "== service"
 fresh; with_service; with_plain
 mv "$rd/varanus-gaming.repo" "$rd/varanus-gaming.repo.rpmsave"
-plain varanus-local; plain mirror-varanus-core; mkdir -p "$cache/raw/varanus-local"
+plain varanus-local; plain mirror-varanus-release; mkdir -p "$cache/raw/varanus-local"
 run
-want="mirror-varanus-core.repo repo-oss.repo varanus-local.repo varanus:core.repo varanus:gaming.repo varanus:kernel.repo "
-[ "$(files)" = "$want" ] && ok "service: only the plain Varanus files gone; varanus-local, mirror-varanus-core kept" || bad "service: files: $(files)"
+want="mirror-varanus-release.repo repo-oss.repo varanus-local.repo varanus:release.repo "
+[ "$(files)" = "$want" ] && ok "service: only the plain Varanus files gone; varanus-local, mirror-varanus-release kept" || bad "service: files: $(files)"
 [ -d "$cache/raw/varanus-local" ] && ok "service: varanus-local's cache kept" || bad "service: varanus-local's cache removed"
-grep -qx 'RESULT plain varanus repo files removed: 3; service repos: 3' "$log" \
-  && ok "service: log counts 3 removed, 3 service repos" || bad "service: $(grep '^RESULT plain' "$log")"
-left=$(for a in varanus-core varanus-gaming varanus-kernel; do for c in raw solv packages; do [ -e "$cache/$c/$a" ] && echo "$c/$a"; done; done)
+grep -qx 'RESULT plain varanus repo files removed: 4; service repos: 1' "$log" \
+  && ok "service: log counts 4 removed, 1 service repo" || bad "service: $(grep '^RESULT plain' "$log")"
+left=$(for a in $plains; do for c in raw solv packages; do [ -e "$cache/$c/$a" ] && echo "$c/$a"; done; done)
 [ -z "$left" ] && ok "service: plain repos' caches removed" || bad "service: caches left: $left"
-[ -d "$cache/raw/varanus:core" ] && ok "service: service repos' caches kept" || bad "service: service cache removed"
-grep -qx 'service=varanus' "$rd/varanus:core.repo" && ok "service: service repo file unchanged" || bad "service: service repo file changed"
+[ -d "$cache/raw/varanus:release" ] && ok "service: service repo's cache kept" || bad "service: service cache removed"
+grep -qx 'service=varanus' "$rd/varanus:release.repo" && ok "service: service repo file unchanged" || bad "service: service repo file changed"
 order service
 
 echo "== noservice"
 fresh; with_plain
 run
-want="repo-oss.repo varanus-core.repo varanus-gaming.repo varanus-kernel.repo "
+want="repo-oss.repo varanus-core.repo varanus-gaming.repo varanus-kernel.repo varanus-release.repo "
 [ "$(files)" = "$want" ] && ok "noservice: plain files kept" || bad "noservice: files: $(files)"
 grep -qx 'RESULT plain varanus repo files kept: no varanus service in the target' "$log" \
   && ok "noservice: log says why" || bad "noservice: $(grep '^RESULT plain' "$log")"
@@ -102,7 +105,7 @@ fresh; with_service
 before=$(cd /mnt && find . | sort | md5sum)
 run
 [ "$(cd /mnt && find . | sort | md5sum)" = "$before" ] && ok "none: target unchanged" || bad "none: target changed"
-grep -qx 'RESULT plain varanus repo files removed: 0; service repos: 3' "$log" \
+grep -qx 'RESULT plain varanus repo files removed: 0; service repos: 1' "$log" \
   && ok "none: log counts 0 removed" || bad "none: $(grep '^RESULT plain' "$log")"
 order none
 

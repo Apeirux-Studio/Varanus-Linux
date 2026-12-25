@@ -99,8 +99,8 @@ def varanus_set():
     picked = user_patterns(text)
     vend = vendors(picked)
     extra = [p for ps in vend.values() for p in ps]
-    # Agama selects product:<base_product> (Varanus: varanus-release, from Varanus Core;
-    # openspec change add-release-package, design.md D7). Without base_product the product
+    # Agama selects product:<base_product> (Varanus: varanus-release, from the Varanus repo;
+    # openspec/changes/archive/2026-12-24-add-release-package/design.md D7). Without base_product the product
     # file names the release package in mandatory_packages (D7's fallback).
     m = re.search(r"^\s*base_product:\s*(\S+)\s*$", text, re.M)
     release = [f"product:{m.group(1)}"] if m else []

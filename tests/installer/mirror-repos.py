@@ -8,7 +8,7 @@
 # (docs/research/installer.md), so large files are fetched in parallel byte ranges and
 # checked against the checksum in primary.xml (sha512 on OBS).
 # Usage: tests/installer/mirror-repos.py [Project ...]   (default: the projects of the varanus
-# repo service, repos/repoindex.xml: Core Gaming Kernel)
+# repo service, repos/repoindex.xml: Release)
 import concurrent.futures as cf
 import gzip
 import hashlib
@@ -81,7 +81,7 @@ def mirror(project):
         f.write(repomd)
 
 
-def service_projects():   # url="%{obsurl}/Core/${varanus_repo_dir}/" -> Core
+def service_projects():   # url="%{obsurl}/Release/${varanus_repo_dir}/" -> Release
     projects = re.findall(r'<repo url="%\{obsurl\}/([^/"]+)/', open(SERVICE).read())
     if not projects:
         sys.exit(f"{SERVICE}: no repos")

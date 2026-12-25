@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- URL: the project moved to
+  https://github.com/Apeirux-Studio/Varanus-Linux
+
+-------------------------------------------------------------------
 Thu Dec 10 16:08:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package 0.1.0: require nvidia-video-G07, nvidia-compute-G07,

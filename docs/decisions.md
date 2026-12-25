@@ -164,7 +164,7 @@ them. Alternatives: a `:Desktop` subproject (one more repo on every system for f
 
 ### Source delivery: per-package scmsync from GitHub (2026-12-03)
 Each OBS package's meta points at its directory in this repo:
-`<scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=<dir>#main</scmsync>`.
+`<scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=<dir>#main</scmsync>`.
 OBS clones and builds it directly, so there's no `osc commit` and no duplicate sources.
 - `.obs/workflows.yml` (one OBS workflow token + one GitHub webhook to
   `/trigger/workflow?id=<token-id>`) tells OBS about pushes, and later runs PR test builds

@@ -98,8 +98,8 @@ VERSION_ID="<version>"
 PRETTY_NAME="Varanus OS"
 ANSI_COLOR="0;36"
 CPE_NAME="cpe:/o:varanus:varanus:<version>"
-HOME_URL="https://github.com/Nwyfre/Varanus-Linux"
-BUG_REPORT_URL="https://github.com/Nwyfre/Varanus-Linux/issues"
+HOME_URL="https://github.com/Apeirux-Studio/Varanus-Linux"
+BUG_REPORT_URL="https://github.com/Apeirux-Studio/Varanus-Linux/issues"
 LOGO="distributor-logo-varanus"
 ```
 `ID_LIKE` starts with `opensuse-tumbleweed`, as decided, because `dkms` takes the first word.

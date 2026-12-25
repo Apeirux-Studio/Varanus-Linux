@@ -18,7 +18,7 @@ Summary:        Varanus OS boot splash, boot menu, wallpapers and logos
 # (docs/decisions.md "Branding art"). The splash's keyboard layout sheet is Plymouth's
 # (GPL-2.0-or-later), see plymouth-branding-varanus.
 License:        MIT AND CC-BY-SA-4.0 AND GPL-2.0-or-later
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        CC-BY-SA-4.0.txt
 Source2:        plymouthd.defaults

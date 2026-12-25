@@ -3,7 +3,7 @@
      image-probe.prjconf overrides the x86_64_v3 Target inherited from :Core. -->
 <project name="home:johnny_swingdice:Varanus:ImageProbe">
   <title>Varanus Linux: image probe (throwaway)</title>
-  <description>Short-lived OBS probe: KIWI image from the x86_64_v3 repositories. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe</description>
+  <description>Short-lived OBS probe: KIWI image from the x86_64_v3 repositories. Source: https://github.com/Apeirux-Studio/Varanus-Linux tests/obs-probe</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <repository name="images">
     <path project="home:johnny_swingdice:Varanus:Gaming" repository="x86_64_v3"/>

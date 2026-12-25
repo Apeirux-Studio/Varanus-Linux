@@ -2,7 +2,7 @@
 <!-- Throwaway stand-in for :Release (tests/obs-probe/release/run.sh). Nothing builds here. -->
 <project name="home:johnny_swingdice:Varanus:RelProbe:Release">
   <title>Varanus OS: release probe, Release (throwaway)</title>
-  <description>Short-lived probe: the published repo that only receives releases from Testing. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe/release</description>
+  <description>Short-lived probe: the published repo that only receives releases from Testing. Source: https://github.com/Apeirux-Studio/Varanus-Linux tests/obs-probe/release</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <build>
     <disable/>

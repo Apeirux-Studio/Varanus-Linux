@@ -20,7 +20,7 @@ Version:        1.0
 Release:        0
 Summary:        Marker: Varanus Linux packages need an x86-64-v3 CPU
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 ExclusiveArch:  %{x86_64}
 

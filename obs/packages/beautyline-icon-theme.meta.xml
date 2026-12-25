@@ -3,6 +3,6 @@
      tools/tw osc meta pkg -F obs/packages/beautyline-icon-theme.meta.xml home:johnny_swingdice:Varanus:Core beautyline-icon-theme -->
 <package name="beautyline-icon-theme" project="home:johnny_swingdice:Varanus:Core">
   <title>beautyline-icon-theme</title>
-  <description>BeautyLine icon theme, unmodified. Built from beautyline-icon-theme/ in https://github.com/Nwyfre/Varanus-Linux</description>
-  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=beautyline-icon-theme#main</scmsync>
+  <description>BeautyLine icon theme, unmodified. Built from beautyline-icon-theme/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=beautyline-icon-theme#main</scmsync>
 </package>

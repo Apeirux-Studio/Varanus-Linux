@@ -35,7 +35,7 @@ BASH = [  # (command, expected decision; "-" = no decision, normal permission fl
     ("git commit --amend --no-edit", "-"),
     ("git reset --hard HEAD~1", "ask"),
     ("gh repo edit --visibility public", "ask"),
-    ("gh api repos/Nwyfre/Varanus-Linux", "-"),
+    ("gh api repos/Apeirux-Studio/Varanus-Linux", "-"),
     ("gh api -X PATCH repos/x -f private=false", "ask"),
     ("gh pr view 3", "-"),
     ("ls; git status && tools/check", "-"),

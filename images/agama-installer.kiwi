@@ -20,7 +20,7 @@
 <image schemaversion="8.3" name="varanus-installer">
     <description type="system">
         <author>Varanus OS contributors</author>
-        <contact>https://github.com/Nwyfre/Varanus-Linux</contact>
+        <contact>https://github.com/Apeirux-Studio/Varanus-Linux</contact>
         <specification>Varanus OS installer (Agama live ISO)</specification>
     </description>
     <profiles>

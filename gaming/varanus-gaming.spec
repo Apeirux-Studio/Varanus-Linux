@@ -13,7 +13,7 @@ Version:        0.5.0
 Release:        0
 Summary:        Varanus Linux gaming packages
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Requires:       (ananicy-cpp if varanus-needs-x86-64-v3-cpu)
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true. spec-cleaner

@@ -23,7 +23,7 @@
 # Factory baseline: revision 4. tools/kmp-sync syncs Factory's later revisions.
 #
 # Please submit bugfixes or comments via
-# https://github.com/Nwyfre/Varanus-Linux/issues
+# https://github.com/Apeirux-Studio/Varanus-Linux/issues
 #
 # needssslcertforbuild
 

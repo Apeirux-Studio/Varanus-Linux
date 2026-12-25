@@ -93,8 +93,8 @@ check "/etc/os-release owned by varanus-release" \
 ver=$(rpm -q --qf '%{VERSION}' varanus-release)
 for kv in 'NAME=Varanus OS' 'ID=varanus' 'ID_LIKE=opensuse-tumbleweed opensuse suse' \
           "VERSION_ID=$ver" 'PRETTY_NAME=Varanus OS' 'ANSI_COLOR=0;36' \
-          "CPE_NAME=cpe:/o:varanus:varanus:$ver" 'HOME_URL=https://github.com/Nwyfre/Varanus-Linux' \
-          'BUG_REPORT_URL=https://github.com/Nwyfre/Varanus-Linux/issues' 'LOGO=distributor-logo-varanus'; do
+          "CPE_NAME=cpe:/o:varanus:varanus:$ver" 'HOME_URL=https://github.com/Apeirux-Studio/Varanus-Linux' \
+          'BUG_REPORT_URL=https://github.com/Apeirux-Studio/Varanus-Linux/issues' 'LOGO=distributor-logo-varanus'; do
   check "os-release ${kv%%=*}=\"${kv#*=}\"" osr "${kv%%=*}" "${kv#*=}"
 done
 check "os-release has no VERSION" osr VERSION ""

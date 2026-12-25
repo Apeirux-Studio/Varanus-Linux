@@ -7,7 +7,7 @@
      inherited from home:johnny_swingdice (docs/research/kernel-cachyos.md). -->
 <project name="home:johnny_swingdice:Varanus:Kernel">
   <title>Varanus OS: Kernel</title>
-  <description>CachyOS kernel (kernel-cachyos) and kernel modules for Varanus OS. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <description>CachyOS kernel (kernel-cachyos) and kernel modules for Varanus OS. Source of truth: https://github.com/Apeirux-Studio/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <!-- No <debuginfo>: kernel debug info is several GB; the spec disables it anyway. -->
   <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"), then the

@@ -13,7 +13,7 @@ Version:        0.9.0
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns, so this package is what keeps the essentials installed

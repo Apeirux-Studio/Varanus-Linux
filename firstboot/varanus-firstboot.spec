@@ -13,7 +13,7 @@ Version:        0.1.3
 Release:        0
 Summary:        First-login helper for media codecs and the NVIDIA driver on Varanus OS
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        varanus-firstboot
 Source2:        root

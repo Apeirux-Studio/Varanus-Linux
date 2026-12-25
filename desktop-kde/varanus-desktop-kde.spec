@@ -15,7 +15,7 @@ Version:        0.5.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        kwalletrc
 Source2:        50-varanus-theme.conf

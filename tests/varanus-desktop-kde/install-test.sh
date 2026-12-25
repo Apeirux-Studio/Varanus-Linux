@@ -172,7 +172,7 @@ logo=$(sed -n 's/^LogoPath=//p' /usr/etc/xdg/kcm-about-distrorc)
 # A file, not an icon name: BeautyLine's distributor-logo wins over the name (task 4.4).
 check "kcm-about-distrorc names an installed image file (${logo:-none})" \
   test "${logo:0:1}" = / -a -s "${logo:-/none}"
-check "and the Varanus website" grep -qx 'Website=https://github.com/Nwyfre/Varanus-Linux' \
+check "and the Varanus website" grep -qx 'Website=https://github.com/Apeirux-Studio/Varanus-Linux' \
   /usr/etc/xdg/kcm-about-distrorc
 # Spec desktop-kde-look "Varanus login splash": the theme's splash loads in Qt's qml tool with
 # no warning (offscreen, software rendering, so no GPU is needed), and its logo is on disk.

@@ -13,7 +13,7 @@ Version:        0.8.0
 Release:        0
 Summary:        Varanus OS system defaults for gaming and performance
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        50-varanus.conf
 Source2:        60-varanus-gaming.conf

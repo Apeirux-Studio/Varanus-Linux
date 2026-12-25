@@ -212,7 +212,7 @@ a fork as openSUSE does (`plasma6-sddm-theme-openSUSE`, to rebase at every Plasm
   whose panel came from the layout script get the new mark with no config change.
 - About page: `/usr/etc/xdg/kcm-about-distrorc` with `LogoPath=` the 256 px
   `distributor-logo-varanus` image by its path (by icon name, BeautyLine's `distributor-logo`
-  wins; task 4.4 dry run) and `Website=https://github.com/Nwyfre/Varanus-Linux` until a
+  wins; task 4.4 dry run) and `Website=https://github.com/Apeirux-Studio/Varanus-Linux` until a
   project domain exists (roadmap "Later"). KInfoCenter reads it through `XDG_CONFIG_DIRS`, as Plasma reads
   `kdeglobals` (decisions.md "Desktop look").
 

@@ -105,7 +105,7 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
   OBS shows no sign of it.
 - Push sync (2026-12-04): GitHub webhook 720600209 → `trigger/workflow?id=13358` got
   200 `<status code="ok">` for the ping and for a push. Check deliveries with
-  `gh api repos/Nwyfre/Varanus-Linux/hooks/720600209/deliveries --jq '.[]|"\(.event) \(.status_code)"'`.
+  `gh api repos/Apeirux-Studio/Varanus-Linux/hooks/720600209/deliveries --jq '.[]|"\(.event) \(.status_code)"'`.
   Workflow runs are visible in the OBS web UI under the token. `osc api /workflow_runs`
   returns 404.
 - Verified 2026-12-04 (push of cf647fc, varanus-settings 0.2.0): `trigger_services` in

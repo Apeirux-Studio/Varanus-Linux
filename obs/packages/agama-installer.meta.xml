@@ -5,5 +5,5 @@
      _link (decisions.md "ISO sources"), so this package gets no workflow step either. -->
 <package name="agama-installer" project="home:johnny_swingdice:Varanus:Images">
   <title>Varanus OS installer ISO</title>
-  <description>Agama's installer image with the Varanus product, image profile and post script (varanus-installer), one flavor per desktop. A link to openSUSE:Factory/agama-installer with our own agama-installer.kiwi and _multibuild. Built from images/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <description>Agama's installer image with the Varanus product, image profile and post script (varanus-installer), one flavor per desktop. A link to openSUSE:Factory/agama-installer with our own agama-installer.kiwi and _multibuild. Built from images/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
 </package>

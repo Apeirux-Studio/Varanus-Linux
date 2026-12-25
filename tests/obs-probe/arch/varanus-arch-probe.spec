@@ -20,7 +20,7 @@ Version:        0.1.0
 Release:        0
 Summary:        OBS probe for RPM arch x86_64_v3
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 BuildRequires:  gcc
 
 %description

@@ -19,7 +19,7 @@ Summary:        Varanus OS release files
 # MIT: our files. BSD-3-Clause: weakremovers.inc, copied from openSUSE-release
 # (openSUSE:Factory/000release-packages).
 License:        MIT AND BSD-3-Clause
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        LICENSE.BSD-3-Clause
 Source2:        os-release.in

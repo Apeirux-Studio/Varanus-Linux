@@ -2,7 +2,7 @@
 <!-- Throwaway source project for tests/obs-probe/release/run.sh. Delete after the probe. -->
 <project name="home:johnny_swingdice:Varanus:RelProbe">
   <title>Varanus OS: release probe (throwaway)</title>
-  <description>Short-lived probe of OBS manual release targets (build project, then :Testing, then :Release). Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe/release</description>
+  <description>Short-lived probe of OBS manual release targets (build project, then :Testing, then :Release). Source: https://github.com/Apeirux-Studio/Varanus-Linux tests/obs-probe/release</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <repository name="x86_64_v3">
     <releasetarget project="home:johnny_swingdice:Varanus:RelProbe:Testing" repository="x86_64_v3" trigger="manual"/>

@@ -2,6 +2,6 @@
 <!-- Throwaway package for tests/obs-probe/release/run.sh: varanus-cpu-check from main (small, noarch). -->
 <package name="varanus-cpu-check" project="home:johnny_swingdice:Varanus:RelProbe">
   <title>varanus-cpu-check (release probe)</title>
-  <description>Release probe copy, built from cpu-check/ in https://github.com/Nwyfre/Varanus-Linux</description>
-  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=cpu-check#main</scmsync>
+  <description>Release probe copy, built from cpu-check/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=cpu-check#main</scmsync>
 </package>

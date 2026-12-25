@@ -100,4 +100,4 @@ if [[ $dry -eq 1 ]]; then
   echo "push-images: dry run, nothing committed" >&2
   exit 0
 fi
-"$REPO/tools/tw" osc commit -m "images/ at git $rev (https://github.com/Nwyfre/Varanus-Linux)"
+"$REPO/tools/tw" osc commit -m "images/ at git $rev (https://github.com/Apeirux-Studio/Varanus-Linux)"

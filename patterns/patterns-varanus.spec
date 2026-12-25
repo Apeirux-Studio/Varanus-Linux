@@ -24,7 +24,7 @@ Release:        0
 Summary:        Varanus OS software patterns
 License:        MIT
 Group:          Metapackages
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        varanus_brave.txt
 BuildArch:      noarch

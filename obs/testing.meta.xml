@@ -5,7 +5,7 @@
      them, then releases them on to :Release (decisions.md "Release flow"). -->
 <project name="home:johnny_swingdice:Varanus:Testing">
   <title>Varanus OS: Testing</title>
-  <description>Release candidate for Varanus OS: a frozen copy of the Core, Gaming and Kernel builds that the release test installs. Not meant for installed systems; use the Release repository. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <description>Release candidate for Varanus OS: a frozen copy of the Core, Gaming and Kernel builds that the release test installs. Not meant for installed systems; use the Release repository. Source of truth: https://github.com/Apeirux-Studio/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <build>
     <disable/>

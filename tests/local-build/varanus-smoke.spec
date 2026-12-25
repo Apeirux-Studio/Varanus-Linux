@@ -13,7 +13,7 @@ Version:        1
 Release:        0
 Summary:        Toolchain smoke test for Varanus Linux
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 BuildArch:      noarch
 
 %description

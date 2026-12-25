@@ -8,7 +8,7 @@
      "Release flow"); installed systems and the installer use this repository. -->
 <project name="home:johnny_swingdice:Varanus:Release">
   <title>Varanus OS: Release</title>
-  <description>Released Varanus OS packages: the Core, Gaming and Kernel builds after they passed the release test. This is the repository installed systems use. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <description>Released Varanus OS packages: the Core, Gaming and Kernel builds after they passed the release test. This is the repository installed systems use. Source of truth: https://github.com/Apeirux-Studio/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <build>
     <disable/>

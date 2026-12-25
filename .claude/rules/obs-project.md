@@ -41,7 +41,7 @@ paths:
   config. build.opensuse.org workers have no network, so never use download services in
   `buildtime` mode.
 - Package meta: `obs/packages/<pkg>.meta.xml` with
-  `<scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=<dir>#main</scmsync>`
+  `<scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=<dir>#main</scmsync>`
   (decision "Source delivery"). Package sources are never `osc commit`ted, except the
   ISO's `_link` package (`images/`, decision "ISO sources"). The build
   description must sit at the top of `<dir>`.

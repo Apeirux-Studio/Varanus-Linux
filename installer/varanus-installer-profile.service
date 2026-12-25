@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 [Unit]
 Description=Load the Varanus installer profile into Agama
-Documentation=https://github.com/Nwyfre/Varanus-Linux
+Documentation=https://github.com/Apeirux-Studio/Varanus-Linux
 # The agama CLI talks to the web server. agama-autoinstall loads a user's inst.auto=
 # profile, which must come after ours to override it.
 After=agama-web-server.service

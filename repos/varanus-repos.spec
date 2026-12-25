@@ -21,7 +21,7 @@ Version:        0.1.1
 Release:        0
 Summary:        Varanus OS repositories
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        repoindex.xml
 # The home:johnny_swingdice OBS project key (fingerprint

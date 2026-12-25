@@ -13,7 +13,7 @@ Version:        0.1.0
 Release:        0
 Summary:        Varanus Linux NVIDIA driver packages
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 # varanus-check: allow-encumbered only Requires NVIDIA's packages from NVIDIA's repo; builds nothing from them
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true. spec-cleaner

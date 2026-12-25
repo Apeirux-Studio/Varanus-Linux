@@ -13,7 +13,7 @@ Version:        0.1.0
 Release:        0
 Summary:        Refuses to install Varanus Linux packages on CPUs below x86-64-v3
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 # %%check reads the hwcaps list of the dynamic loader (glibc), which the build root has.
 BuildRequires:  glibc

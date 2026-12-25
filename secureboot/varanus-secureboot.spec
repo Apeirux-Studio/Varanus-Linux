@@ -13,7 +13,7 @@ Version:        0.3.1
 Release:        0
 Summary:        Secure Boot MOK enrollment helper and default boot kernel for Varanus Linux
 License:        MIT
-URL:            https://github.com/Nwyfre/Varanus-Linux
+URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        varanus-secureboot
 Source2:        varanus-secureboot-check.service

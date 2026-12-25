@@ -5,6 +5,6 @@
      package OBS lacks makes the whole workflow 404). -->
 <package name="varanus-release" project="home:johnny_swingdice:Varanus:Core">
   <title>varanus-release</title>
-  <description>Varanus OS release files: os-release, the Varanus product, login greetings and Tumbleweed's list of dropped packages. Built from release/ in https://github.com/Nwyfre/Varanus-Linux</description>
-  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=release#main</scmsync>
+  <description>Varanus OS release files: os-release, the Varanus product, login greetings and Tumbleweed's list of dropped packages. Built from release/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=release#main</scmsync>
 </package>

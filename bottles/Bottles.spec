@@ -20,7 +20,7 @@
 # package, unlike our MIT-licensed specs.
 #
 # Please submit bugfixes or comments via
-# https://github.com/Nwyfre/Varanus-Linux/issues
+# https://github.com/Apeirux-Studio/Varanus-Linux/issues
 #
 
 

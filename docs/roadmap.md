@@ -5,6 +5,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > Next (2026-12-25, seventy-fourth session): order item 3, change `openspec/changes/add-release-flow/`
 > (all planning artifacts done; tasks 18/27: 1.1 to 1.4, 2.1 to 2.3, 3.1 to 3.3, 4.1, 4.2, 5.1, 8.1 to 8.5).
+> 0. (user action) OBS workflow token 13358 (GitHub webhook 720600209) was disabled again after
+>    one successful redelivery (push of 6fda4d0: 403 `not_enabled_token`). Look in the OBS web UI
+>    why it disables itself (perhaps its GitHub SCM token can't reach `Apeirux-Studio`); until
+>    fixed, no push reaches OBS (the /osc skill, "A push that OBS never syncs").
 > 1. 2.4 (user OK: push is done; dispatch `release.yml` with `test_only`): the first runner run
 >    also checks the new update-half skip (empty `:Release` has no `repomd.xml`), not rerun on
 >    the host. Record time, download speeds, Plasma login time in release-flow.md.

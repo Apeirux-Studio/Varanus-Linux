@@ -36,7 +36,7 @@
 ## 6. Published checks
 
 - [x] 6.1 (user OK: push 4.1, 5.1) OBS builds them in `:Core`; the next workflow run tests and releases them (D8 step 3), with the update half from the bootstrap release. Verify the run passes, `:Release` sha256 equal the test's list, and a `varanus-repos` 0.1.1 system moves to `varanus:release` at its next `zypper up`. Result (2026-12-25): run 51849525613 passed (0 fail, update half from the bootstrap release); 27 of 27 RPMs in `:Release` match the test's sha256; `tests/repos/install-test.sh` on the released `varanus-repos-0.2.0-1.1`: 67 pass, the 0.1.1 system moves to `varanus:release` at `zypper -n up` (release-flow.md "Second release")
-- [ ] 6.2 Published ISO install (`agama-vm-test.sh`, the ISO from 5.3, no local RPMs), Secure Boot on and off: all `vm-release-check.sh` checks with one repo at `:Release`; with a `:Core` build newer than `:Release` (a bump pushed and not yet released), `zypper up` doesn't offer it. Verify 0 fail; update the specs' "Verified by:"
+- [x] 6.2 Published ISO install (`agama-vm-test.sh`, the ISO from 5.3, no local RPMs), Secure Boot on and off: all `vm-release-check.sh` checks with one repo at `:Release`; with a `:Core` build newer than `:Release` (a bump pushed and not yet released), `zypper up` doesn't offer it. Verify 0 fail; update the specs' "Verified by:". Done (2026-12-26): ISO Build6.6 from download.opensuse.org, no mirror or local RPMs: Secure Boot on 0 fail (219 PASS), off 0 fail (163 PASS); `varanus-base` 0.9.1 in `:Core`, 0.9.0 in `:Release`: `NEWER_IN_CORE=varanus-base tests/release/vm-release-check.sh` 0 fail, `zypper lu` offers nothing, with `:Core` added it offers 0.9.1 (release-flow.md "Published ISO install")
 
 ## 7. Docs
 

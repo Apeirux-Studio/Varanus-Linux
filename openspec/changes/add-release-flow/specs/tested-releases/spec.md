@@ -4,7 +4,8 @@
 An installed system and the installer SHALL take Varanus's own packages only from `:Release`.
 No Varanus build project (`:Core`, `:Gaming`, `:Kernel`) or the candidate repo `:Testing` SHALL
 be configured on an installed system or in the installer's profile.
-Verified by: not yet (tasks 4.3, 5.2, 6.2).
+Verified by: tests/installer/agama-vm-test.sh, published ISO, Secure Boot on and off; an
+unreleased `:Core` build: vm-release-check.sh `NEWER_IN_CORE` (2026-12-26, task 6.2).
 
 #### Scenario: Fresh install
 - **WHEN** the installer from the ISO finishes

@@ -4,7 +4,8 @@
 An installed system SHALL have Varanus's `Release` repo, enabled and refreshed automatically,
 from a zypp repo service named `varanus` that a package owns. It SHALL have no other repo
 file pointing at a Varanus OBS repo.
-Verified by: three-repo form: tests/repos/install-test.sh, tests/installer/post-repos-test.sh, tests/release/vm-release-check.sh (2026-12-24). One repo: tests/repos/install-test.sh (2026-12-25); the others not yet (tasks 4.3, 6.2).
+Verified by: tests/repos/install-test.sh (2026-12-25); tests/release/vm-release-check.sh, mirror
+(task 4.3) and the published ISO, Secure Boot on and off (2026-12-26, task 6.2).
 
 #### Scenario: After install
 - **WHEN** the install from the ISO finishes

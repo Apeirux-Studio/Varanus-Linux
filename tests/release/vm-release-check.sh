@@ -13,6 +13,8 @@
 # earlier agama-vm-test.sh run kept, serves build-out/vm/varanus-mirror/ (with the local repo
 # that run made), checks, and powers the VM off:
 #   [SECUREBOOT=0] [MIRROR=1] tests/release/vm-release-check.sh > build-out/vm/release-check.out 2>&1
+# NEWER_IN_CORE=varanus-base (with MIRROR=0): that package has a newer build in :Core than in
+# :Release; `zypper lu` must not offer it, and does with :Core added (add-release-flow 6.2).
 # SECUREBOOT=0 picks build-out/vm/agama-run-nosb, as agama-vm-test.sh does. Needs network
 # (Tumbleweed's repos refresh). Takes about 15 min. Results: docs/research/release-package.md.
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
@@ -118,6 +120,21 @@ for t in kern: print(t)')
     out=$(g "LC_ALL=C zypper -n refresh -f $t 2>&1"); rc=$?
     [ "$rc" = 0 ] && ! grep -Eqi 'signing key|trust' <<<"$out" && ok "zypper -n refresh -f ($(wc -w <<<"$t") repos): exit 0, no key question" \
       || bad "zypper -n refresh -f: exit $rc: $(grep -Ei 'key|trust|error' <<<"$out" | head -5 | tr '\n' ' ')"
+    # add-release-flow 6.2: NEWER_IN_CORE names a package whose :Core build is newer than
+    # :Release's (a bump pushed and not yet released). zypper must offer it only with :Core
+    # added as a temporary repo (-p, the control).
+    if [ -n "${NEWER_IN_CORE:-}" ]; then
+      local offered
+      lu() { g "LC_ALL=C zypper -n $1 lu 2>&1" | awk -F'|' -v n="$NEWER_IN_CORE" \
+        '{for (i = 1; i <= NF; i++) gsub(/^ +| +$/, "", $i)} $3 == n {print $2, $4, "->", $5}'; }
+      echo "  $NEWER_IN_CORE installed: $(g "rpm -q $NEWER_IN_CORE")"
+      offered=$(lu "")
+      [ -z "$offered" ] && ok "zypper lu: no update of $NEWER_IN_CORE (its :Core build is not released)" \
+        || bad "zypper lu offers $NEWER_IN_CORE: $offered"
+      offered=$(lu "-p ${REPO_URL//\{p\}/Core}")
+      [ -n "$offered" ] && ok "control: with :Core added, zypper lu offers $NEWER_IN_CORE ($offered)" \
+        || bad "control: with :Core added, zypper lu offers no $NEWER_IN_CORE (is :Core's build newer?)"
+    fi
   fi
 }
 
@@ -133,6 +150,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   PORT=${PORT:-2223}
   MIRROR=${MIRROR:-1}
   MIRROR_PORT=${MIRROR_PORT:-8089}
+  REPO_URL=${REPO_URL:-'https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/{p}/x86_64_v3/'}
   OVMF=${OVMF:-build-out/vm/ovmf}
   # shellcheck disable=SC1091  # sourced from the repo root
   . tests/lib/vm.sh

@@ -294,6 +294,23 @@ from `openSUSE:Tumbleweed` (Factory's snapshot repo), none from `:Core`. The ISO
 file still names `:Core` in each package's disturl: a released binary keeps the disturl of the
 project it was built in, so read the source repo from `_buildenv`, not from `.packages`.
 
+## Published ISO install (2026-12-26)
+Task 6.2. ISO `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build6.6.iso` (the first from
+`:Release`), downloaded from download.opensuse.org to `build-out/vm/varanus-iso/6.6/`, sha256 OK.
+`[SECUREBOOT=0] ISO=build-out/vm/varanus-iso/6.6/varanus-installer*.iso tests/installer/agama-vm-test.sh`,
+no `MIRROR`, no local RPMs: every package from download.opensuse.org and `:Release`.
+
+| Run | Install | Result |
+|---|---|---|
+| Secure Boot on | 24 min, rc 0 | 0 fail (219 PASS): ISO boot menu and label; one enabled Varanus repo, `varanus:release` at `:Release`, refresh exit 0, our 25 installed packages all in it; `vm-release-check.sh`; MOK, kernel-default then kernel-cachyos 7.4.0-2; desktop |
+| Secure Boot off | 24 min, rc 0 | 0 fail (163 PASS): the same repo checks; kernel-cachyos first boot; desktop |
+
+An unreleased `:Core` build: `varanus-base` 0.9.1 (commit a974da1, a spec comment only) built in
+`:Core` while `:Release` still had 0.9.0-3.1. On the kept Secure Boot disk,
+`MIRROR=0 NEWER_IN_CORE=varanus-base tests/release/vm-release-check.sh`: 0 fail. `zypper -n lu`
+lists no `varanus-base` update; with `:Core` as a temporary repo (`zypper -p <url> lu`, the
+control) it lists `0.9.0-3.1 -> 0.9.1-1.1`.
+
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
 `W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`

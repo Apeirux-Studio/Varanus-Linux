@@ -109,6 +109,9 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
       docs/research/release-package.md
 - [x] Our OBS repos as the zypp repo service `varanus` with our OBS key (`varanus-repos`), no
       plain Varanus repo file on an installed system. Spec `update-repos`
+- [x] One repo, `:Release`, for installed systems and the installer ISO: only builds that
+      passed the daily release test (`varanus-repos` 0.2.0, `varanus-installer` 0.3.0, ISO
+      Build6.6, 2026-12-26). Change add-release-flow; docs/research/release-flow.md
 
 ## First-boot helper (standalone, not KDE-specific)
 Neither the codecs nor the NVIDIA driver can be built or bundled on public OBS.

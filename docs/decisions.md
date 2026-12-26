@@ -821,6 +821,9 @@ Reason: the user wants fully automatic bumps wherever they are tested and proven
 series, `%prep` covers what usually breaks (patch context, config overlay). A new series
 can break our SUSE patches at compile time, which only a full build shows. Once Phase 5
 gates `:Release` on a VM boot test, new series can be pushed automatically too.
+`:Release` is gated now (2026-12-26, openspec change add-release-flow): a bump that fails to
+build or boot holds the release and never reaches users. `kernel-bump.yml` still opens a PR
+for a new series; pushing those automatically too is open, for the user to decide.
 Alternatives considered: always a PR (kernel updates wait on the user); always push (a
 broken new series would only show up as a failed OBS build).
 

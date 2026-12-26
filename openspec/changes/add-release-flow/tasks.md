@@ -40,8 +40,8 @@
 
 ## 7. Docs
 
-- [ ] 7.1 docs/research/release-flow.md: results of 1.2, 2.1 to 2.4, 3.4, 6.1, 6.2 (dated, commands, tables); README layout rows for `tools/obs-release`, `release.yml`, `obs/testing.meta.xml`, `obs/release.meta.xml`; the /osc skill notes the release targets and token. Verify `tools/check docs/ README.md .claude/` passes
-- [ ] 7.2 docs/roadmap.md: tick order item 3's release flow; Next up moves on. docs/decisions.md "kernel-cachyos bumps": `:Release` is gated now. docs/system-config.md: tick shipped items. Verify `tools/check docs/` passes
+- [x] 7.1 docs/research/release-flow.md: results of 1.2, 2.1 to 2.4, 3.4, 6.1, 6.2 (dated, commands, tables); README layout rows for `tools/obs-release`, `release.yml`, `obs/testing.meta.xml`, `obs/release.meta.xml`; the /osc skill notes the release targets and token. Verify `tools/check docs/ README.md .claude/` passes
+- [x] 7.2 docs/roadmap.md: tick order item 3's release flow; Next up moves on. docs/decisions.md "kernel-cachyos bumps": `:Release` is gated now. docs/system-config.md: tick shipped items. Verify `tools/check docs/` passes
 
 ## Workflow follow-up
 

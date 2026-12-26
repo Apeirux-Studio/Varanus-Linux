@@ -57,7 +57,15 @@ tools/tw osc meta attribute home:johnny_swingdice:Varanus:Release \
 `:Core`, `:Gaming` and `:Kernel` have a manual release target to `:Testing`, and `:Testing`
 one to `:Release` (`obs/testing.meta.xml`, `obs/release.meta.xml`; decisions.md "Release
 flow"). Releasing is the job of `.github/workflows/release.yml` (add-release-flow 3.3):
-no `osc release` by hand outside a test (user OK).
+no `osc release` by hand outside a test (user OK). It calls `tools/obs-release` with a
+release token with no package (`osc token --create --operation release`, run by the user),
+stored as the GitHub secret `OBS_RELEASE_TOKEN`: one `/trigger/release` call per package,
+run as the token's owner, so a leaked token can release any built package of ours
+(docs/research/release-flow.md "Sources read"). Replace it by deleting the old token
+(`osc token --delete <id>`) and setting the secret again; never print it.
+The installer ISO (`:Images`) paths `:Release`, so it carries only released packages; read
+a build's input repos from `osc api /build/<prj>/<repo>/<arch>/<pkg>/_buildenv`, not from
+the image's `.packages` (a released RPM keeps the disturl of the project that built it).
 Changing project flags (e.g. `<debuginfo>`) in a meta doesn't rebuild anything; OBS only
 rebuilds on source or dependency changes. Follow with
 `tools/tw osc rebuild <project> [<pkg>]` (a write, asks the user). Verified 2026-12-04.

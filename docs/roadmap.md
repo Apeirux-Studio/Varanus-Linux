@@ -3,18 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-fifth session): order item 3, change `openspec/changes/add-release-flow/`
-> (all planning artifacts done; tasks 22/27: open 5.2, 5.3, 6.2, 7.1, 7.2).
-> 1. 5.2: run `tests/installer/agama-vm-test.sh` without `MIRROR` (stock ISO, local
->    `varanus-installer` 0.3.0 in build-out/installer, Secure Boot on; packages straight from
->    OBS, may take up to 2 h). Its new non-mirror checks (one enabled repo `varanus:release` at
->    `:Release`, refresh, every package of ours in it) have not run in a VM yet. Then tick 5.2.
-> 2. 5.3 (user OK: OBS write): `obs/images.meta.xml` paths to `:Release`; `:Release` already
->    has `varanus-installer` 0.3.0. Then 6.2 (published ISO, Secure Boot on and off), 7.1, 7.2.
-> 3. Watch the daily `release.yml` (11:37 UTC) and `recommends-drift.yml` runs: drift should
->    pass now (xone isn't in `:Release`; local run `review=0`). `recommends-drift.yml` has the
->    same `| tee` with no pipefail that hid a failed test in `release.yml`: ask the user before
->    changing it.
+> Next (2026-12-26, seventy-fifth session): change `openspec/changes/add-release-flow/` has all
+> 27 tasks done. 1. Archive it (user OK; sync the delta specs `tested-releases`,
+> `update-repos`). 2. Check the first scheduled `release.yml` run (cron 11:37 UTC): none had
+> started by 14:00 UTC on 2026-12-26 (other scheduled runs here came up to 7 h late); if it
+> never fires, find out why. It should test and release kernel-cachyos 7.4.0-5 (PR #7, merged
+> 2026-12-26, building on OBS) and `varanus-base` 0.9.1. 3. Then order item 3's rest:
+> mirror-speed drop-in (item 6), `:Optimized`, Later items.
+> Done 2026-12-26 (seventy-fifth session): `recommends-drift.yml` `shell: bash` (user OK), run
+> 51940834571 green, closed issue #5. 5.2 (Agama from OBS, 212 PASS), 5.3 (`:Images` paths
+> `:Release`, user OK; ISO Build6.6), 6.2 (published ISO, Secure Boot on 219 / off 163 PASS;
+> `varanus-base` 0.9.1 in `:Core` only isn't offered: `vm-release-check.sh` `NEWER_IN_CORE`),
+> 7.1, 7.2. GitHub refused PR creation by Actions after the repo move: the user enabled
+> "Allow GitHub Actions to create and approve pull requests"; kernel-bump PR #7 (7.4.0-5)
+> reviewed and merged (user OK). No VM is running.
 > New bug (8.1, 2026-12-25): purge-kernels never removes a kernel-cachyos while one runs
 > (Version `7.4.0.1` vs uname `7.4.0-1`; docs/research/kmp.md "Kernel update with no matching
 > KMP"). Fix (user's choice): decisions.md "kernel-cachyos version" (`Version: %{kver}`) in its
@@ -1085,10 +1087,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] First-boot helper (Packman / NVIDIA opt-in): `varanus-firstboot` 0.1.3 in `:Core`, pulled
       in by `varanus-desktop-kde` 0.5.0 (2026-12-23; `openspec/changes/archive/2026-12-23-add-first-boot-helper/`;
       docs/research/firstboot.md). Real NVIDIA GPU: not yet
-- [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`: decided 2026-12-24
-      (decisions.md "Release flow"): release into a frozen `:Testing`, package VM test on the
-      runner, then `:Testing` → `:Release`; installed systems, the installer and `:Images` move
-      to `:Release` in the same OpenSpec change. First: the OBS checks the entry lists as unverified
+- [x] QEMU boot test in GitHub Actions → `osc release` into `:Release` (decisions.md "Release
+      flow"): builds go to a frozen `:Testing`, a package VM test runs on the runner, then
+      `:Testing` → `:Release` (`.github/workflows/release.yml`, daily). Installed systems, the
+      installer and `:Images` use only `:Release`; published ISO Build6.6 installs with Secure
+      Boot on and off (2026-12-26; `openspec/changes/add-release-flow/`;
+      docs/research/release-flow.md)
 
 ## Later
 - [ ] x86_64_v4 + znver4 repositories with automatic repo selection by CPU

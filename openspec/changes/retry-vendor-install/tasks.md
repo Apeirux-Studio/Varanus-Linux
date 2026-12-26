@@ -2,8 +2,8 @@
 
 ## 1. Experiment
 
-- [ ] 1.1 `tests/installer/vendor-fallback-exp.sh` (design.md D1 a, c): in a throwaway Tumbleweed container, a local HTTP server serves a copy of a small repo whose `repomd.xml` names a missing file; record whether `zypper -n install` drops the repo or uses its old cache, the exit code, and whether a second refresh with two mirrors tries the other one. Verify the script runs twice with the same results; record in docs/research/installer-app-selection.md "Vendor install retry"
-- [ ] 1.2 D1 (b): on a kept `agama-vm-test.sh` disk (or in a run with `KEEP=1`), list `/var/cache/zypp/raw` and `/var/cache/zypp/solv` of the target as the post script sees it, and the repo aliases. Verify the note says which Tumbleweed aliases have metadata after Agama's install
+- [x] 1.1 `tests/installer/vendor-fallback-exp.sh` (design.md D1 a, c): in a throwaway Tumbleweed container, a local HTTP server serves a copy of a small repo whose `repomd.xml` names a missing file; record whether `zypper -n install` drops the repo or uses its old cache, the exit code, and whether a second refresh with two mirrors tries the other one. Verify the script runs twice with the same results; record in docs/research/installer-app-selection.md "Vendor install retry"
+- [ ] 1.2 D1 (b): on a kept `agama-vm-test.sh` disk (or in a run with `KEEP=1`), list `/var/cache/zypp/raw` and `/var/cache/zypp/solv` of the target as the post script sees it, and the repo aliases. Verify the note says which Tumbleweed aliases have metadata after Agama's install. With `MIRROR=1` the test's `test-mirror` post script (run before varanus-post) now logs the target's `raw`/`solv` entries with mtimes and `zypper lr -u -E` to `$W/test-mirror.log`
 - [ ] 1.3 Pick D3 from 1.1 and 1.2; if the pick changes what a marker pattern requires, record it with /decide (user's choice) before 2.2. Verify design.md D3 names the pick and why
 
 ## 2. The post script

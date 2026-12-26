@@ -161,3 +161,49 @@ screenshot showed the overview. Fixed: Firefox's remote command (`firefox --prof
 running one's> --new-tab URL`, with the running process's environment from
 `/proc/<pid>/environ`) opens `http://localhost/#/software/patterns/select` in a new tab (seen in
 the session store during this run's install); the test now does that.
+
+## Vendor install retry (2026-12-26)
+
+openspec/changes/retry-vendor-install task 1.1 (design.md D1 a, c): what zypper does when a
+repo's `repomd.xml` names a file its mirror lacks. zypper 1.14.103, libzypp 17.38.19
+(`opensuse/tumbleweed` image of 2026-12-26). Run from the repo root (about 2 minutes; two runs
+gave the same result lines):
+`docker run --rm -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/vendor-fallback-exp.sh`
+
+Setup: `download.opensuse.org` is mapped to 127.0.0.1, where
+`tests/installer/vendor-fallback-mirror.py` plays MirrorCache: it serves `repomd.xml`, answers
+`?mirrorlist`, and 302s every other file to one mirror. Snapshot snap1 holds `fake-a`; snap2 adds
+`fake-b` and an `appdata-icons` file, which the lagging mirror (8001) lacks; mirror 8002 is
+complete. Each case is `zypper -n install --no-recommends <pkg>` with autorefresh on, as post
+step 6a runs it.
+
+| Case | Cache | Mirror list | Result |
+|---|---|---|---|
+| A | none | complete | exit 0, installed |
+| B | none | lagging | exit 104: "Repository 'fake' is invalid", "Skipping repository 'fake' because of the above error", package not found |
+| C1 | snap1, refreshed seconds before | lagging | exit 0, `fake-a` installed: no refresh at all (`repo.refresh.delay`, 10 min) |
+| C2 | snap1, `repo.refresh.delay = 0` | lagging | exit 104, as B: the old cache is not used, though `solv` stays on disk |
+| C3 | as C2, `fake-b` (snap2 only) | lagging | exit 104 |
+| C4 | as C2, `--no-refresh` | lagging | exit 0, `fake-a` installed from the snap1 cache |
+| D1 | none, 302 to lagging | lagging, complete | exit 0: 404 on 8001, then the file from 8002 in the same run |
+| D2 | after D1 | lagging, complete | exit 0, no repodata fetched (repomd.xml unchanged) |
+| E | none, 302 to complete | lagging, complete | exit 0, again 8001 first: libzypp follows the mirror list's order, not MirrorCache's 302 |
+
+- (a) A failed refresh drops the repo for that run: zypper does not fall back to the metadata
+  it already has (C2). `zypper --no-refresh` does use it (C4), so a retry with `--no-refresh`
+  helps exactly when the target holds Tumbleweed metadata from before (D1 b, task 1.2).
+- (c) Within one run libzypp already moves a failed metadata file to the next mirror of the
+  list (D1). A second run against the same list does nothing new; it helps only once a listed
+  mirror has the file (or MirrorCache's list changes).
+- Exit codes: a skipped repo with the package missing is 104; Brave's case on 2026-12-26 was 4
+  (Brave found in its own repo, `liberation-fonts` missing). The post script judges by `rpm -q`
+  either way.
+
+Live, the same day (`docker run --rm opensuse/tumbleweed`, `zypper -n ref repo-oss`, cache
+cleared): `download.opensuse.org`'s `repomd.xml` still had revision 1798185212 while
+`mirror.siena.edu` and `ftp.fau.de` had moved on to 1798257385, so the old snapshot's files were
+gone from them (siena: 16 of 20 repodata files 404). The refresh still worked (exit 0):
+`appdata-icons` failed on siena, clarkson and wpi and came from
+`opensuse-mirror-gce-us.susecloud.net`, the fourth in MirrorCache's list. Inferred, not
+verified: in task 4.1's first run no mirror in the list had the file yet, so the in-run
+fallback had nowhere to go.

@@ -429,7 +429,14 @@ if mirror == "1":
         "[ -e /var/log/varanus-post.log ] && echo 'order: after varanus-post' || echo 'order: before varanus-post'\n"
         f"for a in {' '.join(aliases)}; do\n"
         "  zypper --root /mnt -n modifyrepo -d \"$a\" && echo \"disabled $a\" || echo \"disable $a FAIL\"\n"
-        "done\n")}]
+        "done\n"
+        # What zypp metadata the target holds as varanus-post sees it, with each entry's mtime
+        # against now (openspec/changes/retry-vendor-install task 1.2, design.md D1 b).
+        "echo \"-- zypp cache of /mnt, now $(date +%s)\"\n"
+        "for e in /mnt/var/cache/zypp/raw/* /mnt/var/cache/zypp/solv/*; do\n"
+        "  [ -e \"$e\" ] && echo \"cache ${e#/mnt/var/cache/zypp/} $(stat -c %Y \"$e\")\"\n"
+        "done\n"
+        "zypper --root /mnt -n lr -u -E | sed 's/^/repos /'\n")}]
 # Ours as the profile names it (by URL), which a later load would otherwise drop.
 cfg["scripts"] = {"post": pre_post + profile["scripts"]["post"]
                   + [{"name": "test-ssh", "chroot": False, "content": ssh}]}

@@ -268,6 +268,23 @@ Agama ISO, local `varanus-installer` 0.3.0-0, Secure Boot on, 34 min (22:24 to 2
 | `vm-release-check.sh` (`release_check`) | `zypper ls` the `varanus` service; `zypper lr` `release` once, its only repo; no plain varanus-release/core/gaming/kernel repo file; the key removed, `varanus-repos` 0.2.0 reinstalled with `rpm -U --force`, the import timer puts the key back, `zypper -n refresh -f` (6 repos) exit 0, no key question |
 | Boots | kernel-default 7.3.10 first (MOK), then kernel-cachyos; GRUB theme, splash and desktop checks pass |
 
+## Agama install from OBS (2026-12-25)
+Run (task 5.2): `tests/installer/agama-vm-test.sh` with no `MIRROR`: stock Agama ISO, local
+`varanus-installer` 0.3.0-0, Secure Boot on, packages from download.opensuse.org and
+`:Release`. Install 21 min, rc 0; 0 fail (212 PASS), the VM powered off.
+
+| Check | Result |
+|---|---|
+| Profile | 1 repo (`varanus-release`, the profile's extraRepository), no Brave repo, onlyRequired |
+| Post script | Agama wrote `varanus-release.repo`; post removed it (`plain varanus repo files removed: 1; service repos: 1`), so the service's `varanus:release` is the only one left |
+| Installed system | `zypper lr -E -u`: one enabled Varanus repo, `varanus:release` at `:Release`; `zypper -n refresh varanus:release` exit 0; our 25 installed packages are all in it |
+| `vm-release-check.sh` | as in the mirror run (service, one repo, key re-import, refresh of 6 repos exit 0) |
+| Boots | kernel-default 7.3.10 first (MOK), then kernel-cachyos 7.4.0-2; desktop, fonts, Brave, Baloo, USB checks pass |
+
+The informational line `varanus repos in the target` read 2 (`zypper lr -u | grep -ci varanus`,
+enabled or not); the strict check on enabled repos read exactly one. The second line was not
+looked at before the VM was removed (unverified: a disabled entry or a wrapped row).
+
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
 `W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`

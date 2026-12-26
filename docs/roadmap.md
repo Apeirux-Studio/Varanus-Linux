@@ -3,15 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-sixth session): 1. Check the first scheduled `release.yml` run
-> (cron 11:37 UTC): none had started by 14:54 UTC on 2026-12-26 (other scheduled runs that day
+> Next (2026-12-26, seventy-seventh session): 1. Check the first scheduled `release.yml` run
+> (cron 11:37 UTC): none had started by 14:58 UTC on 2026-12-26 (other scheduled runs that day
 > came 6 to 7 h late); if none fires by 2026-12-27, find out why. It should test and release
-> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. 2. `:Optimized` Mesa probe (user's
-> choice, 2026-12-26; plan and first results in docs/research/optimized.md): next, test `zypper
-> dup` in case E there, then build Factory's Mesa locally three ways (stock, `:Core` flags,
-> CachyOS `-O3 -fno-plt`) and benchmark its CPU side (idea, not checked: RADV with
-> `RADV_FORCE_FAMILY` and a fossilize replay of game pipelines, needs no GPU; ask the user
-> before reading their Steam shader caches). Then /decide flags and scope (decisions.md "Open").
+> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. 2. `:Optimized` Mesa probe done
+> (docs/research/optimized.md): /decide flags and scope with the user (decisions.md "Open").
+> The facts: an `x86_64_v3` Mesa lagging Factory breaks fresh installs (case H, via the
+> 32-bit lockstep) and silently holds dependants (F); a `_link` under `:Core`'s target
+> builds Mesa with no Vulkan drivers (bare `%ifarch x86_64`); built as arch `x86_64`
+> instead, `-march=x86-64-v3` gains nothing on RADV compile time and CachyOS's `-O3
+> -fno-plt` gains 1 to 2%.
+> Done 2026-12-26 (seventy-seventh session): `vendor-test.sh` cases F to H; Mesa built four
+> ways (`tests/optimized/mesa-build.sh`), drm-shim (`mesa-shim.sh`), fossilize benchmark of
+> three Steam caches (`mesa-bench-all.sh`; user's OK to read the caches, copied to the
+> scratchpad only). No VM is running.
 > Package comments still name `openspec/changes/add-release-flow`: `installer/varanus-post.sh`,
 > `repos/varanus-repos.spec`; fix each with that package's next bump, not alone.
 > Done 2026-12-26 (seventy-sixth session): roadmap item 6, mirror speed: nothing to ship

@@ -3,22 +3,35 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-eighth session): 1. (user OK needed) Unblock the release: the first
-> scheduled `release.yml` run (51978884744, 16:57 UTC, 5 h 20 min late) released nothing,
-> because `klassy` in `:Core` failed (OBS, 2026-12-25 23:04, dependency rebuild):
-> `breezesettings.h: No such file or directory`. A build-order race in klassy 6.7.3's CMake:
-> `kstyle/config` includes the header that `klassycommon6` generates but has no dependency on
-> it (v6.7.4 doesn't fix it). Same toolchain built fine locally (2026-12-26). Ask the user:
-> `tools/tw osc rebuildpac home:johnny_swingdice:Varanus:Core klassy` now, and a patch
-> `add_dependencies(klassystyleconfig klassycommon6)` (desktop-look.md "klassy build race").
-> Then the next release run should release kernel-cachyos 7.4.0-5 and `varanus-base` 0.9.1.
+> Next (2026-12-26, seventy-ninth session): 1. `openspec/changes/add-heroic/`: 4/10 (1.1 to
+> 1.3, 2.1 done; committed locally, held). Next task 3.1, then 4.1 and 4.2
+> (Agama VM runs, `LOCAL_RPMS` from `tools/local-build patterns` and `installer`), then 5.1
+> (push, user OK), 5.2 (`tools/push-images`, user OK), 5.3.
 > 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> 3. `openspec/changes/add-heroic/`: 0/10, proposed; apply when the user says.
+> Hold: `patterns/` `installer/` until add-heroic 4.1 and 4.2 pass and the user OKs 5.1: a
+> push builds them in `:Core`, and the next `release.yml` run would release the Heroic choice
+> untested.
+> In progress: add-heroic 3.1. Done: `tests/release/ci-vm-test.sh` step 5a (dry run of each
+> user pattern with `selected: false`, NOTE on failure; `FORCE_UNINSTALLABLE=pkg` locks pkg for
+> the dry runs), lint clean, the parser finds `varanus_heroic`. Left: the host run. The task
+> says `CANDIDATE` = a local repo, but the test needs candidate repos signed with the OBS key,
+> so run it after 5.1 with `CANDIDATE` = the `:Core`, `:Gaming`, `:Kernel` URLs (PASS for
+> `varanus_heroic`), and once with `FORCE_UNINSTALLABLE=heroic-games-launcher` (NOTE, no FAIL);
+> note the deviation in tasks.md. Not run yet: the dry run's zypper behavior with a lock.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
-> user's choice). decisions.md "Open" is empty.
+> user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
+> `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-26 (seventy-ninth session): klassy build race fixed
+> (`klassy-styleconfig-build-order.patch`, deterministic test in desktop-look.md; 0173a5e);
+> release test's update check accepts old multiversion kernels (885850e); release run
+> 51986231665 released 13 packages to `:Release` (kernel-cachyos 7.4.0.5-1.1, `varanus-base`
+> 0.9.1, klassy 6.7.3-115.1; xone left out). add-heroic 1.1 to 1.3, 2.1 (`patterns-varanus`
+> 0.2.0, `varanus-installer` 0.3.1, `vendor-post-test.sh` heroic mode: 49 pass, 0 fail).
+> `installer/` comments now name the archive paths; `repos/varanus-repos.spec` still names
+> `openspec/changes/add-release-flow` (fix with its next bump). No VM is running.
 > Done 2026-12-26 (seventy-eighth session): fix-kernel-version groups 1 to 3 (`tools/kernel-bump`
 > `Version:` switch with a review reason, `tests/kernel-cachyos/purge-test.sh` 0 fail; pushed
 > ae7e520, no OBS rebuild). Found the klassy race holding the release (item 1). No VM is running.
@@ -26,8 +39,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > ways (`tests/optimized/mesa-build.sh`), drm-shim (`mesa-shim.sh`), fossilize benchmark of
 > three Steam caches (`mesa-bench-all.sh`; user's OK to read the caches, copied to the
 > scratchpad only). No VM is running.
-> Package comments still name `openspec/changes/add-release-flow`: `installer/varanus-post.sh`,
-> `repos/varanus-repos.spec`; fix each with that package's next bump, not alone.
+> Package comments still name `openspec/changes/add-release-flow`: `repos/varanus-repos.spec`
+> (`installer/` fixed in add-heroic 2.1); fix it with that package's next bump, not alone.
 > Done 2026-12-26 (seventy-sixth session): roadmap item 6, mirror speed: nothing to ship
 > (user's choice; decisions.md "Mirror choice", docs/research/mirrors.md "A minimum speed
 > drop-in", "cdn.opensuse.org"; tests `tests/mirrors/slow-mirror-test.sh`). `:Optimized`

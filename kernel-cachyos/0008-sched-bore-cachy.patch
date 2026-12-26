@@ -1,5 +1,5 @@
 SPDX-License-Identifier: GPL-2.0-only
-Origin: https://github.com/cachyos/kernel-patches/blob/fa940361a8192a92a08a0b5199deb06b26955265/7.4/sched/0001-bore-cachy.patch (b2sum matches linux-cachyos-bore 7.4.0-1)
+Origin: https://github.com/cachyos/kernel-patches/blob/fa940361a8192a92a08a0b5199deb06b26955265/7.4/sched/0001-bore-cachy.patch (b2sum matches linux-cachyos-bore 7.4.0-6)
 Reason: BORE scheduler, as linux-cachyos-bore (decisions.md "kernel-cachyos scheduler").
 
 From b4f5e1c9723d0421d1e35a60cecb2c82d24eac36 Mon Sep 17 00:00:00 2001

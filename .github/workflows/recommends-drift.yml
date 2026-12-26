@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# `shell: bash` runs each step with -eo pipefail; GitHub's default (bash -e) lets
+# `recommends-drift | tee` pass when the solve fails, and the issue step then reads an
+# empty result (release.yml run 51847176667 was the same bug).
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: recommends-drift
   cancel-in-progress: false

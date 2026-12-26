@@ -3,15 +3,23 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-fifth session): change add-release-flow is archived
-> (`openspec/changes/archive/2026-12-26-add-release-flow/`, user OK; new main spec
-> `tested-releases`, `update-repos` updated). Package comments still name
-> `openspec/changes/add-release-flow`: `installer/varanus-post.sh`, `repos/varanus-repos.spec`;
-> fix each with that package's next bump, not alone. 1. Check the first scheduled `release.yml` run (cron 11:37 UTC): none had
-> started by 14:00 UTC on 2026-12-26 (other scheduled runs here came up to 7 h late); if it
-> never fires, find out why. It should test and release kernel-cachyos 7.4.0-5 (PR #7, merged
-> 2026-12-26, building on OBS) and `varanus-base` 0.9.1. 2. Then order item 3's rest:
-> mirror-speed drop-in (item 6), `:Optimized`, Later items.
+> Next (2026-12-26, seventy-sixth session): 1. Check the first scheduled `release.yml` run
+> (cron 11:37 UTC): none had started by 14:54 UTC on 2026-12-26 (other scheduled runs that day
+> came 6 to 7 h late); if none fires by 2026-12-27, find out why. It should test and release
+> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. 2. `:Optimized` Mesa probe (user's
+> choice, 2026-12-26; plan and first results in docs/research/optimized.md): next, test `zypper
+> dup` in case E there, then build Factory's Mesa locally three ways (stock, `:Core` flags,
+> CachyOS `-O3 -fno-plt`) and benchmark its CPU side (idea, not checked: RADV with
+> `RADV_FORCE_FAMILY` and a fossilize replay of game pipelines, needs no GPU; ask the user
+> before reading their Steam shader caches). Then /decide flags and scope (decisions.md "Open").
+> Package comments still name `openspec/changes/add-release-flow`: `installer/varanus-post.sh`,
+> `repos/varanus-repos.spec`; fix each with that package's next bump, not alone.
+> Done 2026-12-26 (seventy-sixth session): roadmap item 6, mirror speed: nothing to ship
+> (user's choice; decisions.md "Mirror choice", docs/research/mirrors.md "A minimum speed
+> drop-in", "cdn.opensuse.org"; tests `tests/mirrors/slow-mirror-test.sh`). `:Optimized`
+> zypper test (`tests/optimized/vendor-test.sh`): a fresh install takes our `x86_64_v3` build;
+> once installed it stays even when Factory's is newer, so a Factory package needing the new
+> version fails until ours catches up. No VM is running.
 > Done 2026-12-26 (seventy-fifth session): `recommends-drift.yml` `shell: bash` (user OK), run
 > 51940834571 green, closed issue #5. 5.2 (Agama from OBS, 212 PASS), 5.3 (`:Images` paths
 > `:Release`, user OK; ISO Build6.6), 6.2 (published ISO, Secure Boot on 219 / off 163 PASS;
@@ -730,16 +738,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    with no `/etc/hostname` (also not in the initrd: dracut copies it) both kernels give the
    same name. The release package can then set `DEFAULT_HOSTNAME=` in os-release
    for both (not tested yet).
-6. Download speed: MirrorCache sent this machine to mirrors about 65 times slower than
-   `ftp.fau.de` (2026-12-16, docs/research/mirrors.md). For Varanus users: /experiment whether a
-   `download.min_download_speed` drop-in under `/usr/etc/zypp/zypp.conf.d/` makes zypper move to
-   another mirror; look at `mirrorsorcerer` (in Tumbleweed), `rankmirror-ng` and openSUSE's work on
-   regional MirrorCache servers; then /decide. Tools that rewrite `/etc/zypp/repos.d/` clash with
-   vendor config. 2026-12-17: with IPv6 off on the host (user) the U.S. mirrors give about 3.5
-   MB/s a connection (from 0.4), still about 3 MB/s a connection against 17 to 25 MB/s from two
-   European mirrors; more connections add up (`tests/mirrors/speed-test.sh`). Also /experiment
-   whether zypp/curl can be told to prefer IPv4 through a vendor drop-in. VM tests now run
-   without `TW_MIRROR`.
+6. Download speed: done 2026-12-26 (user's choice; decisions.md "Mirror choice"): Varanus ships
+   no mirror or speed setting. A `download.min_download_speed` drop-in moves zypper only among
+   MirrorCache's few nearby mirrors and fails the update when all are slower; no zypp.conf key
+   prefers IPv4; `cdn.opensuse.org` caches only metadata (docs/research/mirrors.md, test
+   `tests/mirrors/slow-mirror-test.sh`). VM tests run without `TW_MIRROR`.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Apeirux-Studio/Varanus-Linux` (moved from `Nwyfre/Varanus-Linux` on 2026-12-25; origin uses HTTPS + repo-local `gh` credential helper)
@@ -999,6 +1002,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       0 errors/0 warnings (2026-12-10).
 
 ## Phase 4: Optimized
+- [ ] Mesa probe (docs/research/optimized.md): zypper side tested 2026-12-26; local builds
+      and benchmarks next; then /decide flags and scope
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
       `:Core/x86_64_v3` to inherit the v3 Optflags; i586 at baseline
 

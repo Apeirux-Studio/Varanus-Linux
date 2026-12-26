@@ -285,6 +285,15 @@ The informational line `varanus repos in the target` read 2 (`zypper lr -u | gre
 enabled or not); the strict check on enabled repos read exactly one. The second line was not
 looked at before the VM was removed (unverified: a disabled entry or a wrapped row).
 
+## ISO from :Release (2026-12-26)
+Task 5.3: `obs/images.meta.xml` paths `:Release` (then Factory snapshot) instead of `:Core`;
+applied with `osc meta prj -F`, read back equal. OBS rebuilt `agama-installer:Varanus_KDE` by
+itself (Build6.6, succeeded). Its `_buildenv` takes 3 packages from `:Release`
+(`varanus-installer` 0.3.0-1.1, `grub2-branding-varanus`, `plymouth-branding-varanus`), 1248
+from `openSUSE:Tumbleweed` (Factory's snapshot repo), none from `:Core`. The ISO's `.packages`
+file still names `:Core` in each package's disturl: a released binary keeps the disturl of the
+project it was built in, so read the source repo from `_buildenv`, not from `.packages`.
+
 ## Optional controller KMPs in the release test (2026-12-25)
 Run 7 of `tests/release/ci-vm-test.sh` on the OBS build repos, host, Secure Boot on (task 8.4):
 `W=build-out/vm/ci-release-84 CANDIDATE="$obs/Core/x86_64_v3/ $obs/Gaming/x86_64_v3/ $obs/Kernel/x86_64_v3/" tests/release/ci-vm-test.sh`

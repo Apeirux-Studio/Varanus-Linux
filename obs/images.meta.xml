@@ -6,11 +6,13 @@
   <title>Varanus OS: Images</title>
   <description>Installer ISO for Varanus OS: Agama's installer image with the Varanus product and settings (agama-installer, one flavor per desktop). It installs over the network from Tumbleweed and the Varanus repositories. Source of truth: https://github.com/Apeirux-Studio/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
-  <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"): it holds
-       varanus-installer. Then the Tumbleweed snapshot, which has everything else the
-       live system needs. Add :Gaming/:Kernel only when their packages go on the ISO. -->
+  <!-- :Release first: the ISO carries the released varanus-installer, never an untested
+       :Core build (openspec/changes/add-release-flow design D8 step 4). Then the Tumbleweed
+       snapshot, which has everything else the live system needs. :Release holds the Gaming
+       and Kernel builds too; only what the ISO's kiwi file names goes on it. Rollback: path
+       to :Core again (design D8). -->
   <repository name="x86_64_v3">
-    <path project="home:johnny_swingdice:Varanus:Core" repository="x86_64_v3"/>
+    <path project="home:johnny_swingdice:Varanus:Release" repository="x86_64_v3"/>
     <path project="openSUSE:Factory" repository="snapshot"/>
     <arch>x86_64</arch>
   </repository>

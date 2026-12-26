@@ -375,6 +375,13 @@ in upstream `v6.7.3`: `libbreezecommon/CMakeLists.txt` generates `breezesettings
 `klassycommon6`, so ninja may compile `klassystyleconfig` first. `v6.7.4` has the same file.
 A local build the same day (`tools/local-build klassy`, `-j24`, cmake 4.5.1, ninja 1.13.2,
 kf6-kconfig 6.33.0, the toolchain of the failed OBS build) succeeded: a race, not a broken
-dependency. Fix not applied yet: a retry on OBS unblocks it; a patch with
-`add_dependencies(klassystyleconfig klassycommon6)` in `kstyle/config/CMakeLists.txt` stops it.
-A failed klassy holds every release (`release.yml` "a build is not settled").
+dependency. A failed klassy holds every release (`release.yml` "a build is not settled").
+
+Fix (2026-12-26): `klassy/klassy-styleconfig-build-order.patch` adds
+`add_dependencies(klassystyleconfig klassycommon6)` to `kstyle/config/CMakeLists.txt`. Test,
+deterministic instead of waiting for the race: a throwaway spec with the same BuildRequires
+whose `%build` runs `%cmake_kf6` and then `ninja klassystyleconfig` only, in a fresh tree.
+Without the patch it fails with the OBS error (`breeze.h:14:10: fatal error:
+breezesettings.h: No such file or directory`); with it the target builds. The full patched
+package builds too (`tools/local-build klassy`, rpmlint 0 errors). Drop the patch when
+upstream adds the dependency (check at each klassy bump).

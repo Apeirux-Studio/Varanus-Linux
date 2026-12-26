@@ -23,6 +23,10 @@ URL:            https://github.com/paulmcauley/klassy
 # v%%{version} tag, without upstream's screenshots directory.
 Source0:        %{name}-%{version}.tar.zst
 Source99:       %{name}-rpmlintrc
+# kstyle/config includes the header klassycommon6 generates but has no
+# dependency on it, so a parallel build may compile it first (fails at random).
+# Not fixed upstream as of v6.7.4 (docs/research/desktop-look.md "klassy build race").
+Patch0:         klassy-styleconfig-build-order.patch
 BuildRequires:  cmake
 BuildRequires:  fdupes
 BuildRequires:  gcc-c++

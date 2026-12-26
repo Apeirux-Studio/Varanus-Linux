@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Sat Dec 26 17:15:51 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Add klassy-styleconfig-build-order.patch: make klassystyleconfig
+  depend on klassycommon6, whose generated breezesettings.h it
+  includes; a parallel build could compile it first and fail
+
+-------------------------------------------------------------------
 Tue Dec 15 11:38:33 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package klassy 6.7.3: Qt 6 app style and KWin window

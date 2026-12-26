@@ -1,0 +1,13 @@
+diff --git a/kstyle/config/CMakeLists.txt b/kstyle/config/CMakeLists.txt
+index e40a0ea..96e45e0 100644
+--- a/kstyle/config/CMakeLists.txt
++++ b/kstyle/config/CMakeLists.txt
+@@ -47,6 +47,8 @@ kcmutils_generate_desktop_file(klassystyleconfig)
+ 
+ include_directories(${CMAKE_SOURCE_DIR}/libbreezecommon)
+ include_directories(${CMAKE_BINARY_DIR}/libbreezecommon6)
++# breeze.h includes breezesettings.h, which klassycommon6 generates: build it first.
++add_dependencies(klassystyleconfig klassycommon6)
+ 
+ 
+ set(klassy_settings_SOURCES

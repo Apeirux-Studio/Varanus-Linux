@@ -402,10 +402,25 @@ EOF
 )
   [ -z "$changed" ] && ok "update: no installed package changed vendor" || bad "update: vendor changes: $changed"
   # Our installed packages must now be the candidate's builds: the files the install VM got.
-  g "rpm -qa --qf '%{VENDOR}\t%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm\n'" | awk -F'\t' -v v="$VENDOR" '$1 == v {print $2}' | sort > "$W/ours.txt"
-  stale=$(comm -23 "$W/ours.txt" "$W0/cached.txt")
+  g "rpm -qa --qf '%{VENDOR}\t%{NAME}\t%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm\n'" |
+    awk -F'\t' -v v="$VENDOR" '$1 == v {print $2 "\t" $3}' | sort -k2 > "$W/ours-named.txt"
+  cut -f2 "$W/ours-named.txt" > "$W/ours.txt"
+  # Kernels and KMPs are multiversion: dup installs the new build next to the old one,
+  # which purge-kernels removes later (run 51982493863). An old build of such a package
+  # is expected when the candidate's build of the same name is installed too.
+  g "rpm -q --whatprovides 'multiversion(kernel)' --qf '%{NAME}\n' 2>/dev/null | sort -u" > "$W/multiversion.txt"
+  # One line per installed file that isn't the candidate's: "kept <file>" or "stale <file>".
+  awk -F'\t' 'FILENAME == ARGV[1] {cand[$0] = 1; next}
+    FILENAME == ARGV[2] {mv[$0] = 1; next}
+    {name[FNR] = $1; file[FNR] = $2; if ($2 in cand) has[$1] = 1}
+    END {for (i in file) if (!(file[i] in cand))
+      print ((name[i] in mv && name[i] in has) ? "kept " : "stale ") file[i]}' \
+    "$W0/cached.txt" "$W/multiversion.txt" "$W/ours-named.txt" | sort > "$W/not-candidate.txt"
+  kept=$(awk '$1 == "kept" {printf "%s ", $2}' "$W/not-candidate.txt")
+  stale=$(awk '$1 == "stale" {printf "%s ", $2}' "$W/not-candidate.txt")
+  [ -z "$kept" ] || echo "  NOTE update: old multiversion builds kept next to the candidate's: $kept"
   [ -z "$stale" ] && ok "update: our $(wc -l < "$W/ours.txt") packages are the candidate's files" \
-    || bad "update: not the candidate's build: $(tr '\n' ' ' <<<"$stale")"
+    || bad "update: not the candidate's build: $stale"
 elif [ $rc != 2 ]; then
   bad "update half: install from the base repos failed"
 fi

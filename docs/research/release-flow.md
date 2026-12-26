@@ -329,3 +329,25 @@ kernel's checkin count (`source_rel` in `kernel-cachyos.spec`), so the test matc
 Fix after run 7: the update half first checks each base repo's `repomd.xml` from the host; with
 none, a NOTE and no second VM. Not rerun yet (task 2.4 runs it on the runner).
 `tools/obs-release status` the same day: `left Kernel xone failed`, nothing else unsettled.
+
+## Third release, the first with a new kernel (2026-12-26)
+
+Run 51982493863 (dispatched by hand after the klassy fix, desktop-look.md "klassy build
+race"; candidate: kernel-cachyos `7.4.0.5-1.1`, `varanus-base` 0.9.1, klassy and others):
+install half PASS; update half 1 FAIL, nothing released. `zypper dup` from `:Release`
+installed `kernel-cachyos-7.4.0.5-1.1` as a NEW package next to `7.4.0.1-2.1` (kernels are
+multiversion; purge-kernels removes old ones later), and the check "our packages are the
+candidate's files" counted the old kernel as stale. Fix in `tests/release/ci-vm-test.sh`: a
+package providing `multiversion(kernel)` may keep old builds when the candidate's build of
+the same name is installed too (NOTE line); anything else not from the candidate still FAILs.
+Checked offline on the run's artifact files: the old kernel is `kept`; with no multiversion
+list, or without the candidate's kernel installed, it is `stale`.
+
+Known gap, released as is (user's choice, 2026-12-26): `7.4.0.5-1.1` has uname
+`7.4.0-1-cachyos`, below the released `7.4.0.1-2.1` (`7.4.0-2-cachyos`). `varanus-secureboot`
+sets the default to the newest uname (`sort -V`), so updated systems keep booting
+`7.4.0-2-cachyos` until 7.4.1 arrives in the new `Version:` form (openspec/changes/
+fix-kernel-version, kmp.md "kernel-cachyos version fix"). Fresh installs boot `7.4.0-1-cachyos`.
+Rejected: two no-op kernel commits to reach checkin 3 (uname `7.4.0-3-cachyos`; two kernel
+and KMP rebuilds), and ordering kernels by RPM version in `varanus-secureboot` (matters only
+until 7.4.1). The update half can't see this: it boots kernel-default (cert not enrolled).

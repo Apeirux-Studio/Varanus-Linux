@@ -50,6 +50,7 @@ operations:
       - Don't push, commit or write to OBS without the user's OK.
   archive:
     guidance:
+      - Before finishing, write a brief retrospective listing (1) spec/design gaps, (2) rework or surprises during apply, and (3) exact additions proposed for context, rules, or apply guidance in openspec/config.yaml
       - Before archiving, confirm each new requirement's "Verified by:" points at a passing
         test or research note.
       - Remove the change's link from docs/roadmap.md and tick shipped items in

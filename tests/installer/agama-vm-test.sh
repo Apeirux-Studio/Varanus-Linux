@@ -49,6 +49,10 @@
 #   checked, unchecked (the test profile removes pattern varanus_brave), or checked with Brave's
 #   server refused in the live system (/etc/hosts); in that mode the installed system then
 #   installs Brave itself after the first boot.
+#   HEROIC=off (default) | on (openspec add-heroic tasks 4.1, 4.2): Heroic left unchecked, or
+#   checked (the test profile adds pattern varanus_heroic, as a user checks it). Either way the
+#   run reads /api/system for the pattern (category Gaming, not preselected) and takes a
+#   screenshot of the software step's pattern list; with on, Heroic starts in the Plasma session.
 #   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
 #   that zypp's requested locales on the installed system follow it.
 #   ENCRYPT=1: the root partition encrypted (LUKS2, Agama's default key function), with the
@@ -81,9 +85,12 @@ TW_MIRROR=${TW_MIRROR:-}; TW_MIRROR=${TW_MIRROR%/}
 BRAVE=${BRAVE:-on}
 case $BRAVE in on|off|unreachable) ;; *) echo "BRAVE must be on, off or unreachable"; exit 1 ;; esac
 BRAVE_HOST='brave-browser-rpm-release.s3.brave.com'
+HEROIC=${HEROIC:-off}
+case $HEROIC in on|off) ;; *) echo "HEROIC must be on or off"; exit 1 ;; esac
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 [ "$BRAVE" = on ] || W=$W-brave-$BRAVE
+[ "$HEROIC" = on ] && W=$W-heroic
 [ "$ENCRYPT" = 1 ] && W=$W-enc
 [ -n "$SCREEN" ] && W=$W-$SCREEN
 USERNAME=gamer
@@ -328,6 +335,16 @@ apps_check() {
     [[ $state == *ActiveState=active* ]] && ok "$a starts" || bad "$a: $state"
   done
   g "systemctl --user -M $USERNAME@ stop 'test-*'" </dev/null >/dev/null 2>&1
+  # Heroic (HEROIC=on): an Electron app, slower to show its window; alone, for its screenshot.
+  if [ "$HEROIC" = on ]; then
+    g "systemd-run --user -M $USERNAME@ -q --unit=test-heroic -- heroic" </dev/null >/dev/null 2>&1
+    sleep 45; shot heroic
+    state=$(g "systemctl --user -M $USERNAME@ show -p ActiveState -p Result -p ExecMainStatus test-heroic" </dev/null | tr '\n' ' ')
+    [[ $state == *ActiveState=active* ]] && ok "heroic starts" || bad "heroic: $state"
+    echo "  CHECK the screenshot $W/heroic.ppm: Heroic's window"
+    g "journalctl --user -M $USERNAME@ -u test-heroic --no-pager" > "$W/heroic.log" 2>&1
+    g "systemctl --user -M $USERNAME@ stop test-heroic" </dev/null >/dev/null 2>&1
+  fi
 }
 
 if [ "$RESUME" = 1 ]; then
@@ -360,11 +377,11 @@ EOF
   # Test settings, loaded after the package's profile: the repos (only when they differ from
   # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
   python3 - installer/profile.json "$REPO_URL" "$MIRROR" \
-    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" "$ENCRYPT" "$USERPW" \
+    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" "$ENCRYPT" "$USERPW" "$HEROIC" \
     > "$W/test.json" 2> "$W/nrepos" <<'EOF' || { echo "test settings: $(cat "$W/nrepos")"; exit 1; }
 import copy, json, sys
 profile = json.load(open(sys.argv[1]))
-url, mirror, local, locale, keymap, brave, encrypt, password = sys.argv[2:10]
+url, mirror, local, locale, keymap, brave, encrypt, password, heroic = sys.argv[2:11]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
@@ -379,7 +396,10 @@ if mirror == "1" or local:
     cfg["software"] = {"extraRepositories": repos}
 # Brave unchecked, as a user unchecks it on the software page (seen in task 3.5).
 if brave == "off":
-    cfg.setdefault("software", {})["patterns"] = {"remove": ["varanus_brave"]}
+    cfg.setdefault("software", {}).setdefault("patterns", {})["remove"] = ["varanus_brave"]
+# Heroic checked, as a user checks it on the software page.
+if heroic == "on":
+    cfg.setdefault("software", {}).setdefault("patterns", {})["add"] = ["varanus_heroic"]
 # An encrypted root: the profile's storage, with LUKS2 on the "/" partition. A load replaces
 # the whole storage section, so all of it is repeated here.
 if encrypt == "1":
@@ -555,6 +575,53 @@ print(json.dumps({"answers": [{"class": "packageProvideError", "data": {"package
     sleep 5; shot kiosk-login
     echo "  screenshot: $W/kiosk-login.ppm (the kiosk logged in, not the login page)"
   fi
+  # Heroic in the software step (openspec add-heroic, specs/installer-software): as the web UI
+  # gets it, from /api/system with the root token; then the pattern list (hash route) in the
+  # kiosk's Firefox. Its URL bar is hidden (Ctrl+L does nothing), so the page opens in a new
+  # tab by Firefox's remote command, run with the running Firefox's environment and profile.
+  # The tab stays: it is a whole Agama UI and shows the questions as the first tab does.
+  g "curl -sfk -H \"Authorization: Bearer \$(cat /run/agama/token)\" http://localhost/api/system" \
+    > "$W/api-system.json" 2>&1 || echo "  /api/system: curl failed"
+  out=$(python3 -c '
+import json, sys
+def walk(o):
+    if isinstance(o, dict):
+        if o.get("name") == "varanus_heroic":
+            yield o
+        for v in o.values():
+            yield from walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from walk(v)
+try:
+    found = list(walk(json.load(open(sys.argv[1]))))
+except ValueError as e:
+    sys.exit(f"not JSON: {e}")
+if not found:
+    sys.exit("varanus_heroic not listed")
+p = found[0]
+print(p.get("category"), p.get("preselected"), p.get("order"), p.get("summary"))' "$W/api-system.json" 2>&1)
+  [[ $out == "Gaming False "* ]] && ok "/api/system lists varanus_heroic: category Gaming, not preselected ($out)" \
+    || bad "/api/system varanus_heroic: $out (see $W/api-system.json)"
+  sel=$(g "agama config show" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("software", {}).get("patterns"))')
+  echo "  config software.patterns: $sel"
+  if [ "$HEROIC" = on ]; then
+    [[ $sel == *varanus_heroic* ]] && ok "Heroic checked in the config" || bad "varanus_heroic not in the config's patterns"
+  else
+    [[ $sel != *varanus_heroic* ]] && ok "Heroic not checked in the config" || bad "varanus_heroic in the config's patterns"
+  fi
+  cat > "$W/firefox-tab.sh" <<'EOF2'
+#!/bin/bash
+# Opens $1 in a new tab of the kiosk's running Firefox, with its environment and profile.
+pid=$(pgrep -o -x firefox) || { echo "no firefox running"; exit 1; }
+prof=$(tr '\0' '\n' < "/proc/$pid/cmdline" | sed -n '/^--profile$/{n;p}')
+mapfile -d '' envs < "/proc/$pid/environ"
+cd / && exec env -i "${envs[@]}" /usr/lib64/firefox/firefox --profile "$prof" --new-tab "$1"
+EOF2
+  gput "$W/firefox-tab.sh" && g "bash /root/firefox-tab.sh 'http://localhost/#/software/patterns/select'" \
+    > "$W/firefox-remote.log" 2>&1 || echo "  NOTE Firefox remote command failed: $(tail -2 "$W/firefox-remote.log")"
+  sleep 10; shot software-patterns
+  echo "  CHECK the screenshot $W/software-patterns.ppm: heading Gaming, Heroic $([ "$HEROIC" = on ] && echo checked || echo unchecked)"
   if [ "$BRAVE" = unreachable ]; then
     g "echo '127.0.0.1 $BRAVE_HOST' >> /etc/hosts" && echo "  Brave's server refused in the live system"
   fi
@@ -601,6 +668,11 @@ case $BRAVE in
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
+# Step 6c with Heroic checked: the app the pattern requires is marked as installed by the user.
+if [ "$HEROIC" = on ]; then
+  grep -q '^RESULT pattern apps marked user-installed:.* heroic-games-launcher\( \|$\)' "$W/post.log" \
+    && ok "post: heroic-games-launcher marked user-installed" || bad "post: no user-installed line for Heroic (see $W/post.log)"
+fi
 # Step 4c (openspec change add-release-package D7, add-release-flow D7): when post runs, Agama
 # has already written the profile's repo file (mirror-varanus-release with MIRROR=1, else the
 # plain varanus-release), and the varanus service's; post removes the plain one.
@@ -801,6 +873,18 @@ case $BRAVE in
       || bad "zypper -n install brave-browser after the first boot (exit $rc): $(tail -3 <<<"$out" | tr '\n' ' ')"
     brave_checks ;;
 esac
+# Heroic (openspec add-heroic, specs/installer-software); the hwcaps-only pattern check is above.
+if [ "$HEROIC" = on ]; then
+  grep -q '^i' <<<"$(g "LC_ALL=C zypper -n --no-refresh se -s -i --match-exact heroic-games-launcher")" \
+    && ok "$(g "rpm -q heroic-games-launcher") installed" || bad "heroic-games-launcher not installed"
+  g "grep -qx heroic-games-launcher /var/lib/zypp/AutoInstalled" && bad "heroic-games-launcher in AutoInstalled" \
+    || ok "heroic-games-launcher not in AutoInstalled"
+  unneeded=$(g "LC_ALL=C zypper -n --no-refresh packages --unneeded" | grep -c '| heroic-games-launcher ')
+  [ "$unneeded" = 0 ] && ok "heroic-games-launcher not listed as unneeded" || bad "zypper lists heroic-games-launcher as unneeded"
+else
+  g "rpm -q heroic-games-launcher" >/dev/null && bad "heroic-games-launcher installed with Heroic unchecked" \
+    || ok "heroic-games-launcher not installed"
+fi
 opts=$(g "findmnt -no OPTIONS /")
 [[ $opts == *compress=zstd:1* ]] && ok "/ mounted with compress=zstd:1" || bad "/ options: $opts"
 g "grep -E ' / ' /etc/fstab" | sed 's/^/    fstab: /'

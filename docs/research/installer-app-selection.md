@@ -133,3 +133,31 @@ after `tools/tw --rebuild` (tools image of 2026-12-26): exit 0, `heroic-games-la
 0.4, `legendary` 0.21.1, `comet` 0.4.1, `wine-staging` 12.0~rc3, `winetricks` and Mesa; on a
 Varanus install `wine-staging` and Mesa are there already (`varanus-gaming` requires them). On 2026-12-05 the same
 version could not be installed (it needed `libwoff2dec.so.1.0.2`).
+
+Release test step 5a with a lock (2026-12-26, `tests/release/pattern-lock-test.sh`: 5 pass,
+0 fail; zypper 1.14.103, Heroic 2.22.4-1.3; pattern package from a local plaindir repo):
+`zypper -n in --dry-run --no-recommends -t pattern varanus_heroic` exits 0 (314 new packages
+in a bare container) and, with `zypper al heroic-games-launcher`, exits 4 with "the to be
+installed patterns-varanus-heroic-0.2.0-0.noarch requires 'heroic-games-launcher', but this
+requirement cannot be provided" and "Solution 2: remove lock". Step 5a's NOTE now quotes those
+`- ` lines (its first grep caught only "Problem: 1: Detailed information:"). `zypper rl` leaves
+no lock.
+
+Task 4.1, first run (2026-12-26, `MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer"
+HEROIC=off tests/installer/agama-vm-test.sh`, stock ISO `agama-25+727.31ebf67f3`, Secure Boot
+on; log `build-out/vm/agama-test-heroic-off.out`): 188 pass, 7 fail. Heroic checks all pass:
+`/api/system` lists `varanus_heroic` with category `Gaming`, `preselected: false`, order 1100,
+summary "Heroic Games Launcher"; the config has no `varanus_heroic`; `heroic-games-launcher` not
+installed. The overview shows "Software: Using 1 additional pattern" (Brave). The 7 fails all
+come from Tumbleweed's mirrors, not from Heroic: the new snapshot's `repomd.xml` (revision
+1798185212) names an `appdata-icons.tar.gz` that `downloadcontent.opensuse.org` has but
+MirrorCache's pick `mirror.siena.edu` (and `ftp.fau.de`) did not yet, so `repo-oss` failed to
+refresh in the post script and on the installed system. With `repo-oss` skipped, Brave
+1.101.68 (now `Requires: liberation-fonts`, which no Varanus package pulls in) could not be
+installed: the post script kept the repo and keys and showed the notice, as designed (add-brave
+D10); `kf6-baloo-tools` and the zypp snapshot check failed the same way.
+The kiosk Firefox hides its URL bar: Ctrl+L and a typed URL do nothing, so the pattern-list
+screenshot showed the overview. Fixed: Firefox's remote command (`firefox --profile <the
+running one's> --new-tab URL`, with the running process's environment from
+`/proc/<pid>/environ`) opens `http://localhost/#/software/patterns/select` in a new tab (seen in
+the session store during this run's install); the test now does that.

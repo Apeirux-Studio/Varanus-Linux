@@ -13,6 +13,7 @@
 ## 3. The release test
 
 - [ ] 3.1 `tests/release/ci-vm-test.sh` (design.md D3): for each user pattern in `installer/varanus.yaml` with `selected: false`, a `zypper --dry-run install -t pattern` in the install VM, after the real install; a NOTE that names the pattern and zypper's problem when it fails, PASS otherwise. Verify `tools/check tests/release/` is clean and a host run (`CANDIDATE` = local repo with the new `patterns-varanus`) shows a PASS for `varanus_heroic`; a forced failure (a zypper lock on `heroic-games-launcher` before the dry run, by an env switch) gives the NOTE and no FAIL
+  - Deviation (2026-12-26): the host run needs candidate repos signed with the OBS key, so it runs after 5.1 with `CANDIDATE` = the `:Core`, `:Gaming`, `:Kernel` URLs. The lock's zypper behavior is checked apart in `tests/release/pattern-lock-test.sh` (5 pass: exit 4, step 5a's grep names the missing `heroic-games-launcher`, lock removed after); installer-app-selection.md "Heroic"
 
 ## 4. VM installs
 

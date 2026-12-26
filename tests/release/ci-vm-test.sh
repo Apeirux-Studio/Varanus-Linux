@@ -260,7 +260,7 @@ if [ ${#unchecked[@]} -gt 0 ]; then
     if z "dryrun-$p" in --dry-run --no-recommends --auto-agree-with-licenses -t pattern "$p"; then
       ok "user pattern $p can be installed (dry run: $(grep -E '^[0-9]+ new packages? to install' "$W/dryrun-$p.log" | head -1))"
     else
-      echo "  NOTE user pattern $p can't be installed now; a user who checks it gets zypper's problem: $(grep -E '^Problem|nothing provides|locked|not found' "$W/dryrun-$p.log" | head -3 | tr '\n' ';')"
+      echo "  NOTE user pattern $p can't be installed now; a user who checks it gets zypper's problem: $(grep -E '^- |nothing provides|not found' "$W/dryrun-$p.log" | head -3 | tr '\n' ';')"
     fi
   done
   [ -n "$FORCE_UNINSTALLABLE" ] && z unlock-u rl "$FORCE_UNINSTALLABLE"

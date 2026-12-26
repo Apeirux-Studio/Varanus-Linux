@@ -3,39 +3,42 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, eightieth session): 1. `openspec/changes/add-heroic/`: 4/10 (1.1 to
-> 1.3, 2.1 done; committed locally, held). First check the Tumbleweed mirror (In progress), then
-> 4.2: `MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer" HEROIC=on SECUREBOOT=0
-> tests/installer/agama-vm-test.sh`, then 4.1 again (`HEROIC=off`, Secure Boot on) for its
-> pattern-list screenshot; then 3.1's host run after 5.1, 5.1 (push, user OK), 5.2
-> (`tools/push-images`, user OK), 5.3.
-> 2. `openspec/changes/retry-vendor-install/`: 0/9, proposed 2026-12-26 (user asked for it):
-> the post script retries a failed vendor (Brave) install, plus a fallback picked after an
-> experiment (design.md D1 to D3). Start with tasks 1.1 to 1.3; 1.3 may need /decide.
+> Next (2026-12-26, eighty-first session): 1. `openspec/changes/add-heroic/`: 5/10 (1.1 to 1.3,
+> 2.1, 4.1 done; committed locally, held). 4.2's last fail: with Heroic, `fc-match sans-serif`
+> gives Roboto, not Noto Sans: `nodejs-electron` (Heroic's dep) requires `google-roboto-fonts`
+> 2.138, and no fontconfig rule names Roboto (inferred: Tumbleweed's default family order puts it
+> first). Find why (`fc-match -s sans-serif`, `/etc/fonts/conf.d`), fix it in our fonts config
+> (decisions.md "Fonts"; may need /decide or a fix in the add-heroic change), rebuild, re-run 4.2:
+> `MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer <fonts pkg dir>" HEROIC=on
+> SECUREBOOT=0 tests/installer/agama-vm-test.sh`; then update the spec's "Verified by:" with both
+> runs, 3.1's host run after 5.1, 5.1 (push, user OK), 5.2 (`tools/push-images`, user OK), 5.3.
+> 2. `openspec/changes/retry-vendor-install/`: 3/9 (1.1 to 1.3 done). D3 is the user's choice C
+> (decisions.md "Brave install" changed, "Vendor repos"): `patterns-varanus-brave` requires
+> Brave's Tumbleweed deps (`liberation-fonts`), checked weekly by `tools/vendor-keys-check`; step
+> 6a retries 3 times, removing the target's Tumbleweed `mirrorlist` caches first (libzypp keeps a
+> list for `repo.refresh.delay`). Next 2.1, 2.2: both touch held `installer/`, `patterns/`.
+> Open question for the user: run `vendor-keys.yml` daily instead of weekly (now Mondays).
 > 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> Hold: `patterns/` `installer/` until add-heroic 4.1 and 4.2 pass and the user OKs 5.1: a
-> push builds them in `:Core`, and the next `release.yml` run would release the Heroic choice
-> untested.
-> In progress: add-heroic 4.1/4.2. `agama-vm-test.sh` has `HEROIC=off|on` (checks `/api/system`
-> with the root token `/run/agama/token`, the config, the post log, the installed system;
-> Heroic's start in Plasma). First 4.1 run: 188 pass, 7 fail, every Heroic check passes; the 7
-> fails are a lagging Tumbleweed mirror (`mirror.siena.edu` lacked the new snapshot's
-> `appdata-icons.tar.gz`, so `repo-oss` failed to refresh and Brave, needing `liberation-fonts`,
-> wasn't installed; installer-app-selection.md "Task 4.1, first run"). Before a run, check
-> `curl -sIL http://cdn.opensuse.org/tumbleweed/repo/oss/repodata/<appdata-icons file named in
-> repomd.xml>` gives 200; if a newer snapshot is out, just check `zypper ref` works. The
-> pattern-list screenshot is now taken in a new Firefox tab by Firefox's remote command (Ctrl+L
-> does nothing in the kiosk); that code ran by hand on the VM, not yet in a full run. Local RPMs
-> in `build-out/patterns`, `build-out/installer` are from HEAD (rebuilt 2026-12-26 13:42); the
-> `:Release` mirror was refreshed the same day. 3.1: step 5a's NOTE now quotes zypper's `- `
-> lines; the lock behavior is verified (`tests/release/pattern-lock-test.sh`, 5 pass); its host
-> run still waits for 5.1. No VM is running.
+> Hold: `patterns/` `installer/` until add-heroic 4.2 passes and the user OKs 5.1: a push builds
+> them in `:Core`, and the next `release.yml` run would release the Heroic choice untested.
+> In progress: add-heroic 4.2. Runs of 2026-12-26 (installer-app-selection.md "Heroic"): 4.1
+> second run 224 pass, 0 fail (`build-out/vm/agama-run`); 4.2 second run 171 pass, 1 fail (the
+> Roboto font, `build-out/vm/agama-run-nosb-heroic`, disk kept); every Heroic check passes, the
+> pattern-list screenshot (new Firefox tab) shows Gaming with Heroic checked. The first runs'
+> fails were download.opensuse.org serving a stale `repomd.xml` (mirrors had moved on); fixed
+> upstream by the end of the session. `TW_MIRROR` doesn't reach the target's `openSUSE:*`
+> service repos. Local RPMs in `build-out/patterns`, `build-out/installer` are from HEAD. No VM
+> is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-26 (eightieth session): add-heroic 4.1 (0 fail); retry-vendor-install 1.1 to 1.3
+> (`tests/installer/vendor-fallback-exp.sh`: zypper drops a repo whose refresh fails, no
+> fallback to its cache; libzypp walks MirrorCache's list within a run; 42c67fb), D3 decided.
+> No VM is running.
 > Done 2026-12-26 (seventy-ninth session): klassy build race fixed
 > (`klassy-styleconfig-build-order.patch`, deterministic test in desktop-look.md; 0173a5e);
 > release test's update check accepts old multiversion kernels (885850e); release run

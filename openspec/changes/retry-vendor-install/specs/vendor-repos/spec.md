@@ -24,4 +24,4 @@ Verified by: not yet (tasks 3.1, 4.1). Earlier: `agama-vm-test.sh`,
 
 #### Scenario: A Tumbleweed repo fails to refresh
 - **WHEN** the user picked a vendor's app, the vendor's server is up, and a Tumbleweed repo of the target can't be refreshed (for example a mirror that lacks a file of the new snapshot)
-- **THEN** the app is installed if every package it needs is available without that repo's new metadata; otherwise the install finishes as for "Vendor server down"
+- **THEN** the app is installed, because its dependencies from Tumbleweed were installed with the system (the app's installer choice requires them); if the app needs a Tumbleweed package that wasn't, the install finishes as for "Vendor server down"

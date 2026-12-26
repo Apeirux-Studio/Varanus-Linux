@@ -21,8 +21,10 @@ dependency Brave adds makes this more likely.
 - Before it decides, an experiment answers what actually helps against a lagging mirror
   (design.md D1): whether the target has Tumbleweed metadata from Agama's install that zypper
   could use, whether zypper uses old metadata when a refresh fails, and whether a later try
-  can land on another mirror. Depending on the answer, the step also gets a fallback that
-  does not depend on the mirror catching up (design.md D3).
+  can land on another mirror. Picked after it (design.md D3, user's choice): Brave's
+  installer choice requires Brave's dependencies from Tumbleweed (today `liberation-fonts`), so
+  Agama's own install brings them and Brave's later install needs only Brave's repo; each
+  retry fetches a fresh mirror list (design.md D2).
 - The post log says how many tries it took. After the last failed try the result is the same
   as today: repo and keys kept, the notice that names `sudo zypper install brave-browser`.
 - `tests/installer/vendor-post-test.sh` gets a mode in which a Tumbleweed repo of the target
@@ -42,7 +44,8 @@ None.
 
 ## Impact
 
-- Packages: `varanus-installer` (`installer/varanus-post.sh`, `.changes`), built in
+- Packages: `patterns-varanus` (`patterns-varanus-brave` requires Brave's Tumbleweed
+  dependencies, design.md D3) and `varanus-installer` (`installer/varanus-post.sh`, `.changes`), built in
   `home:johnny_swingdice:Varanus:Core`, released to `:Release`; the ISO in `:Images` carries it
   after the next `tools/push-images`.
 - Tests: `tests/installer/vendor-post-test.sh` (new mode), `tests/installer/agama-vm-test.sh`
@@ -53,4 +56,8 @@ None.
   the install), "Vendor repos" (a vendor never blocks the install; repo and keys kept on
   failure). "Brave install" gets a line on the retry; if D3 picks a fallback that changes what
   the marker pattern requires, that entry changes too (via /decide, user's choice).
-- No change to Agama's product file, the profile or any other package.
+- Tools: `tools/vendor-keys-check` (and `vendor-keys.yml`'s issue) also reports a Brave
+  dependency from Tumbleweed that the marker lacks.
+- D3 picked 2026-12-26 (user's choice): decisions.md "Brave install" changed (the marker now
+  requires Brave's Tumbleweed dependencies), "Vendor repos" gained the retry.
+- No change to Agama's product file or the profile.

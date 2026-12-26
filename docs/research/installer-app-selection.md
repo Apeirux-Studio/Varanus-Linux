@@ -162,6 +162,28 @@ running one's> --new-tab URL`, with the running process's environment from
 `/proc/<pid>/environ`) opens `http://localhost/#/software/patterns/select` in a new tab (seen in
 the session store during this run's install); the test now does that.
 
+Task 4.2, first run (2026-12-26, `MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer"
+HEROIC=on SECUREBOOT=0 TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh`,
+stock ISO; log `build-out/vm/agama-run-nosb-heroic`): 152 pass, 7 fail, the same 7 as 4.1's
+first run. Every Heroic check passes: `/api/system` as in 4.1, Heroic checked in the config,
+`heroic-games-launcher` 2.22.4-1.3 installed, not in AutoInstalled, not unneeded, and it starts
+in Plasma. The pattern-list screenshot, now taken in a new Firefox tab, shows "Gaming 1 of 1
+selected" with Heroic checked, under "Internet" with Brave: the fix works in a full run. The 7
+fails again come from `repo-oss`: `download.opensuse.org`'s `repomd.xml` still named the
+1798185212 snapshot while the mirrors had moved on to 1798257385. `TW_MIRROR` does not help
+there: it rewrites only the installer's product repos, while the target's Tumbleweed repos are
+the `openSUSE` service's `openSUSE:*` aliases on `cdn.opensuse.org`. By the end of the run
+`download.opensuse.org` served 1798257385, with every repodata file reachable.
+
+Second runs, the same evening (`MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer"`,
+stock ISO, no `TW_MIRROR`): task 4.1 (`HEROIC=off`, Secure Boot on, `build-out/vm/agama-run`):
+224 pass, 0 fail, Brave installed. Task 4.2 (`HEROIC=on SECUREBOOT=0`,
+`build-out/vm/agama-run-nosb-heroic`): 171 pass, 1 fail, Brave and Heroic installed, Heroic
+starts. The fail: `fc-match sans-serif` gives Roboto (`/usr/share/fonts/truetype/Roboto-Regular.ttf`),
+not Noto Sans. `google-roboto-fonts` 2.138 is required by `nodejs-electron` 37.10.2, which Heroic
+needs; no file in `/etc/fonts/conf.d` or `/usr/share/fontconfig/conf.avail` names Roboto.
+Inferred, not verified: Tumbleweed's default sans-serif order lists Roboto before Noto Sans.
+
 ## Vendor install retry (2026-12-26)
 
 openspec/changes/retry-vendor-install task 1.1 (design.md D1 a, c): what zypper does when a
@@ -207,3 +229,27 @@ gone from them (siena: 16 of 20 repodata files 404). The refresh still worked (e
 `opensuse-mirror-gce-us.susecloud.net`, the fourth in MirrorCache's list. Inferred, not
 verified: in task 4.1's first run no mirror in the list had the file yet, so the in-run
 fallback had nowhere to go.
+
+From the first 4.2 run's kept disk (booted with `-snapshot`, read over ssh), 2026-12-26:
+- The target's `/var/log/zypper.log` has four zypper runs from the install: `addservice` and
+  `refresh-services` for the `openSUSE` and `varanus` services, and no file downloads. The post
+  script's `zypper --root /mnt` logs to the live system, not here. Inferred, to be checked by task
+  1.2's `test-mirror.log` listing: before step 6a the `openSUSE:*` aliases hold no metadata, so
+  `--no-refresh` (C4) would have nothing to use.
+- MirrorCache's list for `openSUSE:repo-oss` (`raw/openSUSE:repo-oss/mirrorlist`) held
+  `mirror.siena.edu`, `mirrors.acm.wpi.edu`, `mirror.clarkson.edu`, `nnenix.mm.fcix.net`, each
+  twice; the installed system tried those four and `cdn.opensuse.org`, all without the file. The
+  container probe the same day got a list with `opensuse-mirror-gce-us.susecloud.net`, so the
+  list varies between requests.
+- libzypp keeps a mirror list for `repo.refresh.delay` minutes (default 10): `needRefresh` is
+  the cache file's mtime against `repo_refresh_delay() * 60` (libzypp master,
+  `zypp/zypp/repo/RepoMirrorList.cc`; not checked against 17.38.19). On the installed system
+  the list was reused 27 times between 21:01 and 21:10 ("Mirror cachefile cookie valid and cache
+  is not too old"). So design.md D2's retries, 60 s apart, ask the same mirrors again unless the
+  retry removes `raw/<alias>/mirrorlist` first or waits out the delay.
+
+Task 1.2 (task 4.1's second run, 2026-12-26, `build-out/vm/agama-run/test-mirror.log`, written by
+the `test-mirror` post script just before varanus-post): the target's zypp cache holds `raw` and
+`solv` only for `mirror-varanus-release`, `varanus-local` (both written 19 s earlier) and
+`@System`. The enabled `openSUSE:repo-oss`, `repo-non-oss`, `repo-openh264` and
+`update-tumbleweed` have no cache, so `--no-refresh` has nothing to fall back to (design.md D3).

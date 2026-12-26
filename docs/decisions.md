@@ -448,7 +448,8 @@ not reproduced in the VM tests; the shader-cache crash needs a real GPU (task 5.
 Brave is a choice in Agama's software step, under Internet, checked by default. The choice is
 a Varanus marker pattern, `varanus_brave` (`patterns-varanus-brave` from `patterns/` in
 `:Core`), listed in the product file's `user_patterns` with `selected: true`. The marker
-requires nothing. Brave's repo is in neither the image profile nor the product file, so Agama
+requires Brave's own dependencies that come from Tumbleweed (today `liberation-fonts`), never
+`brave-browser` itself, so Agama's solve installs them with the system. Brave's repo is in neither the image profile nor the product file, so Agama
 never loads it. When the marker was installed, the post script (`chroot: false`, in the live
 system) imports Brave's keys from the ISO into the target, copies Brave's own
 `brave-browser.repo` there, and runs `zypper --root /mnt -n --no-recommends install
@@ -459,7 +460,18 @@ repo. Default apps from Tumbleweed or our own repos (Klassy, VLC) stay Requires 
 meta-package ("Desktop look", "Desktop Recommends"). Opt-in metas installed together with their
 vendor's repo, such as `varanus-nvidia` ("KMP install"), may still require that repo's packages.
 Reason (user, 2026-12-16): Varanus pushes no browser on anyone, and no vendor's server may stop
-Varanus from installing. Task 3.5 found that Agama can't start an install while any extra repo
+Varanus from installing.
+Changed 2026-12-26 (user's choice; openspec `retry-vendor-install` design.md D3): the marker
+gained `Requires:` for Brave's Tumbleweed dependencies. Before, the post script's install fetched
+them itself, so a Tumbleweed repo that failed to refresh at that moment (a mirror without the new
+snapshot's files) cost the user Brave, as it did twice in add-heroic's VM runs. Now Agama's own
+solve brings them, and the post script needs only Brave's repo. They stay auto-installed: Brave
+requires them, and they become unneeded if the user removes Brave. `tools/vendor-keys-check`
+(weekly) fails when the newest `brave-browser` requires a Tumbleweed package the marker lacks;
+the fix is a `patterns-varanus` bump. Alternatives considered: the post script retry alone (it
+can't help while no mirror in MirrorCache's list has the file); reusing the target's old
+metadata with `--no-refresh` (the `openSUSE:*` repos hold none at that point: verified in the VM, 2026-12-26); fetching the repo
+from openSUSE's origin server (puts installs on that server). Task 3.5 found that Agama can't start an install while any extra repo
 is unreadable, even one nothing is picked from (docs/research/installer-app-selection.md).
 Alternatives considered: Brave's repo in the image profile with the marker requiring
 `brave-browser` (the solver handles Brave and shows progress, but Brave's server would gate
@@ -493,8 +505,10 @@ A third-party repo for a default app the installer offers (Brave now; LibreWolf 
 The keys never go to `/usr/lib/rpm/gnupg/keys/`: the live system never trusts them, and an
 installed system gets them only when the user picked the vendor's app.
 A failure (server down, a key Varanus doesn't pin, a broken download, a solver problem) never
-blocks the install: the post script logs it, keeps the repo and keys on the target (the user
-picked the app), and shows an Agama notice in the background that names the command to install
+blocks the install: the post script tries up to 3 times, about a minute apart, removing the
+target's cached Tumbleweed mirror lists before each retry so MirrorCache hands out a fresh list
+(added 2026-12-26, openspec `retry-vendor-install` D2); after the last try it logs the failure,
+keeps the repo and keys on the target (the user picked the app), and shows an Agama notice in the background that names the command to install
 it after the restart.
 A weekly GitHub workflow (`vendor-keys.yml`, `tools/vendor-keys-check`) fails, and keeps one
 "Vendor keys" issue open, when a repo is signed by a key we don't ship, the vendor publishes a

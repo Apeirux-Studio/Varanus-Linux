@@ -17,7 +17,7 @@
 
 ## 4. VM installs
 
-- [ ] 4.1 `tests/installer/agama-vm-test.sh` gets `HEROIC=off` (default) and `HEROIC=on` (the test profile adds `varanus_heroic` to `software.patterns`, as a user checks it): with `off`, `/api/system` lists `varanus_heroic` in category Gaming, not preselected, and `heroic-games-launcher` is not installed; with `on`, the spec's "Heroic checked" checks. Run with `HEROIC=off`, the stock ISO, local `varanus-installer` and `patterns-varanus` (`LOCAL_RPMS`), Secure Boot on; take a screenshot of the software step's pattern list. Verify 0 fail; record in installer-app-selection.md "Heroic"
+- [x] 4.1 `tests/installer/agama-vm-test.sh` gets `HEROIC=off` (default) and `HEROIC=on` (the test profile adds `varanus_heroic` to `software.patterns`, as a user checks it): with `off`, `/api/system` lists `varanus_heroic` in category Gaming, not preselected, and `heroic-games-launcher` is not installed; with `on`, the spec's "Heroic checked" checks. Run with `HEROIC=off`, the stock ISO, local `varanus-installer` and `patterns-varanus` (`LOCAL_RPMS`), Secure Boot on; take a screenshot of the software step's pattern list. Verify 0 fail; record in installer-app-selection.md "Heroic"
 - [ ] 4.2 The same with `HEROIC=on` and `SECUREBOOT=0`. Verify 0 fail, Heroic starts in the Plasma session (its window appears; a screenshot), and update the spec's "Verified by:" with both runs
 
 ## 5. Shipping

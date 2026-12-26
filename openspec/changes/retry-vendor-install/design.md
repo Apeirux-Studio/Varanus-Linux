@@ -29,31 +29,44 @@ server standing in for a Tumbleweed mirror whose `repomd.xml` names a missing fi
 Tumbleweed metadata under the aliases the post script sees; (c) with a mirror list, does a
 second refresh try another mirror. Results go in docs/research/installer-app-selection.md.
 
-**D2. Retry (always).** On a failed try, wait and try again: 3 tries in all, 60 s apart, each
-still under the 900 s timeout, so the worst case grows from 15 to about 47 min; the post log
-gets `-- vendor <alias>: try N of 3` and the RESULT line names the try that worked. The
-values are a starting point; D1 (c) may change them. Alternative: no retry (today's
-behavior).
+**D2. Retry (always), with a fresh mirror list.** On a failed try, wait and try again: 3
+tries in all, 60 s apart, each still under the 900 s timeout, so the worst case grows from 15 to
+about 47 min. Before each retry the step removes `/mnt/var/cache/zypp/raw/<alias>/mirrorlist`
+(and its `.cookie`) for every Tumbleweed alias of the target: libzypp keeps a mirror list for
+`repo.refresh.delay` minutes (default 10), so without this a retry asks the same mirrors again,
+and MirrorCache's list varies between requests (docs/research/installer-app-selection.md
+"Vendor install retry": in one run every listed mirror lacked the file, a list fetched the same
+day held one that had it). The post log gets `-- vendor <alias>: try N of 3` and the RESULT line
+names the try that worked. Alternative: no retry (today's behavior); a retry that keeps the
+cached list (1.1 case D2: it repeats the first try).
 
-**D3. A fallback that does not wait for the mirror (picked after D1).** Candidates:
-- Use old metadata: if D1 (a) and (b) say zypper keeps a failed repo's cache and the target
-  has one, nothing more is needed beyond letting zypper use it.
-- Install the app's Tumbleweed dependencies during Agama's install: the vendor's marker
-  pattern requires them (for Brave today `liberation-fonts`), so Agama's own solve, which
-  worked, brings them, and step 6a needs only the vendor's repo. Costs: a list to keep in step
-  with each Brave release (a check in the daily vendor workflow), and it changes decisions.md
-  "Brave install" ("the marker requires nothing"): user's choice via /decide.
-- Fetch the failed repo once from the origin (`downloadcontent.opensuse.org`) as a temporary
-  repo. Rejected unless D1 finds nothing else: it puts installs on openSUSE's origin server.
+**D3. Brave's Tumbleweed dependencies installed with the system (picked 2026-12-26, user's
+choice C: D2 and this).** The vendor's marker pattern requires the app's dependencies that come
+from Tumbleweed (for Brave today `liberation-fonts`), never the app itself, so Agama's own solve,
+which worked in every run, installs them, and step 6a needs only the vendor's repo. They stay
+auto-installed: the app requires them, and they become unneeded if the user removes it.
+`tools/vendor-keys-check` (weekly, `vendor-keys.yml`) fails when the vendor's newest package
+requires a Tumbleweed package the marker lacks. Recorded in docs/decisions.md "Brave install"
+(changed 2026-12-26) and "Vendor repos". Why: 1.1 showed zypper drops a repo whose refresh fails
+(no fallback to its old cache), and in both add-heroic VM runs of 2026-12-26 no mirror in
+MirrorCache's list had the file, so no retry could have helped; Agama's solve did not depend on
+those mirrors.
+Rejected:
+- Old metadata (`zypper --no-refresh` on the last try): works in a container (1.1 case C4), but
+  the target's `openSUSE:*` repos hold no metadata when step 6a runs (task 1.2: only
+  `mirror-varanus-release` and `varanus-local` have a cache).
+- Fetching the failed repo once from `downloadcontent.opensuse.org`: puts installs on openSUSE's
+  origin server.
 
 ## Risks / Trade-offs
 
 - [Retries lengthen a failed install by up to about 32 min] → only when the app fails; the
   notice still comes at the end.
-- [D3's dependency list drifts] → the daily check names a Brave dependency the pattern lacks.
-- [Inferred, not verified: MirrorCache keeps sending a host to the same lagging mirror] → D1 (c).
+- [D3's dependency list drifts] → the weekly `tools/vendor-keys-check` names a Brave dependency
+  the pattern lacks; until the `patterns-varanus` bump, an install falls back to D2.
+- [A fresh mirror list can be as bad as the first] → D3 covers Brave; D2 only adds chances.
 
 ## Migration Plan
 
-Ships with the next `varanus-installer` version through `:Core`, `:Release` and a rebuilt ISO
-(`tools/push-images`, user OK). Installed systems are unaffected: the step runs only at install.
+Ships with the next `varanus-installer` and `patterns-varanus` versions through `:Core`,
+`:Release` and a rebuilt ISO (`tools/push-images`, user OK). Installed systems are unaffected: the step runs only at install.

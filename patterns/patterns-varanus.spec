@@ -14,12 +14,13 @@
 # (docs/decisions.md "Patterns and recommends", "Brave install"). Tumbleweed users
 # may install them and keep them (varanus-unpattern leaves patterns-varanus-*); a
 # pattern for a vendor's app (varanus_brave) is a marker for the installer and
-# installs nothing there.
+# installs nothing there; a pattern for a Tumbleweed app (varanus_heroic)
+# requires the app, so Agama's solver installs it with the system.
 # Each pattern provides what libsolv and Agama read: pattern() (the name),
 # pattern-category() (URL-encoded heading), pattern-order(), pattern-icon() and
 # pattern-visible(), as Tumbleweed's patterns-* packages do.
 Name:           patterns-varanus
-Version:        0.1.0
+Version:        0.2.0
 Release:        0
 Summary:        Varanus OS software patterns
 License:        MIT
@@ -27,6 +28,7 @@ Group:          Metapackages
 URL:            https://github.com/Apeirux-Studio/Varanus-Linux
 Source0:        LICENSE
 Source1:        varanus_brave.txt
+Source2:        varanus_heroic.txt
 BuildArch:      noarch
 
 %description
@@ -45,7 +47,7 @@ Provides:       pattern-visible()
 # own repo, which Agama never loads, so that Brave's server can't stop an
 # install. The installer's post script sees this package on the new system,
 # adds Brave's repo and keys, and installs brave-browser
-# (openspec/changes/add-brave/design.md D1, D10).
+# (openspec/changes/archive/2026-12-17-add-brave/design.md D1, D10).
 
 %description brave
 Brave, a web browser that blocks ads and trackers, from Brave's own
@@ -57,6 +59,27 @@ it installs nothing. To add Brave to an installed system, add Brave's
 repository as Brave's instructions say, then run:
 sudo zypper install brave-browser
 
+%package heroic
+Summary:        Heroic Games Launcher
+Group:          Metapackages
+Provides:       pattern() = varanus_heroic
+Provides:       pattern-category() = Gaming
+Provides:       pattern-icon() = applications-games
+Provides:       pattern-order() = 1100
+Provides:       pattern-visible()
+# Tumbleweed's own package: Agama's solver installs it with the system, and the
+# installer's post script keeps it as installed by the user when it removes
+# this pattern (openspec/changes/add-heroic/design.md D1, D2).
+Requires:       heroic-games-launcher
+
+%description heroic
+Heroic, a launcher for games from GOG, the Epic Games Store and Amazon
+Prime Gaming. It runs Windows games with Wine or Proton. About 600 MiB
+installed.
+
+To add Heroic to an installed system later, run:
+sudo zypper install heroic-games-launcher
+
 %prep
 cp %{SOURCE0} .
 
@@ -64,13 +87,20 @@ cp %{SOURCE0} .
 
 %install
 install -Dpm 0644 %{SOURCE1} %{buildroot}%{_docdir}/patterns/varanus_brave.txt
+install -Dpm 0644 %{SOURCE2} %{buildroot}%{_docdir}/patterns/varanus_heroic.txt
 
 %check
 test -s %{buildroot}%{_docdir}/patterns/varanus_brave.txt
+test -s %{buildroot}%{_docdir}/patterns/varanus_heroic.txt
 
 %files brave
 %license LICENSE
 %dir %{_docdir}/patterns
 %{_docdir}/patterns/varanus_brave.txt
+
+%files heroic
+%license LICENSE
+%dir %{_docdir}/patterns
+%{_docdir}/patterns/varanus_heroic.txt
 
 %changelog

@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sat Dec 26 18:29:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0:
+  * patterns-varanus-heroic: pattern varanus_heroic (Gaming), the
+    Heroic Games Launcher, offered unchecked in the installer. It
+    requires Tumbleweed's heroic-games-launcher.
+  * Comment: the add-brave design is now under the OpenSpec archive
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

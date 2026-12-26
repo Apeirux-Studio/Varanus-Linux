@@ -1,9 +1,10 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Post script step 6 (openspec/changes/add-brave design.md D1, D3, D9, D10) run for real,
+# Post script step 6 (openspec/changes/archive/2026-12-17-add-brave design.md D1, D3, D9, D10;
+# openspec/changes/add-heroic design.md D1) run for real,
 # against a small Tumbleweed target at /mnt, in a throwaway container. Agama is a stub
 # (`config show` gives {}, `questions ask` saves the question), so steps 1 to 5 only log
-# failures. Three modes, each on a fresh copy of the target:
+# failures. Five modes, each on a fresh copy of the target:
 #   picked       patterns-varanus-brave installed: Brave installed from Brave's repo, the repo
 #                file as Brave's own `zypper addrepo` writes it, keys in rpm, no pattern left,
 #                nothing left running in the target, no notice; then on that target Brave's
@@ -14,7 +15,10 @@
 #                keys kept, no Brave, the notice names the command, no pattern left;
 #   wrongkey     picked, with the vendor folder's keys swapped for a new key that isn't
 #                Brave's (as if Brave signed with a key Varanus doesn't pin): no Brave, no
-#                Brave key trusted, the notice names the command.
+#                Brave key trusted, the notice names the command;
+#   heroic       patterns-varanus-heroic installed by zypper's solver (as Agama installs a
+#                checked pattern: heroic-games-launcher arrives as a dependency, auto-installed):
+#                Heroic kept, as installed by the user, not unneeded, no pattern left.
 # Run from the repo root after tools/local-build installer and tools/local-build patterns:
 #   docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/vendor-post-test.sh
@@ -170,6 +174,27 @@ sleep 1
 check "wrongkey: notice names the command" grep -qF 'sudo zypper install brave-browser' "$q"
 check "wrongkey: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
 check "wrongkey: nothing running in the target, nothing mounted" target_clean
+
+# Spec installer-software "Heroic checked": a pattern that requires a Tumbleweed app.
+echo "== mode heroic (patterns-varanus-heroic installed by the solver)"
+fresh_target
+zypper --root /mnt -n -q addrepo -t plaindir /rpms/patterns varanus-patterns >/dev/null
+zypper --root /mnt -n -q --no-gpg-checks install --no-recommends patterns-varanus-heroic >/dev/null 2>&1; rc=$?
+zypper --root /mnt -n -q removerepo varanus-patterns >/dev/null
+check "heroic: solver install of the pattern exits 0 (exit $rc)" test "$rc" -eq 0
+check "heroic: heroic-games-launcher arrived as a dependency (auto-installed)" \
+  grep -qx heroic-games-launcher /mnt/var/lib/zypp/AutoInstalled
+run_post
+check "heroic: post log says the app is marked user-installed" has "RESULT pattern apps marked user-installed: heroic-games-launcher"
+check "heroic: heroic-games-launcher installed" chroot /mnt rpm -q heroic-games-launcher
+check "heroic: heroic-games-launcher not marked auto-installed" sh -c '! grep -qx heroic-games-launcher /mnt/var/lib/zypp/AutoInstalled'
+zypper --root /mnt -n packages --unneeded 2>/dev/null |
+  awk -F'|' 'NR > 2 {gsub(/ /, "", $3); if ($3 != "") print $3}' >/tmp/unneeded.txt
+echo "   unneeded: $(wc -l </tmp/unneeded.txt) packages: $(tr '\n' ' ' </tmp/unneeded.txt | cut -c1-200)"
+check "heroic: heroic-games-launcher not listed as unneeded" sh -c '! grep -qx heroic-games-launcher /tmp/unneeded.txt'
+check "heroic: no patterns-varanus package left" sh -c '! chroot /mnt rpm -qa | grep -q "^patterns-varanus"'
+check "heroic: no notice asked" test ! -e "$q"
+check "heroic: nothing running in the target, nothing mounted" target_clean
 
 echo "vendor-post-test: $pass pass, $fail fail"
 [ "$fail" -eq 0 ]

@@ -27,12 +27,17 @@ software:
   # script removes the pattern packages after the install, so the installed system has none
   # (decisions.md "Brave install"). A vendor app's pattern requires nothing: it marks the
   # choice, and the post script adds the vendor's repo and installs the app after the install
-  # (vendor-repos/; openspec/changes/add-brave/design.md D1).
+  # (vendor-repos/; openspec/changes/archive/2026-12-17-add-brave/design.md D1). A Tumbleweed
+  # app's pattern requires the app, so Agama's solver installs it with the system.
   user_patterns:
     # Brave, from Brave's own repo, checked by default. The user can uncheck it: Varanus
     # installs no browser the user didn't keep.
     - name: varanus_brave
       selected: true
+    # Heroic, Tumbleweed's heroic-games-launcher, unchecked by default: optional and about
+    # 600 MiB installed (decisions.md "Heroic").
+    - name: varanus_heroic
+      selected: false
   mandatory_packages:
     - NetworkManager
     - kernel-cachyos

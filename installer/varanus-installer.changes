@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Sat Dec 26 18:31:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.1:
+  * The software step offers Heroic (pattern varanus_heroic,
+    Gaming), unchecked by default. Checked, Agama installs
+    Tumbleweed's heroic-games-launcher with the system.
+  * Comments: the add-brave and add-release-flow designs are now
+    under the OpenSpec archive
+
+-------------------------------------------------------------------
 Fri Dec 25 15:48:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0:

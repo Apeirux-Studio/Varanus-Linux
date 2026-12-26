@@ -123,3 +123,13 @@ repo leaves the image profile. The Brave pattern becomes a marker with no Requir
 post script adds Brave's repo with the keys from the ISO and installs `brave-browser` after
 the install; if that fails, Varanus installs without Brave and the user is told
 (openspec/changes/archive/2026-12-17-add-brave/design.md D1, D3, D10).
+
+## Heroic (2026-12-26)
+
+openspec/changes/add-heroic (decisions.md "Heroic"). `tools/tw-pkg plan heroic-games-launcher`
+after `tools/tw --rebuild` (tools image of 2026-12-26): exit 0, `heroic-games-launcher`
+2.22.4-1.3 from `openSUSE-Tumbleweed-Oss`, installed size 599.7 MiB. In the bare container
+(Requires only) it pulls 240 packages, among them `heroic-gogdl` 1.4.1, `heroic-epic-integration`
+0.4, `legendary` 0.21.1, `comet` 0.4.1, `wine-staging` 12.0~rc3, `winetricks` and Mesa; on a
+Varanus install `wine-staging` and Mesa are there already (`varanus-gaming` requires them). On 2026-12-05 the same
+version could not be installed (it needed `libwoff2dec.so.1.0.2`).

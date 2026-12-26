@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.3.0
+Version:        0.3.1
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -28,8 +28,8 @@ Source10:       50-varanus-splash.conf
 Source11:       05-varanus-cursor.issue
 Source12:       grub-menu
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
-# can add (openspec/changes/add-brave/design.md D3). OBS's scm bridge packs it as
-# vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
+# can add (openspec/changes/archive/2026-12-17-add-brave/design.md D3). OBS's scm bridge
+# packs it as vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
 # (obs-scm-bridge cpio_directories, obs-build's build); tools/local-build does the same.
 # So the source RPM lacks it: rebuild from git or OBS, not from the source RPM.
 # gpg2: %%check reads the vendor keys' fingerprints.

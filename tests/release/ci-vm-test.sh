@@ -14,6 +14,9 @@
 #   4. Every installed RPM with our vendor must be a file from the candidate repos (keep-packages
 #      cache); their sha256 go to $W/sha256.txt.
 #   5. As the post script: drop the selinux pattern packages, run `varanus-secureboot default`.
+#   5a. Each user pattern the product doesn't preselect (Heroic): `zypper --dry-run install
+#      -t pattern`. A failure is a NOTE, never a FAIL: the cause is in Tumbleweed, and an
+#      install with it unchecked still works (openspec/changes/add-heroic design.md D3).
 #   5b. The optional controller KMPs, which users install by hand (task 8.4; decisions.md "KMP
 #      install"): each one the candidate has a build of for its kernel-cachyos is installed,
 #      as `zypper install <kmp>`; one with no such build gives a NOTE, never a FAIL.
@@ -38,6 +41,8 @@
 #              the served repos, so the update has nothing to do but must still pass).
 #   FORCE_MISSING=pkg  test the test: a zypper lock in the install VM hides pkg as if the
 #              candidate lacked it (the repos stay signed); the run must FAIL naming pkg.
+#   FORCE_UNINSTALLABLE=pkg  test the test: a zypper lock on pkg before the dry runs (5a), so
+#              a pattern that requires pkg gives the NOTE; the lock goes after them.
 #   SECUREBOOT (default 1), W, PORT (the update VM uses PORT+1), KEEP=1 (leave the last VM
 #   running), BASE and OVMF (tests/lib/vm.sh).
 # Usage: [SERVE=build-out/vm/varanus-mirror] tests/release/ci-vm-test.sh > build-out/vm/ci-release.out 2>&1
@@ -80,6 +85,7 @@ read -ra cands <<<"$CANDIDATE"
 BASE_REPO=${BASE_REPO:-$OBS/Release/x86_64_v3/}
 read -ra bases <<<"$BASE_REPO"
 FORCE_MISSING=${FORCE_MISSING:-}
+FORCE_UNINSTALLABLE=${FORCE_UNINSTALLABLE:-}
 
 # The installer's package set: installer/varanus.yaml, read as tools/recommends-drift reads it.
 mapfile -t want < <(python3 -I - installer/varanus.yaml <<'EOF'
@@ -102,6 +108,16 @@ for name, sel in re.findall(r"-\s*name:\s*(\S+)\s*\n\s*selected:\s*(\S+)", block
 EOF
 )
 [ ${#want[@]} -gt 3 ] || { echo "could not read the package list from installer/varanus.yaml"; exit 1; }
+# The user patterns the product doesn't preselect (step 5a).
+mapfile -t unchecked < <(python3 -I - installer/varanus.yaml <<'EOF'
+import re, sys
+text = open(sys.argv[1]).read()
+m = re.search(r"^(\s*)user_patterns:\s*\n((?:\1\s+.*\n|\s*\n)+)", text, re.M)
+for name, sel in re.findall(r"-\s*name:\s*(\S+)\s*\n\s*selected:\s*(\S+)", m.group(2) if m else ""):
+    if sel != "true":
+        print(name)
+EOF
+)
 
 USERNAME=rtest USERPW=varanustest
 # shellcheck disable=SC1091  # sourced from the repo root
@@ -235,6 +251,20 @@ local img_target; img_target=$(g "readlink /etc/systemd/system/default.target")
 
 install_set candidate "${cands[@]}" || { bad "the candidate has no varanus-release"; exit 1; }
 uname_r=$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")
+
+if [ ${#unchecked[@]} -gt 0 ]; then
+  echo "== user patterns not preselected: dry run (${unchecked[*]})"
+  [ -n "$FORCE_UNINSTALLABLE" ] && z lock-u al "$FORCE_UNINSTALLABLE" \
+    && echo "  NOTE FORCE_UNINSTALLABLE: $FORCE_UNINSTALLABLE locked for the dry runs"
+  for p in "${unchecked[@]}"; do
+    if z "dryrun-$p" in --dry-run --no-recommends --auto-agree-with-licenses -t pattern "$p"; then
+      ok "user pattern $p can be installed (dry run: $(grep -E '^[0-9]+ new packages? to install' "$W/dryrun-$p.log" | head -1))"
+    else
+      echo "  NOTE user pattern $p can't be installed now; a user who checks it gets zypper's problem: $(grep -E '^Problem|nothing provides|locked|not found' "$W/dryrun-$p.log" | head -3 | tr '\n' ';')"
+    fi
+  done
+  [ -n "$FORCE_UNINSTALLABLE" ] && z unlock-u rl "$FORCE_UNINSTALLABLE"
+fi
 
 echo "== optional controller KMPs (installed by hand; task 8.4)"
 # A KMP built for uname_r 7.3.10-1-cachyos has version <upstream>_k7.3.10_1 (Factory's kmp

@@ -142,7 +142,7 @@ chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
   && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
 
 # 4c. Varanus repos (openspec/changes/archive/2026-12-24-add-release-package design.md D7,
-# openspec/changes/add-release-flow design.md D7; spec update-repos).
+# openspec/changes/archive/2026-12-26-add-release-flow design.md D7; spec update-repos).
 # Agama writes the profile's extraRepositories (varanus-release; varanus-core, -gaming, -kernel
 # before add-release-flow) to the target as plain repo files, which no package owns. varanus-repos' %post moves aside the ones present
 # when it is installed; this step removes those written later and the moved copies (on a fresh
@@ -168,7 +168,7 @@ else
   echo "RESULT plain varanus repo files kept: no varanus service in the target"
 fi
 
-# 6a. Vendor apps (openspec/changes/add-brave/design.md D1, D3, D10; decisions.md "Brave
+# 6a. Vendor apps (openspec/changes/archive/2026-12-17-add-brave/design.md D1, D3, D10; decisions.md "Brave
 # install"). Agama never loads a vendor's repo, so no vendor's server can stop an install.
 # Each folder in vendor-repos/ is one vendor repo: `pattern` (the marker pattern that picks
 # it), the vendor's own .repo file, `keys/` (pinned by the package's %check), and

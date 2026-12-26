@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Sat Dec 26 11:44:23 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.9.1:
+  * Spec comment: the release-package change is archived; point at
+    its new path. No change to the package's contents.
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

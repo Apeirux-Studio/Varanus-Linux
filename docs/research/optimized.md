@@ -63,7 +63,8 @@ priority 99 or at 90 (preferred); with or without `/etc/zypp/vendors.d/varanus` 
 - Not tested yet: the real release numbers an OBS `_link` rebuild gets; Mesa's real
   subpackage set.
 
-Consequence for the design (not decided): for any package Factory's other packages pin to
+Consequence for the design (decided 2026-12-26: `:Optimized` shelved, decisions.md
+"`:Optimized`"): for any package Factory's other packages pin to
 an exact version, as the 32-bit Mesa does, a lag behind Factory isn't just delayed updates.
 While it lasts, a new Varanus install fails (H), varanus-gaming can't be installed, and
 Factory updates that need the new version are held silently (F). The release flow's daily

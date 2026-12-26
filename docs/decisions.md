@@ -152,7 +152,7 @@ home:<user>:Varanus           container project, metadata only
   :Core        varanus-settings, varanus-base, patterns, release/branding, zypp drop-in,
                desktop add-ons (Klassy, Panel Colorizer, BeautyLine, varanus-plasma-theme)
   :Gaming      ananicy-cpp + rules, Bottles, gaming tools Tumbleweed lacks (no Proton RPM, see "Gaming package set")
-  :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags
+  :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags (shelved 2026-12-26)
   :Images      KIWI live ISO
   :Testing     frozen candidate: CI releases :Core, :Gaming, :Kernel here, then tests it
   :Release     the single published repo users add; tested builds released here
@@ -1340,12 +1340,35 @@ that fits its kernel, and otherwise gives a NOTE, not a FAIL. Every other packag
 included, still holds the release. Reason: neither is required any more, so a gap breaks no
 install or update.
 
+### Heroic: an unchecked choice in the installer, from Tumbleweed (2026-12-26)
+Heroic (Tumbleweed's `heroic-games-launcher`) is a choice in Agama's software step, unchecked
+by default: a pattern `varanus_heroic` (`patterns-varanus-heroic` in `:Core`) that requires
+`heroic-games-launcher`. The post script keeps Heroic as installed by the user and removes the
+pattern, as for every Varanus pattern ("Brave install", "Patterns and recommends").
+`varanus-gaming` doesn't require it. On an installed system: `sudo zypper install
+heroic-games-launcher`.
+Reason: user's choice (2026-12-26): Heroic is optional, and about 600 MiB installed. Tumbleweed's
+2.22.4 resolves again (`tools/tw-pkg plan`, 2026-12-26; it failed on `libwoff2dec.so.1.0.2` on
+2026-12-05).
+Alternatives considered: checked by default, as Brave; an offer in the first-boot helper (a
+new root verb, only where `varanus-desktop-kde` pulls the helper in); a Requires of
+`varanus-gaming` (not optional); a user doc only.
+
+### `:Optimized`: shelved, no rebuilds for now; flags stay as `obs/core.prjconf` has them (2026-12-26)
+No `:Optimized` project and no Factory rebuilds for now. If it comes back, it is a curated
+list, not a full rebuild, and the CPU-target flags stay Tumbleweed's plus `-march`
+("CPU-target flags"); CachyOS's `-O3 -fno-plt` is not adopted. Revisit it only
+for a package whose benchmark gains clearly past noise (about 5% or more), or when the
+`x86_64_v4`/`znver4` targets come.
+Reason: Mesa, the best candidate, gains 1 to 2% on RADV shader compiles with CachyOS's flags
+and nothing with `-march=x86-64-v3` alone, while our build lagging Factory's breaks fresh
+installs and silently holds Factory updates (exact-version 32-bit pins, arch stickiness),
+and a `_link` under `:Core`'s target builds Mesa with no Vulkan drivers
+(docs/research/optimized.md). User's choice.
+Alternatives considered: rebuild Mesa and its 32-bit side as RPM arch `x86_64` with `-O3
+-fno-plt` (a rebuild on every Factory bump and untested zypper behaviour for 1.7%); probe
+another candidate first (Wine, gamescope, zstd; gains expected to be as small); a full
+rebuild (the lag problem for every package).
+
 ## Open
-- Full rebuild vs curated list for `:Optimized`. Start curated.
-- `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with
-  `-O3 -fno-plt -mpclmul`, LTO and `-z now -z pack-relative-relocs`
-  (CachyOS/docker-makepkg `docker-makepkg-v3/makepkg.conf`); Tumbleweed's v3 build is
-  `-O2` + LTO and only `-march` differs, which is all `obs/core.prjconf` changes today.
-  Options: adopt CachyOS's flags for `:Optimized` (with a per-package `-O2` fallback).
-  Scope: skip what Tumbleweed already ships as `-x86-64-v3` hwcaps libraries, and back
-  each rebuild with a benchmark. Undecided.
+- None (2026-12-26).

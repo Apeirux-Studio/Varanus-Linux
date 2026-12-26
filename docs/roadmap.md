@@ -6,13 +6,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Next (2026-12-26, seventy-seventh session): 1. Check the first scheduled `release.yml` run
 > (cron 11:37 UTC): none had started by 14:58 UTC on 2026-12-26 (other scheduled runs that day
 > came 6 to 7 h late); if none fires by 2026-12-27, find out why. It should test and release
-> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. 2. `:Optimized` Mesa probe done
-> (docs/research/optimized.md): /decide flags and scope with the user (decisions.md "Open").
-> The facts: an `x86_64_v3` Mesa lagging Factory breaks fresh installs (case H, via the
-> 32-bit lockstep) and silently holds dependants (F); a `_link` under `:Core`'s target
-> builds Mesa with no Vulkan drivers (bare `%ifarch x86_64`); built as arch `x86_64`
-> instead, `-march=x86-64-v3` gains nothing on RADV compile time and CachyOS's `-O3
-> -fno-plt` gains 1 to 2%.
+> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. At 16:34 UTC none had started
+> yet; the other scheduled runs that day were 6 to 6.5 h late, so about 18:00 UTC.
+> Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
+> user's choice). decisions.md "Open" is empty.
+> Proposed 2026-12-26, not applied yet: `openspec/changes/add-heroic/` (Heroic as an unchecked
+> installer choice, decisions.md "Heroic") and `openspec/changes/fix-kernel-version/` (bug 8.1:
+> `tools/kernel-bump` switches `Version:` to `%{kver}` on the first new kernel version and sends
+> that bump to a PR; groups 1 to 3 can land now, group 4 waits for CachyOS 7.4.1). Closed PR #6
+> (7.4.0-3, superseded by #7; user OK; branch `bump/kernel-cachyos-cachyos-7.4.0-3` left).
 > Done 2026-12-26 (seventy-seventh session): `vendor-test.sh` cases F to H; Mesa built four
 > ways (`tests/optimized/mesa-build.sh`), drm-shim (`mesa-shim.sh`), fossilize benchmark of
 > three Steam caches (`mesa-bench-all.sh`; user's OK to read the caches, copied to the
@@ -312,7 +314,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > 2. Release package (os-release, GRUB titles still say "openSUSE Tumbleweed") and
 >    `varanus-repos`: both decided 2026-12-23, change add-release-package proposed 2026-12-23.
 > 3. QEMU boot test in CI → `:Release`; "Recommends drift" first CI run and the mirror-speed
->    drop-in (item 6); `:Optimized`; Later items.
+>    drop-in (item 6); `:Optimized` (shelved 2026-12-26); Later items.
 > Watch: xone 0.5.8 fails to compile on kernel 7.4 (user chose to wait, no patch). When a xone
 > release or Factory has upstream's 4ec0b748, `tools/kmp-sync` brings it; then check the KMP
 > on OBS and run `vm-boot-test.sh` with it.
@@ -728,8 +730,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
    `docs/branding/README.md`.
 2. btrfsmaintenance leftovers, need hardware:
    whether missed monthly balance/scrub fire right at boot (Persistent catch-up), and
-   whether scrub hurts game I/O on NVMe (`none` scheduler ignores the idle class). Open
-   decision raised 2026-12-11: `:Optimized` with CachyOS's flags (decisions.md "Open").
+   whether scrub hurts game I/O on NVMe (`none` scheduler ignores the idle class). `:Optimized`
+   flags decided 2026-12-26: shelved (decisions.md "`:Optimized`").
 3. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
@@ -822,8 +824,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       test pass (2026-12-05; `tests/kernel-cachyos/install-test.sh`)
 - [x] `:Kernel` OBS project applied; kernel-cachyos builds there (about 93 min), and pushes
       re-sync it (2026-12-06). No prjconf needed so far
-- [ ] When KMPs or images path to `:Kernel`, `kmod(zram.ko)`/`kernel-uname-r` have two
-      providers (Factory's prjconf already `Prefer:`s for this): add a `Prefer:`
+- [x] When KMPs or images path to `:Kernel`, `kmod(zram.ko)`/`kernel-uname-r` have two
+      providers (Factory's prjconf already `Prefer:`s for this): add a `Prefer:`. Checked
+      2026-12-26: OBS `_buildinfo` of xone, xpadneo, nvidia-open-driver-G07-signed (`:Kernel`)
+      and `agama-installer:Varanus_KDE` (`:Images`, paths `:Release`) has no choice error (the
+      ISO takes kernel-default), so none is needed. Add one if a build turns unresolvable
 - [x] `_constraints` for large build workers (35 GB disk, 4 GB RAM, as kernel-default)
 - [x] Secure Boot signing via pesign-obs-integration verified on OBS: all modules signed +
       `.ko.zst`, vmlinuz verifies against `/etc/uefi/certs/75B9F6A1.crt` (2026-12-06;
@@ -985,8 +990,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       promoted) and varanus-settings 0.5.0 (`lactd.service` preset + `%triggerin -- lact`):
       local builds + `tests/varanus-gaming/install-test.sh` (3 orders, 20 checks each)
       pass. Built and published on OBS `:Gaming` / `:Core` (2026-12-05)
-- [ ] Add Heroic once Tumbleweed's heroic-games-launcher installs again (needs
-      `libwoff2dec.so.1.0.2`, 2026-12-05)
+- [ ] Heroic: installs again (2026-12-26). An unchecked installer choice (decisions.md
+      "Heroic", user's choice): `openspec/changes/add-heroic/`, proposed 2026-12-26
 - [x] `tools/tw-pkg plan` prints the solver problem or zypper error on failure (2026-12-05)
 - [x] game-devices-udev vs steam-devices compared; docs/research/game-devices-udev.md
       (2026-12-05). Found steam-devices wasn't installed on Varanus (it only
@@ -1006,11 +1011,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       0.5.0-2 and varanus-base 0.5.0-2 (new `varanus-base-rpmlintrc`) rebuilt with rpmlint
       0 errors/0 warnings (2026-12-10).
 
-## Phase 4: Optimized
-- [ ] Mesa probe (docs/research/optimized.md): zypper side tested 2026-12-26; local builds
-      and benchmarks next; then /decide flags and scope
-- [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
-      `:Core/x86_64_v3` to inherit the v3 Optflags; i586 at baseline
+## Phase 4: Optimized (shelved 2026-12-26)
+- [x] Mesa probe (docs/research/optimized.md): zypper tests, four local builds, RADV
+      compile benchmark (2026-12-26)
+- [x] /decide flags and scope: shelved, no rebuilds (decisions.md "`:Optimized`", 2026-12-26).
+      Revisit only for a package with a clear measured gain, or with v4/znver4
 
 ## Phase 5: Images + release
 - [x] varanus-desktop-kde 0.1.0 on OBS and installed by the ISO (2026-12-14, Build15.2;

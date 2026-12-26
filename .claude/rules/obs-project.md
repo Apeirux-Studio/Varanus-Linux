@@ -34,8 +34,10 @@ paths:
 - Nothing patent-encumbered or non-redistributable on public OBS (codecs, NVIDIA blob).
 - XML must be well-formed (`tools/check` runs xmllint).
 - `_constraints` for heavy packages (kernel): ask for disk/memory, don't pin workers.
-- `_link`s to openSUSE:Factory in `:Optimized` are curated. Each needs a reason (in
-  `docs/` or the link's commit message) for why rebuilding it for v3 pays off.
+- `:Optimized` is shelved (decisions.md "`:Optimized`"): no `_link` rebuilds of Factory
+  packages. If it returns, each link needs a benchmark showing a clear gain, and a check for
+  a bare `%ifarch x86_64` in the spec (false under `x86_64_v3`) and for Factory packages
+  that pin it to an exact version (docs/research/optimized.md).
 - OBS semantics (prjconf syntax, `%_repository`, `Macros:` blocks, service modes, scmsync,
   workflows) are in `.claude/skills/osc/obs-reference.md`. Read it before writing OBS
   config. build.opensuse.org workers have no network, so never use download services in

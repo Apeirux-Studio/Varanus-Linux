@@ -77,8 +77,94 @@ twice more with `-4` against `downloadcontent2` directly, 20 s each.
 - `rankmirror` (Ruby gem, last push 2017-03-07) and `rankmirror-ng` (Go, 2021-07-04) rank by
   download speed among other measures and write the chosen mirror into the repo files. Not in
   Tumbleweed.
-- `download.min_download_speed` in zypp.conf: whether libzypp then moves on to another mirror
-  from MirrorCache's list, or fails the file, is not verified.
+- `download.min_download_speed` in zypp.conf: tested 2026-12-26, see "A minimum speed drop-in".
+
+## A minimum speed drop-in, tested 2026-12-26
+Question: does a vendor drop-in setting `download.min_download_speed` make zypper leave a
+slow mirror for another, and can a drop-in make zypp prefer IPv4? libzypp 17.38.19,
+zypper 1.14.103, curl 8.23.0 (`opensuse/tumbleweed` image of 2026-12-26).
+
+Run from the repo root (about 4 minutes):
+`docker run --rm -v "$PWD/tests/mirrors:/t:ro" opensuse/tumbleweed bash /t/slow-mirror-test.sh`
+
+Setup: `download.opensuse.org` is mapped to 127.0.0.1, where `tests/mirrors/fake-mirror.py`
+plays MirrorCache. It serves the repodata itself, redirects every RPM to a slow mirror (16
+KB/s a connection), and answers `?mirrorlist` in MirrorCache's JSON format. 6 unsigned
+packages of 3 MB each. The drop-in is
+`/usr/etc/zypp/zypp.conf.d/90-speed.conf`: `download.min_download_speed = 200000`,
+`download.min_download_speed_time = 5`. Each zypper run is killed after 90 s.
+
+| Case | Mirror list | Drop-in | Result |
+|---|---|---|---|
+| baseline | slow, fast | no | killed at 90 s, 2 of 6 RPMs (from the fast mirror); the slow transfers never fail |
+| min-speed (`--download-only`) | slow, fast | yes | 11 s, 6 of 6; 5 transfers cut ("Operation too slow"), "trying next mirror" |
+| min-speed-install | slow, fast | yes | 11 s, 6 of 6 installed, exit 0 |
+| allslow (`--download-only`) | slow, slow | yes | 30 s, **exit 0** with 0 of 6 RPMs downloaded |
+| allslow-install | slow, slow | yes | 30 s, exit 4, "Installation has completed with error", nothing installed |
+
+What libzypp does (source of 17.38.19, matched by the run's `/var/log/zypper.log`):
+- For a repo whose single baseurl is on `download.opensuse.org` or `cdn.opensuse.org`, libzypp
+  fetches `<baseurl>?mirrorlist` by itself ("Detected opensuse.org baseUrl with no mirrors",
+  `RepoInfo.cc`) and adds those URLs as the repo's mirrors.
+- `zypper in`/`up`/`dup` downloads packages with the commit preloader, over
+  `download.max_concurrent_connections` connections (default 5). It spreads them over the
+  baseurl and the mirror list. A failed transfer, a cut slow one included (curl
+  `OPERATION_TIMEDOUT`), taints that mirror and the file is retried on the next one.
+- If a file fails on every mirror, the commit is aborted ("Some packages could not be
+  provided"). There is no fallback to a slower path.
+- `download.min_download_speed` is curl's `LOW_SPEED_LIMIT` in bytes a second, averaged over
+  `download.min_download_speed_time` (default 60 s). The default is 0, off. With no minimum, a
+  transfer that sends nothing for `download.transfer_timeout` (180 s) fails, and each transfer
+  is capped at 3600 s (`zypp-curl/ng/network/request.cc`).
+- IPv4: zypp.conf has no key for it. Only the environment variable
+  `ZYPP_MEDIA_CURL_IPRESOLVE=4` (or `6`) sets curl's `IPRESOLVE`, so a zypp.conf.d drop-in
+  can't do it.
+- GeoIP: `download.use_geoip_mirror` is on by default. `https://download.opensuse.org/geoip`
+  answered `cdn.opensuse.org` (region `na`) for this host, and libzypp rewrites the host to it.
+
+Real mirror lists, 2026-12-26 (`curl 'http://download.opensuse.org/tumbleweed/repo/oss/?mirrorlist'`):
+- Tumbleweed oss: JSON with 4 distinct U.S. mirrors (`mirror.siena.edu`, `mirror.clarkson.edu`,
+  `mirrors.acm.wpi.edu`, `opensuse-mirror-gce-us.susecloud.net`), each listed twice;
+  `cdn.opensuse.org` gave the same kind of list. No European mirror is in it.
+- Our repos (`/repositories/home:/johnny_swingdice:/Varanus:/Release/x86_64_v3/?mirrorlist`):
+  HTTP 425 "The file is unknown, retry later"; the project directory gave 204, empty. So
+  our repos have no mirrors; libzypp lets an automatic mirror list fail.
+
+Conclusions:
+- The drop-in works as libzypp documents it: a vendor file under `/usr/etc/zypp/zypp.conf.d/`
+  is read, and a slow mirror is left for the next one in MirrorCache's list.
+- The next mirror is only one of the few nearby mirrors MirrorCache lists. It can't reach the
+  far, faster mirrors measured on 2026-12-16 and 2026-12-17.
+- When every mirror is below the minimum, a slow download becomes a failed one: `zypper in`
+  exits 4 with nothing installed, and `--download-only` even exits 0 with nothing downloaded.
+  That can happen on a slow line (the minimum is per connection, so with 5 connections a line
+  below 5 times the minimum), or on our own repos, which have no second mirror (OBS gave 40
+  KB/s on 2026-12-10).
+- Without the setting the preloader already spreads its 5 connections over the listed mirrors
+  (baseline: the fast mirror served 2 of the first 4 files that started).
+- Not tried: PackageKit (Discover) and Agama use libzypp too, so the same rules should apply
+  (inferred). IPv4 versus IPv6 speed was not compared side by side.
+
+## cdn.opensuse.org, checked 2026-12-26
+`cdn.opensuse.org` is a Fastly CDN that openSUSE switched the core repos to in 2023 (openSUSE
+news, 2023-07-31). `openSUSE-repos-Tumbleweed` 20260423 (what `varanus-base` requires) has
+`disturl="http://cdn.opensuse.org"`, so Varanus systems already use it for Tumbleweed's repos.
+Our own repos (`repos/repoindex.xml`) use `https://download.opensuse.org/repositories/...`.
+Headers from `curl -sS -o /dev/null -D - <url>`, IPv4 only:
+
+| Request | Answer |
+|---|---|
+| `cdn.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml` | 200 from Fastly (`via: 1.1 varnish`, `x-served-by: cache-iad-…`, `x-cache: HIT`, `age: 573`) |
+| `cdn.opensuse.org/tumbleweed/repo/oss/x86_64/kernel-default-7.3.9-1.1.x86_64.rpm` | 302 through Fastly (MISS) to `mirror.stadtwerke-soest.de`, the same redirect `download.opensuse.org` gave |
+| our `:Release/x86_64_v3/x86_64/kernel-cachyos-7.4.0.1-2.1.x86_64.rpm` via `cdn.opensuse.org` or `download.opensuse.org` | 302 to `ftp.gwdg.de` from both |
+| that RPM (227 MB), whole file, two tries each | `cdn.opensuse.org` 31.6 and 34.1 MB/s, `download.opensuse.org` 25.0 and 39.8 MB/s |
+
+- Fastly caches the metadata; RPMs are still redirected by MirrorCache to a mirror, the same
+  one whichever host is asked. So the CDN shortens metadata fetches but doesn't choose a
+  faster mirror.
+- Our home project's RPMs now come from a mirror (`ftp.gwdg.de`); on 2026-12-21 they came from
+  `downloadcontent2.opensuse.org`. Its `?mirrorlist` still gives 425 or an empty 204, so zypp
+  has no second mirror for our repos (see "A minimum speed drop-in").
 
 ## In the VM test
 `TW_MIRROR=<mirror base URL>` (`tests/installer/agama-vm-test.sh`) points the product's oss,
@@ -87,6 +173,11 @@ runs (tasks 4.1, 4.1b, 4.1c) leave it unset and download through MirrorCache, as
 install does.
 
 ## Sources
+- https://news.opensuse.org/2023/07/31/try-out-cdn-with-opensuse-repos/
+- libzypp 17.38.19 source, https://github.com/openSUSE/libzypp/tree/17.38.19:
+  `zypp/zypp/target/commitpackagepreloader.cc`, `zypp/zypp/RepoInfo.cc` (`mirrorUrls`),
+  `zypp/zypp/repo/RepoMirrorList.cc`, `zypp/zypp/media/MediaHandlerFactory.cc`,
+  `zypp-logic/zypp-media/mediaconfig.cc`, `zypp-logic/zypp-curl/ng/network/request.cc`
 - https://github.com/Firstyear/mirrorsorcerer
 - https://github.com/marguerite/rankmirror
 - https://github.com/marguerite/rankmirror-ng

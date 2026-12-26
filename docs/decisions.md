@@ -1285,6 +1285,19 @@ docs/research/release-package.md "varanus-repos"). Its key reaches the rpm datab
 service once, because its timer counts from the service's last run and never fired otherwise
 (VM, task 6.1).
 
+### Mirror choice: libzypp's defaults, no speed minimum, no IPv4 forcing (2026-12-26)
+Varanus ships no zypp setting for mirrors or download speed: no `download.min_download_speed`
+drop-in, no IPv4 preference, no mirror-ranking tool. Tumbleweed's repos stay on
+`cdn.opensuse.org` (from `openSUSE-repos-Tumbleweed`), ours on `download.opensuse.org`.
+Reason: a speed minimum only moves zypper among the few nearby mirrors MirrorCache lists,
+and when every mirror is below it, an update fails instead of finishing slowly; our repos
+have no second mirror at all. A full stall is already cut after 180 s
+(docs/research/mirrors.md "A minimum speed drop-in", "cdn.opensuse.org"). User's choice.
+Alternatives considered: a low minimum (about 20 KB/s over 60 s) in `varanus-base`; forcing
+IPv4 (only the environment variable `ZYPP_MEDIA_CURL_IPRESOLVE` can, and it breaks IPv6-only
+networks); `mirrorsorcerer` or `rankmirror-ng` (they rewrite `/etc/zypp/repos.d/` and
+`zypp.conf`); pointing our repos at `cdn.opensuse.org` (only metadata is cached there).
+
 ### Release flow: CI releases into a frozen `:Testing`, tests it in a VM, then releases it into `:Release` (2026-12-24)
 A GitHub Actions workflow (daily cron, and by hand) does the release:
 - When every build in `:Core`, `:Gaming` and `:Kernel` has settled and something differs from

@@ -11,7 +11,7 @@
 
 ## 3. Land it
 
-- [ ] 3.1 (user OK: commit and push to GitHub) Commit the tool, test and research note to `main`. Verify OBS starts no kernel-cachyos build (`tools/tw osc results home:johnny_swingdice:Varanus:Kernel kernel-cachyos` shows the same build as before)
+- [x] 3.1 (user OK: commit and push to GitHub) Commit the tool, test and research note to `main`. Verify OBS starts no kernel-cachyos build (`tools/tw osc results home:johnny_swingdice:Varanus:Kernel kernel-cachyos` shows the same build as before)
 
 ## 4. The first new-version bump (waits for CachyOS 7.4.1 or later)
 

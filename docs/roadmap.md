@@ -3,24 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, after a /clear): 0. `openspec/changes/fix-kernel-version/` groups 1 and 2
-> done locally, uncommitted (`tools/kernel-bump` switch, `tests/kernel-cachyos/purge-test.sh`
-> 0 fail, kmp.md "kernel-cachyos version fix"). Task 3.1 (commit, push) needs the user's OK.
-> Found: under the old form a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos`
-> again and collides with `7.4.0.5-1.1` (file conflicts; release test should hold it, inferred).
-> Then `add-heroic` when the user says.
-> 1. Check the first scheduled `release.yml` run
-> (cron 11:37 UTC): none had started by 14:58 UTC on 2026-12-26 (other scheduled runs that day
-> came 6 to 7 h late); if none fires by 2026-12-27, find out why. It should test and release
-> kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. At 16:34 UTC none had started
-> yet; the other scheduled runs that day were 6 to 6.5 h late, so about 18:00 UTC.
+> Next (2026-12-26, seventy-eighth session): 1. (user OK needed) Unblock the release: the first
+> scheduled `release.yml` run (51978884744, 16:57 UTC, 5 h 20 min late) released nothing,
+> because `klassy` in `:Core` failed (OBS, 2026-12-25 23:04, dependency rebuild):
+> `breezesettings.h: No such file or directory`. A build-order race in klassy 6.7.3's CMake:
+> `kstyle/config` includes the header that `klassycommon6` generates but has no dependency on
+> it (v6.7.4 doesn't fix it). Same toolchain built fine locally (2026-12-26). Ask the user:
+> `tools/tw osc rebuildpac home:johnny_swingdice:Varanus:Core klassy` now, and a patch
+> `add_dependencies(klassystyleconfig klassycommon6)` (desktop-look.md "klassy build race").
+> Then the next release run should release kernel-cachyos 7.4.0-5 and `varanus-base` 0.9.1.
+> 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
+> for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
+> user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
+> and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
+> 3. `openspec/changes/add-heroic/`: 0/10, proposed; apply when the user says.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). decisions.md "Open" is empty.
-> Proposed 2026-12-26, not applied yet: `openspec/changes/add-heroic/` (Heroic as an unchecked
-> installer choice, decisions.md "Heroic") and `openspec/changes/fix-kernel-version/` (bug 8.1:
-> `tools/kernel-bump` switches `Version:` to `%{kver}` on the first new kernel version and sends
-> that bump to a PR; groups 1 to 3 can land now, group 4 waits for CachyOS 7.4.1). Closed PR #6
-> (7.4.0-3, superseded by #7; user OK; branch `bump/kernel-cachyos-cachyos-7.4.0-3` left).
+> Done 2026-12-26 (seventy-eighth session): fix-kernel-version groups 1 to 3 (`tools/kernel-bump`
+> `Version:` switch with a review reason, `tests/kernel-cachyos/purge-test.sh` 0 fail; pushed
+> ae7e520, no OBS rebuild). Found the klassy race holding the release (item 1). No VM is running.
 > Done 2026-12-26 (seventy-seventh session): `vendor-test.sh` cases F to H; Mesa built four
 > ways (`tests/optimized/mesa-build.sh`), drm-shim (`mesa-shim.sh`), fossilize benchmark of
 > three Steam caches (`mesa-bench-all.sh`; user's OK to read the caches, copied to the

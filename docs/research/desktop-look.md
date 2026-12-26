@@ -363,3 +363,18 @@ All six were done before shipping; hardware checks are under "Ship" above.
    intense colors on the background, 17 pairs, black (`Color0`) and the faint colors exempt. The lowest
    is 4.83:1 (bright black, `Color0Intense`, kept in the check because shells use it as gray text). A
    copy with a dark red `Color1` (`128,0,0`) fails at 1.71:1, and so does a copy with a key left out.
+
+## klassy build race (2026-12-26)
+
+OBS `:Core` klassy 6.7.3 failed once on 2026-12-25 23:04 UTC (a dependency rebuild, after ten
+successful builds of the same source since 2026-12-16): `libbreezecommon/breeze.h:14:10: fatal
+error: breezesettings.h: No such file or directory` while compiling `kstyle/config`. Cause, read
+in upstream `v6.7.3`: `libbreezecommon/CMakeLists.txt` generates `breezesettings.h`
+(`kconfig_add_kcfg_files`) for target `klassycommon6`; `kstyle/config/CMakeLists.txt` adds
+`${CMAKE_BINARY_DIR}/libbreezecommon6` to its include path but never links or depends on
+`klassycommon6`, so ninja may compile `klassystyleconfig` first. `v6.7.4` has the same file.
+A local build the same day (`tools/local-build klassy`, `-j24`, cmake 4.5.1, ninja 1.13.2,
+kf6-kconfig 6.33.0, the toolchain of the failed OBS build) succeeded: a race, not a broken
+dependency. Fix not applied yet: a retry on OBS unblocks it; a patch with
+`add_dependencies(klassystyleconfig klassycommon6)` in `kstyle/config/CMakeLists.txt` stops it.
+A failed klassy holds every release (`release.yml` "a build is not settled").

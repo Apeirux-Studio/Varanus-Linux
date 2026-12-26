@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Post script step 4c (openspec/changes/archive/2026-12-24-add-release-package design.md D7,
-# task 5.2; one repo since openspec/changes/add-release-flow D7, task 4.3): the plain Varanus
+# task 5.2; one repo since openspec/changes/archive/2026-12-26-add-release-flow D7, task 4.3): the plain Varanus
 # repo files Agama writes from the profile go once the varanus service is in the target.
 # The whole post script runs against scratch targets at /mnt in a throwaway container, with a
 # stub agama (`config show` gives {}); the other steps find no target system and only log

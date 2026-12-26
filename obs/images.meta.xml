@@ -7,7 +7,7 @@
   <description>Installer ISO for Varanus OS: Agama's installer image with the Varanus product and settings (agama-installer, one flavor per desktop). It installs over the network from Tumbleweed and the Varanus repositories. Source of truth: https://github.com/Apeirux-Studio/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <!-- :Release first: the ISO carries the released varanus-installer, never an untested
-       :Core build (openspec/changes/add-release-flow design D8 step 4). Then the Tumbleweed
+       :Core build (openspec/changes/archive/2026-12-26-add-release-flow design D8 step 4). Then the Tumbleweed
        snapshot, which has everything else the live system needs. :Release holds the Gaming
        and Kernel builds too; only what the ISO's kiwi file names goes on it. Rollback: path
        to :Core again (design D8). -->

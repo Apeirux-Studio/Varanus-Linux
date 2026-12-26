@@ -47,7 +47,7 @@ BASELINE = REPO / "docs/recommends-baseline.txt"
 # it preselects, are the Varanus set (a default install gets all of them).
 PRODUCT = REPO / "installer/varanus.yaml"
 # The installer's profile: its extraRepositories are the Varanus repos a new install gets
-# (one, varanus-release at :Release; openspec/changes/add-release-flow design D6).
+# (one, varanus-release at :Release; openspec/changes/archive/2026-12-26-add-release-flow design D6).
 PROFILE = REPO / "installer/profile.json"
 # Vendor repos the post script adds when their marker pattern is picked (design.md D3).
 VENDOR_REPOS = REPO / "installer/vendor-repos"

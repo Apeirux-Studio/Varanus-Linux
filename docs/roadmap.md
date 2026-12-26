@@ -3,12 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-fifth session): change `openspec/changes/add-release-flow/` has all
-> 27 tasks done. 1. Archive it (user OK; sync the delta specs `tested-releases`,
-> `update-repos`). 2. Check the first scheduled `release.yml` run (cron 11:37 UTC): none had
+> Next (2026-12-26, seventy-fifth session): change add-release-flow is archived
+> (`openspec/changes/archive/2026-12-26-add-release-flow/`, user OK; new main spec
+> `tested-releases`, `update-repos` updated). Package comments still name
+> `openspec/changes/add-release-flow`: `installer/varanus-post.sh`, `repos/varanus-repos.spec`;
+> fix each with that package's next bump, not alone. 1. Check the first scheduled `release.yml` run (cron 11:37 UTC): none had
 > started by 14:00 UTC on 2026-12-26 (other scheduled runs here came up to 7 h late); if it
 > never fires, find out why. It should test and release kernel-cachyos 7.4.0-5 (PR #7, merged
-> 2026-12-26, building on OBS) and `varanus-base` 0.9.1. 3. Then order item 3's rest:
+> 2026-12-26, building on OBS) and `varanus-base` 0.9.1. 2. Then order item 3's rest:
 > mirror-speed drop-in (item 6), `:Optimized`, Later items.
 > Done 2026-12-26 (seventy-fifth session): `recommends-drift.yml` `shell: bash` (user OK), run
 > 51940834571 green, closed issue #5. 5.2 (Agama from OBS, 212 PASS), 5.3 (`:Images` paths
@@ -1091,7 +1093,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       flow"): builds go to a frozen `:Testing`, a package VM test runs on the runner, then
       `:Testing` → `:Release` (`.github/workflows/release.yml`, daily). Installed systems, the
       installer and `:Images` use only `:Release`; published ISO Build6.6 installs with Secure
-      Boot on and off (2026-12-26; `openspec/changes/add-release-flow/`;
+      Boot on and off (2026-12-26; `openspec/changes/archive/2026-12-26-add-release-flow/`;
       docs/research/release-flow.md)
 
 ## Later

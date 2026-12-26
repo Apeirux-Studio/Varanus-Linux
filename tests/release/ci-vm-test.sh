@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# The release test (openspec/changes/add-release-flow design.md D4; decisions.md "Release
+# The release test (openspec/changes/archive/2026-12-26-add-release-flow design.md D4; decisions.md "Release
 # flow"): install a release candidate in a Tumbleweed cloud VM the way the installer would,
 # then boot it under Secure Boot and check it. Runs on the host and on the GitHub runner
 # (.github/workflows/release.yml); QEMU only, Tumbleweed tooling runs in the guest.

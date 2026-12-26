@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# The release flow (decisions.md "Release flow"; openspec/changes/add-release-flow design.md D5):
+# The release flow (decisions.md "Release flow"; openspec/changes/archive/2026-12-26-add-release-flow design.md D5):
 # installed systems and the installer take Varanus packages only from :Release, which holds
 # only RPMs the release test installed. Daily, after the pushing workflows (kernel-bump 05:17,
 # kmp-sync 05:47, release-sync 06:17 UTC) and the OBS builds they start:

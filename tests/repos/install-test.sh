@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Install-test the local varanus-repos in a throwaway Tumbleweed container
-# (openspec/changes/add-release-flow task 4.2, design D6; spec update-repos; first written for
+# (openspec/changes/archive/2026-12-26-add-release-flow task 4.2, design D6; spec update-repos; first written for
 # openspec/changes/archive/2026-12-24-add-release-package task 4.3).
 # The key and refresh cases use the real OBS repos (network). While :Release has no metadata
 # yet (before its first release), the refreshes go to :Core with the same gpgkey line (same

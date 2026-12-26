@@ -1,4 +1,11 @@
-## ADDED Requirements
+# tested-releases Specification
+
+## Purpose
+How Varanus packages reach users: builds pass a release test in a frozen copy before they are
+released into the one repo installed systems and the installer use, so a broken build never
+reaches a user.
+
+## Requirements
 
 ### Requirement: Users get Varanus packages only from the release repo
 An installed system and the installer SHALL take Varanus's own packages only from `:Release`.
@@ -20,7 +27,8 @@ unreleased `:Core` build: vm-release-check.sh `NEWER_IN_CORE` (2026-12-26, task 
 A build SHALL reach `:Release` only after the release test passed on the same binaries. What
 `:Release` holds after a release SHALL be byte for byte the RPMs the test installed. When the
 test fails, `:Release` SHALL stay as it was.
-Verified by: OBS copy and source limit: docs/research/release-flow.md "OBS probe", 2026-12-24. Workflow: not yet (tasks 3.4, 6.1).
+Verified by: OBS: release-flow.md "OBS probe" (2026-12-24). Workflow: runs 51838579718, 51849525613
+(2026-12-25; release-flow.md "First release, bootstrap", "Second release").
 
 #### Scenario: Test passes
 - **WHEN** the release workflow tests a candidate and every check passes
@@ -45,7 +53,7 @@ The release workflow SHALL start a candidate only when no build in `:Core`, `:Ga
 `:Release`. Otherwise it SHALL end without changing `:Testing` or `:Release` and say why.
 The optional controller KMPs (`xpadneo`, `xone` in `:Kernel`) SHALL NOT hold a release: the
 workflow SHALL leave such a build out and name it.
-Verified by: not yet (task 3.4); `status` by tests/release/obs-release-test.sh.
+Verified by: obs-release-test.sh; runs, 2026-12-25 (release-flow.md "First release").
 
 #### Scenario: A build failed
 - **WHEN** one package's build in `:Kernel` failed
@@ -67,7 +75,7 @@ Tumbleweed system with Secure Boot on. It enrolls the signing certificate and bo
 kernel-cachyos, then checks the KMPs load and SDDM and Plasma start. It SHALL also update a
 system installed from the current `:Release` to the candidate, with no question and no
 vendor change.
-Verified by: tests/release/ci-vm-test.sh, host, 2026-12-25 (release-flow.md "Release test on the host"); runner: not yet (task 2.4).
+Verified by: tests/release/ci-vm-test.sh, host and runner, 2026-12-25 (release-flow.md).
 
 #### Scenario: Fresh install of the candidate
 - **WHEN** the test installs the candidate under Secure Boot and reboots after enrollment

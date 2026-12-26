@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: MIT
-# The release workflow's only link to OBS (openspec/changes/add-release-flow design.md D3;
+# The release workflow's only link to OBS (openspec/changes/archive/2026-12-26-add-release-flow design.md D3;
 # decisions.md "Release flow"). Reads go to the anonymous /public/ API; only `release` sends
 # the token, taken from $OBS_RELEASE_TOKEN and never printed.
 #   status             settled builds? which packages differ from :Testing and :Release

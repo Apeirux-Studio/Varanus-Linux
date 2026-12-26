@@ -3,24 +3,36 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-ninth session): 1. `openspec/changes/add-heroic/`: 4/10 (1.1 to
-> 1.3, 2.1 done; committed locally, held). Next task 3.1, then 4.1 and 4.2
-> (Agama VM runs, `LOCAL_RPMS` from `tools/local-build patterns` and `installer`), then 5.1
-> (push, user OK), 5.2 (`tools/push-images`, user OK), 5.3.
-> 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
+> Next (2026-12-26, eightieth session): 1. `openspec/changes/add-heroic/`: 4/10 (1.1 to
+> 1.3, 2.1 done; committed locally, held). First check the Tumbleweed mirror (In progress), then
+> 4.2: `MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer" HEROIC=on SECUREBOOT=0
+> tests/installer/agama-vm-test.sh`, then 4.1 again (`HEROIC=off`, Secure Boot on) for its
+> pattern-list screenshot; then 3.1's host run after 5.1, 5.1 (push, user OK), 5.2
+> (`tools/push-images`, user OK), 5.3.
+> 2. `openspec/changes/retry-vendor-install/`: 0/9, proposed 2026-12-26 (user asked for it):
+> the post script retries a failed vendor (Brave) install, plus a fallback picked after an
+> experiment (design.md D1 to D3). Start with tasks 1.1 to 1.3; 1.3 may need /decide.
+> 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
 > Hold: `patterns/` `installer/` until add-heroic 4.1 and 4.2 pass and the user OKs 5.1: a
 > push builds them in `:Core`, and the next `release.yml` run would release the Heroic choice
 > untested.
-> In progress: add-heroic 3.1. Done: `tests/release/ci-vm-test.sh` step 5a (dry run of each
-> user pattern with `selected: false`, NOTE on failure; `FORCE_UNINSTALLABLE=pkg` locks pkg for
-> the dry runs), lint clean, the parser finds `varanus_heroic`. Left: the host run. The task
-> says `CANDIDATE` = a local repo, but the test needs candidate repos signed with the OBS key,
-> so run it after 5.1 with `CANDIDATE` = the `:Core`, `:Gaming`, `:Kernel` URLs (PASS for
-> `varanus_heroic`), and once with `FORCE_UNINSTALLABLE=heroic-games-launcher` (NOTE, no FAIL);
-> note the deviation in tasks.md. Not run yet: the dry run's zypper behavior with a lock.
+> In progress: add-heroic 4.1/4.2. `agama-vm-test.sh` has `HEROIC=off|on` (checks `/api/system`
+> with the root token `/run/agama/token`, the config, the post log, the installed system;
+> Heroic's start in Plasma). First 4.1 run: 188 pass, 7 fail, every Heroic check passes; the 7
+> fails are a lagging Tumbleweed mirror (`mirror.siena.edu` lacked the new snapshot's
+> `appdata-icons.tar.gz`, so `repo-oss` failed to refresh and Brave, needing `liberation-fonts`,
+> wasn't installed; installer-app-selection.md "Task 4.1, first run"). Before a run, check
+> `curl -sIL http://cdn.opensuse.org/tumbleweed/repo/oss/repodata/<appdata-icons file named in
+> repomd.xml>` gives 200; if a newer snapshot is out, just check `zypper ref` works. The
+> pattern-list screenshot is now taken in a new Firefox tab by Firefox's remote command (Ctrl+L
+> does nothing in the kiosk); that code ran by hand on the VM, not yet in a full run. Local RPMs
+> in `build-out/patterns`, `build-out/installer` are from HEAD (rebuilt 2026-12-26 13:42); the
+> `:Release` mirror was refreshed the same day. 3.1: step 5a's NOTE now quotes zypper's `- `
+> lines; the lock behavior is verified (`tests/release/pattern-lock-test.sh`, 5 pass); its host
+> run still waits for 5.1. No VM is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.

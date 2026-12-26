@@ -5,8 +5,9 @@
 # signature, every patch with fuzz 0, config overlay, kernelrelease).
 # - Same kernel series, check passed, nothing needing review: commit to main. The push
 #   triggers OBS (.obs/workflows.yml), which builds the new kernel.
-# - A new series, a failed check, or an upstream PKGBUILD/source change: open a pull
-#   request instead (needs "Allow GitHub Actions to create and approve pull requests").
+# - A new series, a failed check, an upstream PKGBUILD/source change or the one-time
+#   Version: switch (tools/kernel-bump): open a pull request instead (needs "Allow
+#   GitHub Actions to create and approve pull requests").
 # Idempotent: with no upstream change, or a PR already open for that release, it does nothing.
 
 name: kernel-cachyos bump

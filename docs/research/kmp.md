@@ -259,3 +259,41 @@ keeps the 7.3.10 xone KMP.
   `[main]` header is ignored. A container also sees the host's `/sys`: without kernel-default
   installed, the orphaned `dup` also pulled kernel-default and packages with modalias
   Supplements for the host's AMD hardware (`ucode-amd`, `ryzen_smu-kmp-default`, Mesa).
+
+## kernel-cachyos version fix (stub kernels, 2026-12-26)
+
+Question (openspec/changes/fix-kernel-version, decisions.md "kernel-cachyos version"): with
+`Version: %{kver}`, does `zypper purge-kernels` find the running kernel-cachyos and remove old
+builds, and do updates still arrive? Run command in `tests/kernel-cachyos/purge-test.sh`'s header
+(throwaway container, 30 s). Stub RPMs carry what libzypp's purge reads (`zypp/PurgeKernels.cc`
+at libzypp 652e7dae04ad, read 2026-12-26): name, version, `Release: <checkin>.1`,
+`multiversion(kernel)`, `kernel-uname-r`, the module directory; one stub KMP per kernel tied by
+`Requires: kernel-uname-r` (real KMPs by `ksym()`). Default `multiversion.kernels`
+(`latest,latest-1,running`). OBS restarts the checkin counter when `Version:` changes and counts
+up within a version: `:Release` has `7.4.0.1-2.1`, `:Kernel` `7.4.0.5-1.1` (2026-12-26).
+
+| Case | Result |
+|---|---|
+| 7.4.1, 7.4.2, 7.4.3 (new form); 7.4.3 runs | 7.4.1 removed with its KMP; 7.4.2, 7.4.3 stay |
+| 7.4.1 to 7.4.4; 7.4.1 runs | 7.4.2 removed with its KMP; 7.4.1, 7.4.3, 7.4.4 stay |
+| 7.4.0.4-2.1, 7.4.0.5-1.1 (old form), 7.4.1, 7.4.2; 7.4.2 runs | both 7.4.0.x removed; 7.4.1, 7.4.2 stay |
+| 7.4.0.3-3.1, 7.4.0.4-2.1, 7.4.0.5-1.1 (old form only); 7.4.0.5 runs (`7.4.0-1-cachyos`) | nothing removed: "Not installed! NOT removing any packages for flavor cachyos" (the bug) |
+| 7.4.1-1.1, 7.4.1-2.1 (CachyOS re-tag), 7.4.2; 7.4.2 runs | 7.4.1-1.1 removed; the two builds count as two kernels for `latest-1` |
+| same three; 7.4.1-1.1 runs | nothing removed (running, latest-1, latest) |
+| `zypper dup` and `zypper up`, 7.4.0.5-1.1 installed, 7.4.1-1.1 in the repo | exit 0, no question; 7.4.1 and its KMP installed next to 7.4.0.5 |
+| `zypper up` and `zypper dup`, 7.4.1-1.1 installed, 7.4.1-2.1 in the repo | exit 0, no question; installed next to it, own uname |
+| `zypper dup`, 7.4.0.3-1.1 installed, 7.4.0.5-1.1 in the repo (old form, same uname `7.4.0-1-cachyos`) | exit 8: "Detected 3 file conflicts"; nothing installed |
+| `zypper versioncmp 7.4.0.5 7.4.1` | "7.4.0.5 is older than 7.4.1" |
+
+- The new form fixes the purge: the running kernel is found, and old builds go with their KMPs
+  as the spec says. Builds of the old form are removed by the same rules once a new-form
+  kernel runs.
+- Old form, second bug: a new `cachy_rel` is a new `Version:`, so OBS restarts the checkin at
+  1 and two 7.4.0.x builds can share a uname, and the update fails on file conflicts. Users on
+  `:Release` have `7.4.0.1-2.1` (`7.4.0-2-cachyos`, release-flow.md), so `7.4.0.5-1.1`
+  (`7.4.0-1-cachyos`) installs. A further 7.4.0 re-tag before 7.4.1 would collide with
+  `7.4.0.5-1.1`; the release test's update half (`zypper dup`) should then fail and hold the
+  release (inferred, not run). The new form can't collide: a re-tag keeps `Version:`, so the
+  checkin grows.
+- Not covered by stubs: what libzypp reads from a real kernel RPM beyond these fields; the
+  real 7.4.1 RPMs repeat the purge in `tests/kmp/kernel-update-test.sh` (change task 4.2).

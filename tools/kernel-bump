@@ -8,6 +8,10 @@
 #   tools/kernel-bump --check    only report what would change
 # Prints key=value lines (also appended to $GITHUB_OUTPUT when set):
 #   changed=0|1  old=<tag>  new=<tag>  series_change=0|1  review=<reason, empty if none>
+# On the first bump to a new kernel version it also switches the spec's
+# `Version: %{kver}.%{cachy_rel}` to `Version: %{kver}`, and asks for a review
+# (docs/decisions.md "kernel-cachyos version", openspec/changes/fix-kernel-version).
+# Once the spec reads `Version: %{kver}` that step does nothing.
 # Background: docs/decisions.md "kernel-cachyos bumps", .claude/rules/kernel.md.
 set -euo pipefail
 
@@ -54,8 +58,9 @@ new_series=${BASH_REMATCH[1]} new_kver=${BASH_REMATCH[1]}.${BASH_REMATCH[2]} new
 # --- Current state in kernel-cachyos/.
 old_tag=$(sed -n 's/^%define cachy_tag //p' "$SPEC")
 old_series=$(sed -n 's/^%define kver \([0-9]*\.[0-9]*\).*/\1/p' "$SPEC")
+old_kver=$(sed -n 's/^%define kver //p' "$SPEC")
 old_lc_sha=$(sed -n '3s|.*/linux-cachyos/blob/\([0-9a-f]*\)/.*|\1|p' "$DIR/config.cachyos")
-[ -n "$old_tag" ] && [ -n "$old_lc_sha" ] || die "can't read the current tag or config source from kernel-cachyos/"
+[ -n "$old_tag" ] && [ -n "$old_kver" ] && [ -n "$old_lc_sha" ] || die "can't read the current tag or config source from kernel-cachyos/"
 
 # --- config.cachyos: linux-cachyos-bore's config, checked against its b2sum.
 raw "$LC" linux-cachyos-bore/config "$lc_sha" >"$tmp/config"
@@ -105,6 +110,16 @@ fi
 series_change=0
 [ "$new_series" = "$old_series" ] || series_change=1
 
+# Version switch (decisions.md "kernel-cachyos version"): the RPM version becomes the kernel
+# version alone, so purge-kernels can match it to the running uname. Only with a new kernel
+# version, since 7.4.0 would sort below 7.4.0.5.
+OLD_VERSION_RE='^Version:[[:space:]]*%{kver}\.%{cachy_rel}[[:space:]]*$'
+version_switch=0
+if [ "$new_kver" != "$old_kver" ] && grep -q "$OLD_VERSION_RE" "$SPEC"; then
+  version_switch=1
+  review="${review:+$review; }Version: switches from %{kver}.%{cachy_rel} to %{kver} (openspec/changes/fix-kernel-version): check the spec diff"
+fi
+
 if [ $changed = 1 ] && [ $check = 0 ]; then
   # Asset digests from the release API (no 270 MB download); OBS checks them server-side.
   digest() {
@@ -119,6 +134,10 @@ if [ $changed = 1 ] && [ $check = 0 ]; then
   sed -i -e "s/^%define cachy_tag .*/%define cachy_tag $new_tag/" \
          -e "s/^%define kver .*/%define kver $new_kver/" \
          -e "s/^%define cachy_rel .*/%define cachy_rel $new_rel/" "$tmp/spec"
+  if [ $version_switch = 1 ]; then
+    sed -i "s/$OLD_VERSION_RE/Version:        %{kver}/" "$tmp/spec"
+    grep -q '^Version:        %{kver}$' "$tmp/spec" || die "Version: switch failed"
+  fi
   cat "$tmp/spec" >"$SPEC"
   cp "$tmp/config.cachyos" "$DIR/config.cachyos"
   cp "$tmp/bore.patch" "$PATCH"
@@ -136,6 +155,8 @@ if [ $changed = 1 ] && [ $check = 0 ]; then
     fi
     [ $config_changed = 0 ] || echo "  * config.cachyos: linux-cachyos-bore's config at ${lc_sha:0:12}"
     [ $bore_changed = 0 ] || echo "  * 0008-sched-bore-cachy.patch: kernel-patches ${kp_sha:0:12}"
+    [ $version_switch = 0 ] || echo "  * Version: is now the kernel version alone ($new_kver), so"
+    [ $version_switch = 0 ] || echo "    zypper purge-kernels finds the running kernel"
     echo
     cat "$DIR/kernel-cachyos.changes"
   } >"$tmp/changes"

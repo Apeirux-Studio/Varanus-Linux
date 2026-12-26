@@ -12,8 +12,8 @@ While a kernel-cachyos runs, `zypper purge-kernels` SHALL remove the kernel-cach
 libzypp's `multiversion.kernels` doesn't keep (by default the latest, the one before and the
 running one), with their KMPs, as it does for kernel-default. It SHALL never remove the running
 kernel. Secure Boot on or off makes no difference.
-Verified by: not yet (tasks 2.1 and 4.2: `tests/kernel-cachyos/purge-test.sh`, then the OBS RPMs
-of 7.4.1 in `tests/kmp/kernel-update-test.sh`).
+Verified by: stubs, `tests/kernel-cachyos/purge-test.sh` (2026-12-26, kmp.md "kernel-cachyos
+version fix"); OBS RPMs not yet (task 4.2).
 
 #### Scenario: Three versions, newest running
 - **WHEN** kernel-cachyos 7.4.1, 7.4.2 and 7.4.3 are installed, 7.4.3 runs, and `zypper purge-kernels` runs
@@ -31,7 +31,8 @@ of 7.4.1 in `tests/kmp/kernel-update-test.sh`).
 A kernel-cachyos build with a newer kernel version, or a newer CachyOS tag of the same kernel
 version, SHALL be installed by `zypper up` and `zypper dup` next to the running kernel, with no
 question. This SHALL hold for the first update from the old version form (7.4.0.x) to 7.4.1.
-Verified by: not yet (tasks 2.1 and 4.2).
+Verified by: stubs, `tests/kernel-cachyos/purge-test.sh` (2026-12-26, kmp.md "kernel-cachyos
+version fix"); OBS RPMs not yet (task 4.2).
 
 #### Scenario: From the old version form
 - **WHEN** a system with kernel-cachyos 7.4.0.5 runs `zypper dup` and 7.4.1 is in its repo

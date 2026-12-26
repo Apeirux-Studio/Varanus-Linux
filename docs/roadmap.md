@@ -3,7 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, seventy-seventh session): 1. Check the first scheduled `release.yml` run
+> Next (2026-12-26, after a /clear): 0. `openspec/changes/fix-kernel-version/` groups 1 and 2
+> done locally, uncommitted (`tools/kernel-bump` switch, `tests/kernel-cachyos/purge-test.sh`
+> 0 fail, kmp.md "kernel-cachyos version fix"). Task 3.1 (commit, push) needs the user's OK.
+> Found: under the old form a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos`
+> again and collides with `7.4.0.5-1.1` (file conflicts; release test should hold it, inferred).
+> Then `add-heroic` when the user says.
+> 1. Check the first scheduled `release.yml` run
 > (cron 11:37 UTC): none had started by 14:58 UTC on 2026-12-26 (other scheduled runs that day
 > came 6 to 7 h late); if none fires by 2026-12-27, find out why. It should test and release
 > kernel-cachyos 7.4.0-5 (PR #7) and `varanus-base` 0.9.1. At 16:34 UTC none had started

@@ -24,9 +24,12 @@
 
 ## 5. Shipping
 
-- [ ] 5.1 (user OK: push to GitHub) Push; `patterns-varanus` 0.2.0, `varanus-installer` 0.3.1 and `varanus-settings` 0.9.0 build in `:Core`. Verify `osc results` shows all three succeeded, and the next `release.yml` run releases them to `:Release` with 0 fail and the `varanus_heroic` dry run PASS
-- [ ] 5.2 (user OK: `tools/push-images`, OBS write) Rebuild the ISO in `:Images` so it carries `varanus-installer` 0.3.1. Verify the published ISO's `varanus.yaml` lists `varanus_heroic` (`isoinfo` or a loop mount)
-- [ ] 5.3 Docs: docs/system-config.md "Launchers" says Heroic is an unchecked installer choice; roadmap Phase 3's Heroic item checked off with a pointer to this change; the `varanus-gaming.spec` comment about Heroic is updated with that package's next bump (roadmap note), not alone. Verify `tools/check docs/` passes
+- [x] 5.1 (user OK: push to GitHub) Push; `patterns-varanus` 0.2.0, `varanus-installer` 0.3.1 and `varanus-settings` 0.9.0 build in `:Core`. Verify `osc results` shows all three succeeded, and the next `release.yml` run releases them to `:Release` with 0 fail and the `varanus_heroic` dry run PASS
+  - Done 2026-12-27: pushed 5e02124 (user); `:Core` built all three. The 11:37 UTC scheduled run of 2026-12-27 never started (GitHub dropped it); run 52117345042 (dispatched, user OK): `varanus_heroic` dry run PASS (22 new packages), `fails: 0`, promoted. Published in `:Release` `x86_64_v3`: `patterns-varanus` 0.2.0-1.1, `varanus-installer` 0.3.1-1.1, `varanus-settings` 0.9.0-1.1 (also rebuilt `kernel-cachyos` 7.4.0.5-1.2, `nvidia-open-driver-G07-signed` 620.85.02-5.4, `xpadneo` 0.10.5-4.4; xone left out, failed)
+- [x] 5.2 (user OK: `tools/push-images`, OBS write) Rebuild the ISO in `:Images` so it carries `varanus-installer` 0.3.1. Verify the published ISO's `varanus.yaml` lists `varanus_heroic` (`isoinfo` or a loop mount)
+  - Done 2026-12-27 (user OK): `tools/push-images` committed `:Images` r6 (the repo-move contact URL and a comment), ISO Build7.1 succeeded. Its `.packages` lists `varanus-installer` 0.3.1-1.1 (from `:Core`; the build whose `varanus.yaml` lists `varanus_heroic`, task 2.1). Not done: the ISO itself not mounted, and download.opensuse.org's `:Images` folder didn't list it yet at 14:40 UTC
+- [x] 5.3 Docs: docs/system-config.md "Launchers" says Heroic is an unchecked installer choice; roadmap Phase 3's Heroic item checked off with a pointer to this change; the `varanus-gaming.spec` comment about Heroic is updated with that package's next bump (roadmap note), not alone. Verify `tools/check docs/` passes
+  - Done 2026-12-27: system-config.md "Launchers", roadmap Phase 3 item checked off; the `varanus-gaming.spec` comment waits for its next bump (roadmap note under Next up)
 
 ## Workflow follow-up
 

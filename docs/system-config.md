@@ -40,8 +40,10 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 
 ## Preinstalled gaming software (varanus-base / gaming meta-package)
 Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
-- Launchers: Steam (+ steam-devices), Lutris, Heroic (Tumbleweed's 2.22.4 is uninstallable
-  on 2026-12-05: needs `libwoff2dec.so.1.0.2`), Bottles (ours, `:Gaming`), ProtonPlus
+- Launchers: Steam (+ steam-devices), Lutris, Bottles (ours, `:Gaming`), ProtonPlus.
+  Heroic is not preinstalled: it is an unchecked choice in the installer's software step
+  (pattern `varanus_heroic`, Tumbleweed's `heroic-games-launcher`; decisions.md "Heroic",
+  `openspec/changes/add-heroic/`)
 - Compatibility: wine-staging (+ wine-gecko, wine-mono, and `selinux-policy-targeted-gaming`
   with SELinux, all Recommends upstream), winetricks, protontricks. Proton comes from
   Steam or ProtonPlus; no Proton RPM

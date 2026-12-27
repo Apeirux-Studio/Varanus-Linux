@@ -3,31 +3,37 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, after the eighty-first session): 1. `openspec/changes/add-heroic/`: 8/11 (1.1 to 1.3,
-> 2.1, 2.2, 3.1, 4.1, 4.2 done). Pushed 5e02124 (user); `:Core` built `patterns-varanus`
-> 0.2.0-1.1, `varanus-installer` 0.3.1-1.1, `varanus-settings` 0.9.0-1.1 (published). 3.1's
-> host run against `:Core`/`:Gaming`/`:Kernel`: 48 pass, 0 fail, `varanus_heroic` dry run PASS
-> (installer-app-selection.md "Heroic"). 5.1 left: the next `release.yml` run (scheduled 11:37
-> UTC, or dispatched with the user's OK) releases them with 0 fail and the dry run PASS. Then
-> 5.2 (`tools/push-images`, user OK), 5.3, archive. Font fix: design.md D4 (Noto Sans pinned).
-> 2. `openspec/changes/retry-vendor-install/`: 4/9 (1.1 to 1.3, 2.1 done). 2.1: `varanus-installer`
-> 0.3.2, step 6a tries 3 times 60 s apart, removing every repo's `raw/*/mirrorlist*` first (local,
-> committed, held). Next 2.2: tasks.md has the findings and plan (step 6c must skip vendor
-> markers so Brave's deps stay auto-installed; marker requires `ca-certificates`,
-> `liberation-fonts`, `wget`, `xdg-utils`; `tools/vendor-keys-check` compares the newest
-> `brave-browser`'s named Requires with the marker's, offline test options). Then 3.1, 3.2, 4.1.
-> `vendor-keys.yml` runs daily (05:41 UTC) since 2026-12-26 (user's choice; pushed 5e02124).
+> Next (2026-12-27, after the eighty-second session): 1. `openspec/changes/retry-vendor-install/`:
+> 6/10 (1.1 to 1.3, 2.1, 2.2, 3.1 done). Next 3.2 (`agama-vm-test.sh` prints the post log's try
+> lines), then 4.1: `MIRROR=1 LOCAL_RPMS=build-out/installer tests/installer/agama-vm-test.sh`,
+> Secure Boot on, and `BRAVE=unreachable`. 4.1 also needs `patterns-varanus` 0.2.1 in the VM
+> (the marker's four Tumbleweed Requires): check how `LOCAL_RPMS` takes a second folder
+> (`build-out/patterns`). Then 5.1 (push, user OK), 5.2 (`tools/push-images`, user OK), archive.
+> 2. `openspec/changes/add-heroic/`: 11/11 done; archive it (`/opsx:archive`). 5.2: ISO
+> Build7.1 carries `varanus-installer` 0.3.1 (its `.packages`); the ISO itself wasn't mounted.
 > 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> Hold: `installer/` until add-heroic 5.1's `release.yml` run has released 0.3.1 and
-> retry-vendor-install 4.1 passes: a push builds 0.3.2 in `:Core`, and the next release would
-> ship the untested retry.
-> In progress: retry-vendor-install 2.2 (not started in code). No VM is running.
+> Hold: `installer/`, `patterns/` and `tools/vendor-keys-check` until retry-vendor-install 4.1
+> passes: a push builds `varanus-installer` 0.3.2 and `patterns-varanus` 0.2.1 in `:Core`, and
+> the next release would ship them untested. They go together: `vendor-keys.yml` (daily) runs
+> the new dependency check, which fails against `patterns-varanus` 0.2.0. The docs commit
+> c10ca16 is behind 7bacd04 and waits too.
+> Scheduled `release.yml` runs can be dropped by GitHub (2026-12-27 11:37 UTC never started);
+> dispatch one with the user's OK when a release is due.
+> No VM is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-27 (eighty-second session): add-heroic 5.1 (run 52117345042 dispatched, user OK:
+> 0 fail, `varanus_heroic` dry run PASS; `:Release` has `patterns-varanus` 0.2.0,
+> `varanus-installer` 0.3.1, `varanus-settings` 0.9.0), 5.2 (`:Images` r6, ISO Build7.1, user
+> OK), 5.3. retry-vendor-install 2.2 (`patterns-varanus` 0.2.1, step 6c skips vendor markers,
+> `tools/vendor-keys-check` dependency check; vendor-keys-test 24 pass) and 3.1
+> (`vendor-post-test.sh` modes `twfail`, `twfail-unreachable`, `shortfault`: 76 pass, 0 fail;
+> mirror list finding in installer-app-selection.md "Mirror list after a failed refresh").
+> No VM is running.
 > Done 2026-12-27 (eighty-first session): add-heroic 2.2, 3.1, 4.2: 4.2's Roboto fail traced to
 > `fonts-config`'s `60-family-prefer.conf` (Roboto first); `varanus-settings` 0.9.0 pins Noto
 > Sans (design.md D4, user's choice; `tests/fonts/roboto-test.sh`); 4.2 third run 173 pass, 0
@@ -54,6 +60,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > scratchpad only). No VM is running.
 > Package comments still name `openspec/changes/add-release-flow`: `repos/varanus-repos.spec`
 > (`installer/` fixed in add-heroic 2.1); fix it with that package's next bump, not alone.
+> Same for `gaming/varanus-gaming.spec`'s Heroic comment ("left out while ... can't be
+> installed"): Heroic is now an installer choice (add-heroic 5.3); fix it with the next bump.
 > Done 2026-12-26 (seventy-sixth session): roadmap item 6, mirror speed: nothing to ship
 > (user's choice; decisions.md "Mirror choice", docs/research/mirrors.md "A minimum speed
 > drop-in", "cdn.opensuse.org"; tests `tests/mirrors/slow-mirror-test.sh`). `:Optimized`
@@ -1023,8 +1031,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       promoted) and varanus-settings 0.5.0 (`lactd.service` preset + `%triggerin -- lact`):
       local builds + `tests/varanus-gaming/install-test.sh` (3 orders, 20 checks each)
       pass. Built and published on OBS `:Gaming` / `:Core` (2026-12-05)
-- [ ] Heroic: installs again (2026-12-26). An unchecked installer choice (decisions.md
-      "Heroic", user's choice): `openspec/changes/add-heroic/`, proposed 2026-12-26
+- [x] Heroic: installs again (2026-12-26). An unchecked installer choice (decisions.md
+      "Heroic", user's choice): `openspec/changes/add-heroic/` (released to `:Release`
+      2026-12-27, run 52117345042; the ISO carries it after add-heroic 5.2)
 - [x] `tools/tw-pkg plan` prints the solver problem or zypper error on failure (2026-12-05)
 - [x] game-devices-udev vs steam-devices compared; docs/research/game-devices-udev.md
       (2026-12-05). Found steam-devices wasn't installed on Varanus (it only

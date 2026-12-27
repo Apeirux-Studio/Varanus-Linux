@@ -16,7 +16,7 @@
 #   5. As the post script: drop the selinux pattern packages, run `varanus-secureboot default`.
 #   5a. Each user pattern the product doesn't preselect (Heroic): `zypper --dry-run install
 #      -t pattern`. A failure is a NOTE, never a FAIL: the cause is in Tumbleweed, and an
-#      install with it unchecked still works (openspec/changes/add-heroic design.md D3).
+#      install with it unchecked still works (openspec/changes/archive/2026-12-27-add-heroic design.md D3).
 #   5b. The optional controller KMPs, which users install by hand (task 8.4; decisions.md "KMP
 #      install"): each one the candidate has a build of for its kernel-cachyos is installed,
 #      as `zypper install <kmp>`; one with no such build gives a NOTE, never a FAIL.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# What tests/release/ci-vm-test.sh step 5a sees (openspec/changes/add-heroic task 3.1): a
+# What tests/release/ci-vm-test.sh step 5a sees (openspec/changes/archive/2026-12-27-add-heroic task 3.1): a
 # `zypper --dry-run install -t pattern varanus_heroic` with and without a lock on
 # heroic-games-launcher, in a throwaway Tumbleweed container, the pattern package from a
 # local plaindir repo. Checks the exit codes, that step 5a's grep names the problem, and that

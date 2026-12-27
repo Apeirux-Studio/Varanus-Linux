@@ -79,7 +79,7 @@ Provides:       pattern-order() = 1100
 Provides:       pattern-visible()
 # Tumbleweed's own package: Agama's solver installs it with the system, and the
 # installer's post script keeps it as installed by the user when it removes
-# this pattern (openspec/changes/add-heroic/design.md D1, D2).
+# this pattern (openspec/changes/archive/2026-12-27-add-heroic/design.md D1, D2).
 Requires:       heroic-games-launcher
 
 %description heroic

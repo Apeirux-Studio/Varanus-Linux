@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Post script step 6 (openspec/changes/archive/2026-12-17-add-brave design.md D1, D3, D9, D10;
-# openspec/changes/add-heroic design.md D1) run for real,
+# openspec/changes/archive/2026-12-27-add-heroic design.md D1) run for real,
 # against a small Tumbleweed target at /mnt, in a throwaway container. Agama is a stub
 # (`config show` gives {}, `questions ask` saves the question), so steps 1 to 5 only log
 # failures. Eight modes, each on a fresh copy of the target:

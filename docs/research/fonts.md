@@ -255,7 +255,7 @@ color fringes.
 
 ## Roboto and the default sans-serif (tested 2026-12-26)
 
-openspec/changes/add-heroic design.md D4. Run from the repo root:
+openspec/changes/archive/2026-12-27-add-heroic design.md D4. Run from the repo root:
 `docker run --rm -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/roboto-test.sh`
 (`fonts-config` 20231210+git0.f7216ba-1.9, `google-roboto-fonts` 2.138-2.12).
 Found first in the kept disk of add-heroic task 4.2's second run

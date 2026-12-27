@@ -3,13 +3,20 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, after the eighty-fourth session): 1. `openspec/changes/fix-kernel-version/`:
-> 4/8, groups 1 to 3 done (ae7e520); group 4 waits for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
-> user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
-> and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> 2. (user action) Pick the next item. Phases 0 to 5 have only hardware checks, optional upstream
-> reports and the low `kernel-default-base` item left; "Later" has x86_64_v4/znver4 repos, a
-> COSMIC edition, a live Plasma ISO, our own repo domain and an offline ISO.
+> Next (2026-12-27, after the eighty-fifth session): 1. Tiling bake-off stage 1
+> (docs/research/tiling-desktop.md, roadmap "Later"): write `tests/tiling/vm-bakeoff.sh
+> CANDIDATE` from that note's "Script design notes" and run candidate B (Umbriel + Noctalia,
+> all from Tumbleweed) first, then A without PlasmaZones (KWin + Noctalia, a session script
+> we write), then C (cosmic-comp). PlasmaZones needs packaging (`/new-package`) before A's
+> full run. Stage 2 is the user's (tiling feel); stage 3 runs only on the user's machine
+> after Varanus becomes their daily driver (user, 2026-12-27).
+> 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4
+> waits for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs
+> the user's OK; none open at 2026-12-27 18:00 UTC). Old form: a further 7.4.0 re-tag before
+> 7.4.1 gets uname `7.4.0-1-cachyos` again and collides with `7.4.0.5-1.1` (kmp.md
+> "kernel-cachyos version fix").
+> 3. (user action, optional) A "ready for daily driver" checklist: the user installs Varanus
+> on their only machine, all-or-nothing, once it is ready; offered, not started.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
 > `installer/varanus-post.sh`, `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc`.
 > Fix each with that package's next bump, not alone.
@@ -21,6 +28,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-27 (eighty-fifth session): tiling desktop research (user's idea, after
+> KineticWE): docs/research/tiling-desktop.md with the projects, a source survey of gaming
+> protocols (`tests/tiling/source-survey.sh`: only KWin and Hyprland have fifo and
+> commit-timing; niri and cosmic-comp lack tearing and HDR), candidates A to C, stages 1 to 3
+> and a decision rule (no KWin fork). Not decided; nothing run in a VM. No VM is running.
 > Done 2026-12-27 (eighty-fourth session): stale checkboxes ticked (CPU check, Recommends
 > drift, KIWI ISO). `agama-vm-test.sh` runs `tests/varanus-settings/verify.sh` at each boot
 > (243 pass, 0 fail; `verify.sh` USB-line bug fixed; zram.md "On an installed system"; pushed
@@ -1172,6 +1184,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Later
 - [ ] x86_64_v4 + znver4 repositories with automatic repo selection by CPU
 - [ ] COSMIC edition, then other desktops
+- [ ] Tiling desktop for gaming (user, 2026-12-27): bake-off of KWin + PlasmaZones, Umbriel,
+      cosmic-comp and Hyprland, each with Noctalia (docs/research/tiling-desktop.md). Source
+      survey done; stages 1 (VM) to 3 (hardware) not run
 - [ ] Own domain in front of the download.opensuse.org repo URLs
 - [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")
 - [ ] (optional) Offline installer ISO that carries our packages as a repo on the medium. Not

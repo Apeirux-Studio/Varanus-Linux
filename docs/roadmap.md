@@ -4,13 +4,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > Next (2026-12-27, after the eighty-second session): 1. `openspec/changes/retry-vendor-install/`:
-> 6/10 (1.1 to 1.3, 2.1, 2.2, 3.1 done). Next 3.2 (`agama-vm-test.sh` prints the post log's try
-> lines), then 4.1: `MIRROR=1 LOCAL_RPMS=build-out/installer tests/installer/agama-vm-test.sh`,
-> Secure Boot on, and `BRAVE=unreachable`. 4.1 also needs `patterns-varanus` 0.2.1 in the VM
-> (the marker's four Tumbleweed Requires): check how `LOCAL_RPMS` takes a second folder
-> (`build-out/patterns`). Then 5.1 (push, user OK), 5.2 (`tools/push-images`, user OK), archive.
-> 2. `openspec/changes/add-heroic/`: 11/11 done; archive it (`/opsx:archive`). 5.2: ISO
-> Build7.1 carries `varanus-installer` 0.3.1 (its `.packages`); the ISO itself wasn't mounted.
+> 8/10 (groups 1 to 4 done; 4.1: 226 and 230 pass, 0 fail). Next 5.1 (push, user OK
+> 2026-12-27), 5.2 (`tools/push-images`), archive.
+> 2. add-heroic archived 2026-12-27 (`openspec/changes/archive/2026-12-27-add-heroic/`; specs
+> `installer-software` and `system-fonts` synced).
 > 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
@@ -1032,7 +1029,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       local builds + `tests/varanus-gaming/install-test.sh` (3 orders, 20 checks each)
       pass. Built and published on OBS `:Gaming` / `:Core` (2026-12-05)
 - [x] Heroic: installs again (2026-12-26). An unchecked installer choice (decisions.md
-      "Heroic", user's choice): `openspec/changes/add-heroic/` (released to `:Release`
+      "Heroic", user's choice): `openspec/changes/archive/2026-12-27-add-heroic/` (released to `:Release`
       2026-12-27, run 52117345042; the ISO carries it after add-heroic 5.2)
 - [x] `tools/tw-pkg plan` prints the solver problem or zypper error on failure (2026-12-05)
 - [x] game-devices-udev vs steam-devices compared; docs/research/game-devices-udev.md

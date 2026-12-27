@@ -126,7 +126,7 @@ the install; if that fails, Varanus installs without Brave and the user is told
 
 ## Heroic (2026-12-26)
 
-openspec/changes/add-heroic (decisions.md "Heroic"). `tools/tw-pkg plan heroic-games-launcher`
+openspec/changes/archive/2026-12-27-add-heroic (decisions.md "Heroic"). `tools/tw-pkg plan heroic-games-launcher`
 after `tools/tw --rebuild` (tools image of 2026-12-26): exit 0, `heroic-games-launcher`
 2.22.4-1.3 from `openSUSE-Tumbleweed-Oss`, installed size 599.7 MiB. In the bare container
 (Requires only) it pulls 240 packages, among them `heroic-gogdl` 1.4.1, `heroic-epic-integration`
@@ -298,3 +298,26 @@ the fake MirrorCache with a lagging mirror; three failing `zypper install` runs,
   script).
 - `vendor-post-test.sh` `twfail-unreachable` checks this through the post script: 3
   `?mirrorlist` requests, and a removal just before try 3.
+
+### Task 4.1: Agama VM runs (2026-12-27)
+
+Repro (stock Agama ISO, Secure Boot on; the second run adds `BRAVE=unreachable`):
+`TW_MIRROR=https://ftp.fau.de/opensuse MIRROR=1 LOCAL_RPMS="build-out/installer build-out/patterns" tests/installer/agama-vm-test.sh`,
+with `varanus-installer` 0.3.2 and `patterns-varanus` 0.2.1 from local builds and `:Release`
+mirrored the same day. Logs: `build-out/vm/agama-vm-test-rvi-4.1-sb.log`,
+`build-out/vm/agama-vm-test-rvi-4.1-unreachable.log`.
+
+| Run | Brave | Tries | Mirror list files removed | Notice | Result |
+|---|---|---|---|---|---|
+| Brave on | installed (`brave-keyring`, `brave-browser` only) | 1 | none | none | 226 pass, 0 fail |
+| `BRAVE=unreachable` | not installed, repo and keys kept | 3 (zypper exit 104 each) | 0 before try 2, 6 before try 3 | Brave's, after the MOK notice | 230 pass, 0 fail |
+
+- Brave's install fetched only Brave's two packages: its Tumbleweed dependencies came with the
+  system through `patterns-varanus-brave` 0.2.1 (design.md D3). Step 6c listed it as a vendor
+  marker and left those dependencies auto-installed.
+- The removals match the container result above: the first failed refresh keeps no list.
+- A first attempt without `TW_MIRROR` failed before the install, as in release-package.md:
+  `download.opensuse.org` listed snapshot 1798257385, its MirrorCache redirect
+  (`mirror.umd.edu`) lacked its `appdata.xml.gz`, Agama's refresh of `agama-0` failed and it
+  reported "Failed to find the product Varanus". `ftp.fau.de` had the snapshot,
+  `ftp.gwdg.de` had already moved on to 1798345207.

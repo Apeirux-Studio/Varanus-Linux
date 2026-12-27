@@ -18,11 +18,13 @@
 
 - [x] 3.1 `tests/installer/vendor-post-test.sh` mode `twfail`: Brave picked, Brave's server up, one Tumbleweed repo of the target fails to refresh (the 1.1 stand-in). Verify Brave is installed (its Tumbleweed dependencies already in the target, per D3), the post log shows the tries and the removed mirror lists, and the existing modes still pass; `unreachable` shows 3 tries and the same notice
   - Done 2026-12-27: 76 pass, 0 fail. New modes: `twfail` (fake MirrorCache from 1.1 as the target's repo-oss, its mirror lacks appdata-icons; Brave's 86 library packages and the marker's four preinstalled: Brave installed on try 1, zypper exit 106), `twfail-unreachable` (3 tries, 3 `?mirrorlist` requests, removal before try 3), `shortfault` (Brave refused for try 1 only: installed on try 2, no notice; covers spec "Short fault on the first try"). Found: a first failed refresh with no cache keeps no mirror list, so the removal finds one only before try 3; every try still gets a fresh list (`tests/installer/mirrorlist-cache-exp.sh`, installer-app-selection.md "Mirror list after a failed refresh")
-- [ ] 3.2 `tests/installer/agama-vm-test.sh` prints the post log's try lines. Verify `tools/check tests/installer/` is clean
+- [x] 3.2 `tests/installer/agama-vm-test.sh` prints the post log's try lines. Verify `tools/check tests/installer/` is clean
+  - Done 2026-12-27: it already echoed every `-- ` line; it now also counts them: `Brave tries: N, mirror list removals: M`, and checks N equals the RESULT's try (3 for `BRAVE=unreachable`) and M is N - 1. `tools/check tests/installer/` 0 errors (one existing SC1091 note on a sourced file). `LOCAL_RPMS` already takes several folders (space-separated), so 4.1 uses `LOCAL_RPMS="build-out/installer build-out/patterns"`
 
 ## 4. VM install
 
-- [ ] 4.1 `MIRROR=1 LOCAL_RPMS=build-out/installer tests/installer/agama-vm-test.sh`, Secure Boot on, and `BRAVE=unreachable`. Verify 0 fail in both, the unreachable run shows 3 tries before the notice, and update the spec's "Verified by:"
+- [x] 4.1 `MIRROR=1 LOCAL_RPMS=build-out/installer tests/installer/agama-vm-test.sh`, Secure Boot on, and `BRAVE=unreachable`. Verify 0 fail in both, the unreachable run shows 3 tries before the notice, and update the spec's "Verified by:"
+  - Done 2026-12-27: with `LOCAL_RPMS="build-out/installer build-out/patterns"` and `TW_MIRROR=https://ftp.fau.de/opensuse` (a first try without it failed before the install: a mid-sync Tumbleweed mirror, not our change). Secure Boot on: 226 pass, 0 fail, Brave on try 1 with only Brave's two packages fetched. `BRAVE=unreachable`: 230 pass, 0 fail, 3 tries then the notice (screenshot checked). Spec "Verified by:" updated; installer-app-selection.md "Task 4.1: Agama VM runs"
 
 ## 5. Shipping
 

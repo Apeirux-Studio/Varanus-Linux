@@ -675,6 +675,18 @@ case $BRAVE in
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
+# The retry's try lines (openspec/changes/retry-vendor-install design.md D2, task 3.2): one
+# per try, a mirror list removal before each retry, and as many tries as the RESULT names.
+if [ "$BRAVE" != off ]; then
+  nt=$(grep -c '^-- vendor brave-browser: try [1-3] of 3$' "$W/post.log")
+  nr=$(grep -c '^-- vendor brave-browser: removed [0-9]* cached mirror list files$' "$W/post.log")
+  want=$(sed -n 's/^RESULT vendor brave-browser installed on try \([1-3]\) of 3:.*/\1/p' "$W/post.log")
+  [ "$BRAVE" = unreachable ] && want=3
+  echo "  post: Brave tries: $nt, mirror list removals: $nr"
+  [ -n "$want" ] && [ "$nt" = "$want" ] && [ "$nr" = $((want - 1)) ] \
+    && ok "post: Brave tries match the result ($want)" \
+    || bad "post: Brave tries $nt, removals $nr, result says ${want:-none}"
+fi
 # Step 6c with Heroic checked: the app the pattern requires is marked as installed by the user.
 if [ "$HEROIC" = on ]; then
   grep -q '^RESULT pattern apps marked user-installed:.* heroic-games-launcher\( \|$\)' "$W/post.log" \

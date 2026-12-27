@@ -23,6 +23,9 @@ many Steam players never use it (decisions.md "Heroic").
   installed is updated with its next bump, not alone.
 - On an installed system, `sudo zypper install heroic-games-launcher` adds it. The pattern's
   description says so.
+- Generic sans-serif text stays Noto Sans with Heroic installed. Heroic's Electron brings
+  Roboto, which Tumbleweed's `fonts-config` prefers; `varanus-settings` pins Noto Sans
+  (design.md D4).
 
 ## Capabilities
 
@@ -32,6 +35,8 @@ None.
 ### Modified Capabilities
 - `installer-software`: a new requirement that the software step offers Heroic, unchecked,
   and installs it only when checked.
+- `system-fonts`: a new requirement that `sans-serif` is Noto Sans whatever apps are
+  installed.
 
 ## Impact
 
@@ -41,9 +46,12 @@ None.
   `varanus_heroic` with `selected: false`; version 0.3.1. The ISO (`:Images`) picks it up with
   its next build. The stale `openspec/changes/add-brave` and `add-release-flow` paths in this
   package's comments become the archive paths with this bump (roadmap note).
+- `settings/` (`varanus-settings`, `:Core`): `59-varanus-sans.conf`; version 0.9.0.
+  `tests/fonts/roboto-test.sh` checks it against Tumbleweed's `fonts-config`.
 - `tests/installer/agama-vm-test.sh`: a `HEROIC=off|on` switch and checks for both.
 - `tests/release/ci-vm-test.sh`: a dry run of each user pattern the product doesn't preselect,
   a NOTE when it can't be installed (design.md D3), so a broken Heroic in Tumbleweed shows up.
 - Decisions relied on: "Heroic" (2026-12-26), "Brave install" (the pattern mechanism),
-  "Patterns and recommends" (no patterns on the installed system), "Gaming package set".
+  "Patterns and recommends" (no patterns on the installed system), "Gaming package set",
+  "Fonts".
 - Released through the release flow ("Release flow"): `:Core` to `:Testing` to `:Release`.

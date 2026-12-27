@@ -374,7 +374,7 @@ The root helper imports NVIDIA's key after checking it against our pin (`2FB0…
 service), refreshes, then installs `varanus-nvidia`. Offered only for an NVIDIA display
 controller with device ID `>= 0x1e00` (Turing and newer, what G07 supports per NVIDIA's
 `supported-gpus.json`; docs/research/packman.md "NVIDIA GPU detection"); older GPUs get an
-explanation. Unlike "Vendor repos", Varanus ships no `.repo` file for it, so the weekly key
+explanation. Unlike "Vendor repos", Varanus ships no `.repo` file for it, so the daily key
 check compares only keys and signatures here.
 Reason: Tumbleweed maintains the repo URL; the service's repo has no `gpgkey`, so without the
 pinned key a non-interactive first refresh stops on an unknown key (docs/research/brave.md).
@@ -467,7 +467,7 @@ them itself, so a Tumbleweed repo that failed to refresh at that moment (a mirro
 snapshot's files) cost the user Brave, as it did twice in add-heroic's VM runs. Now Agama's own
 solve brings them, and the post script needs only Brave's repo. They stay auto-installed: Brave
 requires them, and they become unneeded if the user removes Brave. `tools/vendor-keys-check`
-(weekly) fails when the newest `brave-browser` requires a Tumbleweed package the marker lacks;
+(daily) fails when the newest `brave-browser` requires a Tumbleweed package the marker lacks;
 the fix is a `patterns-varanus` bump. Alternatives considered: the post script retry alone (it
 can't help while no mirror in MirrorCache's list has the file); reusing the target's old
 metadata with `--no-refresh` (the `openSUSE:*` repos hold none at that point: verified in the VM, 2026-12-26); fetching the repo
@@ -510,7 +510,8 @@ target's cached Tumbleweed mirror lists before each retry so MirrorCache hands o
 (added 2026-12-26, openspec `retry-vendor-install` D2); after the last try it logs the failure,
 keeps the repo and keys on the target (the user picked the app), and shows an Agama notice in the background that names the command to install
 it after the restart.
-A weekly GitHub workflow (`vendor-keys.yml`, `tools/vendor-keys-check`) fails, and keeps one
+A daily GitHub workflow (`vendor-keys.yml`, `tools/vendor-keys-check`; weekly until 2026-12-26,
+made daily by the user's choice so a Brave dependency drift is caught sooner) fails, and keeps one
 "Vendor keys" issue open, when a repo is signed by a key we don't ship, the vendor publishes a
 key we don't ship, a shipped key expires within 90 days, or the vendor's `.repo` file differs
 from our copy. The fix is a new key file and pin, a `varanus-installer` bump and an ISO rebuild.
@@ -549,6 +550,10 @@ choice in the desktop's font settings still wins. Fonts and rendering are deskto
 `varanus-base` requires the fonts as `(FONT if fontconfig)`, as "GLib app index" does, and
 `varanus-settings` ships the grayscale fontconfig file. The exact list is fixed in an
 OpenSpec change. Chosen by the user.
+Added 2026-12-26 (user's choice): generic `sans-serif` is Noto Sans whatever apps are installed.
+Tumbleweed's `fonts-config` lists Roboto first, so the default turned Roboto once an app brought
+it (Heroic's Electron); `varanus-settings` ships `59-varanus-sans.conf` (openspec `add-heroic`
+D4). Alternative: Tumbleweed's order, as stock (the default font then follows the app choice).
 Reason: an English install, Varanus or stock Tumbleweed, shows boxes for any other script
 (Brave on example.org, game names, store pages and chat); Tumbleweed adds fonts only for the
 install language. RGB subpixel text has colored fringes on OLED, BGR and rotated screens,
@@ -557,8 +562,8 @@ Alternatives considered: one pan-CJK font plus Arabic (about 37 MiB; Chinese tex
 glyph forms or the reverse); fonts by install language only, as stock (English installs keep
 the boxes); Tumbleweed's RGB subpixel default; both in `varanus-desktop-kde`, as
 system-config.md planned (a COSMIC package would repeat them).
-Evidence: docs/research/fonts.md (`tests/fonts/locale-test.sh`, `render-defaults.sh`, CachyOS
-host comparison).
+Evidence: docs/research/fonts.md (`tests/fonts/locale-test.sh`, `render-defaults.sh`,
+`roboto-test.sh`, CachyOS host comparison).
 
 ### Keep Tumbleweed's safety defaults
 SELinux, firewalld, Btrfs + snapper, and CPU mitigations stay on. Add zstd Btrfs

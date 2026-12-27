@@ -7,7 +7,7 @@ The installer's software step SHALL offer Heroic under a Gaming heading, uncheck
 Checked, the install SHALL put Tumbleweed's `heroic-games-launcher` on the target as installed
 by the user, not as a dependency, and leave no pattern behind; unchecked, Heroic SHALL not be
 installed. Secure Boot on or off makes no difference.
-Verified by: not yet (tasks 4.1, 4.2: `tests/installer/agama-vm-test.sh` with `HEROIC=off` and `HEROIC=on`).
+Verified by: `tests/installer/agama-vm-test.sh`, `HEROIC=off` and `HEROIC=on SECUREBOOT=0` (2026-12-26; docs/research/installer-app-selection.md "Heroic").
 
 #### Scenario: Default install
 - **WHEN** the user installs from the KDE ISO with the defaults

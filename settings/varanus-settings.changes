@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sat Dec 26 23:44:49 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.9.0:
+  * Noto Sans as the default sans-serif font (59-varanus-sans.conf):
+    fonts-config lists Roboto first, so the default turned Roboto
+    once an app brought google-roboto-fonts (nodejs-electron, which
+    Heroic needs). Text tagged with a language keeps its own font
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

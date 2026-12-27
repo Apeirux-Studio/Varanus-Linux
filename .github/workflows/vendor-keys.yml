@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Catch vendor key and .repo changes before they break installs from the ISO or the
-# first-boot helper (add-brave design D8, add-first-boot-helper design D6). Weekly:
+# first-boot helper (add-brave design D8, add-first-boot-helper design D6). Daily:
 # tools/vendor-keys-check compares each folder in installer/vendor-repos/ and
 # firstboot/vendor-repos/ with what its vendor publishes: who signs the repo, the vendor's
 # key file, the vendor's .repo file where it publishes one, and shipped keys expiring within
@@ -17,7 +17,7 @@ name: Vendor keys
 
 on:
   schedule:
-    - cron: "41 5 * * 1"
+    - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:

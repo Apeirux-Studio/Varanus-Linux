@@ -50,6 +50,19 @@ user pattern the product does not preselect, and reports a failure as a NOTE, no
 cause is in Factory, not in our candidate, and an install with Heroic unchecked still works.
 Alternative: no check (the first sign would be a user's failed install with Heroic checked).
 
+**D4. Noto Sans stays the default sans-serif (added 2026-12-26, user's choice).** Task 4.2's
+first runs found `sans-serif` resolving to Roboto with Heroic checked: `nodejs-electron`
+requires `google-roboto-fonts`, and `fonts-config` (required by `xorg-x11-fonts-core`) ships a
+static `60-family-prefer.conf` whose `sans-serif` prefer list starts with Roboto. Without
+Roboto the list falls through to Noto Sans, so the default changed with the user's app choice.
+`varanus-settings` 0.9.0 ships `59-varanus-sans.conf`, a `sans-serif` prefer of Noto Sans:
+fontconfig puts earlier files' prefers first, and 59 reads after `fonts-config`'s
+`59-family-prefer-lang-specific*.conf`, so language-tagged text keeps its font, and after
+`55-local.conf` and `56-user.conf`, so an admin's or user's preference wins. It is
+desktop-agnostic and matches Plasma's UI font (decisions.md "Fonts").
+Alternative: accept Tumbleweed's order (stock Tumbleweed KDE gets Roboto through
+`patterns-fonts-fonts`), leaving the default font to depend on which apps are installed.
+
 ## Risks / Trade-offs
 
 - [Tumbleweed's Heroic breaks again] → A user who checks it gets Agama's solver problem and
@@ -57,6 +70,8 @@ Alternative: no check (the first sign would be a user's failed install with Hero
 - [Heroic leaves Tumbleweed, or is renamed] → The pattern requires a missing package; same as
   above. Removing the choice is a product-file edit.
 - [Heroic is ~600 MiB] → Only users who check it pay for it.
+- [`fonts-config` changes its prefer list or file numbers] → `tests/fonts/roboto-test.sh`
+  checks the order against current Tumbleweed; the VM test checks `sans-serif`.
 
 ## Migration Plan
 

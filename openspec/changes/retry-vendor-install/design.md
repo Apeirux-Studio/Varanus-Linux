@@ -45,7 +45,7 @@ choice C: D2 and this).** The vendor's marker pattern requires the app's depende
 from Tumbleweed (for Brave today `liberation-fonts`), never the app itself, so Agama's own solve,
 which worked in every run, installs them, and step 6a needs only the vendor's repo. They stay
 auto-installed: the app requires them, and they become unneeded if the user removes it.
-`tools/vendor-keys-check` (weekly, `vendor-keys.yml`) fails when the vendor's newest package
+`tools/vendor-keys-check` (daily, `vendor-keys.yml`) fails when the vendor's newest package
 requires a Tumbleweed package the marker lacks. Recorded in docs/decisions.md "Brave install"
 (changed 2026-12-26) and "Vendor repos". Why: 1.1 showed zypper drops a repo whose refresh fails
 (no fallback to its old cache), and in both add-heroic VM runs of 2026-12-26 no mirror in
@@ -62,7 +62,7 @@ Rejected:
 
 - [Retries lengthen a failed install by up to about 32 min] → only when the app fails; the
   notice still comes at the end.
-- [D3's dependency list drifts] → the weekly `tools/vendor-keys-check` names a Brave dependency
+- [D3's dependency list drifts] → the daily `tools/vendor-keys-check` names a Brave dependency
   the pattern lacks; until the `patterns-varanus` bump, an install falls back to D2.
 - [A fresh mirror list can be as bad as the first] → D3 covers Brave; D2 only adds chances.
 

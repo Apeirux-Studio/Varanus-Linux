@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.8.0
+Version:        0.9.0
 Release:        0
 Summary:        Varanus OS system defaults for gaming and performance
 License:        MIT
@@ -26,6 +26,7 @@ Source8:        60-varanus-writeback.conf
 Source9:        61-varanus-writeback.rules
 Source10:       20-varanus-location.conf
 Source11:       11-varanus-grayscale.conf
+Source12:       59-varanus-sans.conf
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(udev)
@@ -57,9 +58,11 @@ Desktop-agnostic vendor defaults for Varanus OS:
   no color fringes on OLED, BGR or rotated screens. A choice in
   %{_sysconfdir}/fonts/local.conf or the user's own fontconfig file still
   wins.
+- Noto Sans as the default sans-serif font, also when an app brings Roboto,
+  which Tumbleweed's fonts-config lists first.
 
 Every file lives under /usr, except the GeoClue drop-in in %{_sysconfdir}/geoclue/conf.d/
-(the only place GeoClue reads one) and the fontconfig link in %{_sysconfdir}/fonts/conf.d/.
+(the only place GeoClue reads one) and the fontconfig links in %{_sysconfdir}/fonts/conf.d/.
 Override any of them from /etc.
 
 %prep
@@ -83,6 +86,9 @@ install -Dpm 0644 %{SOURCE11} %{buildroot}%{_datadir}/fontconfig/conf.avail/11-v
 install -dm 0755 %{buildroot}%{_sysconfdir}/fonts/conf.d
 ln -s ../../..%{_datadir}/fontconfig/conf.avail/11-varanus-grayscale.conf \
   %{buildroot}%{_sysconfdir}/fonts/conf.d/11-varanus-grayscale.conf
+install -Dpm 0644 %{SOURCE12} %{buildroot}%{_datadir}/fontconfig/conf.avail/59-varanus-sans.conf
+ln -s ../../..%{_datadir}/fontconfig/conf.avail/59-varanus-sans.conf \
+  %{buildroot}%{_sysconfdir}/fonts/conf.d/59-varanus-sans.conf
 
 %check
 # Syntax and semantics check of the udev rules (systemd >= 254).
@@ -148,5 +154,11 @@ fi
 %dir %{_sysconfdir}/fonts
 %dir %{_sysconfdir}/fonts/conf.d
 %config %{_sysconfdir}/fonts/conf.d/11-varanus-grayscale.conf
+# Noto Sans first for sans-serif (decisions.md "Fonts"). At 59 it reads after fonts-config's
+# 59-family-prefer-lang-specific*.conf (text tagged with a language keeps its font) and
+# before its 60-family-prefer.conf, which lists Roboto first; 55-local.conf and 56-user.conf
+# read earlier, so their preference wins (docs/research/fonts.md "Roboto").
+%{_datadir}/fontconfig/conf.avail/59-varanus-sans.conf
+%config %{_sysconfdir}/fonts/conf.d/59-varanus-sans.conf
 
 %changelog

@@ -252,3 +252,36 @@ Back to grayscale: pick None on the Fonts page, or delete the file.
 
 Not yet (user, 2026-12-18): text on a real RGB LCD and an OLED screen, checked by eye for
 color fringes.
+
+## Roboto and the default sans-serif (tested 2026-12-26)
+
+openspec/changes/add-heroic design.md D4. Run from the repo root:
+`docker run --rm -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/roboto-test.sh`
+(`fonts-config` 20231210+git0.f7216ba-1.9, `google-roboto-fonts` 2.138-2.12).
+Found first in the kept disk of add-heroic task 4.2's second run
+(`build-out/vm/agama-run-nosb-heroic`, booted through an overlay).
+
+| Case | `sans-serif` | `lang=ja` / `zh-cn` / `ar` / `hi` | `Roboto` by name |
+|---|---|---|---|
+| fontconfig, Noto and Roboto installed | Noto Sans | | |
+| plus `fonts-config` | Roboto | Noto Sans CJK JP / CJK SC / Arabic / Devanagari | |
+| plus `59-varanus-sans.conf` | Noto Sans | the same | Roboto |
+
+15 pass, 0 fail. The installed 4.2 system gave the same (by hand, as user `gamer`): Roboto
+before the file, Noto Sans with it, and `en`, `ru`, `el`, `zh-tw`, `ko`, `he`, `th` as the
+table's languages, unchanged. The VM test then passed with the file (add-heroic task 4.2's third
+run, docs/research/installer-app-selection.md "Heroic"): `sans-serif` is Noto Sans with Roboto
+installed.
+- The cause is `fonts-config`, which `xorg-x11-fonts-core` requires: its static
+  `/usr/share/fonts-config/conf.avail/60-family-prefer.conf` (linked in `/etc/fonts/conf.d`)
+  lists Roboto first in the `sans-serif` prefer list, then the Noto Sans families. Without
+  Roboto, the list falls through to Noto Sans; `nodejs-electron` 37.10.2 (Heroic) requires
+  `google-roboto-fonts`. A plain container without `fonts-config` picks Noto Sans either way.
+- Stock Tumbleweed KDE has Roboto through `patterns-fonts-fonts`, so its `sans-serif` is
+  Roboto (inferred from the same file, not run on a stock install).
+- fontconfig puts earlier files' prefers first: at 59, after `fonts-config`'s
+  `59-family-prefer-lang-specific*.conf`, our prefer puts Noto Sans ahead of Roboto and leaves the
+  language picks alone. `55-local.conf` and `56-user.conf` read earlier still, so an admin's
+  or user's preference wins (from fontconfig's ordering, not run with such a file).
+- Also seen: `serif` is Liberation Serif and `monospace` Source Code Pro on that system
+  (fonts-config's lists); not changed.

@@ -306,7 +306,7 @@ install, which trusts the key from the profile.
 ## Watching our OBS key (2026-12-23)
 
 Task 4.4. `tools/vendor-keys-check` now also checks the key `varanus-repos` ships
-(`OWN_KEYS`), weekly in `vendor-keys.yml`. The key is `0D985E0046888A1368D57B7092F2ED99017F0948`
+(`OWN_KEYS`), daily in `vendor-keys.yml` (weekly until 2026-12-26). The key is `0D985E0046888A1368D57B7092F2ED99017F0948`
 (RSA 4096), created 2026-12-03 and expiring 2029-02-10. `tests/installer/vendor-keys-test.sh`
 (19 pass) covers it: passes as shipped; fails with `--days 3000` (expiry), under a file name
 rpm wouldn't give it, and with Brave's key in its place (not the pin, OBS's key not shipped,

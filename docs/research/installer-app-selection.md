@@ -181,8 +181,19 @@ stock ISO, no `TW_MIRROR`): task 4.1 (`HEROIC=off`, Secure Boot on, `build-out/v
 `build-out/vm/agama-run-nosb-heroic`): 171 pass, 1 fail, Brave and Heroic installed, Heroic
 starts. The fail: `fc-match sans-serif` gives Roboto (`/usr/share/fonts/truetype/Roboto-Regular.ttf`),
 not Noto Sans. `google-roboto-fonts` 2.138 is required by `nodejs-electron` 37.10.2, which Heroic
-needs; no file in `/etc/fonts/conf.d` or `/usr/share/fontconfig/conf.avail` names Roboto.
-Inferred, not verified: Tumbleweed's default sans-serif order lists Roboto before Noto Sans.
+needs. The cause (found later the same day, docs/research/fonts.md "Roboto and the default
+sans-serif"): `fonts-config`'s `60-family-prefer.conf` lists Roboto first for `sans-serif`.
+Fixed by `varanus-settings` 0.9.0 (add-heroic design.md D4).
+
+Third run of task 4.2, the same night (`MIRROR=1 LOCAL_RPMS="build-out/patterns build-out/installer
+build-out/settings" HEROIC=on SECUREBOOT=0`, stock ISO; log
+`build-out/vm/agama-vm-test-4.2-nosb-heroic3.log`, files in `build-out/vm/agama-run-nosb-heroic`):
+173 pass, 0 fail. `/api/system` lists `varanus_heroic` (Gaming, not preselected, order 1100);
+the post script marks `heroic-games-launcher` 2.22.4-1.3 user-installed; it is not in
+AutoInstalled or unneeded; `sans-serif` is Noto Sans (rgba none, hintstyle slight) with Roboto
+installed; Heroic starts. Screenshots checked by eye: the pattern list (Internet: Brave, Gaming:
+Heroic, both checked), Heroic's window (its 2.22.4 release notes), Brave's page of 26 scripts
+with no boxes.
 
 ## Vendor install retry (2026-12-26)
 

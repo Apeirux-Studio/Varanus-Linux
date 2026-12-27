@@ -10,6 +10,8 @@
 
 - [x] 2.1 `varanus-installer` 0.3.1: `installer/varanus.yaml` lists `varanus_heroic` under `user_patterns` with `selected: false` and a comment (decisions.md "Heroic"); the comments in `varanus.yaml`, `varanus-installer.spec` and `varanus-post.sh` that name `openspec/changes/add-brave` or `add-release-flow` point to the archive paths; `.changes` entry. Verify `tools/local-build installer` builds, rpmlint is clean, `tools/check installer/` passes, and `tools/recommends-drift` reports `review=0` (it reads this file)
 
+- [x] 2.2 `varanus-settings` 0.9.0 (design.md D4): `settings/59-varanus-sans.conf`, a `sans-serif` prefer of Noto Sans, in `%{_datadir}/fontconfig/conf.avail/` with a `%config` link in `%{_sysconfdir}/fonts/conf.d/`, as `11-varanus-grayscale.conf`; `.changes` entry. Verify `tests/fonts/roboto-test.sh` passes (Roboto without the file, Noto Sans with it, language picks unchanged), `tools/local-build settings` builds and `tools/check settings/` passes
+
 ## 3. The release test
 
 - [ ] 3.1 `tests/release/ci-vm-test.sh` (design.md D3): for each user pattern in `installer/varanus.yaml` with `selected: false`, a `zypper --dry-run install -t pattern` in the install VM, after the real install; a NOTE that names the pattern and zypper's problem when it fails, PASS otherwise. Verify `tools/check tests/release/` is clean and a host run (`CANDIDATE` = local repo with the new `patterns-varanus`) shows a PASS for `varanus_heroic`; a forced failure (a zypper lock on `heroic-games-launcher` before the dry run, by an env switch) gives the NOTE and no FAIL
@@ -18,11 +20,11 @@
 ## 4. VM installs
 
 - [x] 4.1 `tests/installer/agama-vm-test.sh` gets `HEROIC=off` (default) and `HEROIC=on` (the test profile adds `varanus_heroic` to `software.patterns`, as a user checks it): with `off`, `/api/system` lists `varanus_heroic` in category Gaming, not preselected, and `heroic-games-launcher` is not installed; with `on`, the spec's "Heroic checked" checks. Run with `HEROIC=off`, the stock ISO, local `varanus-installer` and `patterns-varanus` (`LOCAL_RPMS`), Secure Boot on; take a screenshot of the software step's pattern list. Verify 0 fail; record in installer-app-selection.md "Heroic"
-- [ ] 4.2 The same with `HEROIC=on` and `SECUREBOOT=0`. Verify 0 fail, Heroic starts in the Plasma session (its window appears; a screenshot), and update the spec's "Verified by:" with both runs
+- [x] 4.2 The same with `HEROIC=on` and `SECUREBOOT=0`, with `build-out/settings` (2.2) in `LOCAL_RPMS`. Verify 0 fail (the font checks: `sans-serif` is Noto Sans with Roboto installed), Heroic starts in the Plasma session (its window appears; a screenshot), and update both specs' "Verified by:" with the runs
 
 ## 5. Shipping
 
-- [ ] 5.1 (user OK: push to GitHub) Push; `patterns-varanus` 0.2.0 and `varanus-installer` 0.3.1 build in `:Core`. Verify `osc results` shows both succeeded, and the next `release.yml` run releases them to `:Release` with 0 fail and the `varanus_heroic` dry run PASS
+- [ ] 5.1 (user OK: push to GitHub) Push; `patterns-varanus` 0.2.0, `varanus-installer` 0.3.1 and `varanus-settings` 0.9.0 build in `:Core`. Verify `osc results` shows all three succeeded, and the next `release.yml` run releases them to `:Release` with 0 fail and the `varanus_heroic` dry run PASS
 - [ ] 5.2 (user OK: `tools/push-images`, OBS write) Rebuild the ISO in `:Images` so it carries `varanus-installer` 0.3.1. Verify the published ISO's `varanus.yaml` lists `varanus_heroic` (`isoinfo` or a loop mount)
 - [ ] 5.3 Docs: docs/system-config.md "Launchers" says Heroic is an unchecked installer choice; roadmap Phase 3's Heroic item checked off with a pointer to this change; the `varanus-gaming.spec` comment about Heroic is updated with that package's next bump (roadmap note), not alone. Verify `tools/check docs/` passes
 

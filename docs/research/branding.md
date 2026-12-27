@@ -781,6 +781,54 @@ The same overlay as task 5.4, by hand, for spec scenarios no test had covered ye
   `grub2-bls` or systemd-boot (only the package level: `grub2-branding-varanus` stays out with
   `grub2-x86_64-efi-bls`, "Package install test" above).
 
+## Themed disk password prompt (2026-12-27)
+
+Question (roadmap "Encrypted boot look", option chosen by the user: one password, typed at a
+themed screen): can the EFI partition's `grub.cfg` draw the Varanus background before GRUB's
+`cryptomount` asks, and what rewrites that file?
+
+Run: `ENCRYPT=1 TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh` (252
+pass, 0 fail; output `build-out/vm/agama-enc-2026-12-27.out`), then
+`tests/branding/vm-enc-prompt.sh` on an overlay of that disk (output `build-out/vm/enc-prompt.out`,
+screenshots `build-out/vm/enc-prompt/`). shim 16.1-4.3, grub2-x86_64-efi 2.16-7.1,
+grub2-branding-varanus 0.1.0-3.1.
+
+| Case | Result |
+|---|---|
+| EFI partition layout | one `grub.cfg`, in `\EFI\varanus\`; none under `\EFI\boot\`. Boot entry `varanus-secureboot` |
+| EFI `grub.cfg` content | `cryptomount -u <uuid>`, `search` for the root, `set prefix=(${root})/boot/grub2`, `source` |
+| `gfxterm` lines in front of `cryptomount`, Secure Boot on | prompt in Unifont on black, firmware text gone; `background_image`: "can't find command" |
+| The same, Secure Boot off (fresh firmware vars) | the same |
+| Password typed at that prompt | accepted, both cases; the themed menu and boot follow |
+| `insmod` of `all_video gfxterm gfxterm_background png jpeg tga video_bochs efi_gop` | each prints "ok", `tga` too (its name is nowhere in `grub.efi`) |
+| `update-bootloader --refresh` | file untouched (same time and checksum) |
+| `update-bootloader --reinit` | file rewritten, our lines gone |
+| `zypper in -f shim`, `zypper in -f grub2-x86_64-efi` | file rewritten each time, our lines gone |
+| A directory of ours next to it (`\EFI\varanus\varanus\`) | survives all four |
+
+- Tumbleweed's `grub.efi` is one image with a fixed module list (`grub2.spec`, `grub-mkimage ...
+  ${GRUB_MODULES}`, read 2026-12-27 with `osc cat openSUSE:Factory grub2 grub2.spec`). It has
+  `gfxterm`, `gfxmenu`, `png`, `jpeg`, `font` and a memdisk of fonts, not `gfxterm_background`,
+  which provides `background_image` and `background_color`. From the EFI partition there is no
+  module directory, and with Secure Boot on GRUB runs with `lockdown=y`; `insmod` reports "ok"
+  for modules it doesn't load (inferred from `tga`).
+- The themed menu works because `gfxmenu` draws the theme's `desktop-image` itself. That covers
+  the menu only: `cryptomount` asks in the terminal, which has no background without
+  `gfxterm_background`. So on Tumbleweed's signed GRUB the prompt can be cleaned up (firmware
+  text gone, Unifont, our own line above GRUB's), not given the Varanus background. Not tested:
+  copying `gfxterm_background.mod` to the EFI partition with Secure Boot off.
+- GRUB's own line (`Enter passphrase for hd0,gpt2 (<uuid>):`) comes from `cryptomount` and can't
+  be reworded without patching the signed GRUB.
+- The shim and grub2-x86_64-efi scriptlets flag `/run/update-bootloader/reinit` in `%post` and
+  run `update-bootloader --reinit` in `%posttrans`, which runs `shim-install` and regenerates the
+  file from `make_grubcfg` (no hook, no include). Lines of ours would need re-adding after every
+  shim or grub2 update.
+- `shim-install` also carries a GRUB-side TPM path: with `GRUB_TPM2_SEALED_KEY` set, the file
+  tries `cryptomount -u <uuid> --protector tpm2` first (read in `/usr/sbin/shim-install`).
+
+Sources: `/usr/sbin/shim-install` (shim 16.1-4.3), `grub2.spec` in openSUSE:Factory,
+`rpm -q --scripts shim grub2-x86_64-efi`.
+
 ## Hardware checks (task 5.5, not yet)
 
 Not run: the user accepted these as "not yet" on 2026-12-20, and the change was archived

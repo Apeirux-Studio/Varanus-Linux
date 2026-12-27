@@ -3,11 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, after the eighty-third session): 1. `openspec/changes/fix-kernel-version/`:
+> Next (2026-12-27, after the eighty-fourth session): 1. `openspec/changes/fix-kernel-version/`:
 > 4/8, groups 1 to 3 done (ae7e520); group 4 waits for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> 2. No open change besides fix-kernel-version: pick the next item from the roadmap below.
+> 2. (user action) Pick the next item. Phases 0 to 5 have only hardware checks, optional upstream
+> reports and the low `kernel-default-base` item left; "Later" has x86_64_v4/znver4 repos, a
+> COSMIC edition, a live Plasma ISO, our own repo domain and an offline ISO.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
 > `installer/varanus-post.sh`, `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc`.
 > Fix each with that package's next bump, not alone.
@@ -19,6 +21,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-27 (eighty-fourth session): stale checkboxes ticked (CPU check, Recommends
+> drift, KIWI ISO). `agama-vm-test.sh` runs `tests/varanus-settings/verify.sh` at each boot
+> (243 pass, 0 fail; `verify.sh` USB-line bug fixed; zram.md "On an installed system"; pushed
+> d53cc56 by the user). Encrypted boot look closed: `ENCRYPT=1` run 252 pass, 0 fail;
+> `tests/branding/vm-enc-prompt.sh` shows the EFI `grub.cfg` can't draw our background
+> (`grub.efi` lacks `gfxterm_background`) and shim/grub2 updates rewrite it; user kept today's
+> prompt (branding.md "Themed disk password prompt"). No VM is running.
 > Done 2026-12-27 (eighty-third session): retry-vendor-install 3.2 to 5.2, archived
 > (`openspec/changes/archive/2026-12-27-retry-vendor-install/`, spec `vendor-repos` synced):
 > 4.1 VM runs 226 and 230 pass, 0 fail (`TW_MIRROR=https://ftp.fau.de/opensuse`; a mid-sync
@@ -1088,11 +1097,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       repos (docs/research/branding.md). Art: the AI-generated images, rebuilt in layers for 4K,
       `CC-BY-SA-4.0` (decisions.md "Branding art", 2026-12-18); render steps in
       docs/branding/README.md. Hardware check (task 5.5) still open
-- [ ] Encrypted boot look: on an encrypted install (Agama's layout, `/boot` inside the encrypted
+- [x] Encrypted boot look: on an encrypted install (Agama's layout, `/boot` inside the encrypted
       root) GRUB asks for the disk password as plain text over the firmware logo, before it can
       read its theme, and the splash never asks (user chose to keep this layout, 2026-12-20;
-      add-branding spec "Disk password at boot"). Options for a later change: a separate
-      unencrypted `/boot` so Plymouth asks, or a BLS/systemd-boot setup with TPM unlock
+      boot-branding spec "Disk password at boot"). 2026-12-27: a themed prompt from the EFI
+      partition can't have our background (Tumbleweed's signed `grub.efi` lacks
+      `gfxterm_background`) and shim/grub2 updates rewrite that `grub.cfg` (docs/research/branding.md
+      "Themed disk password prompt"). User's choice: keep today's prompt. Left for later: a
+      separate unencrypted `/boot` so Plymouth asks, or BLS/systemd-boot with TPM unlock
 - [x] Release package: `varanus-release` replacing `openSUSE-release`, and `varanus-repos` with
       our repos as a zypp service (decided 2026-12-23, decisions.md "Release package", "Our repos
       on installed systems"; research docs/research/release-package.md). OpenSpec change

@@ -3,26 +3,29 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, after the eighty-second session): 1. `openspec/changes/retry-vendor-install/`:
-> 8/10 (groups 1 to 4 done; 4.1: 226 and 230 pass, 0 fail). Next 5.1 (push, user OK
-> 2026-12-27), 5.2 (`tools/push-images`), archive.
-> 2. add-heroic archived 2026-12-27 (`openspec/changes/archive/2026-12-27-add-heroic/`; specs
-> `installer-software` and `system-fonts` synced).
-> 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
-> for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
+> Next (2026-12-27, after the eighty-third session): 1. `openspec/changes/fix-kernel-version/`:
+> 4/8, groups 1 to 3 done (ae7e520); group 4 waits for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> Hold: `installer/`, `patterns/` and `tools/vendor-keys-check` until retry-vendor-install 4.1
-> passes: a push builds `varanus-installer` 0.3.2 and `patterns-varanus` 0.2.1 in `:Core`, and
-> the next release would ship them untested. They go together: `vendor-keys.yml` (daily) runs
-> the new dependency check, which fails against `patterns-varanus` 0.2.0. The docs commit
-> c10ca16 is behind 7bacd04 and waits too.
+> 2. No open change besides fix-kernel-version: pick the next item from the roadmap below.
+> Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
+> `installer/varanus-post.sh`, `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc`.
+> Fix each with that package's next bump, not alone.
+> After a release that changes an ISO package, check the ISO rebuilt (`osc buildhist`); OBS
+> didn't by itself on 2026-12-27 (release-flow.md "ISO from :Release").
 > Scheduled `release.yml` runs can be dropped by GitHub (2026-12-27 11:37 UTC never started);
 > dispatch one with the user's OK when a release is due.
 > No VM is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-27 (eighty-third session): retry-vendor-install 3.2 to 5.2, archived
+> (`openspec/changes/archive/2026-12-27-retry-vendor-install/`, spec `vendor-repos` synced):
+> 4.1 VM runs 226 and 230 pass, 0 fail (`TW_MIRROR=https://ftp.fau.de/opensuse`; a mid-sync
+> mirror refused the first try); pushed 5e02124..a80fa56 (user OK); release run 52138632886
+> (dispatched, 0 fail) put `varanus-installer` 0.3.2 and `patterns-varanus` 0.2.1 in
+> `:Release`; ISO Build7.2 (`osc rebuild`) carries the retry. add-heroic archived
+> (`openspec/changes/archive/2026-12-27-add-heroic/`). No VM is running.
 > Done 2026-12-27 (eighty-second session): add-heroic 5.1 (run 52117345042 dispatched, user OK:
 > 0 fail, `varanus_heroic` dry run PASS; `:Release` has `patterns-varanus` 0.2.0,
 > `varanus-installer` 0.3.1, `varanus-settings` 0.9.0), 5.2 (`:Images` r6, ISO Build7.1, user

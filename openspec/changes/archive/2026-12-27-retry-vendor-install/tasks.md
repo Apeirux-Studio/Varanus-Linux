@@ -28,8 +28,10 @@
 
 ## 5. Shipping
 
-- [ ] 5.1 (user OK: push) Push; `varanus-installer` builds in `:Core` and the next `release.yml` run releases it. Verify `osc results` and the run's summary
-- [ ] 5.2 (user OK: `tools/push-images`) Rebuild the ISO. Verify the published ISO's `varanus-post.sh` has the retry
+- [x] 5.1 (user OK: push) Push; `varanus-installer` builds in `:Core` and the next `release.yml` run releases it. Verify `osc results` and the run's summary
+  - Done 2026-12-27 (user OK): pushed 5e02124..a80fa56; `:Core` built `varanus-installer` 0.3.2-1.1 and `patterns-varanus` 0.2.1-1.1; release run 52138632886 (dispatched): release test 0 fail, both released to `:Release` (xone left out, as before). `tools/vendor-keys-check` passes against the pushed spec
+- [x] 5.2 (user OK: `tools/push-images`) Rebuild the ISO. Verify the published ISO's `varanus-post.sh` has the retry
+  - Done 2026-12-27 (user OK): `tools/push-images -n` showed no change (`:Images` r6), and OBS didn't rebuild the ISO on its own within 15 min of the release, so `osc rebuild` (Build7.2). The published ISO (download.opensuse.org `.../Varanus:/Images/x86_64_v3/iso/`, sha256 OK, `build-out/vm/varanus-iso/7.2/`): its live root's `/usr/libexec/varanus-installer/varanus-post.sh` (squashfs, `LiveOS/rootfs.img`, read with debugfs) is identical to `installer/varanus-post.sh` 0.3.2
 
 ## Workflow follow-up
 

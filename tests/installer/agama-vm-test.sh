@@ -431,7 +431,7 @@ if mirror == "1":
         "  zypper --root /mnt -n modifyrepo -d \"$a\" && echo \"disabled $a\" || echo \"disable $a FAIL\"\n"
         "done\n"
         # What zypp metadata the target holds as varanus-post sees it, with each entry's mtime
-        # against now (openspec/changes/retry-vendor-install task 1.2, design.md D1 b).
+        # against now (openspec/changes/archive/2026-12-27-retry-vendor-install task 1.2, design.md D1 b).
         "echo \"-- zypp cache of /mnt, now $(date +%s)\"\n"
         "for e in /mnt/var/cache/zypp/raw/* /mnt/var/cache/zypp/solv/*; do\n"
         "  [ -e \"$e\" ] && echo \"cache ${e#/mnt/var/cache/zypp/} $(stat -c %Y \"$e\")\"\n"
@@ -675,7 +675,7 @@ case $BRAVE in
     grep -q varanusVendorNotice "$W/questions-vendor.json" && ok "Brave notice pending in Agama" \
       || bad "no Brave notice (see $W/questions-vendor.json)" ;;
 esac
-# The retry's try lines (openspec/changes/retry-vendor-install design.md D2, task 3.2): one
+# The retry's try lines (openspec/changes/archive/2026-12-27-retry-vendor-install design.md D2, task 3.2): one
 # per try, a mirror list removal before each retry, and as many tries as the RESULT names.
 if [ "$BRAVE" != off ]; then
   nt=$(grep -c '^-- vendor brave-browser: try [1-3] of 3$' "$W/post.log")

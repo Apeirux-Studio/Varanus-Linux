@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Where does libzypp keep MirrorCache's mirror list when a repo's refresh fails?
-# (openspec/changes/retry-vendor-install task 3.1; docs/research/installer-app-selection.md
+# (openspec/changes/archive/2026-12-27-retry-vendor-install task 3.1; docs/research/installer-app-selection.md
 # "Vendor install retry"). Post step 6a removes raw/*/mirrorlist* before each retry, so each
 # try asks for a fresh list (design.md D2). The repo starts with no cache, as the target's
 # openSUSE:* repos do when step 6a runs (task 1.2). Three failing `zypper install` runs, with

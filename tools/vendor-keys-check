@@ -20,7 +20,7 @@ check fails when:
 A failure means a new key file and pin (or .repo copy) and a package bump: varanus-installer
 and an ISO rebuild for installer/, varanus-firstboot for firstboot/.
 A vendor with "deps" in VENDORS (Brave) also has its app's Tumbleweed dependencies checked
-(openspec/changes/retry-vendor-install design.md D3): the marker pattern requires them, so
+(openspec/changes/archive/2026-12-27-retry-vendor-install design.md D3): the marker pattern requires them, so
 Agama installs them with the system and the post script needs only the vendor's repo. The
 check reads the vendor repo's primary.xml, takes the newest version of the app, and fails
 for each package the app requires by name that the vendor's repo doesn't provide and the

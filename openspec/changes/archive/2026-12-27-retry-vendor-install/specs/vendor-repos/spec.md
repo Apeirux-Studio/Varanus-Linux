@@ -7,8 +7,8 @@ The installer SHALL NOT load a vendor repo before or during the package install.
 only for a picked app of that vendor, installed after the system's own packages, and try a failed
 install again before giving up. If it still fails, the install SHALL finish, keep the vendor's repo
 and keys, and name the missing app and its install command.
-Verified by: `vendor-post-test.sh`, `agama-vm-test.sh` (2026-12-27;
-installer-app-selection.md "Vendor install retry").
+Verified by: `vendor-post-test.sh`, `agama-vm-test.sh` (2026-12-27; installer-app-selection.md).
+Not traced: no contact with an unpicked vendor.
 
 #### Scenario: Vendor app not picked
 - **WHEN** the user installs without picking any of a vendor's apps

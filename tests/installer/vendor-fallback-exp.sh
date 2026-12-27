@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # What does zypper do when a Tumbleweed repo's repomd.xml names a file its mirror lacks?
-# (openspec/changes/retry-vendor-install task 1.1, design.md D1 a and c;
+# (openspec/changes/archive/2026-12-27-retry-vendor-install task 1.1, design.md D1 a and c;
 # docs/research/installer-app-selection.md "Vendor install retry")
 #   a) Does `zypper -n install` drop the repo, or use the metadata it has cached from before?
 #   c) With a mirror list of two, does zypper (or a second run) take the other mirror?

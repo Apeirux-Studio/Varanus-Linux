@@ -294,6 +294,15 @@ from `openSUSE:Tumbleweed` (Factory's snapshot repo), none from `:Core`. The ISO
 file still names `:Core` in each package's disturl: a released binary keeps the disturl of the
 project it was built in, so read the source repo from `_buildenv`, not from `.packages`.
 
+A release alone doesn't always rebuild the ISO (2026-12-27): release run 52138632886 put
+`varanus-installer` 0.3.2 in `:Release` at 16:54 UTC, and 15 minutes later
+`agama-installer:Varanus_KDE` was still Build7.1, `succeeded`, not marked dirty. `osc rebuild
+home:johnny_swingdice:Varanus:Images agama-installer:Varanus_KDE x86_64_v3 x86_64` built
+Build7.2 (about 25 min, then published under `x86_64_v3/iso/`). The build history does show one
+rebuild with unchanged sources (0.1.0-6.6 to 6.7, 2026-12-27 07:00 UTC), whose trigger wasn't
+checked. Why OBS skipped this one isn't known. After a release that changes an ISO package,
+check `osc buildhist` and trigger a rebuild if needed.
+
 ## Published ISO install (2026-12-26)
 Task 6.2. ISO `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build6.6.iso` (the first from
 `:Release`), downloaded from download.opensuse.org to `build-out/vm/varanus-iso/6.6/`, sha256 OK.

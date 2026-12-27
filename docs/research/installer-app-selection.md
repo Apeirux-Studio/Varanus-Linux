@@ -206,7 +206,7 @@ above).
 
 ## Vendor install retry (2026-12-26)
 
-openspec/changes/retry-vendor-install task 1.1 (design.md D1 a, c): what zypper does when a
+openspec/changes/archive/2026-12-27-retry-vendor-install task 1.1 (design.md D1 a, c): what zypper does when a
 repo's `repomd.xml` names a file its mirror lacks. zypper 1.14.103, libzypp 17.38.19
 (`opensuse/tumbleweed` image of 2026-12-26). Run from the repo root (about 2 minutes; two runs
 gave the same result lines):

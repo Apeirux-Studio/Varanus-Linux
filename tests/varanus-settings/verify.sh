@@ -53,8 +53,9 @@ for b in /sys/block/*/bdi; do
   [[ $bus == usb || $(cat "/sys/block/$dev/removable") == 1 || \
      $(cat "/sys/block/$dev/queue/rotational") == 1 || $dev == mmcblk* ]] || continue
   found_slow=1
-  check "$dev (slow disk${bus:+, $bus}) is capped: strict_limit=$(cat "$b/strict_limit")," \
-    "max_bytes=$(($(cat "$b/max_bytes") / 1048576)) MiB" is "$(cat "$b/strict_limit")" 1
+  d="$dev (slow disk${bus:+, $bus}) is capped: strict_limit=$(cat "$b/strict_limit"),"
+  d+=" max_bytes=$(($(cat "$b/max_bytes") / 1048576)) MiB"
+  check "$d" is "$(cat "$b/strict_limit")" 1
 done
 [[ $found_slow == 1 ]] || echo "SKIP: no USB, removable, rotational or SD/eMMC disks"
 

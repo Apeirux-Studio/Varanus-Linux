@@ -936,7 +936,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] (low) On `kernel-default-base` systems, varanus-settings pulls `kernel-vanilla` for
       `kmod(ntsync.ko)` (docs/research/writeback.md). Consider a condition preferring
       kernel-default if existing Tumbleweed users on minimal images hit it
-- [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
+- [x] Run `tests/varanus-settings/verify.sh` on a booted Varanus system: `agama-vm-test.sh`
+      runs it at each boot, kernel-default and kernel-cachyos all pass (2026-12-27,
+      docs/research/zram.md "On an installed system"). Real hardware: not yet
 - [x] varanus-base 0.1.0: requires varanus-settings, the PipeWire audio stack and GameMode
       (incl. 32-bit libs); local build + `tests/varanus-base/install-test.sh` pass (2026-12-04).
       On OBS `:Core` via scmsync, built there 2026-12-04
@@ -949,7 +951,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       2026-12-20). The flat-menu change adds an install-test check for them
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
-- [ ] x86-64-v3 CPU check (decisions.md "CPU check"; docs/research/cpu-check.md):
+- [x] x86-64-v3 CPU check (decisions.md "CPU check"; docs/research/cpu-check.md):
   - [x] `varanus-cpu-check` 0.1.0 (`cpu-check/`, `:Core`): Lua `%pretrans` gate; local build +
         VM test pass (IvyBridge refused, host installs; 2026-12-08, `tests/cpu-check/vm-test.sh`)
   - [x] OBS package applied, built and published on `:Core` (0.1.0-1.1, 2026-12-08)
@@ -986,13 +988,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] KIWI: an image build from the `x86_64_v3` repositories picks up the v3 packages
         (local kiwi-ng and OBS, 2026-12-09; images need `Target: x86_64-linux`,
         decisions.md "CPU check" 4., docs/research/cpu-check.md "KIWI images")
-  - [ ] ISO check, with the installer decision
+  - [x] ISO check, with the installer decision: `tests/installer/cpu-vm-test.sh` on our ISO
+        passes (Build14.3, Build15.1; 2026-12-13, docs/research/cpu-check.md)
 - [x] "Unpattern" helper for existing Tumbleweed users
   - [x] Research + decision (2026-12-09; docs/research/unpattern.md, decisions.md "Unpattern helper")
   - [x] `varanus-unpattern` 0.1.0 (`unpattern/`): local build, `tests/unpattern/install-test.sh`
         passes (blocker, zypp lock, second pass, `patterns-varanus*` kept; 2026-12-09)
   - [x] `varanus-unpattern` on OBS `:Core` (0.1.0-1.1, built 2026-12-09; `trigger_services` step added)
-- [ ] "Recommends drift" GitHub Action (decisions.md "Patterns and recommends", 2026-12-11).
+- [x] "Recommends drift" GitHub Action (decisions.md "Patterns and recommends", 2026-12-11).
   - [x] `tools/recommends-drift` (+ `-solve`), `docs/recommends-baseline.txt` (empty),
         `.github/workflows/recommends-drift.yml` (2026-12-11). Local run: 237 to decide,
         snapshot 20261209 (docs/research/recommends-drift.md).
@@ -1000,7 +1003,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         (2026-12-12; 8 on hold: translations, plymouth-dracut)
   - [x] Post-0.6.1 drift (3 second-order items) and translations resolved: varanus-base 0.6.2
         (2026-12-12). Drift now: only plymouth-dracut (branding)
-  - [ ] First CI run (workflow_dispatch) opens the "Recommends drift" issue
+  - [x] First CI run (workflow_dispatch) opens the "Recommends drift" issue (issue #1 by
+        github-actions, 2026-12-12; later #3 and #5)
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed
@@ -1101,7 +1105,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Push varanus-base 0.6.0 (base system, SELinux, tools, snapshot tooling, openSUSE-repos
       Requires) and varanus-unpattern 0.2.0 (keeps the hwcaps pattern) to OBS (pushed
       2026-12-11; confirm the builds finish, list review still to do)
-- [ ] KIWI installer ISO (decisions.md "ISO type", "ISO sources": an OBS `_link` to Factory's
+- [x] KIWI installer ISO (decisions.md "ISO type", "ISO sources": an OBS `_link` to Factory's
       `agama-installer` with our own kiwi file in `images/`, a profile per desktop) carrying
       Agama and our three installer files, turned from the prototypes in `tests/installer/` into packaged
       files. They already do, in the VM: the MOK cert queued with the user's new password

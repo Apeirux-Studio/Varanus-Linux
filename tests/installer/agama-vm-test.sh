@@ -12,7 +12,8 @@
 #     a post script that keeps ssh access to the installed system), and the first user as a
 #     separate load, the way the web UI sets it after the image defaults. Then `agama install`.
 #   - Power off, boot the disk (same UEFI vars), answer MokManager with the user's password,
-#     and check the installed system over ssh.
+#     and check the installed system over ssh, varanus-settings with
+#     tests/varanus-settings/verify.sh at each boot.
 #   - Desktop (openspec specs/desktop-kde): log in at the SDDM screen with sendkey, then check
 #     the Plasma session, KWallet off, the default apps and mounting a hot-plugged USB disk.
 #     Fonts (openspec add-fonts): every script has a font, grayscale text in Brave.
@@ -257,6 +258,21 @@ baloo_check() {
   out=$(as_user balooshow6 "/home/$USERNAME/Games/TestGame/gamefile-$n.txt" 2>&1)
   [[ $out == *'No index information found'* ]] && [[ $(as_user baloosearch6 gamefile 2>&1) != */Games/* ]] \
     && ok "$n: no ~/Games file in the index" || bad "$n: ~/Games indexed: $out"
+}
+# varanus-settings on the running kernel: tests/varanus-settings/verify.sh (sysctls, ntsync,
+# zram, scx, writeback; read-only), sent over ssh. Each of its FAIL lines counts. $1 names the boot.
+settings_check() {
+  local n=$1 out line
+  echo "== varanus-settings on $n ($(g uname -r))"
+  out=$(g "bash -s" < tests/varanus-settings/verify.sh 2>&1)
+  [[ $out == *PASS:* ]] || { bad "$n: verify.sh gave no result: $out"; return; }
+  while IFS= read -r line; do
+    case $line in
+      FAIL:*) bad "$n: ${line#FAIL: }" ;;
+      PASS:*) ok "$n: ${line#PASS: }" ;;
+      *) echo "  $line" ;;
+    esac
+  done <<<"$out"
 }
 # Log in at the SDDM screen and check the desktop (openspec specs/desktop-kde). $1 names the
 # boot in messages and screenshots.
@@ -951,6 +967,7 @@ echo "  CHECK the GRUB screenshot $W/boot1-kernel-$first-grub.png: entries read 
 for u in scx.service ananicy-cpp.service; do
   [ "$(g "systemctl is-active $u")" = active ] && ok "$u active" || bad "$u: $(g "systemctl is-active $u")"
 done
+settings_check "boot1-kernel-$first"
 ids=$(g "LC_ALL=C id $USERNAME")
 echo "  $ids"
 for grp in wheel gamemode lact; do
@@ -999,6 +1016,7 @@ if [ "$SB" = 1 ]; then
   # The splash at the reboot, then the boot checks again (boot-check.sh).
   reboot_installed boot2 && running=$(g uname -r) && [[ $running == *-cachyos ]] && ok "second boot: kernel-cachyos ($running)" \
     || bad "second boot: ${running:-no ssh}"
+  settings_check boot2
   desktop_check boot2
 else
   # One reboot for the splash at shutdown and a second look at the boot.

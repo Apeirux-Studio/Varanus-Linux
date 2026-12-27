@@ -42,3 +42,30 @@ of `settings/60-varanus-zram.conf` and `settings/60-varanus-swap.conf`.
 
 Sources: https://github.com/CachyOS/CachyOS-Settings ,
 https://docs.kernel.org/admin-guide/sysctl/vm.html , https://github.com/systemd/zram-generator
+
+## On an installed system (2026-12-27)
+Run: `TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh` (stock Agama
+ISO, varanus-installer 0.3.2, Secure Boot on; output `build-out/vm/agama-verify-settings-2.out`).
+Its `settings_check` sends `tests/varanus-settings/verify.sh` over ssh at each boot of the
+installed system: first boot kernel-default 7.3.10-1-default, second boot kernel-cachyos
+7.4.0.5-1.2 (uname `7.4.0-1-cachyos`). varanus-settings 0.9.0-1.1, varanus-base 0.9.1-1.1,
+from `:Release`. The run passed 243 checks, 0 fail.
+
+| Check | kernel-default | kernel-cachyos |
+|---|---|---|
+| `vm.max_map_count` 1048576, `kernel.split_lock_mitigate` 0 | pass | pass |
+| `/dev/ntsync` | pass | pass |
+| `vm.swappiness` 100, `vm.page-cluster` 0 | pass | pass |
+| zram0 active swap, `[zstd]`, size = RAM (within 1 MiB) | pass | pass |
+| `scx.service` active, sched_ext `enabled` (`flash_1.1.5`) | pass | pass |
+| `vm.dirty_ratio` 10, `vm.dirty_background_ratio` 3 | pass | pass |
+| USB disk `sda`: `strict_limit=1`, `max_bytes` 15 MiB | skip (no USB disk yet) | pass |
+| `sda` (rotational) on bfq | skip | pass |
+
+- `sda` is the QEMU USB disk that the first boot's desktop check hot-plugs. It stays attached
+  for the second boot and reads as rotational, so the second boot also covers the slow-disk
+  and HDD rules. The system disk is virtio (`vd*`), which `verify.sh` skips.
+- The first run that day failed only on the USB line: `verify.sh` split that check's
+  description into two strings, so `check` ran the second one as the command. The value was
+  right (`strict_limit=1`). Fixed the same day. Until then `verify.sh` had never run on a
+  booted system.

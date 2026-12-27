@@ -273,3 +273,28 @@ the `test-mirror` post script just before varanus-post): the target's zypp cache
 `solv` only for `mirror-varanus-release`, `varanus-local` (both written 19 s earlier) and
 `@System`. The enabled `openSUSE:repo-oss`, `repo-non-oss`, `repo-openh264` and
 `update-tumbleweed` have no cache, so `--no-refresh` has nothing to fall back to (design.md D3).
+
+### Mirror list after a failed refresh (2026-12-27)
+
+Task 3.1. Repro: `docker run --rm -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash
+/t/mirrorlist-cache-exp.sh` (zypper 1.14.103, libzypp 17.38.19). A repo with no cache, behind
+the fake MirrorCache with a lagging mirror; three failing `zypper install` runs, with post step
+6a's `raw/*/mirrorlist*` removal before each.
+
+| Run | Removed before | `raw/repo-oss` after | `?mirrorlist` requests |
+|---|---|---|---|
+| 1 | 0 | no mirror list (empty folder) | 1 |
+| 2 | 0 | `mirrorlist`, `mirrorlist.cookie` | 1 |
+| 3 | 2 | `mirrorlist`, `mirrorlist.cookie` | 1 |
+
+- The first failed refresh of a repo with no cache keeps no list: libzypp fetched it into a
+  temporary raw folder, which it drops on failure. Later refreshes write it into
+  `raw/<alias>/`, which now exists, and it stays there after a failure.
+- So step 6a's removal finds a list only before try 3, and every try asks MirrorCache for a
+  fresh list. That is what design.md D2 wants.
+- With a cache from an earlier good refresh, the list stays after the first failure too, and
+  a retry without the removal makes no `?mirrorlist` request (seen once, in a variant of the
+  script that kept the image's own `repo-oss` cache and removed nothing; not in the committed
+  script).
+- `vendor-post-test.sh` `twfail-unreachable` checks this through the post script: 3
+  `?mirrorlist` requests, and a removal just before try 3.

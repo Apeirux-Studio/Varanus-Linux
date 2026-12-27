@@ -448,7 +448,8 @@ not reproduced in the VM tests; the shader-cache crash needs a real GPU (task 5.
 Brave is a choice in Agama's software step, under Internet, checked by default. The choice is
 a Varanus marker pattern, `varanus_brave` (`patterns-varanus-brave` from `patterns/` in
 `:Core`), listed in the product file's `user_patterns` with `selected: true`. The marker
-requires Brave's own dependencies that come from Tumbleweed (today `liberation-fonts`), never
+requires Brave's own dependencies that come from Tumbleweed (today `ca-certificates`,
+`liberation-fonts`, `wget`, `xdg-utils`; `tools/vendor-keys-check` names a new one), never
 `brave-browser` itself, so Agama's solve installs them with the system. Brave's repo is in neither the image profile nor the product file, so Agama
 never loads it. When the marker was installed, the post script (`chroot: false`, in the live
 system) imports Brave's keys from the ISO into the target, copies Brave's own

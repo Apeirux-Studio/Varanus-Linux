@@ -7,6 +7,9 @@
 # in the .repo copy. Also our own OBS key, which varanus-repos ships (add-release-package
 # task 4.4): it passes as shipped, and fails with the window past its expiry, under a name rpm
 # wouldn't give it, and with another key in its place. Needs gpg and network.
+# Brave's Tumbleweed dependencies (retry-vendor-install task 2.2): the shipped marker in
+# patterns/patterns-varanus.spec passes (live, in the first case), and offline cases fail
+# when the newest brave-browser names a package the marker lacks.
 # Packman's key expires 2027-03-31: from 2026-12-31 on, the first case fails until Packman
 # extends the key and firstboot/vendor-repos/packman/ has the refreshed key file.
 #   tests/installer/vendor-keys-test.sh
@@ -107,6 +110,48 @@ run "another key in our OBS key's file: OBS's key not shipped" 1 \
 run "another key in our OBS key's file: Core signed by an unshipped key" 1 \
   "FAIL varanus-repos: repomd.xml is signed by key 92F2ED99017F0948, which we don't ship" \
   --own "varanus-repos=$work/gpg-pubkey-017f0948-6b11fde0.asc"
+
+# Brave's Tumbleweed dependencies (retry-vendor-install task 2.2, design D3), offline: a
+# primary.xml with two brave-browser versions. The newest, 1.10.0 (1.9.0 sorts above it as
+# text), names the four Tumbleweed packages the marker requires, brave-keyring (from Brave's
+# repo), a soname, a file and a rich dependency; 1.9.0 names old-dep.
+primary() { # primary NEWEST_EXTRA_REQUIRE...
+  local r
+  cat <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns="http://linux.duke.edu/metadata/common" xmlns:rpm="http://linux.duke.edu/metadata/rpm" packages="3">
+<package type="rpm"><name>brave-browser</name><arch>x86_64</arch><version epoch="0" ver="1.9.0" rel="1"/>
+<format><rpm:requires><rpm:entry name="old-dep"/></rpm:requires></format></package>
+<package type="rpm"><name>brave-keyring</name><arch>noarch</arch><version epoch="0" ver="1.20" rel="1"/>
+<format><rpm:provides><rpm:entry name="brave-keyring" flags="EQ" epoch="0" ver="1.20" rel="1"/></rpm:provides></format></package>
+<package type="rpm"><name>brave-browser</name><arch>x86_64</arch><version epoch="0" ver="1.10.0" rel="1"/>
+<format><rpm:requires>
+<rpm:entry name="brave-keyring"/><rpm:entry name="ca-certificates"/><rpm:entry name="liberation-fonts"/>
+<rpm:entry name="wget"/><rpm:entry name="xdg-utils"/><rpm:entry name="libnss3.so()(64bit)"/>
+<rpm:entry name="/bin/sh"/><rpm:entry name="(libqt5-qtbase or libqt6-qtbase)"/>
+<rpm:entry name="rpmlib(PayloadIsXz)" flags="LE" epoch="0" ver="5.2" rel="1"/>
+XML
+  for r in "$@"; do echo "<rpm:entry name=\"$r\"/>"; done
+  echo '</rpm:requires></format></package></metadata>'
+}
+primary >"$work/primary.xml"
+run "deps: marker has the newest brave-browser's Tumbleweed packages" 0 \
+  '^ok brave-browser$' --deps-only --primary "brave-browser=$work/primary.xml"
+run "deps: newest picked by version, not text (1.10.0 over 1.9.0)" 0 \
+  'brave-browser 1.10.0-1: Tumbleweed packages ca-certificates, liberation-fonts, wget, xdg-utils; 4 library' \
+  --deps-only --primary "brave-browser=$work/primary.xml"
+primary new-dep | gzip >"$work/primary.xml.gz"
+run "deps: newest requires a package the marker lacks (gzipped primary)" 1 \
+  "FAIL brave-browser: newest brave-browser 1.10.0-1 requires new-dep, which brave-browser's repo doesn't provide and patterns-varanus-brave doesn't require" \
+  --deps-only --primary "brave-browser=$work/primary.xml.gz"
+sed '/^Requires: *liberation-fonts$/d' "$repo/patterns/patterns-varanus.spec" >"$work/patterns.spec"
+run "deps: marker without liberation-fonts" 1 \
+  'FAIL brave-browser: newest brave-browser 1.10.0-1 requires liberation-fonts,' \
+  --deps-only --primary "brave-browser=$work/primary.xml" --patterns-spec "$work/patterns.spec"
+sed 's/^%package brave$/%package browser/' "$repo/patterns/patterns-varanus.spec" >"$work/patterns.spec"
+run "deps: spec without the marker subpackage" 1 \
+  'FAIL brave-browser: patterns.spec has no %package brave' \
+  --deps-only --primary "brave-browser=$work/primary.xml" --patterns-spec "$work/patterns.spec"
 
 fresh
 mkdir "$work/v/unknown-vendor"

@@ -42,7 +42,7 @@ cached list (1.1 case D2: it repeats the first try).
 
 **D3. Brave's Tumbleweed dependencies installed with the system (picked 2026-12-26, user's
 choice C: D2 and this).** The vendor's marker pattern requires the app's dependencies that come
-from Tumbleweed (for Brave today `liberation-fonts`), never the app itself, so Agama's own solve,
+from Tumbleweed (for Brave today `ca-certificates`, `liberation-fonts`, `wget`, `xdg-utils`), never the app itself, so Agama's own solve,
 which worked in every run, installs them, and step 6a needs only the vendor's repo. They stay
 auto-installed: the app requires them, and they become unneeded if the user removes it.
 `tools/vendor-keys-check` (daily, `vendor-keys.yml`) fails when the vendor's newest package

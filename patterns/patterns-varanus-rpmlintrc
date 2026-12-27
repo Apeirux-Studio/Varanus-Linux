@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# liberation-fonts is a font package, not a library: the check matches any name that
+# starts with "lib". patterns-varanus-brave requires it by name because brave-browser does
+# (openspec/changes/retry-vendor-install/design.md D3).
+addFilter("explicit-lib-dependency liberation-fonts")

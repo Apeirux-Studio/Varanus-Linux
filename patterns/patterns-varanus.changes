@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec 27 13:45:18 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.1:
+  * patterns-varanus-brave requires what Brave requires by name
+    from Tumbleweed (ca-certificates, liberation-fonts, wget,
+    xdg-utils), so the installer installs them with the system
+    and Brave's own install needs only Brave's repository
+
+-------------------------------------------------------------------
 Sat Dec 26 18:29:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.0:

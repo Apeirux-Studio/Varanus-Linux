@@ -6,6 +6,9 @@ Sun Dec 27 01:33:55 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
     60 s apart, with the cached mirror lists removed before each
     retry, so a lagging Tumbleweed mirror or a short network fault
     no longer costs the app. The post log names each try
+  * Removing the Varanus patterns keeps a vendor app's marker
+    dependencies (Brave's Tumbleweed packages) auto-installed:
+    Brave requires them, and they go when Brave goes
 
 -------------------------------------------------------------------
 Sat Dec 26 18:31:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>

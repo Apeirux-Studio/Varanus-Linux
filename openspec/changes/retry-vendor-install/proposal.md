@@ -22,7 +22,8 @@ dependency Brave adds makes this more likely.
   (design.md D1): whether the target has Tumbleweed metadata from Agama's install that zypper
   could use, whether zypper uses old metadata when a refresh fails, and whether a later try
   can land on another mirror. Picked after it (design.md D3, user's choice): Brave's
-  installer choice requires Brave's dependencies from Tumbleweed (today `liberation-fonts`), so
+  installer choice requires Brave's dependencies from Tumbleweed (`ca-certificates`,
+  `liberation-fonts`, `wget`, `xdg-utils`, task 2.2), so
   Agama's own install brings them and Brave's later install needs only Brave's repo; each
   retry fetches a fresh mirror list (design.md D2).
 - The post log says how many tries it took. After the last failed try the result is the same

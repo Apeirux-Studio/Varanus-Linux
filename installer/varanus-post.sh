@@ -315,14 +315,23 @@ fi
 # has no patterns. What a pattern pulls in is marked auto-installed, and once the pattern is
 # gone zypper would list it as unneeded (docs/research/unpattern.md). So first take the
 # packages each pattern requires out of AutoInstalled: they count as installed by the user,
-# and their own dependencies stay required by them. A vendor app's marker requires nothing,
-# and zypper install (6a) already marks the app as installed by the user.
+# and their own dependencies stay required by them. A vendor app's marker (a pattern named in
+# a vendor-repos/*/pattern file) is skipped: it requires the app's Tumbleweed dependencies, not
+# the app (openspec/changes/retry-vendor-install design.md D3), and those stay auto-installed,
+# required by the app, which zypper install (6a) already marked as installed by the user.
 auto=/mnt/var/lib/zypp/AutoInstalled
 mapfile -t pats < <(chroot /mnt rpm -qa --qf '%{NAME}\n' 'patterns-varanus-*' | sort)
 echo "-- patterns: ${pats[*]:-none}"
+markers=()
+for d in "$vendor_dir"/*/; do
+  [ -f "$d/pattern" ] || continue
+  m=$(pattern_pkg "$(tr -d '[:space:]' <"$d/pattern")") && markers+=("$m")
+done
+echo "-- patterns: vendor markers: ${markers[*]:-none}"
 if [ "${#pats[@]}" -gt 0 ]; then
   mapfile -t apps < <(
     for p in "${pats[@]}"; do
+      printf '%s\n' "${markers[@]}" | grep -qxF "$p" && continue
       # A rich dependency, (a if b), gives its first package name.
       chroot /mnt rpm -q --requires "$p" | awk '$1 !~ /^rpmlib\(/ {sub(/^\(/, "", $1); print $1}' |
         while read -r cap; do chroot /mnt rpm -q --whatprovides "$cap" --qf '%{NAME}\n'; done

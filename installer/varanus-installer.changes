@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sun Dec 27 01:33:55 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.2:
+  * Vendor apps (Brave): a failed install is tried up to 3 times,
+    60 s apart, with the cached mirror lists removed before each
+    retry, so a lagging Tumbleweed mirror or a short network fault
+    no longer costs the app. The post log names each try
+
+-------------------------------------------------------------------
 Sat Dec 26 18:31:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.1:

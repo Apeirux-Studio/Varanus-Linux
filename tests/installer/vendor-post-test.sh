@@ -85,7 +85,7 @@ echo "== mode picked"
 fresh_target
 pattern
 run_post
-check "picked: post log says Brave installed" has "RESULT vendor brave-browser installed: brave-browser"
+check "picked: post log says Brave installed" has "RESULT vendor brave-browser installed on try 1 of 3: brave-browser"
 check "picked: brave-browser installed in the target" chroot /mnt rpm -q brave-browser
 check "picked: repo file as Brave's own addrepo writes it" test "$(cat "$repo")" = "$want_repo"
 check "picked: Brave's signing key (...20038257) in rpm" in_rpm 20038257
@@ -140,7 +140,7 @@ cp /etc/hosts /tmp/hosts.orig
 echo "127.0.0.1 $BRAVE_HOST" >>/etc/hosts
 run_post
 cat /tmp/hosts.orig >/etc/hosts
-check "unreachable: post log says install failed, repo and keys kept" has "RESULT vendor brave-browser install FAIL: repo and keys kept"
+check "unreachable: post log says install failed after 3 tries, repo and keys kept" has "RESULT vendor brave-browser install FAIL after 3 tries: repo and keys kept"
 check "unreachable: no brave-browser" sh -c '! chroot /mnt rpm -q brave-browser'
 check "unreachable: repo file kept, as Brave's own addrepo writes it" test "$(cat "$repo")" = "$want_repo"
 check "unreachable: Brave's signing key kept" in_rpm 20038257
@@ -167,7 +167,7 @@ rm -rf "$vk" && mv /tmp/brave-keys "$vk"
 echo "   zypper on Brave's repo:"; grep -iE 'signature|unknown.*key|gpg' "$log" | head -5 | sed 's/^/     /'
 check "wrongkey: post log says the key was imported" has "-- vendor brave-browser: keys imported"
 check "wrongkey: zypper failed" sh -c "grep -E -- '-- vendor brave-browser: zypper exit [1-9]' $log"
-check "wrongkey: post log says install failed, repo and keys kept" has "RESULT vendor brave-browser install FAIL: repo and keys kept"
+check "wrongkey: post log says install failed after 3 tries, repo and keys kept" has "RESULT vendor brave-browser install FAIL after 3 tries: repo and keys kept"
 check "wrongkey: no brave-browser" sh -c '! chroot /mnt rpm -q brave-browser'
 check "wrongkey: no Brave key trusted" sh -c "! chroot /mnt rpm -q gpg-pubkey --qf '%{VERSION}\n' | grep -Eqix '20038257|6a73cd96|e4b0dca0'"
 sleep 1

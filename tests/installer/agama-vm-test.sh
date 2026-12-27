@@ -661,12 +661,12 @@ if [ "$MIRROR" = 1 ]; then
 fi
 # Post script step 6 (openspec add-brave design.md D1, D9, D10).
 case $BRAVE in
-  on) grep -q '^RESULT vendor brave-browser installed: brave-browser' "$W/post.log" \
+  on) grep -qE '^RESULT vendor brave-browser installed on try [1-3] of 3: brave-browser' "$W/post.log" \
         && ok "post: Brave installed after the install" || bad "post: Brave not installed (see $W/post.log)" ;;
   off) grep -q '^RESULT vendor brave-browser not picked' "$W/post.log" \
         && ok "post: Brave not picked" || bad "post: Brave not reported as not picked" ;;
   unreachable)
-    grep -q '^RESULT vendor brave-browser install FAIL: repo and keys kept' "$W/post.log" \
+    grep -q '^RESULT vendor brave-browser install FAIL after 3 tries: repo and keys kept' "$W/post.log" \
       && ok "post: Brave failed, repo and keys kept" || bad "post: no Brave failure line"
     # Agama shows one question at a time, oldest first: with Secure Boot on the MOK notice
     # (asked earlier, step 3b) is on top, and Brave's comes after its OK (seen 2026-12-17).

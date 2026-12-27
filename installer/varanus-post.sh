@@ -180,7 +180,13 @@ fi
 #     autorefresh=1, so the repo updates with the system (seen 2026-12-17,
 #     docs/research/brave.md "Post script in a container");
 #   - install its packages with zypper --root from this live system, which has the network,
-#     within 15 minutes (a server that drops packets must not hold the install).
+#     within 15 minutes a try (a server that drops packets must not hold the install), in up
+#     to 3 tries 60 s apart (openspec/changes/retry-vendor-install design.md D2). Before a
+#     retry, every repo's cached MirrorCache list goes (raw/<alias>/mirrorlist*): libzypp
+#     keeps one for repo.refresh.delay minutes, so a retry would ask the same mirrors, and
+#     a fresh list can name one that has the file (docs/research/installer-app-selection.md
+#     "Vendor install retry"). Tumbleweed's openSUSE:* aliases are the ones that matter; our
+#     OBS repos come through the same MirrorCache, and a removed list costs one download.
 #     --no-recommends: zypper --root may read this system's zypp.conf, not the target's. It is
 #     an option of `install` and must follow it (before it, zypper exits 2).
 # Any failure leaves the repo and keys on the target (the user picked the app) and ends in
@@ -209,7 +215,7 @@ for d in "$vendor_dir"/*/; do
   repofile=${repofiles[0]}
   if patpkg=$(pattern_pkg "$pat"); then
     echo "-- vendor $alias: picked ($pat): ${pkgs[*]}"
-    ok=true
+    ok=true try=
     if rpm --root /mnt --import "$d"/keys/*; then
       echo "-- vendor $alias: keys imported"
     else
@@ -223,18 +229,32 @@ for d in "$vendor_dir"/*/; do
     if [ "$ok" = true ]; then
       # Judged by rpm -q, not the exit code: zypper exits 106 when another repo couldn't be
       # refreshed although the install went through.
-      timeout 900 zypper --root /mnt -n install --no-recommends "${pkgs[@]}"
-      rc=$?
-      [ "$rc" = 124 ] && echo "-- vendor $alias: zypper stopped after 15 minutes"
-      echo "-- vendor $alias: zypper exit $rc"
-      chroot /mnt rpm -q "${pkgs[@]}" || ok=false
+      try=0 tries=3 done=false
+      while [ "$try" -lt "$tries" ]; do
+        try=$((try + 1))
+        if [ "$try" -gt 1 ]; then
+          sleep 60
+          n=0
+          for f in /mnt/var/cache/zypp/raw/*/mirrorlist*; do
+            [ -e "$f" ] && rm -f "$f" && n=$((n + 1))
+          done
+          echo "-- vendor $alias: removed $n cached mirror list files"
+        fi
+        echo "-- vendor $alias: try $try of $tries"
+        timeout 900 zypper --root /mnt -n install --no-recommends "${pkgs[@]}"
+        rc=$?
+        [ "$rc" = 124 ] && echo "-- vendor $alias: zypper stopped after 15 minutes"
+        echo "-- vendor $alias: zypper exit $rc"
+        chroot /mnt rpm -q "${pkgs[@]}" && { done=true; break; }
+      done
+      [ "$done" = true ] || ok=false
     fi
     if [ "$ok" = true ]; then
-      echo "RESULT vendor $alias installed: ${pkgs[*]}"
+      echo "RESULT vendor $alias installed on try $try of $tries: ${pkgs[*]}"
     else
       app=$(chroot /mnt rpm -q --qf '%{SUMMARY}\n' "$patpkg" 2>/dev/null)
       missing+=("${app:-${pkgs[*]}}: sudo zypper install ${pkgs[*]}")
-      echo "RESULT vendor $alias install FAIL: repo and keys kept"
+      echo "RESULT vendor $alias install FAIL${try:+ after $try tries}: repo and keys kept"
     fi
   else
     left=0

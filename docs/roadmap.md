@@ -3,29 +3,36 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-26, eighty-first session): 1. `openspec/changes/add-heroic/`: 7/11 (1.1 to 1.3,
-> 2.1, 2.2, 4.1, 4.2 done; uncommitted parts: 2.2, 4.2 records). 4.2's third run: 173 pass, 0 fail
-> (installer-app-selection.md "Heroic"); its Roboto fail was fixed by design.md D4 (user's
-> choice: Noto Sans pinned; `varanus-settings` 0.9.0 `59-varanus-sans.conf`, docs/research/fonts.md
-> "Roboto and the default sans-serif"). Next: 5.1 (push, user OK: builds `patterns-varanus`
-> 0.2.0, `varanus-installer` 0.3.1, `varanus-settings` 0.9.0 in `:Core`; also pushes the daily
-> `vendor-keys.yml`), then 3.1's host run, 5.2 (`tools/push-images`, user OK), 5.3, archive.
-> 2. `openspec/changes/retry-vendor-install/`: 3/9 (1.1 to 1.3 done). D3 is the user's choice C
-> (decisions.md "Brave install" changed, "Vendor repos"): `patterns-varanus-brave` requires
-> Brave's Tumbleweed deps (`liberation-fonts`), checked daily by `tools/vendor-keys-check`; step
-> 6a retries 3 times, removing the target's Tumbleweed `mirrorlist` caches first (libzypp keeps a
-> list for `repo.refresh.delay`). Next 2.1, 2.2: both touch held `installer/`, `patterns/`.
-> `vendor-keys.yml` runs daily (05:41 UTC) since 2026-12-26 (user's choice; workflow change unpushed).
+> Next (2026-12-27, after the eighty-first session): 1. `openspec/changes/add-heroic/`: 8/11 (1.1 to 1.3,
+> 2.1, 2.2, 3.1, 4.1, 4.2 done). Pushed 5e02124 (user); `:Core` built `patterns-varanus`
+> 0.2.0-1.1, `varanus-installer` 0.3.1-1.1, `varanus-settings` 0.9.0-1.1 (published). 3.1's
+> host run against `:Core`/`:Gaming`/`:Kernel`: 48 pass, 0 fail, `varanus_heroic` dry run PASS
+> (installer-app-selection.md "Heroic"). 5.1 left: the next `release.yml` run (scheduled 11:37
+> UTC, or dispatched with the user's OK) releases them with 0 fail and the dry run PASS. Then
+> 5.2 (`tools/push-images`, user OK), 5.3, archive. Font fix: design.md D4 (Noto Sans pinned).
+> 2. `openspec/changes/retry-vendor-install/`: 4/9 (1.1 to 1.3, 2.1 done). 2.1: `varanus-installer`
+> 0.3.2, step 6a tries 3 times 60 s apart, removing every repo's `raw/*/mirrorlist*` first (local,
+> committed, held). Next 2.2: tasks.md has the findings and plan (step 6c must skip vendor
+> markers so Brave's deps stay auto-installed; marker requires `ca-certificates`,
+> `liberation-fonts`, `wget`, `xdg-utils`; `tools/vendor-keys-check` compares the newest
+> `brave-browser`'s named Requires with the marker's, offline test options). Then 3.1, 3.2, 4.1.
+> `vendor-keys.yml` runs daily (05:41 UTC) since 2026-12-26 (user's choice; pushed 5e02124).
 > 3. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4 waits
 > for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs the
 > user's OK). Old form: a further 7.4.0 re-tag before 7.4.1 gets uname `7.4.0-1-cachyos` again
 > and collides with `7.4.0.5-1.1` (kmp.md "kernel-cachyos version fix").
-> Hold: `patterns/` `installer/` `settings/` until the user OKs add-heroic 5.1 (4.2 passed): a push builds
-> them in `:Core`, and the next `release.yml` run would release the Heroic choice untested.
-> In progress: none. No VM is running.
+> Hold: `installer/` until add-heroic 5.1's `release.yml` run has released 0.3.1 and
+> retry-vendor-install 4.1 passes: a push builds 0.3.2 in `:Core`, and the next release would
+> ship the untested retry.
+> In progress: retry-vendor-install 2.2 (not started in code). No VM is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting
 > `7.4.0-2-cachyos` until 7.4.1 (release-flow.md "Third release"). decisions.md "Open" is empty.
+> Done 2026-12-27 (eighty-first session): add-heroic 2.2, 3.1, 4.2: 4.2's Roboto fail traced to
+> `fonts-config`'s `60-family-prefer.conf` (Roboto first); `varanus-settings` 0.9.0 pins Noto
+> Sans (design.md D4, user's choice; `tests/fonts/roboto-test.sh`); 4.2 third run 173 pass, 0
+> fail; pushed 5e02124 (user), `:Core` built all three; 3.1 host run 48 pass, 0 fail.
+> `vendor-keys.yml` daily (user's choice). retry-vendor-install 2.1. No VM is running.
 > Done 2026-12-26 (eightieth session): add-heroic 4.1 (0 fail); retry-vendor-install 1.1 to 1.3
 > (`tests/installer/vendor-fallback-exp.sh`: zypper drops a repo whose refresh fails, no
 > fallback to its cache; libzypp walks MirrorCache's list within a run; 42c67fb), D3 decided.

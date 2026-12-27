@@ -195,6 +195,15 @@ installed; Heroic starts. Screenshots checked by eye: the pattern list (Internet
 Heroic, both checked), Heroic's window (its 2.22.4 release notes), Brave's page of 26 scripts
 with no boxes.
 
+Task 3.1's host run, 2026-12-27 after the push (5e02124), with the packages built in `:Core`
+(`patterns-varanus` 0.2.0-1.1, `varanus-installer` 0.3.1-1.1, `varanus-settings` 0.9.0-1.1):
+`CANDIDATE="<obs>/Core/x86_64_v3/ <obs>/Gaming/x86_64_v3/ <obs>/Kernel/x86_64_v3/"
+tests/release/ci-vm-test.sh` (log `build-out/vm/ci-release-heroic-3.1.out`): 48 pass, 0 fail,
+40 min. Step 5a: `PASS user pattern varanus_heroic can be installed (dry run: 22 new packages to
+install.)`. NOTEs as before: the cloud image's default target, and no `xone-kmp-cachyos` build
+for 7.4.0-1-cachyos. The forced failure was checked apart (`tests/release/pattern-lock-test.sh`,
+above).
+
 ## Vendor install retry (2026-12-26)
 
 openspec/changes/retry-vendor-install task 1.1 (design.md D1 a, c): what zypper does when a

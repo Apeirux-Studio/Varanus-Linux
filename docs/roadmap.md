@@ -3,28 +3,35 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, in the eighty-sixth session): 1. Tiling bake-off stage 1
-> (docs/research/tiling-desktop.md "Stage 1 results", roadmap "Later"): `tests/tiling/vm-bakeoff.sh B`
-> passes (Umbriel + Noctalia, 16 packages, 0 failures; not committed yet). Next: add A to the
-> script without PlasmaZones (KWin + Noctalia, a session script we write; that note's
-> "Script notes"), then C (cosmic-comp). gamescope nested fails on lavapipe under Umbriel:
-> compare with Plasma in the same VM. PlasmaZones needs packaging (`/new-package`) before A's
-> full run. Stage 2 is the user's (tiling feel); stage 3 runs only on the user's machine
-> after Varanus becomes their daily driver (user, 2026-12-27).
-> 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4
-> waits for CachyOS 7.4.1 (the daily Action opens a PR with the `Version:` switch; merge needs
-> the user's OK; none open at 2026-12-27 18:00 UTC). Old form: a further 7.4.0 re-tag before
-> 7.4.1 gets uname `7.4.0-1-cachyos` again and collides with `7.4.0.5-1.1` (kmp.md
-> "kernel-cachyos version fix").
-> 3. (user action, optional) A "ready for daily driver" checklist: the user installs Varanus
-> on their only machine, all-or-nothing, once it is ready; offered, not started.
+> Next (2026-12-28, in the eighty-seventh session): 1. `openspec/changes/installer-disk-notice/`:
+> 0/10, all artifacts done, apply next (`/opsx:apply`). With several disks, Agama 26 preselects
+> the first disk and erases it unless the user opens Storage (`tests/installer/disk-choice-exp.sh`,
+> installer.md "Several disks"); the user chose a notice plus a `DISKS=several` VM test, not a
+> new preselection rule or an upstream request (2026-12-28).
+> 2. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
+> (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
+> (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the
+> same VM. PlasmaZones needs `/new-package` before A's full run. Stage 2 is the user's; stage 3
+> runs on the user's machine after the switch.
+> 3. `openspec/changes/fix-kernel-version/`: 4/8, group 4 waits for CachyOS 7.4.1 (still
+> `cachyos-7.4.0-5` at 2026-12-28 11:30 UTC; no bump PR open). A 7.4.0 re-tag before 7.4.1
+> collides again (kmp.md "kernel-cachyos version fix").
+> Daily-driver switch (user action, after item 1 ships): the user's private checklist
+> `daily-driver-checklist.local.md` (gitignored, `/*.local.md`): backup, disks, installer,
+> checks, recovery for their machine.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
-> `installer/varanus-post.sh`, `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc`.
-> Fix each with that package's next bump, not alone.
+> `installer/varanus-post.sh` (installer-disk-notice task 2.2), `patterns/patterns-varanus.spec`,
+> `patterns-varanus-rpmlintrc`. Fix each with that package's next bump, not alone.
 > After a release that changes an ISO package, check the ISO rebuilt (`osc buildhist`); OBS
 > didn't by itself on 2026-12-27 (release-flow.md "ISO from :Release").
-> Scheduled `release.yml` runs can be dropped by GitHub (2026-12-27 11:37 UTC never started);
-> dispatch one with the user's OK when a release is due.
+> Scheduled Actions run late or not at all: on 2026-12-28 none of the 05:17 to 06:17 UTC runs
+> had started by 11:30 UTC (2026-12-27: 6 h late, release 11:37 dropped). Dispatch with the
+> user's OK when a run is due.
+> No VM is running.
+> Done 2026-12-28 (eighty-seventh session): waiting items checked (no CachyOS 7.4.1; release
+> 17:29 UTC 2026-12-27 "Nothing new"; ISO Build7.2 current; `:Core`/`:Gaming` clean). Published
+> ISO Build7.2 full install, Secure Boot on: 249 pass, 0 fail (NOTE: xdg-desktop-portal-kde core
+> dump after a logout). Multi-disk experiment (above). Daily-driver checklist written.
 > No VM is running.
 > Decided 2026-12-26: `:Optimized` shelved, no Factory rebuilds (decisions.md "`:Optimized`";
 > user's choice). Kernel boot gap released as is (user's choice): updated systems keep booting

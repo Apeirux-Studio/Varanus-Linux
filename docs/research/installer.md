@@ -538,6 +538,25 @@ while the service was still loading the OEMDRV profile (6 s this time). It now w
 Live initrd of Build4.1 (before this change): `Theme=spinner` in `plymouthd.defaults` but only
 the `details` and `text` themes in the initrd, so no graphical splash.
 
+## Several disks (VM, 2026-12-28)
+Run: `ISO=build-out/vm/varanus-iso/7.2/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build7.2.iso
+[KEEP=1] tests/installer/disk-choice-exp.sh` (host, QEMU, Secure Boot on; agama 26+0.27cf40837,
+agama-web-ui 26). Disks: vda whole-disk btrfs "File Dump"; vdb GPT btrfs "Games"; vdc GPT ESP +
+MSR + NTFS "Windows"; vdd GPT ESP + btrfs "linux-root"; vde the OEMDRV disk. The UI was driven
+by hand over the QEMU monitor (sendkey) with `KEEP=1`; screenshots in `build-out/vm/disk-choice/`.
+
+| What | Seen |
+|---|---|
+| Proposal with our profile (drive with no `search`, `delete: true` on `*`) | erases vda, the first disk: "Delete btrfs on /dev/vda", then GPT, ESP, `/`, swap there. Overview: "Use device vda (40 GiB) · Potential data loss"; Install needs no visit to Storage |
+| Storage → ⋯ on the device row | Details (partitions by hand: add, edit, reuse, boot options), Change target disk, Actions on current content |
+| Change target disk | lists every disk with size and content labels (Windows spotted on vdc; vde OEMDRV listed too). Picking vdd: config gets `search.condition.name: /dev/vdd`, keeps `compress=zstd:1`; proposal touches vdd only |
+| Actions on current content | Remove all data, or Keep current data (shrink). Greyed for vda: a whole-disk filesystem has no partitions to keep |
+| Storage without the delete rule, vdd as target (full disk) | "The configuration cannot be applied": no free space, nothing deleted |
+| A drive that matches no disk (`ifNotFound: "error"`) | "Invalid storage settings", only "Reset to the default configuration"; no picker. Stock Agama can't hold Install until a disk is picked |
+| `/storage/devices/select` | a developer prototype page (placeholder text), not part of the flow |
+
+Follow-up: openspec/changes/installer-disk-notice (a notice when there are several disks).
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

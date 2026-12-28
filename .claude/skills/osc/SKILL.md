@@ -66,6 +66,10 @@ run as the token's owner, so a leaked token can release any built package of our
 The installer ISO (`:Images`) paths `:Release`, so it carries only released packages; read
 a build's input repos from `osc api /build/<prj>/<repo>/<arch>/<pkg>/_buildenv`, not from
 the image's `.packages` (a released RPM keeps the disturl of the project that built it).
+A release doesn't reliably rebuild the ISO (skipped 2026-12-27 and 2026-12-28): after one
+that changes an ISO package, run `tools/tw osc rebuild home:johnny_swingdice:Varanus:Images
+agama-installer:Varanus_KDE x86_64_v3 x86_64` (user OK) and check `osc buildhist`
+(release-flow.md "ISO from :Release").
 Changing project flags (e.g. `<debuginfo>`) in a meta doesn't rebuild anything; OBS only
 rebuilds on source or dependency changes. Follow with
 `tools/tw osc rebuild <project> [<pkg>]` (a write, asks the user). Verified 2026-12-04.

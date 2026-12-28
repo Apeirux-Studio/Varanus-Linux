@@ -3,9 +3,37 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress (user action, 2026-12-28): backing up this machine (CachyOS) to install Varanus
-> as the daily driver (checklist below). The first session on Varanus: run its section 5
-> checks; `tools/tw`, `gh` and `osc` setup there is untested.
+> In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
+> `docker-buildx`, `ShellCheck` installed by the user; pending: docker group and
+> `systemctl enable --now docker`, `gh auth login` (token invalid after the restore). First check
+> `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
+> config restored with home (`~/reset-garuda-config.sh`, run from a TTY; moves to
+> `~/garuda-config-backup/`; keeps app data). Bumps found on the first day, not yet fixed or
+> verified, in order:
+> a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
+>    queries there? Changes a CLAUDE.md hard rule (/decide).
+> b. `varanus-base` v3 hwcaps list is stale: it names `libcodec2-1_2`, Tumbleweed has
+>    `libcodec2-1_3` (decisions.md 2026-12-12 entry); check the other 37 and why the drift job
+>    missed it.
+> c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
+>    `libavcodec62` 8.1.3-1699.12.pm.6 still needs `libcodec2.so.1.2` (2026-12-28). Say so
+>    plainly. Mirror list is Europe and China only; user is in America/New_York: check Packman's
+>    official list for a North American mirror.
+> d. Installer never asks for the time zone; Agama keeps `Europe/Berlin` unless the user opens
+>    "Language and region". Check whether Agama can guess it, else Varanus Setup.
+> e. Running kernel `7.4.0-1-cachyos`: confirm the installed build against `:Release`
+>    (`rpm -q kernel-cachyos`), relates to `fix-kernel-version`.
+> f. User wants Window Buttons (`moodyhunter/applet-window-buttons6`, GPL-2.0) and Window Title
+>    (`dhruv8sh/plasma6-window-title-applet`, GPL-2.0) packaged, plugin IDs `org.kde.windowbuttons`,
+>    `org.kde.windowtitle`; neither is in Tumbleweed. `/opsx:propose add-window-applets`; open:
+>    installed by default or optional.
+> g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
+>    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
+>    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
+> h. No clipboard CLI (`wl-clipboard`); `gh auth login` couldn't copy its code. Ship it? (user
+>    not asked yet).
+> Fixed in the user's home only: `.bashrc` Garuda line, Konsole profile, wallpaper, plasmarc
+> theme, `environment.d` (backups `*.garuda-bak`).
 > Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
 > (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
 > (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the

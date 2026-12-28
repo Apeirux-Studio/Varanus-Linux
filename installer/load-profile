@@ -26,3 +26,9 @@ done
 
 agama config load < "$profile"
 echo "Varanus installer profile loaded"
+
+# With several disks, tell the user which one the proposal erases (disk-notice; openspec
+# change installer-disk-notice). In the background: it waits for the proposal to settle,
+# and this unit runs before agama-autoinstall, which a user's inst.auto profile must not
+# wait for. Its RESULT lines land in this unit's journal.
+setsid -f /usr/libexec/varanus-installer/disk-notice || echo "RESULT disk notice FAIL: not started"

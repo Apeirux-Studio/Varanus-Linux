@@ -543,7 +543,8 @@ Run: `ISO=build-out/vm/varanus-iso/7.2/varanus-installer.x86_64-0.1.0-Varanus_KD
 [KEEP=1] tests/installer/disk-choice-exp.sh` (host, QEMU, Secure Boot on; agama 26+0.27cf40837,
 agama-web-ui 26). Disks: vda whole-disk btrfs "File Dump"; vdb GPT btrfs "Games"; vdc GPT ESP +
 MSR + NTFS "Windows"; vdd GPT ESP + btrfs "linux-root"; vde the OEMDRV disk. The UI was driven
-by hand over the QEMU monitor (sendkey) with `KEEP=1`; screenshots in `build-out/vm/disk-choice/`.
+by hand over the QEMU monitor (sendkey) with `KEEP=1`; screenshots were in `build-out/vm/disk-choice/`
+(gone: each run starts by emptying it).
 
 | What | Seen |
 |---|---|
@@ -554,6 +555,33 @@ by hand over the QEMU monitor (sendkey) with `KEEP=1`; screenshots in `build-out
 | Storage without the delete rule, vdd as target (full disk) | "The configuration cannot be applied": no free space, nothing deleted |
 | A drive that matches no disk (`ifNotFound: "error"`) | "Invalid storage settings", only "Reset to the default configuration"; no picker. Stock Agama can't hold Install until a disk is picked |
 | `/storage/devices/select` | a developer prototype page (placeholder text), not part of the flow |
+
+API fields (rerun with `MEDIUM=usb`, 2026-12-28: the ISO on a USB stick, as on most real
+machines; read with `curl -H "Authorization: Bearer $(cat /run/agama/token)"
+http://localhost/api/...` in the live system, which has curl; the `agama` CLI has no raw API
+command):
+
+| What | Field |
+|---|---|
+| Disks Agama could use | `/api/system` `.storage.candidateDrives` (sids; `availableDrives` was the same), looked up in `.storage.devices[]` (all `class: "drive"`). Gave vda to vde |
+| Install medium | left out by Agama: the USB stick (sda, `drive.transport: "USB"`, a partition mounted on `/run/initramfs/live`) is in `devices` but not in `candidateDrives`. The CD drive (sr0) isn't in `devices` at all |
+| OEMDRV profile disk | a candidate: vde, whole-disk `filesystem: {type: "iso9660", label: "OEMDRV"}` |
+| Read-only drives | no API field; `/sys/block/vde/ro` is 1 (QEMU `readonly=on`), 0 for vda to vdd. lsblk RM is 1 only for the stick and sr0 |
+| What is on a drive | `.filesystem` (whole disk) or `.partitions[].filesystem` (`type`, `label`), `.block.systems` (`["Windows"]` on vdc), `.block.size` (bytes), `.drive.model` ("Disk" on virtio, "QEMU HARDDISK" with `vendor` "usb 0x46f4 QEMU" on USB) |
+| Disk the proposal erases | `/api/proposal` `.storage.devices[]`: the drive whose `.partitions[].filesystem.mountPath` is `/` (vda). Settled about 20 s after the profile load; `.storage.actions` lists the deletes |
+| A question's heading | Agama 26 (our ISO): `agama questions ask` takes a `title`, shown as the dialog's heading ("Question" without one). Agama 25 (the stock ISO, `agama-25+727`) drops it: no heading, the text and OK only |
+
+So the disk notice counts `candidateDrives` minus read-only drives and OEMDRV, and names the
+drive with `/` in the proposal. A plugged-in USB disk other than the install medium counts:
+Agama can install to it.
+
+Install test: `DISKS=several MIRROR=1 LOCAL_RPMS=build-out/installer
+TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh` (stock Agama ISO, Agama
+25, varanus-installer 0.3.3 local build, 2026-12-28): the notice named vda of vda to vdc (vdd,
+OEMDRV, not counted), OK dismissed it; storage naming `/dev/vdc` made the proposal touch vdc
+only; install rc=0, `/` on `/dev/vdc2`, both data disks' sha256 unchanged after the install and
+at the end, 260 PASS. Its one FAIL was the test reading the `title` Agama 25 drops (fixed in the
+test, then checked against that run's `questions-disk.json`).
 
 Follow-up: openspec/changes/installer-disk-notice (a notice when there are several disks).
 

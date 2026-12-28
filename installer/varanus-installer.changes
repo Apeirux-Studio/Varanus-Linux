@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Mon Dec 28 12:56:20 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.3:
+  * On a machine with more than one disk, the installer shows a
+    notice at startup: it names the disk that will be erased
+    (model, size, what is on it) and where on the Storage page to
+    pick another disk or keep its data. With one disk, nothing
+    changes
+  * Comments name the archived retry-vendor-install change
+
+-------------------------------------------------------------------
 Sun Dec 27 01:33:55 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.2:

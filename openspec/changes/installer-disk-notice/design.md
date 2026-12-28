@@ -27,14 +27,18 @@ Non-goals: a different preselection rule, blocking Install, an Agama fork, an up
 
 ## Decisions
 
-D1. `installer/load-profile` asks the notice right after it loads the profile. It's ours, it runs
+D1. `installer/load-profile` starts the notice right after it loads the profile. It's ours, it runs
 at every boot of the ISO before the user reaches the page, and it already waits for Agama. A
-separate unit would add ordering for no gain.
+separate unit would add ordering for no gain. The notice is a helper next to it
+(`installer/disk-notice`), started with `setsid -f`: it waits up to 180 s for the proposal, and
+the unit runs before agama-autoinstall, which must not wait for that. The helper outlives the
+oneshot unit and logs to its journal (seen in the VM, 2026-12-28).
 
-D2. Which disks count: drives from Agama's own device list (the API the web UI reads), minus the
-install medium, read-only and removable-media devices (`sr*`, the ISO's USB stick, an OEMDRV
-disk). Which fields mark those is not verified yet (task 1.1). Using Agama's list means the
-notice names the disks Change target disk shows.
+D2. Which disks count: Agama's `candidateDrives` (`/api/system`, the API the web UI reads), minus
+read-only drives (`/sys/block/<name>/ro`) and a drive labelled OEMDRV. Agama already leaves out
+the install medium (the USB stick and `sr*`; installer.md "Several disks", API fields). A USB
+disk that isn't the install medium counts: Agama can install to it, so it's one more disk to
+get wrong. Using Agama's list means the notice names the disks Change target disk shows.
 
 D3. Which disk is "picked": read the settled proposal (`/api/proposal` storage `actions` and
 `devices`), poll until it has actions (the experiment needed about 20 s after the load), and
@@ -51,8 +55,8 @@ D5. Asked once at startup. If the user changes the disk, the notice isn't asked 
 they've seen the Storage page.
 
 D6. Test mode in `tests/installer/agama-vm-test.sh`, `DISKS=several`: two data disks before the
-target, made on the host as raw images (`mkfs.btrfs --rootdir` through `tools/tw`, so a marker
-file needs no mount). Their sha256 is taken before and after. The run checks the notice in
+target, made on the host as raw images (`mkfs.btrfs --rootdir` and `mkfs.ext4 -d`, so a marker
+file needs no mount; btrfs-progs isn't Tumbleweed tooling, and the tools container lacks it). Their sha256 is taken before and after. The run checks the notice in
 `agama questions list` and takes a screenshot, then loads storage that names the target
 (the config the UI writes, as read back in the experiment), installs, and boots. The installed
 system must be on the target and the data disks' sha256 unchanged.

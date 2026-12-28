@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.3.2
+Version:        0.3.3
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -27,6 +27,8 @@ Source9:        50-varanus-cpu-check.conf
 Source10:       50-varanus-splash.conf
 Source11:       05-varanus-cursor.issue
 Source12:       grub-menu
+# disk-notice: openspec/changes/installer-disk-notice (design.md D1 to D5).
+Source13:       disk-notice
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
 # can add (openspec/changes/archive/2026-12-17-add-brave/design.md D3). OBS's scm bridge
 # packs it as vendor-repos.obscpio and obs-build unpacks it into the sources, then deletes it
@@ -42,8 +44,10 @@ BuildRequires:  pkgconfig(systemd)
 # - coreutils, gawk, grep: the post script (chroot, timeout, seq, readlink, mktemp; awk;
 #   grep).
 # - bash: the post script, and the gdm drop-in that ends the splash.
-# - agama-cli: `agama config show` / `agama config load` (load-profile, post script).
-# - jq: the post script reads Agama's config.
+# - agama-cli: `agama config show` / `agama config load` (load-profile, post script),
+#   `agama questions ask` (disk-notice, post script).
+# - curl: disk-notice reads Agama's storage proposal and device list from its HTTP API.
+# - jq: the post script reads Agama's config; disk-notice reads the API's answers.
 # - mokutil: the post script queues the kernel-cachyos certificate.
 # - rpm, zypper: the post script imports a picked vendor's keys into the target and
 #   installs its apps there with --root.
@@ -54,6 +58,7 @@ Requires:       agama
 Requires:       agama-cli
 Requires:       bash
 Requires:       coreutils
+Requires:       curl
 Requires:       gawk
 Requires:       grep
 Requires:       jq
@@ -81,6 +86,9 @@ is meant for the ISO only, not for installed systems.
   mount options). It only loads the settings; nothing is installed until the
   user starts the installation. No vendor repository is in it, so no
   vendor's server can stop an installation.
+- A disk notice at startup: on a machine with more than one disk, a dialog
+  names the disk the installer will erase (model, size, what is on it) and
+  where on the Storage page to pick another disk or keep its data.
 - A post-install script: adds the first user to the gamemode and lact groups,
   queues the kernel-cachyos Secure Boot certificate with that user's password
   for MokManager, makes the new system's GRUB menu a flat list of every kernel
@@ -117,6 +125,7 @@ install -Dpm 0644 %{SOURCE5} %{buildroot}%{_unitdir}/varanus-installer-profile.s
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_presetdir}/80-varanus-installer.preset
 install -Dpm 0755 %{SOURCE7} %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
 install -Dpm 0755 %{SOURCE12} %{buildroot}%{_libexecdir}/varanus-installer/grub-menu
+install -Dpm 0755 %{SOURCE13} %{buildroot}%{_libexecdir}/varanus-installer/disk-notice
 install -Dpm 0644 %{SOURCE8} %{buildroot}%{_unitdir}/varanus-installer-cpu-check.service
 # The same drop-in for both: skip the unit when cpu-check flagged the CPU. One file,
 # and a symlink to it (systemd reads drop-ins through symlinks; rpmlint files-duplicate).
@@ -141,6 +150,7 @@ bash -n %{buildroot}%{_libexecdir}/varanus-installer/varanus-post.sh
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/load-profile
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/cpu-check
 bash -n %{buildroot}%{_libexecdir}/varanus-installer/grub-menu
+bash -n %{buildroot}%{_libexecdir}/varanus-installer/disk-notice
 # The issue file is exactly the two escape codes in agetty's \e notation, nothing printable.
 [ "$(cat %{SOURCE11})" = '\e[?25h\e[?0c' ] || { echo "05-varanus-cursor.issue changed"; exit 1; }
 # The profile load-profile sends to Agama: valid JSON, and the post script named by a

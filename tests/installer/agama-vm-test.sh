@@ -60,6 +60,12 @@
 #   user's password. The first boot types a wrong password at the splash, then the right one.
 #   SCREEN=1920x1080: the installed system's screen size (a VGA device whose EDID prefers it;
 #   the installer keeps -vga std). Design D8 uses 1024x768, 1920x1080, 2560x1080, 3840x2160.
+#   DISKS=one (default) | several (openspec installer-disk-notice, design.md D6): with several,
+#   two 30G data disks come first (vda whole-disk btrfs "Data A", vdb whole-disk ext4 "Data B",
+#   each with a marker file, made on the host) and the install disk is third (vdc). The run
+#   checks the disk notice (names vda, screenshot, OK), then loads storage that names vdc, as
+#   the web UI's Change target disk does, installs, and checks / is on vdc and the data disks'
+#   sha256 is unchanged after the install and at the end. With one disk: no notice.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
@@ -88,12 +94,19 @@ case $BRAVE in on|off|unreachable) ;; *) echo "BRAVE must be on, off or unreacha
 BRAVE_HOST='brave-browser-rpm-release.s3.brave.com'
 HEROIC=${HEROIC:-off}
 case $HEROIC in on|off) ;; *) echo "HEROIC must be on or off"; exit 1 ;; esac
+DISKS=${DISKS:-one}
+case $DISKS in one|several) ;; *) echo "DISKS must be one or several"; exit 1 ;; esac
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
 [ "$BRAVE" = on ] || W=$W-brave-$BRAVE
 [ "$HEROIC" = on ] && W=$W-heroic
 [ "$ENCRYPT" = 1 ] && W=$W-enc
 [ -n "$SCREEN" ] && W=$W-$SCREEN
+[ "$DISKS" = several ] && W=$W-disks
+# DISKS=several: the data disks, before the install disk (qemu_up). Absolute paths, as usb.img.
+DATA=()
+[ "$DISKS" = several ] && DATA=(-drive "file=$PWD/$W/data-a.img,if=virtio,format=raw"
+                                -drive "file=$PWD/$W/data-b.img,if=virtio,format=raw")
 USERNAME=gamer
 # First user's password, also the MOK password; throwaway VM only. Letters only: the SDDM login
 # types it by key position, and KEYMAP=de moves the punctuation.
@@ -135,7 +148,7 @@ qemu_up() {   # $@: extra drives
   qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 6G \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$W/vars.bin" \
-    -drive file="$W/disk.qcow2",if=virtio "$@" \
+    "${DATA[@]}" -drive file="$W/disk.qcow2",if=virtio "$@" \
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
     -display none "${VGA[@]}" -serial file:"$W/serial.log" \
     -monitor unix:"$W/mon.sock",server,nowait -qmp unix:"$W/qmp.sock",server,nowait \
@@ -157,6 +170,11 @@ if [ "$MIRROR" = 1 ]; then
   trap cleanup EXIT
 fi
 wait_long_ssh() { wait_ssh 2>/dev/null || wait_ssh; }
+# DISKS=several: the data disks' sha256 against the one taken when they were made (VM off).
+data_check() {
+  (cd "$W" && sha256sum -c --quiet data.sha256) >/dev/null 2>&1 && ok "$1: data disks unchanged (sha256)" \
+    || bad "$1: data disks changed: $(cd "$W" && sha256sum -c data.sha256 2>&1 | tr '\n' ' ')"
+}
 # wait_for <seconds> <command...>: retry until it succeeds.
 wait_for() {
   local end=$(($(date +%s) + $1)); shift
@@ -373,6 +391,15 @@ else
   ssh-keygen -q -t ed25519 -N '' -f "$W/key"
   cp "$vars" "$W/vars.bin"
   qemu-img create -q -f qcow2 "$W/disk.qcow2" 40G
+  if [ "$DISKS" = several ]; then
+    # Made from a folder (--rootdir, -d), so the marker files need no mount.
+    mkdir -p "$W/data-a" "$W/data-b"
+    echo keep-a > "$W/data-a/data-a.txt"; echo keep-b > "$W/data-b/data-b.txt"
+    truncate -s 30G "$W/data-a.img" "$W/data-b.img"
+    mkfs.btrfs -q -L "Data A" --rootdir "$W/data-a" "$W/data-a.img" \
+      && mkfs.ext4 -q -L "Data B" -d "$W/data-b" "$W/data-b.img" || { echo "data disks: mkfs failed"; exit 1; }
+    (cd "$W" && sha256sum data-a.img data-b.img) > "$W/data.sha256"
+  fi
 
   # OEMDRV profile: a pre script, and on our ISO the varanus-post entry a user's profile
   # needs (its scripts replace ours). Nothing else is configured by it.
@@ -461,6 +488,14 @@ print(len(repos), file=sys.stderr)
 EOF
   printf '{"user": {"fullName": "Test Gamer", "userName": "%s", "password": "%s", "hashedPassword": false}}\n' \
     "$USERNAME" "$USERPW" > "$W/user.json"
+  # DISKS=several: the profile's storage on vdc, as Change target disk writes it
+  # (installer.md "Several disks": search.condition.name). A load replaces the whole storage
+  # section, so all of it is repeated.
+  python3 -c '
+import json, sys
+st = json.load(open(sys.argv[1]))["storage"]
+st["drives"][0]["search"] = {"condition": {"name": "/dev/vdc"}}
+print(json.dumps({"storage": st}))' installer/profile.json > "$W/storage.json"
 
 
   if [ "$PACKAGED" = 1 ]; then
@@ -597,6 +632,56 @@ print(json.dumps({"answers": [{"class": "packageProvideError", "data": {"package
     g "echo 'root:$USERPW' | chpasswd" && keys tab && typetext "$USERPW" && keys ret
     sleep 5; shot kiosk-login
     echo "  screenshot: $W/kiosk-login.ppm (the kiosk logged in, not the login page)"
+  fi
+  # The disk notice (openspec installer-disk-notice): disk-notice, started by the profile
+  # unit, logs one RESULT line once the proposal has settled (up to 180 s).
+  out=
+  for _ in $(seq 100); do
+    out=$(g "journalctl -b -u varanus-installer-profile.service -o cat --no-pager | grep '^RESULT disk notice'") && break
+    sleep 2
+  done
+  echo "  ${out:-no disk notice result}"
+  g "agama questions list" > "$W/questions-disk.json" 2>&1
+  if [ "$DISKS" = several ]; then
+    # vdd is the OEMDRV disk: not counted.
+    [ "$out" = "RESULT disk notice asked: /dev/vda of /dev/vda /dev/vdb /dev/vdc" ] \
+      && ok "disk notice asked: vda, the first of 3 disks (OEMDRV not counted)" || bad "disk notice: ${out:-no result}"
+    txt=$(python3 -c '
+import json, sys
+q = [q for q in json.load(open(sys.argv[1])) if q.get("class") == "varanusDiskNotice"]
+# Agama 25 (the stock ISO) drops the title; 26 (our ISO) shows it as the heading.
+print(q[0].get("title", "no title") + " | " + q[0]["text"] if q else "")' "$W/questions-disk.json" 2>&1)
+    [[ $txt == *"installed on vda (Disk, 30 GiB)"*'btrfs "Data A"'*"Change target disk"* ]] \
+      && ok "disk notice pending: names vda, its size and content, and Change target disk" \
+      || bad "disk notice text: ${txt:-not pending} (see $W/questions-disk.json)"
+    sleep 3; shot disk-notice
+    echo "  CHECK the screenshot $W/disk-notice.ppm: the disk notice over Agama's page"
+    # OK has the focus, as in the MOK notice.
+    keys ret; sleep 5
+    grep -q varanusDiskNotice <<<"$(g "agama questions list" 2>&1)" \
+      && bad "disk notice still pending after OK" || ok "disk notice gone after OK"
+    gput "$W/storage.json" && g "agama config load < /root/storage.json" > "$W/load-storage.log" 2>&1 \
+      && ok "storage on vdc loaded" || bad "storage load: $(tail -5 "$W/load-storage.log")"
+    # The proposal puts / on vdc and deletes nothing on the data disks.
+    out=
+    for _ in $(seq 30); do
+      out=$(g "curl -sfk -H \"Authorization: Bearer \$(cat /run/agama/token)\" http://localhost/api/proposal" | python3 -c '
+import json, sys
+st = json.load(sys.stdin)["storage"]
+root = [d["name"] for d in st["devices"]
+        if "/" in [p.get("filesystem", {}).get("mountPath") for p in [d] + d.get("partitions", [])]]
+touched = sorted({w for a in st["actions"] for w in a["text"].split() if w.startswith("/dev/vd")})
+print(" ".join(root), "|", " ".join(touched))' 2>/dev/null)
+      [[ $out == "/dev/vdc |"* ]] && break
+      sleep 2
+    done
+    [[ $out =~ ^/dev/vdc\ \|(\ /dev/vdc[0-9]*)+$ ]] && ok "proposal: / on vdc, only vdc touched" \
+      || bad "proposal: / on and devices touched: ${out:-no proposal}"
+  else
+    [ "$out" = "RESULT disk notice not needed: 1 disk" ] && ok "no disk notice with one disk" \
+      || bad "disk notice with one disk: ${out:-no result}"
+    grep -q varanusDiskNotice "$W/questions-disk.json" && bad "disk notice pending with one disk" \
+      || ok "no disk notice question"
   fi
   # Heroic in the software step (openspec add-heroic, specs/installer-software): as the web UI
   # gets it, from /api/system with the root token; then the pattern list (hash route) in the
@@ -759,6 +844,7 @@ echo "== power off, boot the installed disk"
 g "systemctl poweroff" >/dev/null 2>&1
 for _ in $(seq 60); do [ -e "/proc/$(cat "$W/qemu.pid" 2>/dev/null)" ] || break; sleep 2; done
 stop_vm; mv "$W/serial.log" "$W/serial-install.log"
+[ "$DISKS" = several ] && data_check "after the install"
 rm -f "$W/usb.img"; truncate -s 64M "$W/usb.img"
 echo hello > "$W/hello.txt"
 mkfs.vfat -n USBSTICK "$W/usb.img" >/dev/null && mcopy -i "$W/usb.img" "$W/hello.txt" ::hello.txt || exit 1
@@ -788,6 +874,10 @@ fi
 # login screen, then ssh.
 boot_check "boot1-kernel-$first" 0 wrong || { bad "no ssh into the installed system"; exit 1; }
 ok "installed system boots, ssh up"
+if [ "$DISKS" = several ]; then
+  src=$(g "findmnt -no SOURCE /")
+  [[ $src == /dev/vdc* ]] && ok "/ is on vdc, the disk picked ($src)" || bad "/ is on ${src:-?}, not vdc"
+fi
 
 echo "== installed system"
 running=$(g uname -r)
@@ -1025,6 +1115,13 @@ else
   wait_for 120 greeter_up && { sleep 15; shot boot2-sddm; magick "$W/boot2-sddm.ppm" "$W/boot2-sddm.png"; } \
     || bad "boot2: no SDDM greeter after the reboot"
   echo "  CHECK the screenshot $W/boot2-sddm.png: the Varanus login screen"
+fi
+
+if [ "$DISKS" = several ]; then
+  g "systemctl poweroff" >/dev/null 2>&1
+  for _ in $(seq 60); do [ -e "/proc/$(cat "$W/qemu.pid" 2>/dev/null)" ] || break; sleep 2; done
+  stop_vm
+  data_check "at the end"
 fi
 
 echo "fails: $fails (logs and screenshots in $W)"

@@ -181,10 +181,10 @@ fi
 #     docs/research/brave.md "Post script in a container");
 #   - install its packages with zypper --root from this live system, which has the network,
 #     within 15 minutes a try (a server that drops packets must not hold the install), in up
-#     to 3 tries 60 s apart (openspec/changes/retry-vendor-install design.md D2). Before a
-#     retry, every repo's cached MirrorCache list goes (raw/<alias>/mirrorlist*): libzypp
-#     keeps one for repo.refresh.delay minutes, so a retry would ask the same mirrors, and
-#     a fresh list can name one that has the file (docs/research/installer-app-selection.md
+#     to 3 tries 60 s apart (openspec/changes/archive/2026-12-27-retry-vendor-install
+#     design.md D2). Before a retry, every repo's cached MirrorCache list goes
+#     (raw/<alias>/mirrorlist*): libzypp keeps one for repo.refresh.delay minutes, so a
+#     retry would ask the same mirrors, and a fresh list can name one that has the file (docs/research/installer-app-selection.md
 #     "Vendor install retry"). Tumbleweed's openSUSE:* aliases are the ones that matter; our
 #     OBS repos come through the same MirrorCache, and a removed list costs one download.
 #     --no-recommends: zypper --root may read this system's zypp.conf, not the target's. It is
@@ -317,8 +317,9 @@ fi
 # packages each pattern requires out of AutoInstalled: they count as installed by the user,
 # and their own dependencies stay required by them. A vendor app's marker (a pattern named in
 # a vendor-repos/*/pattern file) is skipped: it requires the app's Tumbleweed dependencies, not
-# the app (openspec/changes/retry-vendor-install design.md D3), and those stay auto-installed,
-# required by the app, which zypper install (6a) already marked as installed by the user.
+# the app (openspec/changes/archive/2026-12-27-retry-vendor-install design.md D3), and those
+# stay auto-installed, required by the app, which zypper install (6a) already marked as
+# installed by the user.
 auto=/mnt/var/lib/zypp/AutoInstalled
 mapfile -t pats < <(chroot /mnt rpm -qa --qf '%{NAME}\n' 'patterns-varanus-*' | sort)
 echo "-- patterns: ${pats[*]:-none}"

@@ -12,7 +12,9 @@
 #   Second boot: the profile loads as on real hardware; then `agama config show`, the storage
 #   API's answers, lsblk, and screenshots of the overview and the storage page.
 # Inputs: ISO=build-out/vm/varanus-iso/<build>/varanus-installer*.iso, build-out/vm/ovmf/.
-# Usage: ISO=... [PORT=2224] tests/installer/disk-choice-exp.sh
+#   MEDIUM=usb boots the ISO from a USB stick (a qcow2 over the ISO, so the ISO is unchanged)
+#   instead of a CD drive, as on most real machines.
+# Usage: ISO=... [PORT=2224] [MEDIUM=cdrom|usb] [KEEP=1] tests/installer/disk-choice-exp.sh
 # Logs and screenshots: build-out/vm/disk-choice/. Results: docs/research/installer.md
 # "Several disks".
 # shellcheck disable=SC2015  # the && || lines only echo or remove a file on failure
@@ -22,6 +24,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 ISO=${ISO:?set ISO to our ISO}
 PORT=${PORT:-2224}
 SB=${SECUREBOOT:-1}
+MEDIUM=${MEDIUM:-cdrom}
 W=build-out/vm/disk-choice
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
 MOKPW=unused
@@ -35,15 +38,21 @@ else
 fi
 DISKS=(data games windows linux)
 boot_live() {
-  local d drives=()
+  local d drives=() medium
   for d in "${DISKS[@]}"; do drives+=(-drive "file=$W/$d.qcow2,if=virtio"); done
+  if [ "$MEDIUM" = usb ]; then
+    medium=(-device qemu-xhci -drive "if=none,id=stick,file=$W/stick.qcow2"
+            -device "usb-storage,drive=stick,removable=on,bootindex=0")
+  else
+    medium=(-drive "file=$ISO,media=cdrom,readonly=on")
+  fi
   cp "$vars" "$W/vars.bin"
   qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 6G \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$W/vars.bin" \
     "${drives[@]}" \
     -drive file="$W/oemdrv.iso",if=virtio,format=raw,readonly=on \
-    -drive file="$ISO",media=cdrom,readonly=on \
+    "${medium[@]}" \
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:"$PORT"-:22 \
     -display none -vga std -serial file:"$W/serial.log" \
     -monitor unix:"$W/mon.sock",server,nowait \
@@ -58,6 +67,7 @@ boot_live() {
 trap stop_vm EXIT
 
 rm -rf "$W" && mkdir -p "$W/oemdrv"
+[ "$MEDIUM" = usb ] && qemu-img create -q -f qcow2 -b "$(realpath "$ISO")" -F raw "$W/stick.qcow2"
 ssh-keygen -q -t ed25519 -N '' -f "$W/key"
 for d in "${DISKS[@]}"; do
   size=40G; [ "$d" = windows ] && size=30G
@@ -77,7 +87,7 @@ print(json.dumps({"scripts": {"pre": [{"name": "test-ssh", "content": pre}],
 EOF
 xorriso -as mkisofs -quiet -V OEMDRV -J -R -o "$W/oemdrv.iso" "$W/oemdrv" 2>/dev/null
 
-echo "== boot 1: fill the disks ($(basename "$ISO"), secure boot: $SB)"
+echo "== boot 1: fill the disks ($(basename "$ISO"), medium: $MEDIUM, secure boot: $SB)"
 boot_live
 g "lsblk -dno NAME,SIZE,SERIAL; command -v sgdisk parted mkfs.btrfs mkfs.vfat mkfs.ntfs mkntfs" > "$W/tools.log" 2>&1
 cat "$W/tools.log"
@@ -102,7 +112,7 @@ stop_vm
 echo "== boot 2: the installer as a user meets it"
 boot_live
 sleep 20   # let the storage proposal settle after the profile load
-g "lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL" > "$W/lsblk.log" 2>&1
+g "lsblk -o NAME,SIZE,RM,RO,TRAN,TYPE,FSTYPE,LABEL,PARTLABEL" > "$W/lsblk.log" 2>&1
 g "agama config show" > "$W/config.json" 2>&1
 g "journalctl -b -u varanus-installer-profile.service -u agama-autoinstall.service --no-pager" > "$W/load-profile.log" 2>&1
 echo "  agama: $(g "rpm -q agama agama-web-ui | tr '\n' ' '")"

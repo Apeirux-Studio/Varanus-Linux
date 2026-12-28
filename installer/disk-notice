@@ -1,0 +1,78 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Disk notice (openspec/changes/installer-disk-notice, design.md D2 to D5): on a machine with
+# more than one disk the installer could use, tells the user which disk the storage proposal
+# erases and where to change that, as an Agama question (an OK dialog over the web UI).
+# Agama preselects the first disk and Install works without a visit to Storage
+# (docs/research/installer.md "Several disks"). load-profile starts this in the background
+# after it loads the profile, once per boot of the ISO.
+#   Disks: Agama's candidateDrives in /api/system (the install medium is already left out),
+#   minus read-only drives (/sys/block/<name>/ro) and an OEMDRV profile disk.
+#   Picked disk: the drive the settled /api/proposal puts / on.
+# Logs RESULT lines to the journal of varanus-installer-profile.service. Any API error is
+# logged and ends this script; it never stops the installer.
+#   VARANUS_DISK_NOTICE_DRY=1: print the question instead of asking it (for tests).
+set -uo pipefail
+api() {
+  curl -sf --max-time 10 -H "Authorization: Bearer $(cat /run/agama/token)" "http://localhost/api/$1"
+}
+
+# The proposal settles some seconds after the profile load (about 20 s in the VM).
+proposal=
+for _ in $(seq 90); do
+  proposal=$(api proposal) && jq -e '.storage.actions | length > 0' <<<"$proposal" >/dev/null 2>&1 && break
+  proposal=
+  sleep 2
+done
+[ -n "$proposal" ] || { echo "RESULT disk notice skipped: no storage proposal after 180 s"; exit 0; }
+system=$(api system) || { echo "RESULT disk notice skipped: /api/system failed"; exit 0; }
+
+mapfile -t names < <(jq -r '.storage as $s | $s.devices[]
+  | select(.sid as $i | $s.candidateDrives | index($i))
+  | select([.filesystem.label?, (.partitions // [])[].filesystem.label?] | index("OEMDRV") | not)
+  | .name' <<<"$system" 2>/dev/null)
+disks=()
+for n in "${names[@]}"; do
+  [ "$(cat "/sys/block/${n#/dev/}/ro" 2>/dev/null)" = 1 ] || disks+=("$n")
+done
+echo "-- disk notice: disks: ${disks[*]:-none}"
+if [ "${#disks[@]}" -le 1 ]; then
+  echo "RESULT disk notice not needed: ${#disks[@]} disk"
+  exit 0
+fi
+
+target=$(jq -r '[.storage.devices[]
+  | select([.filesystem.mountPath?, (.partitions // [])[].filesystem.mountPath?] | index("/"))
+  | .name][0] // empty' <<<"$proposal" 2>/dev/null)
+[ -n "$target" ] || { echo "RESULT disk notice skipped: no disk with / in the proposal"; exit 0; }
+
+# The text names the disk as the web UI's disk picker does: model, size, what is on it.
+notice=$(jq --arg t "$target" --argjson n "${#disks[@]}" '.storage.devices[] | select(.name == $t)
+  | (.block.size / 1073741824) as $g
+  | (if $g >= 1024 then "\($g / 1024 * 10 | round / 10) TiB" else "\($g | round) GiB" end) as $size
+  | ([.drive.vendor // empty | select(startswith("usb ") | not)] + [.drive.model // empty]
+     | join(" ")) as $model
+  | ([.block.systems[]?]
+     + [(.filesystem // empty), (.partitions // [])[].filesystem // empty
+        | .type + (if .label then " \"" + .label + "\"" else "" end)]) as $content
+  | (if ($content | length) > 0 then "It holds: " + ($content | join(", ")) + ". "
+     else "" end) as $holds
+  | {class: "varanusDiskNotice",
+     title: "Check the disk Varanus erases",
+     text: ("This computer has \($n) disks. Varanus will be installed on \(.name | ltrimstr("/dev/"))"
+       + (if $model != "" then " (\($model), \($size))" else " (\($size))" end)
+       + ", and everything on that disk will be erased. " + $holds
+       + "To install on another disk, or to keep what is on this one, open Storage and use the "
+       + "⋯ menu next to the disk: Change target disk, Actions on current content, or Details."),
+     actions: [{id: "ok", label: "OK"}],
+     defaultAction: "ok"}' <<<"$system" 2>/dev/null)
+[ -n "$notice" ] || { echo "RESULT disk notice skipped: $target not in /api/system"; exit 0; }
+echo "-- disk notice: $(jq -r .text <<<"$notice")"
+if [ "${VARANUS_DISK_NOTICE_DRY:-0}" = 1 ]; then
+  echo "$notice"
+  exit 0
+fi
+# In the background, as the MOK notice (varanus-post.sh step 3b): `agama questions ask` waits
+# for the answer, and with questions.policy "auto" Agama answers it at once.
+setsid -f agama questions ask <<<"$notice" >/var/log/varanus-disk-notice.log 2>&1 \
+  && echo "RESULT disk notice asked: $target of ${disks[*]}" || echo "RESULT disk notice FAIL"

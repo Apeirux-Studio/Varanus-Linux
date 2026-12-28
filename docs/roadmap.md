@@ -4,8 +4,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
-> `docker-buildx`, `ShellCheck` installed by the user; pending: docker group and
-> `systemctl enable --now docker`, `gh auth login` (token invalid after the restore). First check
+> `docker-buildx`, `ShellCheck` installed by the user (setup done, below). First check
 > `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
 > config restored with home (`~/reset-garuda-config.sh`, run from a TTY; moves to
 > `~/garuda-config-backup/`; keeps app data). Bumps found on the first day, not yet fixed or
@@ -32,6 +31,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
 > h. No clipboard CLI (`wl-clipboard`); `gh auth login` couldn't copy its code. Ship it? (user
 >    not asked yet).
+> i. `kf.iconthemes: Icon theme "AdwaitaLegacy" not found`: `adwaita-icon-theme` inherits it;
+>    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
+> j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
+>    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
+> Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in
+> `~/garuda-config-backup/.config`). Splash after the reset not yet confirmed.
 > Fixed in the user's home only: `.bashrc` Garuda line, Konsole profile, wallpaper, plasmarc
 > theme, `environment.d` (backups `*.garuda-bak`).
 > Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes

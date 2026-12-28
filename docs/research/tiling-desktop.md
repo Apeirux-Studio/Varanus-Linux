@@ -4,7 +4,8 @@ Goal (user, 2026-12-27): a tiling desktop as good for gaming as KWin, with niri-
 scrolling and the Noctalia shell, or a better shell if one turns up. If it needs new code,
 that is its own project, packaged into Varanus when done. Started from KineticWE (a KWin
 fork that does this). Nothing here is decided: see "Decision rule" at the end.
-Status: source survey done (below); bake-off stages 1 to 3 not run.
+Status: source survey done (below); stage 1 run for B on 2026-12-27 (0 failures, "Stage 1
+results"); A, C and the control not run; stages 2 and 3 not run.
 
 ## What exists (2026-12-27)
 
@@ -126,25 +127,60 @@ Checks per candidate:
 
 A VM can't show VRR, tearing, HDR or real direct scanout; those wait for stage 3.
 
-### Script design notes (2026-12-27; script not written yet)
-Read from the sources and `tools/tw-pkg info`; nothing here has run.
+### Stage 1 results (2026-12-27)
+Run: `tests/tiling/vm-bakeoff.sh B` (about 15 min; `KEEP=1` leaves the VM up, `STEAM=0`
+skips Steam). Base: the Agama install of 2026-12-27 16:35 (kernel `7.4.0-1-cachyos`,
+Secure Boot on), `-vga std`, llvmpipe and lavapipe. Logs and screenshots:
+`build-out/vm/tiling-B/`. A and C wait for their session setup in the script.
+
+| Check | B: Umbriel 1.1.0 + Noctalia 5.8.0 |
+|---|---|
+| 1. Packages | `umbriel noctalia`: 16 new packages, 86.4 MiB; nothing removed. Recommends left out: `xdg-desktop-portal-gnome`, `gnome-keyring`, `ddcutil`, `google-noto-fonts`, a terminal (kitty, alacritty or foot), a file manager (nautilus or nemo); none needed for these checks |
+| 2. Session | SDDM lists `umbriel.desktop`, Plasma's `plasmawayland.desktop` stays; autologin starts Umbriel (a user service), which starts Noctalia; logind `Desktop=Umbriel Type=wayland` |
+| 3. Protocols | layer-shell, tearing-control, color-manager, ext-workspace, screencopy and ext-image-copy-capture, both data-control, gamma-control, both foreign-toplevel, pointer-constraints, relative-pointer, ext-session-lock, content-type, presentation, xdg-decoration. Absent: fifo, commit-timing (as the source survey found), drm-syncobj (the VM's bochs DRM has no syncobj; real hardware is stage 3) |
+| 4. Noctalia | owns `org.freedesktop.Notifications` and the tray watcher; a D-Bus notification shows; launcher, control center and session menu (Lock, Log Out, Lock & Suspend, Reboot, Shut Down) open by `noctalia msg panel-open`; volume OSD; `loginctl lock-session` shows its lock screen and the password unlocks it |
+| 5. Apps | Dolphin (Qt), Zenity (GTK 4), XEyes (Xwayland), Brave and Steam (login window) run |
+| 6. Portals | `xdg-desktop-portal-umbriel` + `-gtk` (`umbriel-portals.conf`: `default=umbriel;gtk`); ScreenCast source types 3, Screenshot v2, FileChooser v4 |
+| 7. Games | vkcube windowed, and fullscreen by `umbriel msg window-toggle-fullscreen`. gamescope nested: vkcube segfaults in lavapipe ("Gamescope WSI: Failed to get Wayland objects"); not yet compared with Plasma in the same VM |
+| 8. Settings | KDE System Settings opens; which modules work there is for stage 2. `umbriel outputs`, `color`, `tearing` report state |
+| Core dumps | none from the session (the gamescope vkcube one is the test tool) |
+
+Found on the way (each handled in the script):
+- openSUSE's SDDM takes the autologin user from `/etc/sysconfig/displaymanager`
+  (`DISPLAYMANAGER_AUTOLOGIN`). Empty there means no autologin, whatever `sddm.conf.d` says;
+  the session still comes from `sddm.conf.d`.
+- wlroots refuses llvmpipe without `WLR_RENDERER_ALLOW_SOFTWARE=1` (VM only; set through
+  `~/.config/environment.d/`, which the user manager reads before it starts Umbriel).
+- Umbriel shows its keybind sheet on the first start.
+- Plasma's XDG autostart entries run in the Umbriel session too: `varanus-firstboot` and
+  `xwaylandvideobridge` opened windows. A tiling edition would limit them (`OnlyShowIn`) or
+  keep them on purpose.
+- Chromium (Brave) moves itself to its own `app-org.chromium.Chromium-*.scope`, out of the
+  unit that started it.
+
+### Script notes (2026-12-27)
+Design read from the sources and `tools/tw-pkg info`; the B parts ran as the results say.
 - Base: `build-out/vm/agama-run/` has `disk.qcow2`, `vars.bin` (MOK enrolled, Secure Boot
   on: use the `ms` OVMF code) and `key` (root ssh). User `gamer`, password `varanustest`
   (`agama-vm-test.sh`). Boot as `qemu_up` there does, overlay disk with
   `qemu-img create -b`. Helpers: `tests/lib/vm.sh` (`g`, `shot`, `keys`, `wait_ssh`).
-- Session choice: an SDDM drop-in `/etc/sddm.conf.d/99-bakeoff.conf` with
-  `[Autologin] User=gamer Session=<file>.desktop`, then restart `display-manager`.
-  Avoids typing at the greeter.
-- Commands in the session: `sudo -u gamer` with `XDG_RUNTIME_DIR=/run/user/<uid>`,
-  `WAYLAND_DISPLAY` from the socket in that dir, `DBUS_SESSION_BUS_ADDRESS=unix:path=.../bus`.
+- Session choice: `DISPLAYMANAGER_AUTOLOGIN="gamer"` in `/etc/sysconfig/displaymanager`
+  plus an SDDM drop-in `/etc/sddm.conf.d/99-bakeoff.conf` with `[Autologin] User=gamer
+  Session=<file>.desktop`, then restart `display-manager`. Avoids typing at the greeter.
+- Commands in the session: `runuser -u gamer` with the environment of the Noctalia process
+  (`WAYLAND_DISPLAY`, `DISPLAY`, `XDG_*`, `DBUS_SESSION_BUS_ADDRESS`, the compositor's
+  socket); apps as transient user units (`systemd-run --user -M gamer@ --setenv=...`).
 - Umbriel (B): `umbriel` Requires `xdg-desktop-portal-umbriel`, `adwaita-fonts`; it only
-  *Recommends* `noctalia` and `xdg-desktop-portal-gnome`, so install those explicitly
-  (Varanus has Recommends off). Session file `umbriel.desktop` (`Exec=start-umbriel`).
+  *Recommends* `noctalia` and `xdg-desktop-portal-gnome`. Install `noctalia` explicitly
+  (Varanus has Recommends off); `-gnome` isn't used (`umbriel;gtk`, and `-gtk` is on Varanus). Session file `umbriel.desktop` (`Exec=start-umbriel`).
   The packaged default config (`/usr/share/umbriel/config.toml`) has
   `# autostart = ["noctalia", "kitty"]` commented: write `~gamer/.config/umbriel/config.toml`
-  from it with `autostart = ["noctalia"]`. Its default terminal bind is kitty (not on
-  Varanus). Queries: `umbriel windows|workspaces|layers|outputs --json`.
-- Noctalia: `noctalia msg status` (JSON), `noctalia msg --help`; `NOCTALIA_LOG_LEVEL`.
+  from it with `autostart = ["noctalia"]`. Its terminal bind is `spawn kitty` (not on
+  Varanus): the script makes it Konsole. Queries: `umbriel windows|workspaces|layers|outputs
+  --json`; actions: `umbriel msg <action>` (as in the keybinds).
+- Noctalia: `noctalia msg status` (JSON), `noctalia msg --help`; panels by
+  `noctalia msg panel-open <id>` (clipboard, control-center, launcher, polkit, session,
+  setup-wizard, test, tray-drawer, wallpaper); `NOCTALIA_LOG_LEVEL`.
   It picks its backend from `UMBRIEL_SOCKET`, `NIRI_SOCKET`, `HYPRLAND_INSTANCE_SIGNATURE`,
   then `XDG_CURRENT_DESKTOP` (contains "kde" or "plasma": the KDE backend)
   (`src/compositors/compositor_detect.cpp`). Noctalia Recommends `gnome-keyring`,
@@ -166,8 +202,8 @@ Read from the sources and `tools/tw-pkg info`; nothing here has run.
   ext-workspace, wlr-screencopy, ext-image-copy-capture, ext-data-control, wlr-gamma-control,
   wlr-foreign-toplevel, ext-foreign-toplevel-list, pointer-constraints, relative-pointer,
   ext-session-lock, content-type, presentation. Packages: `wayland-utils`, `vulkan-tools`
-  (vkcube) and a software Vulkan driver for the VM (provider of `libvulkan_lvp.so`: look
-  it up), `xeyes` for X11.
+  (vkcube), `libvulkan_lvp` (software Vulkan for the VM), `xeyes` for X11 and `zenity`
+  for GTK 4.
 - Portals without clicks: `busctl --user get-property org.freedesktop.portal.Desktop
   /org/freedesktop/portal/desktop org.freedesktop.portal.ScreenCast AvailableSourceTypes`
   and the same for Screenshot and FileChooser `version`.

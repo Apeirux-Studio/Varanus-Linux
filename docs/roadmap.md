@@ -3,11 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-27, after the eighty-fifth session): 1. Tiling bake-off stage 1
-> (docs/research/tiling-desktop.md, roadmap "Later"): write `tests/tiling/vm-bakeoff.sh
-> CANDIDATE` from that note's "Script design notes" and run candidate B (Umbriel + Noctalia,
-> all from Tumbleweed) first, then A without PlasmaZones (KWin + Noctalia, a session script
-> we write), then C (cosmic-comp). PlasmaZones needs packaging (`/new-package`) before A's
+> Next (2026-12-27, in the eighty-sixth session): 1. Tiling bake-off stage 1
+> (docs/research/tiling-desktop.md "Stage 1 results", roadmap "Later"): `tests/tiling/vm-bakeoff.sh B`
+> passes (Umbriel + Noctalia, 16 packages, 0 failures; not committed yet). Next: add A to the
+> script without PlasmaZones (KWin + Noctalia, a session script we write; that note's
+> "Script notes"), then C (cosmic-comp). gamescope nested fails on lavapipe under Umbriel:
+> compare with Plasma in the same VM. PlasmaZones needs packaging (`/new-package`) before A's
 > full run. Stage 2 is the user's (tiling feel); stage 3 runs only on the user's machine
 > after Varanus becomes their daily driver (user, 2026-12-27).
 > 2. `openspec/changes/fix-kernel-version/`: 4/8, groups 1 to 3 done (ae7e520); group 4
@@ -1186,7 +1187,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] COSMIC edition, then other desktops
 - [ ] Tiling desktop for gaming (user, 2026-12-27): bake-off of KWin + PlasmaZones, Umbriel,
       cosmic-comp and Hyprland, each with Noctalia (docs/research/tiling-desktop.md). Source
-      survey done; stages 1 (VM) to 3 (hardware) not run
+      survey done; stage 1 (VM, `tests/tiling/vm-bakeoff.sh`) done for B (Umbriel), A and C
+      not yet; stages 2 (user) and 3 (hardware) not run
 - [ ] Own domain in front of the download.opensuse.org repo URLs
 - [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")
 - [ ] (optional) Offline installer ISO that carries our packages as a repo on the medium. Not

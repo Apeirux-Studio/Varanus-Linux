@@ -3,11 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-28, in the eighty-seventh session): 1. `openspec/changes/installer-disk-notice/`:
-> 0/10, all artifacts done, apply next (`/opsx:apply`). With several disks, Agama 26 preselects
-> the first disk and erases it unless the user opens Storage (`tests/installer/disk-choice-exp.sh`,
-> installer.md "Several disks"); the user chose a notice plus a `DISKS=several` VM test, not a
-> new preselection rule or an upstream request (2026-12-28).
+> Next (2026-12-28, in the eighty-eighth session): 1. `openspec/changes/installer-disk-notice/`:
+> 7/10, shipping left. varanus-installer 0.3.3 built in `:Core` (r22, succeeded, 2026-12-28
+> 14:21 UTC). 4.1: a release run (user OK; dispatch, Actions run late) puts it in `:Release`.
+> 4.2 (user OK): rebuild the ISO if OBS doesn't (`osc buildhist`), then
+> `ISO=<published> DISKS=several tests/installer/agama-vm-test.sh`, 0 fail; on Agama 26 the
+> notice also has its title "Check the disk Varanus erases". 4.3: the checklist line. Then
+> `/opsx:archive`.
 > 2. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
 > (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
 > (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the
@@ -20,14 +22,17 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `daily-driver-checklist.local.md` (gitignored, `/*.local.md`): backup, disks, installer,
 > checks, recovery for their machine.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
-> `installer/varanus-post.sh` (installer-disk-notice task 2.2), `patterns/patterns-varanus.spec`,
-> `patterns-varanus-rpmlintrc`. Fix each with that package's next bump, not alone.
+> `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc` (installer fixed in 0.3.3). Fix each with that package's next bump, not alone.
 > After a release that changes an ISO package, check the ISO rebuilt (`osc buildhist`); OBS
 > didn't by itself on 2026-12-27 (release-flow.md "ISO from :Release").
 > Scheduled Actions run late or not at all: on 2026-12-28 none of the 05:17 to 06:17 UTC runs
 > had started by 11:30 UTC (2026-12-27: 6 h late, release 11:37 dropped). Dispatch with the
 > user's OK when a run is due.
 > No VM is running.
+> Done 2026-12-28 (eighty-eighth session): installer-disk-notice tasks 1.1 to 3.3 (c419286,
+> 3a92538): `installer/disk-notice`, started by load-profile; `agama-vm-test.sh DISKS=several`
+> (260 pass, 1 fail, a test bug fixed after) and the default run (0 fail), stock Agama ISO;
+> `disk-choice-exp.sh MEDIUM=usb` (installer.md "Several disks", API fields).
 > Done 2026-12-28 (eighty-seventh session): waiting items checked (no CachyOS 7.4.1; release
 > 17:29 UTC 2026-12-27 "Nothing new"; ISO Build7.2 current; `:Core`/`:Gaming` clean). Published
 > ISO Build7.2 full install, Secure Boot on: 249 pass, 0 fail (NOTE: xdg-desktop-portal-kde core

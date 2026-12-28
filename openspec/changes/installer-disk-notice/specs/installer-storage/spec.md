@@ -8,12 +8,12 @@ the user before it erases one, and how the user changes it.
 ## ADDED Requirements
 
 ### Requirement: Disk notice when the machine has several disks
-When the live system has more than one disk the installer could use, the installer SHALL show
-a notice at startup, before the user can start the install. The notice SHALL name the disk the
-installer picked (model, size, what's on it), say its content will be erased, and say where on
-the Storage page to change that. With one such disk, no notice SHALL be shown. The same holds
-with Secure Boot on or off.
-Verified by: not yet (no several-disks mode in `tests/installer/agama-vm-test.sh` yet).
+With more than one disk the installer could use, the installer SHALL show a notice at startup,
+before the user can start the install. It SHALL name the picked disk (model, size, content),
+say it will be erased, and say where on the Storage page to change that. With one such disk,
+no notice SHALL be shown. Secure Boot on or off makes no difference.
+Verified by: `agama-vm-test.sh` `DISKS=several` and default, 2026-12-28 (installer.md
+"Several disks"). Secure Boot off: not yet.
 
 #### Scenario: Several disks
 - **WHEN** the ISO boots on a machine with a data disk, a Windows disk and a Linux disk
@@ -32,8 +32,9 @@ Verified by: not yet (no several-disks mode in `tests/installer/agama-vm-test.sh
 On the Storage page, the user SHALL be able to pick any disk as the target, choose to erase it
 or keep its data (shrinking partitions), and edit partitions by hand. After a change, the
 install SHALL touch only the disks the user chose, and `/` SHALL keep `compress=zstd:1`.
-Verified by: `tests/installer/disk-choice-exp.sh` (ISO Build7.2, 2026-12-28; installer.md
-"Several disks"): the UI offers each choice and keeps zstd. A full install: not yet.
+Verified by: `tests/installer/disk-choice-exp.sh` (UI choices, zstd kept) and
+`agama-vm-test.sh DISKS=several` (install on vdc), 2026-12-28; installer.md "Several disks".
+Shrink in a full install: not tested.
 
 #### Scenario: Install to a disk that isn't first
 - **WHEN** the user changes the target from the first disk to another one and installs

@@ -3,6 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
+> In progress (user action, 2026-12-28): backing up this machine (CachyOS) to install Varanus
+> as the daily driver (checklist below). The first session on Varanus: run its section 5
+> checks; `tools/tw`, `gh` and `osc` setup there is untested.
 > Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
 > (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
 > (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the

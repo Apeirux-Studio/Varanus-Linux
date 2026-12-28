@@ -3,32 +3,32 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Next (2026-12-28, in the eighty-eighth session): 1. `openspec/changes/installer-disk-notice/`:
-> 7/10, shipping left. varanus-installer 0.3.3 built in `:Core` (r22, succeeded, 2026-12-28
-> 14:21 UTC). 4.1: a release run (user OK; dispatch, Actions run late) puts it in `:Release`.
-> 4.2 (user OK): rebuild the ISO if OBS doesn't (`osc buildhist`), then
-> `ISO=<published> DISKS=several tests/installer/agama-vm-test.sh`, 0 fail; on Agama 26 the
-> notice also has its title "Check the disk Varanus erases". 4.3: the checklist line. Then
-> `/opsx:archive`.
-> 2. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
+> Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
 > (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
 > (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the
 > same VM. PlasmaZones needs `/new-package` before A's full run. Stage 2 is the user's; stage 3
 > runs on the user's machine after the switch.
-> 3. `openspec/changes/fix-kernel-version/`: 4/8, group 4 waits for CachyOS 7.4.1 (still
+> 2. `openspec/changes/fix-kernel-version/`: 4/8, group 4 waits for CachyOS 7.4.1 (still
 > `cachyos-7.4.0-5` at 2026-12-28 11:30 UTC; no bump PR open). A 7.4.0 re-tag before 7.4.1
 > collides again (kmp.md "kernel-cachyos version fix").
-> Daily-driver switch (user action, after item 1 ships): the user's private checklist
+> Daily-driver switch (user action, unblocked: the disk notice is in ISO Build7.3): the user's private checklist
 > `daily-driver-checklist.local.md` (gitignored, `/*.local.md`): backup, disks, installer,
 > checks, recovery for their machine.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
 > `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc` (installer fixed in 0.3.3). Fix each with that package's next bump, not alone.
 > After a release that changes an ISO package, check the ISO rebuilt (`osc buildhist`); OBS
-> didn't by itself on 2026-12-27 (release-flow.md "ISO from :Release").
+> didn't by itself on 2026-12-27 or 2026-12-28 (release-flow.md "ISO from :Release").
 > Scheduled Actions run late or not at all: on 2026-12-28 none of the 05:17 to 06:17 UTC runs
 > had started by 11:30 UTC (2026-12-27: 6 h late, release 11:37 dropped). Dispatch with the
 > user's OK when a run is due.
 > No VM is running.
+> Done 2026-12-28 (eighty-ninth session): installer-disk-notice shipped and archived
+> (`openspec/changes/archive/2026-12-28-installer-disk-notice/`, new spec `installer-storage`):
+> release run 52328851032 (dispatched, user OK; 0 fail) put varanus-installer 0.3.3 and xone
+> 0.6.1 (KMP sync bot) in `:Release`; OBS didn't rebuild the ISO again, `osc rebuild` built
+> Build7.3; `DISKS=several` on Build7.3: 257 pass, 0 fail, notice titled "Check the disk
+> Varanus erases" (installer.md "Several disks"). Private checklist updated (no unplugging
+> step). No VM is running.
 > Done 2026-12-28 (eighty-eighth session): installer-disk-notice tasks 1.1 to 3.3 (c419286,
 > 3a92538): `installer/disk-notice`, started by load-profile; `agama-vm-test.sh DISKS=several`
 > (260 pass, 1 fail, a test bug fixed after) and the default run (0 fail), stock Agama ISO;

@@ -583,6 +583,14 @@ only; install rc=0, `/` on `/dev/vdc2`, both data disks' sha256 unchanged after 
 at the end, 260 PASS. Its one FAIL was the test reading the `title` Agama 25 drops (fixed in the
 test, then checked against that run's `questions-disk.json`).
 
+Published ISO (2026-12-28): release run 52328851032 (dispatched) put varanus-installer 0.3.3 in
+`:Release`; OBS again didn't rebuild the ISO by itself, so `osc rebuild` built Build7.3
+(published 17:04 UTC, sha256 OK). `ISO=build-out/vm/varanus-iso/7.3/...Build7.3.iso
+DISKS=several tests/installer/agama-vm-test.sh`, Secure Boot on, Agama 26: live system has
+varanus-installer 0.3.3-1.1; the notice, titled "Check the disk Varanus erases", named vda of
+vda to vdc, its size and its btrfs "Data A" (screenshot checked); install on vdc, data disks'
+sha256 unchanged after the install and at the end; 257 PASS, 0 fail.
+
 Follow-up: openspec/changes/installer-disk-notice (a notice when there are several disks).
 
 ## Calamares

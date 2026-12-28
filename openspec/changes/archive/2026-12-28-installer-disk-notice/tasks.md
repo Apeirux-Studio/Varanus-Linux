@@ -28,8 +28,8 @@
 
 ## 4. Shipping
 
-- [ ] 4.1 (user OK: push) Push; `:Core` builds `varanus-installer`, a release run puts it in
+- [x] 4.1 (user OK: push) Push; `:Core` builds `varanus-installer`, a release run puts it in
   `:Release`. Verify `osc results` and the run's summary
-- [ ] 4.2 (user OK) Rebuild the ISO if OBS doesn't (`osc buildhist`); run 3.1 on the published
+- [x] 4.2 (user OK) Rebuild the ISO if OBS doesn't (`osc buildhist`); run 3.1 on the published
   ISO. Verify 0 fail
-- [ ] 4.3 Drop the "unplug the other disks" step from `daily-driver-checklist.local.md`
+- [x] 4.3 Drop the "unplug the other disks" step from `daily-driver-checklist.local.md`

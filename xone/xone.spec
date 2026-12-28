@@ -21,7 +21,7 @@
 # (Factory's doesn't). The userspace package xone (modprobe config, dongle firmware)
 # stays Tumbleweed's, so Version must equal Factory's.
 #
-# Factory baseline: revision 5. tools/kmp-sync syncs Factory's later revisions.
+# Factory baseline: revision 6. tools/kmp-sync syncs Factory's later revisions.
 #
 # Please submit bugfixes or comments via
 # https://github.com/Apeirux-Studio/Varanus-Linux/issues
@@ -30,14 +30,14 @@
 
 
 Name:           xone
-Version:        0.5.8
+Version:        0.6.1
 Release:        0
 Summary:        Driver for Xbox One and Xbox Series X|S controllers
 License:        GPL-2.0-or-later
 Group:          System/Kernel
 URL:            https://github.com/dlundqvist/xone
-# Same tarball as Factory's (sha256 checked 2026-12-09).
-#!RemoteAsset: sha256:f1905d5046ce79b94df0501045008203c4ae4ce6f43dbcf8bd04d7c944bf420e
+# Same tarball as Factory's (sha256 checked 2026-12-28).
+#!RemoteAsset: sha256:82a3c15fd755897af08733dbbc91ee6c94849c65010a0059ee64226c4275b7a8
 Source0:        https://github.com/dlundqvist/xone/archive/refs/tags/v%{version}.tar.gz
 Source1:        preamble
 BuildRequires:  kernel-cachyos-devel

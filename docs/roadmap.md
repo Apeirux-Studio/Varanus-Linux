@@ -13,7 +13,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    queries there? Changes a CLAUDE.md hard rule (/decide).
 > b. `varanus-base` v3 hwcaps list is stale: it names `libcodec2-1_2`, Tumbleweed has
 >    `libcodec2-1_3` (decisions.md 2026-12-12 entry); check the other 37 and why the drift job
->    missed it.
+>    missed it. Wider gap: a library installed later that isn't among the 38 (about 84 of
+>    Tumbleweed's ~122 v3 packages) never gets its v3 copy. Idea (user agreed to look into it):
+>    generate conditional Requires for all of them by a bot job, maybe in its own package;
+>    first verify a later install pulls the v3 copy in; then /decide (changes the 2026-12-12 entry).
 > c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
 >    `libavcodec62` 8.1.3-1699.12.pm.6 still needs `libcodec2.so.1.2` (2026-12-28). Say so
 >    plainly. Mirror list is Europe and China only; user is in America/New_York: check Packman's

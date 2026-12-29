@@ -3,6 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
+> Hold: `base/` and `installer/` (varanus-base 0.10.0 requires varanus-update, not yet an OBS
+> package; the installer's step 6d is untested). Lifts at add-hwcaps-tool 6.1: 4.2 and 4.3 pass,
+> `obs/packages/varanus-update.meta.xml` applied (user OK), then push.
 > In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
 > `docker-buildx`, `ShellCheck` installed by the user (setup done, below). First check
 > `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
@@ -11,22 +14,25 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > verified, in order:
 > a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
 >    queries there? Changes a CLAUDE.md hard rule (/decide).
-> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 10/20 (2026-12-29, ninetieth
->    session; uncommitted work committed at handoff). Done: 1.1 to 1.4, 2.1 to 2.3, 3.1, 3.2,
->    5.2. Package `update/` builds (`tools/local-build update`); tests in `tests/varanus-update/`
->    all pass (results in research/hwcaps.md). Design refined: D6 plugin writes to `/dev/tty`
->    (its stderr only reaches zypper.log); zypper sets `GLIBC_TUNABLES=glibc.cpu.hwcaps=-...`
->    for plugins, the finder drops it; D3 copy version must equal the installed library's; D5
->    version/repo-qualified locks skip. 3.3: `docs/user/updating.md` written; its check in
->    `update-test.sh` passes 8 of 9: `sudo varanus-update` run as `su - tester` under `script`
->    gets "Cannot read input: bad stream or EOF" at dup's prompt (`sudo zypper dup` the same
->    way passes); likely the harness, cause not found. Next: that, then 4.1 to 4.4, 5.1.
->    `obs/packages/varanus-update.meta.xml` not applied (after the push, user OK).
->    Never feed `yes` to `script`: it buffers unread input; on 2026-12-29 it filled the host's
->    31 GiB RAM (container killed). The test uses a bounded answer feeder now.
+> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 14/20 (2026-12-29, ninety-first
+>    session). Done since the ninetieth: 3.3 (the "bad stream or EOF" was the harness: `script`
+>    needs `-f`, and `su -c` drops the controlling terminal, use `su --pty`; research/hwcaps.md),
+>    4.1 (`varanus-base` 0.10.0 without the 38 copies, Requires `varanus-update`; base test 150
+>    pass), 4.4 (`tools/recommends-drift` skips `-x86-64-vN`), 5.1 (`tests/varanus-update/upgrade-test.sh`:
+>    27 copies kept; all 27 now in `zypper packages --unneeded`, `zypper in -f` clears it, open:
+>    clear the mark in AutoInstalled, or leave it; ask the user). 4.2 code written, not run:
+>    post step 6d in `installer/varanus-post.sh`, `varanus-installer` 0.4.0 built, VM checks
+>    added (`RESULT hwcaps`, `varanus-hwcaps --names` empty). Next: run
+>    `MIRROR=1 LOCAL_RPMS="build-out/base build-out/update" tests/installer/agama-vm-test.sh`,
+>    with Secure Boot on and with `SECUREBOOT=0`. Then 4.3: the checks read `NO_HWCAPS_NET=1`,
+>    but cutting the copies' download during 6d is not built yet (e.g. a live-system
+>    /etc/hosts or iptables rule set by the test before `agama install`, lifted after).
+>    `obs/packages/varanus-update.meta.xml` not applied (6.1, user OK).
+>    Never feed `yes` to `script`: it buffers unread input (2026-12-29 it filled 31 GiB RAM).
 > k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
 >    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
->    /experiment and /osc `docker run` lines (user's choice over relabeling). `tools/check` now
+>    /experiment and /osc `docker run` lines (user's choice over relabeling). `tools/recommends-drift`
+>    too (2026-12-29). Left: the `docker run` lines in about 30 test headers (`tests/*/`) lack it. `tools/check` now
 >    catches a shellcheck error; the `bash -c "$(cat ...)"` and tar-on-stdin workarounds in
 >    tests still work but are no longer needed.
 > c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
@@ -50,7 +56,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. `/opsx:apply add-hwcaps-tool` from 3.3 (b). 2. Bumps a and c to j.
+> Next actions (2026-12-29): 1. `/opsx:apply add-hwcaps-tool`: VM run of 4.2, then 4.3 (b). 2. Bumps a and c to j.
+> Drift (2026-12-29, snapshot 20261227): `python313-urllib3` now recommends `python313-backports.zstd`;
+> the baseline's `python313-zstandard` entry is stale. Re-point it (user's call).
 > Setup done 2026-12-29: `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.
 > Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in

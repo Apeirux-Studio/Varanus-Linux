@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # varanus-hwcaps against a local repo of fake libraries and copies, with a stub loader
-# (openspec/changes/add-hwcaps-tool tasks 2.2 and 5.2; spec optimized-libraries).
+# (openspec/changes/archive/2026-12-29-add-hwcaps-tool tasks 2.2 and 5.2; spec optimized-libraries).
 # Mutates the container. The built RPM comes in on stdin as a tar:
 #   tools/local-build update
 #   tar -cC build-out/update . | tools/tw bash -c "$(cat tests/varanus-update/finder-test.sh)"

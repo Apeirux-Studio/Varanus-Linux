@@ -1,4 +1,4 @@
-# Spec Delta
+# optimized-libraries Specification
 
 ## Purpose
 
@@ -6,13 +6,13 @@ How an installed Varanus system gets the CPU-optimized copies of its libraries
 (Tumbleweed's `<pkg>-x86-64-vN` glibc-hwcaps packages), although Recommends and Supplements
 are off, and keeps getting them as packages change.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The system lists the copies it could use
 `varanus-hwcaps` SHALL list each copy that is in an enabled repo, is not installed, belongs
 to an installed package, and is for a glibc-hwcaps level the CPU supports. It SHALL change
 nothing and work for any user, from the repo data last refreshed.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/finder-test.sh` and `tw-test.sh` (2026-12-29); hwcaps.md "varanus-hwcaps and the reminder".
 
 #### Scenario: Copies missing
 - **WHEN** `libzstd1` is installed, `libzstd1-x86-64-v3` is not, and the CPU supports x86-64-v3
@@ -31,7 +31,7 @@ Verified by: not yet (to be built).
 The copies listed and installed SHALL be only those for levels the CPU supports, as glibc
 reports them. If the level can't be determined, `varanus-hwcaps` SHALL say so, list and
 install nothing, and exit 0.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/finder-test.sh` (2026-12-29, stub loader); hwcaps.md "varanus-hwcaps and the reminder".
 
 #### Scenario: v4 copy on a v3 CPU
 - **WHEN** a repo has `libfoo-x86-64-v4`, `libfoo` is installed, and the CPU supports x86-64-v3 but not x86-64-v4
@@ -48,7 +48,7 @@ Verified by: not yet (to be built).
 ### Requirement: The listed copies can be installed in one step
 `varanus-hwcaps install`, run as root, SHALL refresh the repos and install every copy it
 would list, in one zypper transaction. Afterwards `varanus-hwcaps` SHALL list nothing.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/finder-test.sh` and `tw-test.sh` (2026-12-29); hwcaps.md "varanus-hwcaps and the reminder".
 
 #### Scenario: Install
 - **WHEN** root runs `varanus-hwcaps install` while copies are missing
@@ -62,7 +62,7 @@ Verified by: not yet (to be built).
 ### Requirement: A locked copy is left alone
 A copy that matches a zypper lock SHALL NOT be listed as missing, installed, or counted by
 the reminder, so a user can opt out of one copy or of all.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/finder-test.sh` (2026-12-29); hwcaps.md "For the finder", "varanus-hwcaps and the reminder".
 
 #### Scenario: One copy locked
 - **WHEN** the user ran `zypper addlock libzstd1-x86-64-v3` and that copy is missing
@@ -76,7 +76,7 @@ Verified by: not yet (to be built).
 After a zypper transaction, the system SHALL print, in zypper's output, how many copies are
 missing and the command that installs them. It SHALL print nothing when none are missing,
 and SHALL NOT install or remove anything itself.
-Verified by: not yet (to be built; how the text reaches zypper's output is verified first).
+Verified by: `tests/hwcaps/reminder-channel.sh` and `tests/varanus-update/reminder-test.sh` (2026-12-29); hwcaps.md "Reminder", "varanus-hwcaps and the reminder".
 
 #### Scenario: Library installed later
 - **WHEN** the user runs `zypper install` for a package that brings `libFLAC++11`, and `libFLAC++11-x86-64-v3` exists
@@ -91,7 +91,7 @@ Verified by: not yet (to be built; how the text reaches zypper's output is verif
 A system installed from the Varanus ISO SHALL have, at the first boot, the copy of every
 installed package that has one for the CPU's levels, with Secure Boot on or off. If the
 copies can't be installed, the install SHALL still finish.
-Verified by: not yet (to be built; installer VM test).
+Verified by: `tests/installer/agama-vm-test.sh` (2026-12-29: local RPMs; `NO_HWCAPS_NET=1`; published ISO Build7.5); hwcaps.md "Installer step 6d".
 
 #### Scenario: Default install
 - **WHEN** the user installs from the KDE ISO on an x86-64-v3 CPU, with Secure Boot on or off
@@ -104,7 +104,7 @@ Verified by: not yet (to be built; installer VM test).
 ### Requirement: Copies already installed stay installed
 Updating a system whose `varanus-base` still required the 38 copies SHALL NOT remove any
 installed copy.
-Verified by: not yet (to be built; package update test).
+Verified by: `tests/varanus-update/upgrade-test.sh` (2026-12-29) and the user's machine (2026-12-29); hwcaps.md "varanus-hwcaps and the reminder", "Update on the user's machine".
 
 #### Scenario: Update from the old varanus-base
 - **WHEN** a system with `varanus-base` 0.9.1 and its copies runs `zypper dup` to the new `varanus-base`

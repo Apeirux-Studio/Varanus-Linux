@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Upgrade path (openspec/changes/add-hwcaps-tool task 5.1; spec optimized-libraries "Copies
+# Upgrade path (openspec/changes/archive/2026-12-29-add-hwcaps-tool task 5.1; spec optimized-libraries "Copies
 # already installed stay installed"): varanus-base 0.9.1 from :Release with the copies its
 # conditional Requires bring, then `zypper dup` to the local varanus-base without them and
 # varanus-update. Every copy installed before must still be installed. Also prints what

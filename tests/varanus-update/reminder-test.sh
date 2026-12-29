@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# The commit plugin's reminder (openspec/changes/add-hwcaps-tool task 3.1, design D6) on real
+# The commit plugin's reminder (openspec/changes/archive/2026-12-29-add-hwcaps-tool task 3.1, design D6) on real
 # Tumbleweed repos with onlyRequires: shown on a terminal (a pty from `script`) when copies
 # are missing, silent when none are or without a terminal, and never failing zypper, also
 # when the finder hangs, crashes, or zypp's cache is broken. A stub loader says v3 and v2;

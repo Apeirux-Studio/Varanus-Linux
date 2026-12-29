@@ -41,6 +41,9 @@ rules:
       tools/local-build, an ISO test run).
     - Mark OBS or GitHub writes and anything needing hardware as "(user OK)" or
       "(hardware)".
+    - A change that touches a package on the ISO lists, after its release task, "(user OK)
+      `osc rebuild` of the ISO, then an ISO test run on the published ISO" as a task of its
+      own, not "if OBS doesn't rebuild it".
     - 'End with doc tasks: research note, roadmap, and system-config.md items that shipped.'
 
 operations:
@@ -49,7 +52,8 @@ operations:
       - Run tools/check on changed files before marking a task done.
       - Don't push, commit or write to OBS without the user's OK.
       - After a release that changes an ISO package, run `osc rebuild` for the ISO
-        (user OK); don't wait for OBS, which skipped it on 2026-12-27 and 2026-12-28.
+        (user OK); don't wait for OBS, which skipped it on 2026-12-27, 2026-12-28 and
+        2026-12-29.
   archive:
     guidance:
       - Before finishing, write a brief retrospective listing (1) spec/design gaps, (2) rework or surprises during apply, and (3) exact additions proposed for context, rules, or apply guidance in openspec/config.yaml

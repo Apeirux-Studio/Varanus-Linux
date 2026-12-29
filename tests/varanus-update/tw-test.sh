@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# varanus-hwcaps against real Tumbleweed repos (openspec/changes/add-hwcaps-tool task 2.3):
+# varanus-hwcaps against real Tumbleweed repos (openspec/changes/archive/2026-12-29-add-hwcaps-tool task 2.3):
 # onlyRequires on, the hwcaps pattern installed as zypp does on a v3 CPU; the list must
 # match tests/hwcaps/test.sh's count, and `install` must leave nothing missing. A stub
 # loader says v3 and v2, so the result doesn't depend on the build host's CPU.

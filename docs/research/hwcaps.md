@@ -141,11 +141,29 @@ QEMU `-cpu host` on an x86-64-v3 CPU (the loader lists v3 and v2 as supported, n
 | `SECUREBOOT=0` | 186 pass, 0 fail; the same 39, the same result |
 | `NO_HWCAPS_NET=1`, `/etc/hosts` cut of `cdn.opensuse.org` and `download.opensuse.org` | the 39 still downloaded: the refresh hands zypp a list of download mirrors, and the copies came from those hosts |
 | `NO_HWCAPS_NET=1`, default routes dropped (and kept off) after 6d's refresh | 257 pass, 0 fail; zypper exit 8, `RESULT hwcaps FAIL: 39 of 39 not installed`, install finished; after boot the 39 listed, 0 installed; no route came back |
+| Task 6.2: published ISO Build7.5 (`varanus-installer` 0.4.0 from `:Release`), `ISO=build-out/vm/varanus-iso/7.5/...Build7.5.iso`, no `MIRROR`, no local RPMs, Secure Boot on | 252 pass, 0 fail; `RESULT hwcaps ok: installed 39`; after boot nothing listed |
 
 39, not the 38 that `varanus-base` 0.9.1 required: the list follows what is installed
 (design.md D3), here with Brave and the default patterns. A failed 6d refresh with nothing
 refreshed before it lists nothing, so 6d logs `RESULT hwcaps unknown` there, not ok (not
 run in a VM).
+
+## Update on the user's machine (add-hwcaps-tool tasks 6.1, 6.3, 2026-12-29)
+
+Release run 52588801350 (dispatched, user OK; release test Secure Boot on, `fails: 0`) put
+`varanus-base` 0.10.0-1.1, `varanus-update` 0.1.0-1.1 and `varanus-installer` 0.4.0-1.1 in
+`:Release` (published repodata read at 19:09 UTC). The run before it, 52586575153, stopped at
+its first OBS call (HTTP 503, api.opensuse.org in maintenance about 18:32 to 18:38 UTC) and
+released nothing.
+
+The user's machine (installed from an ISO with `varanus-base` 0.9.1), by hand, output pasted
+by the user:
+
+| Step | Result |
+|---|---|
+| `sudo zypper ref`, `sudo zypper dup` | `rpm -q`: `varanus-base-0.10.0-1.1`, `varanus-update-0.1.0-1.1` |
+| `sudo varanus-hwcaps install`, then `varanus-hwcaps` | "No optimized library copies are missing." (the `libcodec2-1_2` copy gap is gone) |
+| `sudo zypper in -f $(rpm -qa --qf '%{NAME}\n' '*-x86-64-v[0-9]')`, then `zypper packages --unneeded` | no copy listed; only `branding-openSUSE` (1.6 KiB, `/etc/SUSE-brand`, nothing requires it; not part of this change) |
 
 ## Sources
 - `tests/hwcaps/test.sh` (run above); `tests/hwcaps/reminder-channel.sh`; `tools/tw-pkg info libzstd1-x86-64-v3`.

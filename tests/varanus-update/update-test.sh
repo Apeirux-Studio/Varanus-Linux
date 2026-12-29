@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# varanus-update (openspec/changes/add-hwcaps-tool task 3.2, design D8; spec system-update)
+# varanus-update (openspec/changes/archive/2026-12-29-add-hwcaps-tool task 3.2, design D8; spec system-update)
 # against a local repo only: an installed probe package with a newer version in the repo
 # (so dup has work), a fake library and its copy, and a copy that can't be installed.
 # Last, every command docs/user/updating.md shows runs as written (task 3.3).

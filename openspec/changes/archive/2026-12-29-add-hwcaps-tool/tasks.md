@@ -64,17 +64,17 @@
 
 ## 6. Shipping
 
-- [ ] 6.1 (user OK: push) Push. `:Core` builds `varanus-update`, `varanus-base` and
+- [x] 6.1 (user OK: push) Push. `:Core` builds `varanus-update`, `varanus-base` and
   `varanus-installer`, and one release run puts them in `:Release`. Verify `osc results` and
   the run's summary
-- [ ] 6.2 (user OK) Rebuild the ISO if OBS doesn't (`osc buildhist`). Run 4.2 on the published
+- [x] 6.2 (user OK) Rebuild the ISO if OBS doesn't (`osc buildhist`). Run 4.2 on the published
   ISO. Verify 0 fail
-- [ ] 6.3 (hardware) On the user's machine: `sudo varanus-update`, then `varanus-hwcaps` says
+- [x] 6.3 (hardware) On the user's machine: `sudo varanus-update`, then `varanus-hwcaps` says
   nothing is missing, and the old `libcodec2-1_2` copy gap is gone. Then clear the "unneeded"
   mark the 0.9.1 copies get (user's choice, 2026-12-29):
   `sudo zypper in -f $(rpm -qa --qf '%{NAME}\n' '*-x86-64-v[0-9]')`, and
   `zypper packages --unneeded` names no copy. Verify by the user's output
-- [ ] 6.4 Update the specs' "Verified by:" lines, docs/research/hwcaps.md with 2.3 to 5.2's
+- [x] 6.4 Update the specs' "Verified by:" lines, docs/research/hwcaps.md with 2.3 to 5.2's
   results, the roadmap (bump b done), and docs/system-config.md if it lists the copies
 
 ## Workflow follow-up

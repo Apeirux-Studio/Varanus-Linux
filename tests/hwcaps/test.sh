@@ -36,7 +36,7 @@ echo "[later install of $lib, --recommends] -> v3 copy in plan: $(grep -q -- "$l
 plan=$(zypper -n inr --dry-run 2>&1 | sed -n '/NEW package/,/^$/{/NEW package/d;p}')
 echo "[zypper inr] -> $(tr ' ' '\n' <<<"$plan" | grep -c '^[a-zA-Z0-9]') new packages, $(grep -o -- '[^ ]*-x86-64-v3' <<<"$plan" | wc -l) of them v3 copies"
 
-# --- add-hwcaps-tool findings (openspec/changes/add-hwcaps-tool, tasks 1.2 to 1.4) ---
+# --- add-hwcaps-tool findings (openspec/changes/archive/2026-12-29-add-hwcaps-tool, tasks 1.2 to 1.4) ---
 cd /tmp || exit 1
 # 1.2 Lock file: what `zypper addlock` writes for an exact name and for a glob.
 zypper -q al libzstd1-x86-64-v3 >/dev/null; zypper -q al '*-x86-64-v*' >/dev/null

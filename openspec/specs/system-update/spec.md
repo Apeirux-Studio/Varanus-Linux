@@ -1,17 +1,17 @@
-# Spec Delta
+# system-update Specification
 
 ## Purpose
 
 One command that updates a whole Varanus system: Tumbleweed's distribution upgrade plus the
 steps Varanus adds to it, so a user doesn't have to know or remember them.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: One command updates the system
 `varanus-update` SHALL refresh the repos, run zypper's distribution upgrade with its usual
 questions, and then install the missing optimized copies (spec `optimized-libraries`).
 Run by a user other than root, it SHALL ask for that user's sudo authorization first.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/update-test.sh` (2026-12-29) and the user's machine (2026-12-29); docs/research/hwcaps.md "varanus-hwcaps and the reminder", "Update on the user's machine".
 
 #### Scenario: Update
 - **WHEN** a user in `wheel` runs `varanus-update` and answers yes
@@ -25,7 +25,7 @@ Verified by: not yet (to be built).
 ### Requirement: A failed upgrade stops the update
 If the distribution upgrade fails or the user declines it, `varanus-update` SHALL NOT run
 the later steps, and SHALL exit with zypper's exit code.
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/update-test.sh` (2026-12-29, answer no; an unresolved problem takes the same exit path, not run on its own); hwcaps.md "varanus-hwcaps and the reminder".
 
 #### Scenario: User answers no
 - **WHEN** the user answers no to zypper's question
@@ -39,7 +39,7 @@ Verified by: not yet (to be built).
 When the upgrade succeeded and installing the copies fails, `varanus-update` SHALL say so
 and exit with the upgrade's own exit code, since the system is updated (a reboot-needed
 code stays visible).
-Verified by: not yet (to be built).
+Verified by: `tests/varanus-update/update-test.sh` (2026-12-29); hwcaps.md "varanus-hwcaps and the reminder".
 
 #### Scenario: A copy can't be downloaded
 - **WHEN** `zypper dup` succeeded and the copies' download fails

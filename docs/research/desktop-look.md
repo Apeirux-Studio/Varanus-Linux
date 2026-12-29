@@ -385,3 +385,29 @@ Without the patch it fails with the OBS error (`breeze.h:14:10: fatal error:
 breezesettings.h: No such file or directory`); with it the target builds. The full patched
 package builds too (`tools/local-build klassy`, rpmlint 0 errors). Drop the patch when
 upstream adds the dependency (check at each klassy bump).
+
+## BeautyLine's fallback chain (2026-12-29)
+
+On the user's machine every KDE program started from a terminal logged
+`kf.iconthemes: Icon theme "AdwaitaLegacy" not found.` (seen under `gh auth refresh`, through
+`xdg-open`). BeautyLine says `Inherits=hicolor,Adwaita,breeze`; Adwaita 51.0's `index.theme` says
+`Inherits=AdwaitaLegacy,hicolor`. KIconThemes 6.33 builds the whole chain when a program first
+loads an icon (`kiconloader.cpp` `initIconThemes` → `addThemeByName`), and `kicontheme.cpp`
+logs the warning for a theme it can't find, so it shows whether or not an icon falls back.
+`adwaita-icon-theme-legacy` (46.2, 2.1 MiB) holds AdwaitaLegacy; nothing in Tumbleweed requires
+or recommends it (`tools/tw-pkg rdeps`), so stock Tumbleweed has the same gap.
+
+Fix: `beautyline-icon-theme` requires `adwaita-icon-theme-legacy`. rpmlint's branding check
+reads its name as a "legacy" flavor of Adwaita (`branding-requires-specific-flavor`), filtered.
+
+Run: `tools/local-build beautyline-icon-theme`, then
+`tar -cC build-out/beautyline-icon-theme . | tools/tw bash -c "$(cat tests/beautyline-icon-theme/chain-test.sh)"`
+(onlyRequires; `kiconfinder6 folder` with BeautyLine as the theme).
+
+| Case | Result |
+|---|---|
+| Built RPM by `rpm -i --nodeps` (legacy theme not installed) | warning shown once |
+| Built RPM through zypper | `adwaita-icon-theme-legacy` installed, AdwaitaLegacy `index.theme` present, no theme-not-found warning, `folder` from BeautyLine |
+
+Qt writes its log to the journal, not stderr, when stderr isn't a terminal: the test sets
+`QT_FORCE_STDERR_LOGGING=1`, else the warning never shows in a piped run.

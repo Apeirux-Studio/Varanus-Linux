@@ -24,6 +24,10 @@ BuildRequires:  hicolor-icon-theme
 # index.theme: "Inherits=hicolor,Adwaita,breeze". Icons BeautyLine lacks come from
 # these themes, in that order, so they must be installed (Recommends are off).
 Requires:       adwaita-icon-theme
+# Adwaita's own index.theme says "Inherits=AdwaitaLegacy,hicolor", and nothing in
+# Tumbleweed requires the legacy theme: without it every KDE program logs
+# 'Icon theme "AdwaitaLegacy" not found.' when it loads the icon theme.
+Requires:       adwaita-icon-theme-legacy
 Requires:       hicolor-icon-theme
 Requires:       kf6-breeze-icons
 BuildArch:      noarch

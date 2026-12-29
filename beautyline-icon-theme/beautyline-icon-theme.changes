@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Tue Dec 29 21:00:18 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Require adwaita-icon-theme-legacy: Adwaita inherits AdwaitaLegacy,
+  so the fallback chain is complete and KDE programs no longer log
+  'Icon theme "AdwaitaLegacy" not found.'
+
+-------------------------------------------------------------------
 Tue Dec 15 12:24:58 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package beautyline-icon-theme 3.0.5, artwork unchanged

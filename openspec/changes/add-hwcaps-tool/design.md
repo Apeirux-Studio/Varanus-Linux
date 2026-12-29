@@ -131,8 +131,9 @@ out with a comment pointing at decisions.md.
 - [The 38 copies `varanus-base` pulled in become "unneeded" when it stops requiring them] →
   they stay installed (`cleandepsOnRemove` off), but `zypper packages --unneeded` lists
   them. `varanus-hwcaps install` treats installed copies as done and doesn't re-mark them.
-  Whether to clear the mark is checked in task 5.1 (`zypper install` on an installed package
-  may not change it).
+  Varanus doesn't clear the mark: only machines that had 0.9.1 get it, and the user's is the
+  only one (2026-12-29). The user clears it there once, in task 6.3, with `zypper in -f` of the
+  copies (task 5.1: `zypper install` keeps the mark, `zypper in -f` clears it).
 - [A stale solv cache gives a wrong count in the reminder] → it reads what zypper just used.
   `install` refreshes first.
 - [`python3-solv` must match the system Python] → Tumbleweed's `python3-solv` provide follows

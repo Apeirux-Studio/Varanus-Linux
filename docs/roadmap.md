@@ -3,9 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Hold: `base/` and `installer/` (varanus-base 0.10.0 requires varanus-update, not yet an OBS
-> package; the installer's step 6d is untested). Lifts at add-hwcaps-tool 6.1: 4.2 and 4.3 pass,
-> `obs/packages/varanus-update.meta.xml` applied (user OK), then push.
+> Hold: `base/` and `installer/` until the push of add-hwcaps-tool 6.1 (user OK 2026-12-29).
+> `varanus-update` is on OBS (`:Core`, meta applied 2026-12-29, its `.obs/workflows.yml` step
+> added); 4.2 and 4.3 pass.
 > In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
 > `docker-buildx`, `ShellCheck` installed by the user (setup done, below). First check
 > `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
@@ -14,20 +14,16 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > verified, in order:
 > a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
 >    queries there? Changes a CLAUDE.md hard rule (/decide).
-> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 14/20 (2026-12-29, ninety-first
->    session). Done since the ninetieth: 3.3 (the "bad stream or EOF" was the harness: `script`
->    needs `-f`, and `su -c` drops the controlling terminal, use `su --pty`; research/hwcaps.md),
->    4.1 (`varanus-base` 0.10.0 without the 38 copies, Requires `varanus-update`; base test 150
->    pass), 4.4 (`tools/recommends-drift` skips `-x86-64-vN`), 5.1 (`tests/varanus-update/upgrade-test.sh`:
->    27 copies kept; all 27 now in `zypper packages --unneeded`, `zypper in -f` clears it, open:
->    clear the mark in AutoInstalled, or leave it; ask the user). 4.2 code written, not run:
->    post step 6d in `installer/varanus-post.sh`, `varanus-installer` 0.4.0 built, VM checks
->    added (`RESULT hwcaps`, `varanus-hwcaps --names` empty). Next: run
->    `MIRROR=1 LOCAL_RPMS="build-out/base build-out/update" tests/installer/agama-vm-test.sh`,
->    with Secure Boot on and with `SECUREBOOT=0`. Then 4.3: the checks read `NO_HWCAPS_NET=1`,
->    but cutting the copies' download during 6d is not built yet (e.g. a live-system
->    /etc/hosts or iptables rule set by the test before `agama install`, lifted after).
->    `obs/packages/varanus-update.meta.xml` not applied (6.1, user OK).
+> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 16/20 (2026-12-29). Done: 4.2 (VM
+>    install, Secure Boot on 256 pass and off 186 pass, 39 copies, nothing missing) and 4.3
+>    (`NO_HWCAPS_NET=1`: default routes dropped after 6d's refresh, `RESULT hwcaps FAIL`, 39
+>    listed after boot, 257 pass; an /etc/hosts cut doesn't work, zypp downloads from the
+>    refresh's mirror list). 6d now logs `unknown`, not `ok`, when the refresh failed and nothing
+>    is listed (`varanus-installer` 0.4.0 rebuilt). Results in research/hwcaps.md. The
+>    "unneeded" mark on the copies kept from 0.9.1: Varanus doesn't clear it (the user's
+>    machine is the only install); the user clears it there in 6.3 with `zypper in -f`
+>    (2026-12-29). Next: 6.1 (push, release run;
+>    meta applied), 6.2 ISO, 6.3 hardware, 6.4 docs.
 >    Never feed `yes` to `script`: it buffers unread input (2026-12-29 it filled 31 GiB RAM).
 > k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
 >    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
@@ -56,7 +52,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. `/opsx:apply add-hwcaps-tool`: VM run of 4.2, then 4.3 (b). 2. Bumps a and c to j.
+> Next actions (2026-12-29): 1. add-hwcaps-tool 6.1 (user OK), then 6.2 to 6.4 (b). 2. Bumps a and c to j.
 > Drift (2026-12-29, snapshot 20261227): `python313-urllib3` now recommends `python313-backports.zstd`;
 > the baseline's `python313-zstandard` entry is stale. Re-point it (user's call).
 > Setup done 2026-12-29: `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.

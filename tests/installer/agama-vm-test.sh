@@ -66,9 +66,17 @@
 #   checks the disk notice (names vda, screenshot, OK), then loads storage that names vdc, as
 #   the web UI's Change target disk does, installs, and checks / is on vdc and the data disks'
 #   sha256 is unchanged after the install and at the end. With one disk: no notice.
+#   NO_HWCAPS_NET=1 (openspec add-hwcaps-tool task 4.3): cut the live system off the internet
+#   (its default routes dropped) as soon as post step 6d's refresh is done, so its metadata is
+#   fresh but the copies can't be downloaded. Our mirror (10.0.2.2), DNS and ssh are on the
+#   VM's own network and stay. /etc/hosts doesn't do it: the refresh hands zypp a list of
+#   download mirrors, and the copies come from those (seen 2026-12-29). Expects RESULT hwcaps
+#   FAIL, and the copies listed after boot.
 # Logs: build-out/vm/agama-run/. Results: docs/research/installer.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
+# mkfs.* are in /usr/sbin, which a user's PATH on Tumbleweed lacks.
+PATH=$PATH:/usr/sbin
 # The braces make bash read the whole file before running it, so editing it mid-run is safe.
 {
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -94,6 +102,7 @@ case $BRAVE in on|off|unreachable) ;; *) echo "BRAVE must be on, off or unreacha
 BRAVE_HOST='brave-browser-rpm-release.s3.brave.com'
 HEROIC=${HEROIC:-off}
 case $HEROIC in on|off) ;; *) echo "HEROIC must be on or off"; exit 1 ;; esac
+NO_HWCAPS_NET=${NO_HWCAPS_NET:-0}
 DISKS=${DISKS:-one}
 case $DISKS in one|several) ;; *) echo "DISKS must be one or several"; exit 1 ;; esac
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
@@ -103,6 +112,7 @@ W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ "$ENCRYPT" = 1 ] && W=$W-enc
 [ -n "$SCREEN" ] && W=$W-$SCREEN
 [ "$DISKS" = several ] && W=$W-disks
+[ "$NO_HWCAPS_NET" = 1 ] && W=$W-nohwnet
 # DISKS=several: the data disks, before the install disk (qemu_up). Absolute paths, as usb.img.
 DATA=()
 [ "$DISKS" = several ] && DATA=(-drive "file=$PWD/$W/data-a.img,if=virtio,format=raw"
@@ -733,6 +743,25 @@ EOF2
   if [ "$BRAVE" = unreachable ]; then
     g "echo '127.0.0.1 $BRAVE_HOST' >> /etc/hosts" && echo "  Brave's server refused in the live system"
   fi
+  if [ "$NO_HWCAPS_NET" = 1 ]; then
+    # A transient unit, so it outlives this ssh call and Agama's script runner. varanus-post
+    # truncates its log at its start, so the line seen is this run's.
+    # Kept off until the live system powers off: NetworkManager re-adds a route when the
+    # next DHCP lease or IPv6 router advertisement comes in.
+    cat > "$W/hwcaps-cut.sh" <<'EOF2'
+#!/bin/bash
+until grep -q '^-- hwcaps: zypper refresh exit' /var/log/varanus-post.log 2>/dev/null; do sleep 0.1; done
+ip route del default; ip -6 route del default
+echo "cut at $(date +%T.%N), default routes left: $(ip route show default; ip -6 route show default)" \
+  > /var/log/test-hwcaps-cut.log
+while sleep 1; do
+  ip route del default 2>/dev/null && echo "IPv4 default route back at $(date +%T), dropped" >> /var/log/test-hwcaps-cut.log
+  ip -6 route del default 2>/dev/null && echo "IPv6 default route back at $(date +%T), dropped" >> /var/log/test-hwcaps-cut.log
+done
+EOF2
+    gput "$W/hwcaps-cut.sh" && g "systemd-run --unit=test-hwcaps-cut --collect bash /root/hwcaps-cut.sh" \
+      && echo "  the live system's default routes dropped once post step 6d has refreshed"
+  fi
   echo "== agama install (log: $W/install.log)"
   g "nohup bash -c 'agama install; echo rc=\$?' > /var/log/varanus-install.log 2>&1 &" </dev/null
 fi
@@ -748,6 +777,7 @@ g "cat /var/log/varanus-install.log" > "$W/install.log" 2>&1
 echo "  install took $(( ($(date +%s) - start) / 60 )) min; $(tail -1 "$W/install.log")"
 grep -q '^rc=0' "$W/install.log" && ok "agama install" || { bad "agama install"; tail -20 "$W/install.log"; }
 g "cat /var/log/varanus-post.log" > "$W/post.log" 2>&1
+[ "$NO_HWCAPS_NET" = 1 ] && g "cat /var/log/test-hwcaps-cut.log" > "$W/hwcaps-cut.log" 2>&1
 grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post script did not run"
 grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
   || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
@@ -908,7 +938,10 @@ echo "  packages installed: $(g 'rpm -qa | wc -l')"
 echo "  post: $(grep -h '^RESULT hwcaps' "$W/post.log" || echo 'no hwcaps result')"
 left=$(g "varanus-hwcaps --names" 2>&1)
 echo "  hwcaps: $(g "rpm -qa '*-x86-64-v[0-9]' | wc -l") copies installed"
-if [ "${NO_HWCAPS_NET:-0}" = 1 ]; then
+if [ "$NO_HWCAPS_NET" = 1 ]; then
+  cutlog=$(grep '^cut ' "$W/hwcaps-cut.log" 2>/dev/null)
+  [ -n "$cutlog" ] && ok "hwcaps net: $cutlog" || bad "hwcaps net: the cut never fired (live system)"
+  grep -v '^cut ' "$W/hwcaps-cut.log" 2>/dev/null | sed 's/^/  hwcaps net: /'
   grep -q '^RESULT hwcaps FAIL' "$W/post.log" && ok "post: hwcaps FAIL logged, install finished" \
     || bad "post: no hwcaps FAIL line"
   [ -n "$left" ] && ok "hwcaps: copies listed after boot: $(wc -l <<<"$left")" || bad "hwcaps: nothing listed"

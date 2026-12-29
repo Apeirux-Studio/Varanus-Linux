@@ -128,6 +128,25 @@ waits for `Continue? [y/n` never sees it, and zypper reads EOF when the feeder s
 sudo there reads EOF at once. `su - user --pty -c` (or `--session-command`) keeps a terminal,
 like a user's login.
 
+## Installer step 6d (add-hwcaps-tool tasks 4.2, 4.3, 2026-12-29)
+
+Runs: `[SECUREBOOT=0] [NO_HWCAPS_NET=1] MIRROR=1 LOCAL_RPMS="build-out/base build-out/update
+build-out/installer" tests/installer/agama-vm-test.sh`: stock Agama ISO, local `varanus-base`
+0.10.0, `varanus-update` 0.1.0, `varanus-installer` 0.4.0, Tumbleweed snapshot of that day,
+QEMU `-cpu host` on an x86-64-v3 CPU (the loader lists v3 and v2 as supported, not v4).
+
+| Run | Result |
+|---|---|
+| Secure Boot on | 256 pass, 0 fail; 6d refresh exit 0, 39 copies listed and installed, `RESULT hwcaps ok: installed 39`; after boot nothing listed |
+| `SECUREBOOT=0` | 186 pass, 0 fail; the same 39, the same result |
+| `NO_HWCAPS_NET=1`, `/etc/hosts` cut of `cdn.opensuse.org` and `download.opensuse.org` | the 39 still downloaded: the refresh hands zypp a list of download mirrors, and the copies came from those hosts |
+| `NO_HWCAPS_NET=1`, default routes dropped (and kept off) after 6d's refresh | 257 pass, 0 fail; zypper exit 8, `RESULT hwcaps FAIL: 39 of 39 not installed`, install finished; after boot the 39 listed, 0 installed; no route came back |
+
+39, not the 38 that `varanus-base` 0.9.1 required: the list follows what is installed
+(design.md D3), here with Brave and the default patterns. A failed 6d refresh with nothing
+refreshed before it lists nothing, so 6d logs `RESULT hwcaps unknown` there, not ok (not
+run in a VM).
+
 ## Sources
 - `tests/hwcaps/test.sh` (run above); `tests/hwcaps/reminder-channel.sh`; `tools/tw-pkg info libzstd1-x86-64-v3`.
 - recommends-drift.md "hwcaps" (2026-12-12), installer.md "hwcaps pattern".

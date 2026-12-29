@@ -45,11 +45,11 @@
 - [x] 4.1 `varanus-base`: drop the 38 hwcaps Requires and their comment, add
   `Requires: varanus-update`, bump. Verify: `tools/check base`, `tools/local-build base`,
   `tests/varanus-base/install-test.sh`
-- [ ] 4.2 `installer/varanus-post.sh` step 6d (D7), `varanus-installer` bump. Verify:
+- [x] 4.2 `installer/varanus-post.sh` step 6d (D7), `varanus-installer` bump. Verify:
   `tools/check installer`, `tests/installer/agama-vm-test.sh` with
   `LOCAL_RPMS=build-out/installer` and the local `varanus-update`/`varanus-base`: a new check
   "hwcaps: nothing missing", Secure Boot on and `SECUREBOOT=0`, 0 fail
-- [ ] 4.3 Same run with the network cut during step 6d (a mirror that drops the copies). Verify:
+- [x] 4.3 Same run with the network cut during step 6d (a mirror that drops the copies). Verify:
   install finishes, `RESULT hwcaps FAIL` in the post log, the copies listed after boot
 - [x] 4.4 `tools/recommends-drift` drops the hwcaps report (D10). Verify:
   `tools/recommends-drift --from <saved solve>` has no hwcaps section and reports nothing new
@@ -70,7 +70,10 @@
 - [ ] 6.2 (user OK) Rebuild the ISO if OBS doesn't (`osc buildhist`). Run 4.2 on the published
   ISO. Verify 0 fail
 - [ ] 6.3 (hardware) On the user's machine: `sudo varanus-update`, then `varanus-hwcaps` says
-  nothing is missing, and the old `libcodec2-1_2` copy gap is gone. Verify by the user's output
+  nothing is missing, and the old `libcodec2-1_2` copy gap is gone. Then clear the "unneeded"
+  mark the 0.9.1 copies get (user's choice, 2026-12-29):
+  `sudo zypper in -f $(rpm -qa --qf '%{NAME}\n' '*-x86-64-v[0-9]')`, and
+  `zypper packages --unneeded` names no copy. Verify by the user's output
 - [ ] 6.4 Update the specs' "Verified by:" lines, docs/research/hwcaps.md with 2.3 to 5.2's
   results, the roadmap (bump b done), and docs/system-config.md if it lists the copies
 

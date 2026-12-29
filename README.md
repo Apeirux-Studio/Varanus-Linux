@@ -69,6 +69,28 @@ tools/tw-pkg info gamemode            # query current Tumbleweed
 tools/tw                              # shell in the tools container
 ```
 
+### Host tools
+
+What the host runs itself, outside the container. Varanus doesn't ship these, and with
+Recommends off nothing pulls them in, so install them after a fresh install. On Varanus or
+Tumbleweed:
+
+```bash
+# Building and linting: git, Docker for tools/tw, gh for GitHub
+sudo zypper in git docker docker-buildx gh
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"         # then log out and back in
+# OpenSpec CLI (openspec/)
+sudo zypper in nodejs-default npm-default
+npm install -g --prefix ~/.local @fission-ai/openspec
+# VM tests (tests/installer/, tests/lib/vm.sh): QEMU/KVM, ISO and FAT images,
+# the QEMU monitor, screenshots
+sudo zypper in qemu-x86 qemu-tools xorriso mtools socat ImageMagick
+```
+
+The VM tests also call `mkfs.btrfs`, `mkfs.ext4` and `mkfs.vfat` from `/usr/sbin`, which
+Varanus installs by default.
+
 ## License
 
 [MIT](LICENSE), except where a file says otherwise in an SPDX header:

@@ -355,11 +355,13 @@ fi
 # copies from that cache (no network), then install them. Each copy at the installed
 # library's version-release (D3), so zypper doesn't update a library to fit a newer copy.
 # Judged by the list afterwards; a failure never stops the install, and the copies are then
-# listed after the first boot.
+# listed after the first boot. A repo with no cache lists nothing, so an empty list after a
+# failed refresh proves nothing: logged as unknown, not ok.
 bind_target
 if chroot /mnt sh -c 'command -v varanus-hwcaps' >/dev/null; then
   timeout 300 zypper --root /mnt -n refresh
-  echo "-- hwcaps: zypper refresh exit $?"
+  refresh=$?
+  echo "-- hwcaps: zypper refresh exit $refresh"
   mapfile -t copies < <(chroot /mnt varanus-hwcaps --names)
   echo "-- hwcaps: missing ${#copies[@]}: ${copies[*]}"
   if [ "${#copies[@]}" -gt 0 ]; then
@@ -373,7 +375,9 @@ if chroot /mnt sh -c 'command -v varanus-hwcaps' >/dev/null; then
     echo "-- hwcaps: zypper exit $rc"
   fi
   mapfile -t left < <(chroot /mnt varanus-hwcaps --names)
-  if [ "${#left[@]}" = 0 ]; then
+  if [ "${#left[@]}" = 0 ] && [ "${#copies[@]}" = 0 ] && [ "$refresh" != 0 ]; then
+    echo "RESULT hwcaps unknown: refresh exit $refresh and nothing listed"
+  elif [ "${#left[@]}" = 0 ]; then
     echo "RESULT hwcaps ok: installed ${#copies[@]}"
   else
     echo "RESULT hwcaps FAIL: ${#left[@]} of ${#copies[@]} not installed: ${left[*]}"

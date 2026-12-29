@@ -53,6 +53,64 @@ the ones this CPU supports `(supported, searched)` (user's machine: v3 and v2, n
   met once Tumbleweed stops building the copy but keeps `libX`, and `zypper dup` then
   stops with a problem.
 
+## For the finder (add-hwcaps-tool tasks 1.2 to 1.4, 2026-12-29)
+
+Same run as above (`tests/hwcaps/test.sh`, last part).
+
+| Case | Result |
+|---|---|
+| Copies whose Supplements names `<pkg>` and `patterns-glibc-hwcaps-x86_64_vN` (python3-solv, zypp cache) | 119/122 |
+| Exceptions: no Supplements at all | `libgcrypt-devel-x86-64-v3`, `libpng16-devel-x86-64-v3`, `libpng16-compat-devel-x86-64-v3` |
+| `echo n \| zypper dup` with an update pending | exit 4 |
+| `zypper al libzstd1-x86-64-v3` writes | `type: package`, `match_type: glob`, `case_sensitive: on`, `solvable_name: libzstd1-x86-64-v3` |
+| `zypper al '*-x86-64-v*'` writes | the same keys, `solvable_name: *-x86-64-v*` |
+| `zypper al 'libbz2-1-x86-64-v3 < 99'` adds | `version: < 99` |
+| `zypper al -r repo-oss liblz4-1-x86-64-v3` adds | `repo: repo-oss` |
+
+`/etc/zypp/locks` holds blank-line-separated blocks of `key: value` lines. zypper writes
+`match_type: glob` even for a plain name. The three `-devel` copies have no Supplements, so
+a stock Tumbleweed doesn't install them either; the finder skips them (design D3).
+
+## Reminder (add-hwcaps-tool task 1.1, 2026-12-29)
+
+Question: which text can reach the user from a zypper transaction?
+Run: `tools/tw bash -c "$(cat tests/hwcaps/reminder-channel.sh)"` (a probe commit plugin in
+`/usr/lib/zypp/plugins/commit/` that writes at `COMMITEND`, and a probe package with
+`%transfiletriggerin -- /usr`; `zypper -n in` without a terminal, then under `script` for a pty).
+
+| Channel | No terminal | Terminal (pty) |
+|---|---|---|
+| Commit plugin, stderr | not shown (in `/var/log/zypper.log`) | not shown |
+| Commit plugin, `/dev/tty` | not shown (no tty) | shown, last line, after "Running post-transaction scripts ...done" |
+| `%transfiletriggerin` stdout and stderr | shown | shown, inside "Running post-transaction scripts", under `%transfiletriggerin(<pkg>) script output:` |
+
+Chosen for the reminder: the commit plugin, writing to `/dev/tty` (design D6). It runs once,
+after rpm is done, prints as the last line with no scriptlet header, can't stall rpm, and
+stays silent when nobody is at a terminal. Its stderr goes to zypper's log, so errors land
+there. The trigger would also work but runs inside every rpm transaction that adds files
+under `/usr`, and its text sits under rpm's script-output header.
+Under `sudo zypper` the plugin's `/dev/tty` text is shown too
+(`tests/varanus-update/reminder-test.sh`, 2026-12-29).
+
+zypper starts its plugins (and rpm's scriptlets) with
+`GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE4_1,-arch_3_00,-z13`. Under it,
+`ld-linux-x86-64.so.2 --help` marks no level `(supported, searched)`, so the finder runs the
+loader without that variable (traced in the plugin, tools container, 2026-12-29).
+
+## varanus-hwcaps and the reminder (add-hwcaps-tool, 2026-12-29)
+
+Runs: `tools/local-build update`, then `tar -cC build-out/update . | tools/tw bash -c "$(cat
+tests/varanus-update/<test>.sh)"` (each test's header says what it sets up).
+
+| Test | Result |
+|---|---|
+| `finder-test.sh` (fake repo, stub loader; spec scenarios, removal, version bump) | 19 checks, 0 fail |
+| `tw-test.sh`: copies listed on real Tumbleweed, onlyRequires, v3 | 17, the same names as `test.sh`'s count; listed in 0.32 s |
+| `tw-test.sh`: `varanus-hwcaps install -y`, then the list | exit 0; empty, 17 copies installed |
+| `reminder-test.sh`: note after `zypper in libFLAC++11` on a pty | last line `2 optimized library copies are available ...` (it also brings `libFLAC14`) |
+| `reminder-test.sh`: nothing missing; no terminal | no note |
+| `reminder-test.sh`: loader hangs, finder crashes, `repo-oss` solv file overwritten | zypper exits 0 each time; the crash is in `zypper.log` |
+
 ## Sources
-- `tests/hwcaps/test.sh` (run above); `tools/tw-pkg info libzstd1-x86-64-v3`.
+- `tests/hwcaps/test.sh` (run above); `tests/hwcaps/reminder-channel.sh`; `tools/tw-pkg info libzstd1-x86-64-v3`.
 - recommends-drift.md "hwcaps" (2026-12-12), installer.md "hwcaps pattern".

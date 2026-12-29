@@ -1,0 +1,36 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Updates the whole system: refresh, zypper dup, then the optimized library copies
+# (openspec/changes/add-hwcaps-tool/design.md D8). Exits with zypper dup's code.
+set -uo pipefail
+
+usage() { echo "usage: varanus-update [-y]" >&2; exit 1; }
+yes=()
+for a in "$@"; do
+  case $a in
+    -y|--no-confirm) yes=(--no-confirm) ;;
+    -h|--help) echo "usage: varanus-update [-y]"
+               echo "Refreshes the repos, runs zypper dup, then installs the missing optimized"
+               echo "library copies (varanus-hwcaps install)."; exit 0 ;;
+    *) usage ;;
+  esac
+done
+
+if [[ $EUID -ne 0 ]]; then
+  exec sudo -- "$0" "$@"
+fi
+
+zypper refresh || echo "varanus-update: zypper refresh exited $?; going on with the repo data already there" >&2
+zypper dup "${yes[@]}"; rc=$?
+if [[ $rc -eq 103 ]]; then  # zypper updated itself: run the upgrade once more
+  zypper dup "${yes[@]}"; rc=$?
+fi
+case $rc in
+  0|102|106|107) ;;
+  *) exit "$rc" ;;
+esac
+
+if ! varanus-hwcaps install --no-refresh "${yes[@]}"; then
+  echo "varanus-update: the optimized library copies weren't installed. Retry with: sudo varanus-hwcaps install" >&2
+fi
+exit "$rc"

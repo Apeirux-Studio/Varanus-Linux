@@ -11,15 +11,27 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > verified, in order:
 > a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
 >    queries there? Changes a CLAUDE.md hard rule (/decide).
-> b. v3 hwcaps copies: decided 2026-12-29 (decisions.md "Optimized library copies",
->    research/hwcaps.md). Change `openspec/changes/add-hwcaps-tool/` proposed, 0/20 (package
->    `varanus-update` in `update/`: `varanus-hwcaps`, `varanus-update`, reminder; installer step;
->    varanus-base drops the 38). Next: `/opsx:apply`, group 1 findings first (how a reminder's
->    text reaches zypper's output decides D6).
+> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 10/20 (2026-12-29, ninetieth
+>    session; uncommitted work committed at handoff). Done: 1.1 to 1.4, 2.1 to 2.3, 3.1, 3.2,
+>    5.2. Package `update/` builds (`tools/local-build update`); tests in `tests/varanus-update/`
+>    all pass (results in research/hwcaps.md). Design refined: D6 plugin writes to `/dev/tty`
+>    (its stderr only reaches zypper.log); zypper sets `GLIBC_TUNABLES=glibc.cpu.hwcaps=-...`
+>    for plugins, the finder drops it; D3 copy version must equal the installed library's; D5
+>    version/repo-qualified locks skip. 3.3: `docs/user/updating.md` written; its check in
+>    `update-test.sh` passes 8 of 9: `sudo varanus-update` run as `su - tester` under `script`
+>    gets "Cannot read input: bad stream or EOF" at dup's prompt (`sudo zypper dup` the same
+>    way passes); likely the harness, cause not found. Next: that, then 4.1 to 4.4, 5.1.
+>    `obs/packages/varanus-update.meta.xml` not applied (after the push, user OK).
+>    Never feed `yes` to `script`: it buffers unread input; on 2026-12-29 it filled the host's
+>    31 GiB RAM (container killed). The test uses a bounded answer feeder now.
 > k. SELinux on this host: every file on the repo disk is `unlabeled_t`, so a container can't
->    read the bind mount (`tools/tw bash /work/<script>`: Permission denied, 2026-12-29). The
->    /experiment skill's `docker run -v ...:/t:ro` is likely hit too. Workaround: pass the script
->    as `bash -c "$(cat ...)"`. Fix: relabel or a `:z` mount; ask the user first (their disk).
+>    read the bind mount (`tools/tw bash /work/<script>`: Permission denied, 2026-12-29). Worse:
+>    `tools/check` gives false greens here: its container linters can't read the files, so a
+>    shellcheck error passes and every spec gets a false spec-cleaner warning. Until fixed:
+>    `shellcheck` on the host, spec-cleaner via stdin (`tools/tw bash -c 'cd /tmp && cat > s.spec
+>    && spec-cleaner -d s.spec' < X.spec`), scripts as `bash -c "$(cat ...)"`, files as a tar on
+>    stdin. Fix (user's choice, ask): relabel / `:z` mount (their disk), or
+>    `--security-opt label=disable` in `tools/tw` (no disk change). Do this first.
 > c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
 >    `libavcodec62` 8.1.3-1699.12.pm.6 still needs `libcodec2.so.1.2` (2026-12-28). Say so
 >    plainly. Mirror list is Europe and China only; user is in America/New_York: check Packman's
@@ -41,7 +53,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. `/opsx:apply add-hwcaps-tool` (b). 2. Bumps a and c to k.
+> Next actions (2026-12-29): 1. Bump k fix (user picks how), then re-run `tools/check` on
+> `update/` and `tests/`. 2. `/opsx:apply add-hwcaps-tool` from 3.3 (b). 3. Bumps a and c to j.
 > Setup done 2026-12-29: `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.
 > Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in

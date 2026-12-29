@@ -1,0 +1,74 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+# zypp commit plugin: after a transaction, tells the terminal how many optimized library
+# copies are missing (openspec/changes/add-hwcaps-tool/design.md D6). It only reminds and
+# never fails the transaction: every frame gets ACK, the finder gets 5 s, and any error goes
+# to stderr, which libzypp writes to /var/log/zypper.log.
+import signal
+import sys
+
+sys.path.insert(0, "/usr/share/varanus-update")
+
+
+class Timeout(Exception):
+    pass
+
+
+def on_alarm(signum, frame):
+    raise Timeout()
+
+
+def remind():
+    try:
+        tty = open("/dev/tty", "w")
+    except OSError:
+        return  # nobody at a terminal
+    with tty:
+        signal.signal(signal.SIGALRM, on_alarm)
+        signal.alarm(5)
+        try:
+            import varanus_hwcaps
+            levels = varanus_hwcaps.cpu_levels()
+            if not levels:
+                return
+            missing, _ = varanus_hwcaps.find(levels)
+        finally:
+            signal.alarm(0)
+        n = len(missing)
+        if n:
+            what = "copy is" if n == 1 else "copies are"
+            tty.write("%d optimized library %s available for this CPU: "
+                      "sudo varanus-hwcaps install\n" % (n, what))
+
+
+def frames(stream):
+    buf = b""
+    while True:
+        chunk = stream.read1(65536)
+        if not chunk:
+            return
+        buf += chunk
+        while b"\0" in buf:
+            frame, buf = buf.split(b"\0", 1)
+            yield frame.lstrip(b"\n").split(b"\n", 1)[0].strip()
+
+
+def main():
+    out = sys.stdout.buffer
+    for command in frames(sys.stdin.buffer):
+        if command == b"COMMITEND":
+            try:
+                remind()
+            except Timeout:
+                print("varanus-hwcaps-reminder: finder took over 5 s, skipped", file=sys.stderr)
+            except Exception as e:  # never fail the transaction
+                print("varanus-hwcaps-reminder: %s: %s" % (type(e).__name__, e),
+                      file=sys.stderr)
+        out.write(b"ACK\n\n\0")
+        out.flush()
+        if command == b"_DISCONNECT":
+            return
+
+
+if __name__ == "__main__":
+    main()

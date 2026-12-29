@@ -15,7 +15,8 @@ Tumbleweed behavior this relies on (docs/research/hwcaps.md, 2026-12-29, unless 
   repo alias, `varanus:release` included (seen on the user's system, 2026-12-29).
 - Commit plugins live in `/usr/lib/zypp/plugins/commit/`; Tumbleweed's
   `btrfs-defrag-plugin.sh` is a shell one, logging only through `logger`.
-- Declining zypper's question makes `zypper in` exit 4 (tools container, 2026-12-29).
+- Declining zypper's question makes `zypper in` and `zypper dup` exit 4 (tools container,
+  2026-12-29; hwcaps.md "For the finder").
 - The installer's post script runs outside the target (`chroot: false`). It uses the live
   system's zypper with `--root /mnt` for anything that needs the network, and `chroot /mnt`
   with `/proc`, `/sys`, `/dev` bound for local tools (`installer/varanus-post.sh` step 6).
@@ -52,10 +53,16 @@ where:
 - level N is one the CPU supports (D4);
 - its Supplements names both `patterns-glibc-hwcaps-x86_64_vN` and `<pkg>`;
 - `<pkg>` is installed, and no package named `<pkg>-x86-64-vN` is installed;
+- its version-release is the installed `<pkg>`'s (a copy is built with its library and
+  Requires it at that exact version; a copy for a newer one would make zypper update the
+  library too, a partial upgrade outside `dup`);
 - no zypp lock matches it (D5).
 
-The name alone is never enough. A package that only looks like a copy is skipped and logged.
-zypper picks the version at install. Arch is the system's (`x86_64`).
+The name alone is never enough. A package that only looks like a copy is skipped and logged
+(at debug level: Tumbleweed has three, `-devel` copies with no Supplements; hwcaps.md
+"For the finder").
+`install` asks zypper for exactly that version (`<copy> = <version-release>`). Arch is the
+system's (`x86_64`).
 
 D4. **CPU levels come from `ld.so --help`**, the lines under "Subdirectories of glibc-hwcaps
 directories" ending in `(supported, searched)`, matched as `x86-64-vN`. Output that doesn't
@@ -63,21 +70,23 @@ match gives no levels: list and install nothing, say why, exit 0. This is what g
 uses to pick the copy, and the parsing is the same as `installer/cpu-check`'s.
 
 D5. **Locks come from `/etc/zypp/locks`**, the file `zypper addlock` writes. Blocks of
-`key: value` lines; a block with `solvable_name` and an optional `match_type` (exact, glob,
-substring, regex; zypper's default for a name with `*` is glob) and `type` package or none.
-Reading the file, not `zypper locks`, keeps D2's no-lock rule. A lock type the finder doesn't
-know is treated as matching nothing. The finder logs it. Unverified: the exact keys `zypper
-addlock` writes. Task 1.2 checks them.
+`key: value` lines, separated by blank lines; zypper writes `type: package`,
+`match_type: glob` (even for a plain name), `case_sensitive: on` and `solvable_name`, plus
+`version` or `repo` when the user gave one (docs/research/hwcaps.md "For the finder").
+A block whose `solvable_name` matches a copy (by its match type: exact, glob, substring,
+regex) skips that copy whatever its `version` or `repo`: leaving it alone is the safe side.
+Reading the file, not `zypper locks`, keeps D2's no-lock rule. A block of another `type`,
+or with a match type the finder doesn't know, matches nothing, and the finder logs it.
 
-D6. **Reminder: a zypp commit plugin, unless its output can't reach the user.** At
-`COMMITEND` it runs the finder and, if copies are missing, prints one line: `N optimized
-library copies are available for this CPU: sudo varanus-hwcaps install`. It always ACKs,
-under a 5 s time limit, and errors are logged, never raised. Not verified: whether libzypp
-shows a commit plugin's text in zypper's output. Task 1.1 tests it first. If it doesn't, the
-fallback is a `%transfiletriggerin` on `/usr` in `varanus-update`. That runs inside the rpm
-transaction, and zypper shows scriptlet output (assumed, also tested in 1.1). It costs a run
-on every transaction that touches `/usr`.
-Alternative: `systemd-run` after the transaction (its output can't reach the terminal).
+D6. **Reminder: a zypp commit plugin that writes to `/dev/tty`.** At `COMMITEND` it runs the
+finder and, if copies are missing, writes one line to the terminal: `N optimized library
+copies are available for this CPU: sudo varanus-hwcaps install`. Without a terminal it
+writes nothing. It always ACKs, under a 5 s time limit, and errors go to its stderr (zypper's
+log), never raised. Task 1.1 showed a plugin's stderr only reaches `/var/log/zypper.log`,
+while `/dev/tty` text is shown as zypper's last line (docs/research/hwcaps.md "Reminder").
+Alternative: a `%transfiletriggerin` on `/usr` (shown even without a terminal, but it runs
+inside every rpm transaction that touches `/usr`, under rpm's script-output header);
+`systemd-run` after the transaction (its output can't reach the terminal).
 
 D7. **Installer, after step 6c of `installer/varanus-post.sh`**, in three parts with the
 target bound as in step 6:
@@ -143,4 +152,4 @@ out with a comment pointing at decisions.md.
 
 ## Open Questions
 
-- The reminder's wording, final after task 1.1 shows where it appears.
+- None. (The reminder's channel and wording: D6, after task 1.1.)

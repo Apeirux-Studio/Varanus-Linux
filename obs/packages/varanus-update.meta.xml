@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after update/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-update.meta.xml home:johnny_swingdice:Varanus:Core varanus-update
+     Then add its trigger_services step to .obs/workflows.yml (not before: a step for a
+     package OBS lacks makes the whole workflow 404). -->
+<package name="varanus-update" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-update</title>
+  <description>System update command and optimized library copies for Varanus OS. Built from update/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=update#main</scmsync>
+</package>

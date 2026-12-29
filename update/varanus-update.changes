@@ -1,0 +1,10 @@
+-------------------------------------------------------------------
+Tue Dec 29 12:56:11 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0 (openspec/changes/add-hwcaps-tool):
+  * varanus-update: refresh, zypper dup, then the optimized copies.
+  * varanus-hwcaps: lists the glibc-hwcaps copies (<pkg>-x86-64-vN)
+    of installed packages for the CPU's levels; "install" installs
+    them, skipping locked ones.
+  * A zypp commit plugin that reminds on the terminal how many copies
+    are missing after each transaction.

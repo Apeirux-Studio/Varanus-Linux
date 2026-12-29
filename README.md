@@ -32,6 +32,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `release/` | `varanus-release`: os-release, the Varanus product, login texts, Tumbleweed's vendor group and dropped-package list (from `tools/release-sync`); replaces `openSUSE-release` |
 | `repos/` | `varanus-repos`: our OBS repos as the zypp repo service `varanus`, the repo directory variable and the OBS project key |
 | `firstboot/` | `varanus-firstboot`: first-login window (PyQt6) and polkit root helper that offer Packman codecs and NVIDIA's driver, with the vendors' pinned keys |
+| `update/` | `varanus-update`: one update command (refresh, `zypper dup`, optimized copies), `varanus-hwcaps` for the glibc-hwcaps library copies, and a zypp plugin that reminds of missing ones |
 | `installer/` | `varanus-installer`: Agama product file, image profile, post script and CPU check for the ISO |
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
 | `cpu-check/` | `varanus-cpu-check`: refuses installation on CPUs below x86-64-v3 |

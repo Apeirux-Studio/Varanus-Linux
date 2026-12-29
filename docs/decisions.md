@@ -1403,8 +1403,9 @@ rebuild (the lag problem for every package).
   level and any repo, so v4 copies (ours or Tumbleweed's) need no change.
 - `varanus-update`, like Garuda's `garuda-update`: refresh, `zypper dup`, then
   `varanus-hwcaps install`. The place for other update chores later.
-- A zypp commit plugin only reminds: after a transaction it prints how many copies are
-  missing and the command. It can't install them, since zypper holds its lock.
+- A zypp commit plugin only reminds: after a transaction it writes to the terminal how
+  many copies are missing and the command (a plugin's stderr only reaches zypper's log;
+  docs/research/hwcaps.md "Reminder"). It can't install them, since zypper holds its lock.
 - The installer post script runs `varanus-hwcaps install` once.
 - `varanus-base` drops its 38 conditional hwcaps Requires; the drift job stops reporting
   hwcaps copies.

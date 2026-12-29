@@ -1,0 +1,10 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+# Lists, or installs, the CPU-optimized library copies (glibc-hwcaps) this system could use.
+# openspec/changes/add-hwcaps-tool/design.md D9.
+import sys
+
+sys.path.insert(0, "/usr/share/varanus-update")
+import varanus_hwcaps  # noqa: E402
+
+sys.exit(varanus_hwcaps.main())

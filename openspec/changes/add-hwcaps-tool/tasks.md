@@ -2,39 +2,39 @@
 
 ## 1. Findings first
 
-- [ ] 1.1 Reminder channel (D6): in a throwaway container, a probe commit plugin that prints at
+- [x] 1.1 Reminder channel (D6): in a throwaway container, a probe commit plugin that prints at
   `COMMITEND`, and a probe package with `%transfiletriggerin` on `/usr` that echoes. Run `zypper
   install` of a small package and see which text zypper shows, and where. Pick D6's mechanism
   and record it in docs/research/hwcaps.md "Reminder". Verify: the test prints
   `[plugin] -> shown/not shown`, `[trigger] -> shown/not shown`
-- [ ] 1.2 Lock file (D5): `zypper addlock libzstd1-x86-64-v3`, `zypper addlock '*-x86-64-v*'`,
+- [x] 1.2 Lock file (D5): `zypper addlock libzstd1-x86-64-v3`, `zypper addlock '*-x86-64-v*'`,
   then read `/etc/zypp/locks`. Record the keys and match types in hwcaps.md. Verify: in
   `tests/hwcaps/test.sh`, one result line per lock form
-- [ ] 1.3 `zypper dup` exit code when the user answers no, on an image with updates pending
+- [x] 1.3 `zypper dup` exit code when the user answers no, on an image with updates pending
   (D8). Verify: in `tests/hwcaps/test.sh`, `[dup, answer n] -> <code>`
-- [ ] 1.4 All 122 copies follow D3 (name `<pkg>-x86-64-v3`, Supplements naming `<pkg>` and the
+- [x] 1.4 All 122 copies follow D3 (name `<pkg>-x86-64-v3`, Supplements naming `<pkg>` and the
   pattern), read through `python3-solv` from the zypp cache. Verify: in `tests/hwcaps/test.sh`,
   `[copies matching D3] -> 122/122`, or each exception listed in hwcaps.md
 
 ## 2. Finder and `varanus-hwcaps`
 
-- [ ] 2.1 `/new-package` `varanus-update` in `update/` (`:Core`, noarch, Requires `zypper`,
+- [x] 2.1 `/new-package` `varanus-update` in `update/` (`:Core`, noarch, Requires `zypper`,
   `/usr/bin/python3`, `python3-solv`). Verify: `tools/check update`, `tools/local-build update`
-- [ ] 2.2 The finder module (D2 to D5) and `varanus-hwcaps` (D9). Verify:
+- [x] 2.2 The finder module (D2 to D5) and `varanus-hwcaps` (D9). Verify:
   `tests/varanus-update/finder-test.sh` (container, a local repo with fake `libfoo-x86-64-v3` and
   `-v4` copies and a stub loader): the spec `optimized-libraries` scenarios for listing, levels,
   level unknown, locks, not root, and install leaves nothing missing
-- [ ] 2.3 Against real Tumbleweed: install the built RPM in a container with onlyRequires and the
+- [x] 2.3 Against real Tumbleweed: install the built RPM in a container with onlyRequires and the
   hwcaps pattern. Verify: `varanus-hwcaps` lists the same 17 as `tests/hwcaps/test.sh`, then
   `install` and the list is empty
 
 ## 3. Reminder and `varanus-update`
 
-- [ ] 3.1 The reminder by 1.1's mechanism (D6), 5 s limit, never failing the transaction.
+- [x] 3.1 The reminder by 1.1's mechanism (D6), 5 s limit, never failing the transaction.
   Verify: `tests/varanus-update/reminder-test.sh`. `zypper install libFLAC++11` shows the note
   with the count. A run with nothing missing shows none. A run with a broken solv cache still
   exits 0
-- [ ] 3.2 `varanus-update` (D8). Verify: `tests/varanus-update/update-test.sh` (container): copies
+- [x] 3.2 `varanus-update` (D8). Verify: `tests/varanus-update/update-test.sh` (container): copies
   installed after `dup`, answer no stops before the copies, a failing copies step keeps `dup`'s
   code, not root re-runs through sudo
 - [ ] 3.3 User doc: `docs/user/updating.md` (what `varanus-update` and `varanus-hwcaps` do, how
@@ -59,7 +59,7 @@
 - [ ] 5.1 Container with `varanus-base` 0.9.1 from `:Release` and its copies, then `dup` with the
   local new `varanus-base` and `varanus-update`. Verify: every copy still installed, and what
   `zypper packages --unneeded` says about them recorded in hwcaps.md (Risks)
-- [ ] 5.2 Removing a library removes its copy, and a library version bump (an older/newer local
+- [x] 5.2 Removing a library removes its copy, and a library version bump (an older/newer local
   pair) leaves no orphan copy. Verify: result lines in `tests/varanus-update/finder-test.sh`
 
 ## 6. Shipping

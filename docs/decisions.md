@@ -307,6 +307,9 @@ Decisions:
   Supplements of `<lib> = <version> & patterns-glibc-hwcaps-x86_64_v3`. Plain Supplements
   don't apply under onlyRequires (only hardware ones do), so a Varanus install gets none of
   them (docs/research/recommends-drift.md). The drift job reports new ones.
+  Changed 2026-12-29: replaced by `varanus-hwcaps`, which installs them at run time
+  ("Optimized library copies"). The list covered 38 of 122 and went stale
+  (`libcodec2-1_2`), and a stale entry can stop `zypper dup`.
 - Added 2026-12-11: a scheduled "Recommends drift" GitHub Action, built like "KMP sync". From
   Tumbleweed repo metadata, it compares what a stock Tumbleweed KDE install gets through
   Recommends with the Varanus install set (our metas' Requires plus the installer's package
@@ -1389,6 +1392,32 @@ Alternatives considered: rebuild Mesa and its 32-bit side as RPM arch `x86_64` w
 -fno-plt` (a rebuild on every Factory bump and untested zypper behaviour for 1.7%); probe
 another candidate first (Wine, gamescope, zstd; gains expected to be as small); a full
 rebuild (the lag problem for every package).
+
+### Optimized library copies: `varanus-hwcaps` installs them at run time, run by `varanus-update` (2026-12-29)
+- `varanus-hwcaps` (Python, reading zypp's cache with libsolv's `python3-solv`, so it
+  needs no zypp lock) finds, for each glibc-hwcaps level the CPU
+  supports (`ld.so --help`, "supported"), the `<pkg>-x86-64-vN` copies in enabled repos
+  whose `<pkg>` is installed and that aren't installed yet. It finds them by name and
+  confirms each by its Supplements on `patterns-glibc-hwcaps-x86_64_vN`. With no argument
+  it lists them; `install` installs them in one zypper transaction. It works for any
+  level and any repo, so v4 copies (ours or Tumbleweed's) need no change.
+- `varanus-update`, like Garuda's `garuda-update`: refresh, `zypper dup`, then
+  `varanus-hwcaps install`. The place for other update chores later.
+- A zypp commit plugin only reminds: after a transaction it prints how many copies are
+  missing and the command. It can't install them, since zypper holds its lock.
+- The installer post script runs `varanus-hwcaps install` once.
+- `varanus-base` drops its 38 conditional hwcaps Requires; the drift job stops reporting
+  hwcaps copies.
+- Package layout and names are settled in the OpenSpec change.
+Reason: no zypp or libsolv setting applies Supplements without Recommends, and when the
+tool falls behind only a speedup is missing, while a stale Requires can block `zypper dup`
+for every user at once (docs/research/hwcaps.md). User's choice.
+Alternatives considered: bot-generated conditional Requires for all 122 (works with every
+frontend, but lags Tumbleweed by a release cycle and can stop `dup` when Tumbleweed drops a
+copy but keeps its library); Recommends back on (gives up onlyRequires); `zypper inr` (34
+unrelated Recommends, no v3 copies); a service that installs in the background after each
+transaction (fully automatic, but zypper changing the system unasked is surprising;
+deferred until the reminder proves too easy to ignore).
 
 ## Open
 - None (2026-12-26).

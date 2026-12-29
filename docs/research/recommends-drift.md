@@ -49,6 +49,9 @@ Each v3 package Requires its library at the exact version-release (`libzstd1-x86
 1.6.0-1.1 Requires `libzstd1 = 1.6.0-1.1`, tools/tw-pkg 2026-12-12), so
 `Requires: (<lib>-x86-64-v3 if <lib>)` in varanus-base updates the pair together.
 
+Superseded 2026-12-29: `varanus-hwcaps` installs the copies at run time instead
+(hwcaps.md; decisions.md "Optimized library copies").
+
 ## Triage (2026-12-12, snapshot 20261210)
 The 237 were decided with the user. Each skip, and each item parked for
 varanus-desktop-kde, has its reason in `docs/recommends-baseline.txt`.

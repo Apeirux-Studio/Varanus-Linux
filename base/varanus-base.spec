@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.9.1
+Version:        0.10.0
 Release:        0
 Summary:        Varanus OS essential packages
 License:        MIT
@@ -109,11 +109,10 @@ Source0:        LICENSE
 #   ours makes it the one. The GRUB theme only where GRUB is: grub2-common comes with
 #   grub2-x86_64-efi (and BIOS GRUB), not with grub2-x86_64-efi-bls or systemd-boot,
 #   where nothing reads GRUB_THEME.
-# - glibc-hwcaps libraries: Tumbleweed builds some libraries a second time for x86-64-v3
-#   (<lib>-x86-64-v3, loaded from glibc-hwcaps/x86-64-v3 instead of <lib>). They only
-#   Supplement "<lib> = <version> and patterns-glibc-hwcaps-x86_64_v3", so require each
-#   one if its library is installed. Each pins its library's exact version, so the two
-#   update together. tools/recommends-drift reports new ones and soname bumps.
+# - varanus-update: the update command and the optimized library copies. Tumbleweed's
+#   <lib>-x86-64-vN copies arrive only through Supplements; varanus-hwcaps finds and
+#   installs them for the CPU at run time, so they are not listed here (decisions.md
+#   "Optimized library copies").
 Requires:       (ModemManager-bash-completion if ModemManager)
 Requires:       (NetworkManager-bluetooth if (NetworkManager and bluez))
 Requires:       (NetworkManager-tui if NetworkManager)
@@ -152,52 +151,14 @@ Requires:       (grub2-branding-varanus if grub2-common)
 Requires:       (grub2-snapper-plugin if grub2-x86_64-efi)
 Requires:       (gsettings-backend-dconf if libgio-2_0-0)
 Requires:       (gstreamer-plugin-pipewire if gstreamer)
-Requires:       (libFLAC14-x86-64-v3 if libFLAC14)
-Requires:       (libIex-3_5-34-x86-64-v3 if libIex-3_5-34)
-Requires:       (libIlmThread-3_5-34-x86-64-v3 if libIlmThread-3_5-34)
-Requires:       (libOpenEXR-3_5-34-x86-64-v3 if libOpenEXR-3_5-34)
-Requires:       (libOpenEXRCore-3_5-34-x86-64-v3 if libOpenEXRCore-3_5-34)
-Requires:       (libboost_thread1_93_0-x86-64-v3 if libboost_thread1_93_0)
-Requires:       (libbrotlicommon1-x86-64-v3 if libbrotlicommon1)
-Requires:       (libbrotlidec1-x86-64-v3 if libbrotlidec1)
-Requires:       (libbrotlienc1-x86-64-v3 if libbrotlienc1)
-Requires:       (libbz2-1-x86-64-v3 if libbz2-1)
-Requires:       (libcodec2-1_2-x86-64-v3 if libcodec2-1_2)
-Requires:       (libexiv2-28-x86-64-v3 if libexiv2-28)
-Requires:       (libgcrypt20-x86-64-v3 if libgcrypt20)
 Requires:       (libheif-dav1d if libheif1)
 Requires:       (libheif-ffmpeg if libheif1)
-Requires:       (libhogweed7-x86-64-v3 if libhogweed7)
-Requires:       (libjpeg8-x86-64-v3 if libjpeg8)
-Requires:       (libjxl0_13-x86-64-v3 if libjxl0_13)
-Requires:       (liblz4-1-x86-64-v3 if liblz4-1)
-Requires:       (liblzma5-x86-64-v3 if liblzma5)
-Requires:       (liblzo2-2-x86-64-v3 if liblzo2-2)
-Requires:       (libminizip1-x86-64-v3 if libminizip1)
-Requires:       (libmp3lame0-x86-64-v3 if libmp3lame0)
-Requires:       (libnettle9-x86-64-v3 if libnettle9)
-Requires:       (libopenjp2-7-x86-64-v3 if libopenjp2-7)
-Requires:       (libopenssl3-x86-64-v3 if libopenssl3)
-Requires:       (libpng16-16-x86-64-v3 if libpng16-16)
-Requires:       (libpython3_13-1_0-x86-64-v3 if libpython3_13-1_0)
-Requires:       (libsqlite3-0-x86-64-v3 if libsqlite3-0)
-Requires:       (libtalloc2-x86-64-v3 if libtalloc2)
-Requires:       (libtesseract5-x86-64-v3 if libtesseract5)
 Requires:       (libva-glx2 if libva2)
-Requires:       (libvorbis0-x86-64-v3 if libvorbis0)
-Requires:       (libvorbisenc2-x86-64-v3 if libvorbisenc2)
-Requires:       (libvorbisfile3-x86-64-v3 if libvorbisfile3)
-Requires:       (libwavpack1-x86-64-v3 if libwavpack1)
-Requires:       (libxmlb2-x86-64-v3 if libxmlb2)
-Requires:       (libz1-x86-64-v3 if libz1)
-Requires:       (libzstd1-x86-64-v3 if libzstd1)
 Requires:       (man-pages-posix if man-pages)
 Requires:       (mbimcli-bash-completion if libmbim)
 Requires:       (mokutil-bash-completion if mokutil)
 Requires:       (openconnect-bash-completion if openconnect)
 Requires:       (powerprofilesctl-bash-completion if power-profiles-daemon)
-Requires:       (python313-base-x86-64-v3 if python313-base)
-Requires:       (python313-x86-64-v3 if python313)
 Requires:       (qt6-translations if libQt6Core6)
 Requires:       (qtkeychain-qt6-lang if libqt6keychain1)
 Requires:       (sdbootutil-snapper if sdbootutil)
@@ -354,6 +315,7 @@ Requires:       varanus-release
 Requires:       varanus-repos
 Requires:       varanus-secureboot
 Requires:       varanus-settings
+Requires:       varanus-update
 Requires:       vim
 Requires:       vim-data
 Requires:       which

@@ -902,6 +902,20 @@ pats=$(g "rpm -qa 'patterns-*' | grep -v '^patterns-glibc-hwcaps-'")
 [ -z "$pats" ] && ok "no patterns installed (hwcaps trigger aside: $(g "rpm -qa 'patterns-glibc-hwcaps-*'"))" \
   || bad "patterns installed: $(tr '\n' ' ' <<<"$pats")"
 echo "  packages installed: $(g 'rpm -qa | wc -l')"
+# Optimized library copies (openspec add-hwcaps-tool design.md D7, task 4.2): post step 6d
+# installed every copy the CPU can use; NO_HWCAPS_NET=1 (task 4.3) expects the FAIL line and
+# the copies listed instead.
+echo "  post: $(grep -h '^RESULT hwcaps' "$W/post.log" || echo 'no hwcaps result')"
+left=$(g "varanus-hwcaps --names" 2>&1)
+echo "  hwcaps: $(g "rpm -qa '*-x86-64-v[0-9]' | wc -l") copies installed"
+if [ "${NO_HWCAPS_NET:-0}" = 1 ]; then
+  grep -q '^RESULT hwcaps FAIL' "$W/post.log" && ok "post: hwcaps FAIL logged, install finished" \
+    || bad "post: no hwcaps FAIL line"
+  [ -n "$left" ] && ok "hwcaps: copies listed after boot: $(wc -l <<<"$left")" || bad "hwcaps: nothing listed"
+else
+  grep -q '^RESULT hwcaps ok' "$W/post.log" && ok "post: hwcaps ok" || bad "post: hwcaps not ok"
+  [ -z "$left" ] && ok "hwcaps: nothing missing" || bad "hwcaps: missing: $(tr '\n' ' ' <<<"$left")"
+fi
 for p in varanus-base varanus-gaming varanus-desktop-kde; do
   g "rpm -q $p" >/dev/null && ok "$(g "rpm -q $p") installed" || bad "$p missing"
 done

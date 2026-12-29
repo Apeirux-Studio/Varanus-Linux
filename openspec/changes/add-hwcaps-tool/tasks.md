@@ -37,12 +37,12 @@
 - [x] 3.2 `varanus-update` (D8). Verify: `tests/varanus-update/update-test.sh` (container): copies
   installed after `dup`, answer no stops before the copies, a failing copies step keeps `dup`'s
   code, not root re-runs through sudo
-- [ ] 3.3 User doc: `docs/user/updating.md` (what `varanus-update` and `varanus-hwcaps` do, how
+- [x] 3.3 User doc: `docs/user/updating.md` (what `varanus-update` and `varanus-hwcaps` do, how
   to lock copies). Verify: each command in it runs as written in the container of 3.2
 
 ## 4. Base, drift job, installer
 
-- [ ] 4.1 `varanus-base`: drop the 38 hwcaps Requires and their comment, add
+- [x] 4.1 `varanus-base`: drop the 38 hwcaps Requires and their comment, add
   `Requires: varanus-update`, bump. Verify: `tools/check base`, `tools/local-build base`,
   `tests/varanus-base/install-test.sh`
 - [ ] 4.2 `installer/varanus-post.sh` step 6d (D7), `varanus-installer` bump. Verify:
@@ -51,12 +51,12 @@
   "hwcaps: nothing missing", Secure Boot on and `SECUREBOOT=0`, 0 fail
 - [ ] 4.3 Same run with the network cut during step 6d (a mirror that drops the copies). Verify:
   install finishes, `RESULT hwcaps FAIL` in the post log, the copies listed after boot
-- [ ] 4.4 `tools/recommends-drift` drops the hwcaps report (D10). Verify:
+- [x] 4.4 `tools/recommends-drift` drops the hwcaps report (D10). Verify:
   `tools/recommends-drift --from <saved solve>` has no hwcaps section and reports nothing new
 
 ## 5. Upgrade path
 
-- [ ] 5.1 Container with `varanus-base` 0.9.1 from `:Release` and its copies, then `dup` with the
+- [x] 5.1 Container with `varanus-base` 0.9.1 from `:Release` and its copies, then `dup` with the
   local new `varanus-base` and `varanus-update`. Verify: every copy still installed, and what
   `zypper packages --unneeded` says about them recorded in hwcaps.md (Risks)
 - [x] 5.2 Removing a library removes its copy, and a library version bump (an older/newer local

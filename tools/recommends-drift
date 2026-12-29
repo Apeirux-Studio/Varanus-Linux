@@ -62,7 +62,9 @@ STOCK = (f"pattern:enhanced_base pattern:selinux pattern:kde os-prober NetworkMa
 # Added to the product's list. Empty: the product file names every Varanus meta package. Use it
 # as a stand-in for a package that isn't on OBS yet.
 VARANUS_EXTRA = ""
-HWCAPS = "-x86-64-v3"  # glibc-hwcaps library variants: <lib>-x86-64-v3
+# glibc-hwcaps library copies (<lib>-x86-64-vN): outside Requires on purpose, varanus-hwcaps
+# installs them at run time (docs/decisions.md "Optimized library copies"), so never a gap.
+HWCAPS = re.compile(r"-x86-64-v[0-9]+$")
 # Vendor repos (installer/vendor-repos/), by alias, and the only packages either solve may
 # take from each. A trusted repo can ship any package name,
 # even one that replaces a Tumbleweed package; any other name fails the run
@@ -151,7 +153,8 @@ def solve(outdir, local):
     env = {**os.environ, "STOCK": STOCK, "VARANUS": varanus, "LOCAL": str(len(local)),
            "VENDORS": " ".join(vend), "REPOS": profile_repos()}
     r = subprocess.run(
-        ["docker", "run", "--rm", "-e", "STOCK", "-e", "VARANUS", "-e", "LOCAL", "-e", "VENDORS", "-e", "REPOS",
+        # label=disable: on an SELinux host the bind mounts are unreadable otherwise.
+        ["docker", "run", "--rm", "--security-opt", "label=disable", "-e", "STOCK", "-e", "VARANUS", "-e", "LOCAL", "-e", "VENDORS", "-e", "REPOS",
          *mounts, "-v", f"{VENDOR_REPOS}:/vendor:ro",
          "-v", f"{REPO / 'tools/recommends-drift-solve'}:/solve:ro", "-v", f"{outdir}:/out",
          "opensuse/tumbleweed", "bash", "-c", "bash /solve /out; rc=$?; chmod -R a+rwX /out; exit $rc"],
@@ -247,16 +250,12 @@ def main():
     only_stock = stock - varanus
     roots = {p for p in only_stock if p in weak}
     decide, info, skipped = defaultdict(set), defaultdict(set), defaultdict(set)
-    hwcaps = set()
     review = set()
     for p in roots:
+        if HWCAPS.search(p):
+            continue
         on_varanus = sorted({b for _, _, b in weak[p] if b in varanus})
-        if p.endswith(HWCAPS):
-            if p[: -len(HWCAPS)] not in varanus:
-                continue  # follows its library, which Varanus doesn't install
-            review.add(p)
-            target = None
-        elif on_varanus:
+        if on_varanus:
             review.add(p)
             target = on_varanus
         else:
@@ -266,12 +265,10 @@ def main():
         hit = next((gl for gl, _ in baseline if fnmatch.fnmatchcase(p, gl)), None)
         if hit:
             skipped[hit].add(p)
-        elif target is None:
-            hwcaps.add(p)
         else:
             for b in target:
                 decide[b].add(p)
-    new = {p for ps in decide.values() for p in ps} | hwcaps
+    new = {p for ps in decide.values() for p in ps}
     stale = [(gl, r) for gl, r in baseline if gl not in skipped]
     digest = hashlib.sha256("\n".join(sorted(new) + ["--"] + [gl for gl, _ in stale]).encode()).hexdigest()[:16]
 
@@ -295,10 +292,6 @@ def main():
                   "recommends them; Varanus (`solver.onlyRequires`) doesn't. For each: add it to "
                   f"a meta package's `Requires:`, or skip it with a reason in `{rel}`. "
                   "(s) = through a Supplements.", "", fmt_groups(decide, weak)]
-            if hwcaps:
-                r += ["", f"x86-64-v3 variants of libraries Varanus installs ({len(hwcaps)}). They "
-                      "come through a Supplements on `patterns-glibc-hwcaps-x86_64_v3`, which a "
-                      "Requires-only solve skips: " + ", ".join(sorted(hwcaps, key=str.lower))]
         else:
             r += ["Nothing."]
         r += ["", f"## Stale baseline entries ({len(stale)})"]

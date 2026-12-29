@@ -110,6 +110,23 @@ tests/varanus-update/<test>.sh)"` (each test's header says what it sets up).
 | `reminder-test.sh`: note after `zypper in libFLAC++11` on a pty | last line `2 optimized library copies are available ...` (it also brings `libFLAC14`) |
 | `reminder-test.sh`: nothing missing; no terminal | no note |
 | `reminder-test.sh`: loader hangs, finder crashes, `repo-oss` solv file overwritten | zypper exits 0 each time; the crash is in `zypper.log` |
+| `update-test.sh` (local repo only; with `-C docs/user updating.md` in the tar): answer n, copies step fails, update, via sudo, no sudo rights | exit 4 and nothing after dup; exit 0 (dup's) with the retry line; copy installed, list empty; through sudo; non-zero, nothing changed |
+| `update-test.sh`: the 9 commands of `docs/user/updating.md`, as `tester` on a pty | each exits 0; each that runs dup installs the newer probe package (2026-12-29, 27 checks, 0 fail) |
+| `varanus-base` 0.10.0 (`tests/varanus-base/install-test.sh`, local `varanus-update`) | 150 pass, 0 fail; `varanus-update` installed, no `-x86-64-v*` package comes with it |
+| `tools/recommends-drift --keep build-out/drift-hwcaps-4.4 --local build-out/base --local build-out/update`, snapshot 20261227; the old code `--from` the same solve | old: review 39, the 38 copies in an "x86-64-v3 variants" section; new: review 1, no copy named. The one left (`python313-urllib3` now recommends `python313-backports.zstd`, baseline `python313-zstandard` stale) is a Tumbleweed change, in both |
+| `upgrade-test.sh` (5.1): `varanus-base` 0.9.1 from `:Release`, then `zypper dup` to local 0.10.0 and `varanus-update` | dup exit 0; 27 copies before, the same 27 after, none removed |
+| `upgrade-test.sh`: `zypper packages --unneeded` after that dup | all 27 copies listed (nothing else); `zypper in <copy>` (already installed) keeps the mark, `zypper in -f <copy>` clears it |
+
+The "unneeded" mark only matters to a user who removes what `zypper packages --unneeded`
+lists: `zypper dup` doesn't remove unneeded packages, and a copy goes with its library
+anyway (it Requires it). Copies that `varanus-hwcaps install` adds are user-installed.
+
+Driving zypper's question on a pty from a test (2026-12-29, tools container, util-linux
+2.42.4, sudo 1.9.17p2): `script` without `-f` writes its log only at the end, so a feeder that
+waits for `Continue? [y/n` never sees it, and zypper reads EOF when the feeder stops.
+`su - user -c` runs the command in a new session with no controlling terminal; zypper under
+sudo there reads EOF at once. `su - user --pty -c` (or `--session-command`) keeps a terminal,
+like a user's login.
 
 ## Sources
 - `tests/hwcaps/test.sh` (run above); `tests/hwcaps/reminder-channel.sh`; `tools/tw-pkg info libzstd1-x86-64-v3`.

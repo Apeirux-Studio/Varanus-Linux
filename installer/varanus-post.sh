@@ -15,6 +15,7 @@
 #   6. install the vendor apps (Brave) the user picked in the software step from their
 #      vendors' repos, with keys from the ISO, and tell the user if that fails; then remove
 #      the Varanus pattern packages, keeping their apps
+#   6d. install the optimized library copies (varanus-hwcaps) for the CPU
 # The password is never printed: the log only says whether it was readable.
 exec >/var/log/varanus-post.log 2>&1
 echo "== varanus-post $(date -Is)"
@@ -346,5 +347,40 @@ if [ "${#pats[@]}" -gt 0 ]; then
   chroot /mnt rpm -e "${pats[@]}" \
     && echo "RESULT varanus pattern packages removed" || echo "RESULT varanus pattern removal FAIL"
 fi
+
+# 6d. Optimized library copies (openspec/changes/add-hwcaps-tool design.md D7; decisions.md
+# "Optimized library copies"): Tumbleweed's <lib>-x86-64-vN copies come only through
+# Supplements, which onlyRequires skips. The network from this live system, as in 6a: refresh
+# the target's repos (zypp's cache under /mnt), let the target's varanus-hwcaps list the
+# copies from that cache (no network), then install them. Each copy at the installed
+# library's version-release (D3), so zypper doesn't update a library to fit a newer copy.
+# Judged by the list afterwards; a failure never stops the install, and the copies are then
+# listed after the first boot.
+bind_target
+if chroot /mnt sh -c 'command -v varanus-hwcaps' >/dev/null; then
+  timeout 300 zypper --root /mnt -n refresh
+  echo "-- hwcaps: zypper refresh exit $?"
+  mapfile -t copies < <(chroot /mnt varanus-hwcaps --names)
+  echo "-- hwcaps: missing ${#copies[@]}: ${copies[*]}"
+  if [ "${#copies[@]}" -gt 0 ]; then
+    want=()
+    for c in "${copies[@]}"; do
+      evr=$(chroot /mnt rpm -q --qf '%{EVR}' "${c%-x86-64-v*}") && want+=("$c = $evr")
+    done
+    timeout 900 zypper --root /mnt -n install --no-recommends "${want[@]}"
+    rc=$?
+    [ "$rc" = 124 ] && echo "-- hwcaps: zypper stopped after 15 minutes"
+    echo "-- hwcaps: zypper exit $rc"
+  fi
+  mapfile -t left < <(chroot /mnt varanus-hwcaps --names)
+  if [ "${#left[@]}" = 0 ]; then
+    echo "RESULT hwcaps ok: installed ${#copies[@]}"
+  else
+    echo "RESULT hwcaps FAIL: ${#left[@]} of ${#copies[@]} not installed: ${left[*]}"
+  fi
+else
+  echo "RESULT hwcaps skipped: no varanus-hwcaps in the target"
+fi
+unbind_target
 
 exit 0

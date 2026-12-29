@@ -30,7 +30,7 @@ mk zzprobe 1; mk libfoo 1.0; mk libbad 1.0
 rpm -i repo/zzprobe-1-1.x86_64.rpm repo/libfoo-1.0-1.x86_64.rpm repo/libbad-1.0-1.x86_64.rpm
 rm repo/zzprobe-1-1.x86_64.rpm
 mk zzprobe 2; copy libfoo 1.0; copy libbad 1.0 no-such-capability
-createrepo_c -q repo && zypper -q ar -G "$PWD/repo" fake >/dev/null
+createrepo_c -q repo && zypper -q ar -G -f "$PWD/repo" fake >/dev/null  # -f: plain dup sees each new zzprobe
 printf '#!/bin/sh\nprintf "Subdirectories of glibc-hwcaps directories, in priority order:\\n  x86-64-v4\\n  x86-64-v3 (supported, searched)\\n"\n' > ld
 chmod 755 ld; export VARANUS_HWCAPS_LDSO=$PWD/ld
 ver() { rpm -q --qf '%{VERSION}' zzprobe; }
@@ -71,7 +71,9 @@ res "not authorized: zzprobe" "$(ver)" "4"
 
 # docs/user/updating.md: the commands in its code blocks, then the inline ones, as tester
 # at a terminal (a pty from `script`; through sudo, piped answers reach zypper as EOF),
-# answering y to zypper's questions. A newer zzprobe each time, so dup has work.
+# answering y to zypper's questions. A newer zzprobe each time, so dup has work; each command
+# that runs dup must leave it installed. `su --pty`: plain `su -c` runs the command in a new
+# session with no controlling terminal, and zypper under sudo then reads EOF at once.
 mapfile -t cmds < <(awk '/^```/{f=!f; next} f && /^(sudo|varanus)/' in/updating.md)
 cmds+=("sudo varanus-update -y" "sudo zypper dup")
 res "guide: commands found" "${#cmds[@]}" "9"
@@ -90,11 +92,14 @@ for c in "${cmds[@]}"; do
   v=$((v + 1)); mk zzprobe "$v"; createrepo_c -q --update repo
   # Answer y each time zypper asks, after it asks (earlier input is lost), never with `yes`:
   # script buffers whatever the child doesn't read, and an endless input filled the host's
-  # RAM (2026-12-29). Bounded: 300 s, then the feeder and script stop.
+  # RAM (2026-12-29). Bounded: 300 s, then the feeder and script stop. script needs -f:
+  # without it the log stays empty until script ends, the feeder never sees the question, and
+  # zypper reads EOF when the feeder gives up.
   rm -f out
-  answer | timeout 300 script -qec "su - tester -c $(printf %q "$c")" out >/dev/null 2>&1
+  answer | timeout 300 script -qfec "su - tester --pty -c $(printf %q "$c")" out >/dev/null 2>&1
   rc=${PIPESTATUS[1]}
   res "guide: $c" "$rc" "0"; [[ $rc -eq 0 ]] || tail -15 out
+  if [[ $c == *varanus-update* || $c == *"zypper dup"* ]]; then res "guide: $c: zzprobe" "$(ver)" "$v"; fi
 done
 
 echo "[update test] -> $([[ $fail -eq 0 ]] && echo PASS || echo FAIL)"

@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Tue Dec 29 13:44:08 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.10.0:
+  * Drop the 38 conditional Requires on glibc-hwcaps x86-64-v3
+    library copies. The list went stale and missed libraries installed
+    later; varanus-hwcaps (varanus-update) now finds the copies for
+    the CPU at run time. Copies already installed stay installed.
+  * Require varanus-update (varanus-update, varanus-hwcaps and the
+    reminder after zypper transactions).
+
+-------------------------------------------------------------------
 Sat Dec 26 11:44:23 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.9.1:

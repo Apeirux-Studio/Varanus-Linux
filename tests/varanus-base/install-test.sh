@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Install-test varanus-base (with varanus-settings) in a throwaway Tumbleweed container.
 # Run from the repo root after tools/local-build settings, secureboot, branding, release,
-# repos and base:
+# repos, update and base:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
@@ -31,13 +31,19 @@ zypper -n -q --no-gpg-checks in -y --force-resolution /rpms/release/varanus-rele
   >/dev/null || { echo "FAIL: switch to varanus-release"; exit 1; }
 zypper -n -q --no-gpg-checks in -y /rpms/settings/varanus-settings-*.noarch.rpm \
   /rpms/secureboot/varanus-secureboot-*.noarch.rpm /rpms/repos/varanus-repos-*.noarch.rpm \
-  /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
+  /rpms/update/varanus-update-*.noarch.rpm /rpms/base/varanus-base-*.noarch.rpm >/dev/null ||
+  { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-base varanus-settings | tr '\n' ' ')"
 
 # Release and repos (add-release-package D6): base requires both.
 check "varanus-release installed" installed varanus-release
 check "openSUSE-release not installed" not quiet rpm -q openSUSE-release
 check "varanus-repos installed" installed varanus-repos
+# Optimized library copies (decisions.md "Optimized library copies"): varanus-update finds
+# them at run time; varanus-base no longer requires any.
+check "varanus-update installed" installed varanus-update
+copies=$(rpm -qa --qf '%{NAME}\n' | grep -E -- '-x86-64-v[0-9]$' | xargs)
+check "no optimized copy comes with varanus-base${copies:+: $copies}" test -z "$copies"
 check "zypper ls lists the varanus service" grep -q '| varanus *| ' <<<"$(zypper -n --no-refresh ls)"
 plan=$(zypper -n rm -D varanus-repos 2>&1)
 check "removing varanus-repos takes varanus-base with it" grep -qw varanus-base <<<"$plan"

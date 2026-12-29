@@ -3,9 +3,6 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Hold: `base/` and `installer/` until the push of add-hwcaps-tool 6.1 (user OK 2026-12-29).
-> `varanus-update` is on OBS (`:Core`, meta applied 2026-12-29, its `.obs/workflows.yml` step
-> added); 4.2 and 4.3 pass.
 > In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
 > `docker-buildx`, `ShellCheck` installed by the user (setup done, below). First check
 > `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
@@ -22,8 +19,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    is listed (`varanus-installer` 0.4.0 rebuilt). Results in research/hwcaps.md. The
 >    "unneeded" mark on the copies kept from 0.9.1: Varanus doesn't clear it (the user's
 >    machine is the only install); the user clears it there in 6.3 with `zypper in -f`
->    (2026-12-29). Next: 6.1 (push, release run;
->    meta applied), 6.2 ISO, 6.3 hardware, 6.4 docs.
+>    (2026-12-29). 6.1 half done (2026-12-29, ninety-second session): `varanus-update` meta
+>    applied and its `.obs/workflows.yml` step added, pushed 4a2364f; `:Core` synced and built
+>    `varanus-base` 0.10.0, `varanus-installer` 0.4.0, `varanus-update` 0.1.0 (all succeeded).
+>    Left in 6.1: one release run (`.github/workflows/release.yml`, user OK) so the three reach
+>    `:Release`; check `osc results` and the run's summary. Then 6.2 (ISO rebuild, user OK,
+>    and 4.2 on it), 6.3 (user's machine), 6.4 (docs), archive.
 >    Never feed `yes` to `script`: it buffers unread input (2026-12-29 it filled 31 GiB RAM).
 > k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
 >    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
@@ -52,10 +53,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. add-hwcaps-tool 6.1 (user OK), then 6.2 to 6.4 (b). 2. Bumps a and c to j.
+> Next actions (2026-12-29): 1. add-hwcaps-tool 6.1's release run (user OK), then 6.2 to 6.4 (b). 2. Bumps a and c to j.
 > Drift (2026-12-29, snapshot 20261227): `python313-urllib3` now recommends `python313-backports.zstd`;
 > the baseline's `python313-zstandard` entry is stale. Re-point it (user's call).
-> Setup done 2026-12-29: `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
+> Setup done 2026-12-29: host tools in README.md "Host tools" (QEMU, xorriso, mtools installed by
+> the user; VM tests run here); osc logged in on this host; `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.
 > Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in
 > `~/garuda-config-backup/.config`). Splash after the reset not yet confirmed.

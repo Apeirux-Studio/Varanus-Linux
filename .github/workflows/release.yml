@@ -75,13 +75,20 @@ jobs:
           note() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
           stop() { note "$1"; echo "::notice::$1"; echo "test=false" >> "$GITHUB_OUTPUT"; exit 0; }
           mkdir -p out
-          set +e; tools/obs-release status > out/status.txt; rc=$?; set -e
-          cat out/status.txt
+          set +e; tools/obs-release status > out/status.txt 2> out/status.err; rc=$?; set -e
+          cat out/status.txt; cat out/status.err >&2
           if [ "$rc" = 3 ]; then
             note '```'; cat out/status.txt >> "$GITHUB_STEP_SUMMARY"; note '```'
             stop "Nothing released: a build is not settled (above)."
           fi
-          [ "$rc" = 0 ]
+          # Exit 1: OBS unreachable or an error (run 52586575153: HTTP 503, OBS maintenance).
+          # The run fails, with obs-release's error (it never prints the token) in the summary.
+          if [ "$rc" != 0 ]; then
+            note "Nothing released: tools/obs-release status exited $rc (OBS down or in maintenance?):"
+            note '```'; cat out/status.err >> "$GITHUB_STEP_SUMMARY"; note '```'
+            echo "::error::Nothing released: tools/obs-release status exited $rc"
+            exit 1
+          fi
           # Optional controller KMPs (xpadneo, xone) that aren't settled hold nothing (design D3).
           left=$(awk '$1 == "left" {printf "%s/%s (%s) ", $2, $3, $4}' out/status.txt)
           [ -z "$left" ] || { note "Left out, optional and not settled: $left"; echo "::warning::Left out: $left"; }

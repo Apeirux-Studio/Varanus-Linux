@@ -303,7 +303,16 @@ rebuild with unchanged sources (0.1.0-6.6 to 6.7, 2026-12-27 07:00 UTC), whose t
 checked. Why OBS skipped this one isn't known. After a release that changes an ISO package,
 check `osc buildhist` and trigger a rebuild if needed. Again on 2026-12-28: release run
 52328851032 promoted varanus-installer 0.3.3 at about 16:08 UTC; at 16:15 the ISO was still
-Build7.2, not dirty; `osc rebuild` built Build7.3 (published 17:04 UTC).
+Build7.2, not dirty; `osc rebuild` built Build7.3 (published 17:04 UTC). Again on 2026-12-29:
+release run 52588801350 promoted varanus-installer 0.4.0 at 19:06 UTC; at 19:24 the ISO was still
+Build7.4, not dirty; `osc rebuild` built Build7.5 (published about 19:45 UTC).
+
+OBS down (2026-12-29): release run 52586575153 started during an OBS maintenance window
+(api.opensuse.org answered HTTP 503 from about 18:32 to 18:38 UTC). `tools/obs-release status`
+retried 4 times over 30 s, then exited 1, and the candidate job failed with nothing released
+and no summary line. The candidate step now writes obs-release's error to the run summary and
+still fails (checked with a stub that exits 1 the same way; not yet seen in a real run).
+Re-dispatched after OBS came back: run 52588801350 released as usual.
 
 ## Published ISO install (2026-12-26)
 Task 6.2. ISO `varanus-installer.x86_64-0.1.0-Varanus_KDE-Build6.6.iso` (the first from

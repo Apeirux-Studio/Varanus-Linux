@@ -24,14 +24,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `obs/packages/varanus-update.meta.xml` not applied (after the push, user OK).
 >    Never feed `yes` to `script`: it buffers unread input; on 2026-12-29 it filled the host's
 >    31 GiB RAM (container killed). The test uses a bounded answer feeder now.
-> k. SELinux on this host: every file on the repo disk is `unlabeled_t`, so a container can't
->    read the bind mount (`tools/tw bash /work/<script>`: Permission denied, 2026-12-29). Worse:
->    `tools/check` gives false greens here: its container linters can't read the files, so a
->    shellcheck error passes and every spec gets a false spec-cleaner warning. Until fixed:
->    `shellcheck` on the host, spec-cleaner via stdin (`tools/tw bash -c 'cd /tmp && cat > s.spec
->    && spec-cleaner -d s.spec' < X.spec`), scripts as `bash -c "$(cat ...)"`, files as a tar on
->    stdin. Fix (user's choice, ask): relabel / `:z` mount (their disk), or
->    `--security-opt label=disable` in `tools/tw` (no disk change). Do this first.
+> k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
+>    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
+>    /experiment and /osc `docker run` lines (user's choice over relabeling). `tools/check` now
+>    catches a shellcheck error; the `bash -c "$(cat ...)"` and tar-on-stdin workarounds in
+>    tests still work but are no longer needed.
 > c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
 >    `libavcodec62` 8.1.3-1699.12.pm.6 still needs `libcodec2.so.1.2` (2026-12-28). Say so
 >    plainly. Mirror list is Europe and China only; user is in America/New_York: check Packman's
@@ -53,8 +50,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. Bump k fix (user picks how), then re-run `tools/check` on
-> `update/` and `tests/`. 2. `/opsx:apply add-hwcaps-tool` from 3.3 (b). 3. Bumps a and c to j.
+> Next actions (2026-12-29): 1. `/opsx:apply add-hwcaps-tool` from 3.3 (b). 2. Bumps a and c to j.
 > Setup done 2026-12-29: `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.
 > Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in

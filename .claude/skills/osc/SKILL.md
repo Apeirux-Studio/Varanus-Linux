@@ -34,7 +34,7 @@ tools/tw rpm -qp --requires --recommends build-out/<pkg>/<name>-*.rpm
   Use `osc build` against the project to test optimised builds.
 - Toolchain smoke test: `tools/local-build tests/local-build` must yield `varanus-smoke-*.rpm`.
 - Install-test a built RPM in a throwaway container:
-  `docker run --rm -v "$PWD/build-out/<pkg>:/rpms:ro" opensuse/tumbleweed bash -c 'zypper -n --no-gpg-checks in /rpms/*.noarch.rpm && <verify command>'`
+  `docker run --rm --security-opt label=disable -v "$PWD/build-out/<pkg>:/rpms:ro" opensuse/tumbleweed bash -c 'zypper -n --no-gpg-checks in /rpms/*.noarch.rpm && <verify command>'`
 
 ## osc (logged in as `johnny_swingdice`)
 

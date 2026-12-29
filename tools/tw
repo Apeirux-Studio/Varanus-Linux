@@ -54,7 +54,10 @@ rel=$(realpath --relative-to="$REPO" "$PWD")
 tty=(-i); [[ -t 0 && -t 1 ]] && tty=(-it)
 [[ $# -eq 0 ]] && set -- bash
 
-exec docker run --rm "${tty[@]}" "${privileged[@]}" "${caches[@]}" \
+# No SELinux labels for this container: on an SELinux host whose repo disk is unlabeled_t,
+# the container can't read the bind mount, and tools/check's linters then pass files they
+# never read (user's choice over relabeling their disk, 2026-12-29).
+exec docker run --rm --security-opt label=disable "${tty[@]}" "${privileged[@]}" "${caches[@]}" \
   -v "$REPO:/work" -w "/work/$rel" \
   -v "$HOME/.config/osc:/root/.config/osc" \
   -v "$HOME/.local/state/osc:/root/.local/state/osc" \

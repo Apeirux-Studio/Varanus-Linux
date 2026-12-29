@@ -16,7 +16,8 @@ Pattern to follow: `docs/research/pattern-reinstall.md` + `tests/pattern-reinsta
    line per case (`[case] -> result`). Compare a baseline against each variant. Keep
    noise out of the output (`-q`, `>/dev/null`) except what proves the result.
 4. **Run it in a throwaway container,** never on the host:
-   `docker run --rm -v "$PWD/tests/<topic>:/t:ro" opensuse/tumbleweed bash /t/test.sh`
+   `docker run --rm --security-opt label=disable -v "$PWD/tests/<topic>:/t:ro" opensuse/tumbleweed bash /t/test.sh`
+   (`label=disable`: on an SELinux host the repo disk is `unlabeled_t` and the mount is unreadable)
    - The image disables recommends via `/usr/etc/zypp/zypp.conf.d/no-recommends.conf`.
      Remove it in the script when testing desktop-install behaviour.
    - Needs systemd (services, presets, sysctl at boot)? A plain container won't tell

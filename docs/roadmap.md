@@ -11,20 +11,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > verified, in order:
 > a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
 >    queries there? Changes a CLAUDE.md hard rule (/decide).
-> b. v3 hwcaps copies: `openspec/changes/add-hwcaps-tool/` 16/20 (2026-12-29). Done: 4.2 (VM
->    install, Secure Boot on 256 pass and off 186 pass, 39 copies, nothing missing) and 4.3
->    (`NO_HWCAPS_NET=1`: default routes dropped after 6d's refresh, `RESULT hwcaps FAIL`, 39
->    listed after boot, 257 pass; an /etc/hosts cut doesn't work, zypp downloads from the
->    refresh's mirror list). 6d now logs `unknown`, not `ok`, when the refresh failed and nothing
->    is listed (`varanus-installer` 0.4.0 rebuilt). Results in research/hwcaps.md. The
->    "unneeded" mark on the copies kept from 0.9.1: Varanus doesn't clear it (the user's
->    machine is the only install); the user clears it there in 6.3 with `zypper in -f`
->    (2026-12-29). 6.1 half done (2026-12-29, ninety-second session): `varanus-update` meta
->    applied and its `.obs/workflows.yml` step added, pushed 4a2364f; `:Core` synced and built
->    `varanus-base` 0.10.0, `varanus-installer` 0.4.0, `varanus-update` 0.1.0 (all succeeded).
->    Left in 6.1: one release run (`.github/workflows/release.yml`, user OK) so the three reach
->    `:Release`; check `osc results` and the run's summary. Then 6.2 (ISO rebuild, user OK,
->    and 4.2 on it), 6.3 (user's machine), 6.4 (docs), archive.
+> b. v3 hwcaps copies: shipped and archived 2026-12-29 (`openspec/changes/archive/2026-12-29-add-hwcaps-tool/`,
+>    new specs `optimized-libraries`, `system-update`). Release run 52588801350 (user OK; 0 fail) put `varanus-base` 0.10.0,
+>    `varanus-installer` 0.4.0, `varanus-update` 0.1.0 in `:Release` (52586575153 before it hit
+>    OBS maintenance, released nothing). OBS didn't rebuild the ISO; `osc rebuild` built Build7.5;
+>    VM test on it, Secure Boot on: 252 pass, 0 fail, 39 copies. User's machine: `varanus-hwcaps`
+>    says nothing is missing, no copy left "unneeded". Results in research/hwcaps.md.
 >    Never feed `yes` to `script`: it buffers unread input (2026-12-29 it filled 31 GiB RAM).
 > k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
 >    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
@@ -47,13 +39,22 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
-> h. No clipboard CLI (`wl-clipboard`); `gh auth login` couldn't copy its code. Ship it? (user
->    not asked yet).
-> i. `kf.iconthemes: Icon theme "AdwaitaLegacy" not found`: `adwaita-icon-theme` inherits it;
->    `adwaita-icon-theme-legacy` isn't installed (Recommends off). Require it, or not?
+> h. No clipboard CLI (`wl-clipboard`, 175 KiB); `gh auth login` couldn't copy its code. User
+>    wants no errors there (2026-12-29). Proposed, not yet answered: `Requires: wl-clipboard` in
+>    `varanus-desktop-kde` (every planned desktop is Wayland).
+> i. `kf.iconthemes: Icon theme "AdwaitaLegacy" not found` (2026-12-29, user: complete the
+>    chain): `beautyline-icon-theme` now requires `adwaita-icon-theme-legacy`, built and
+>    tested locally (desktop-look.md "BeautyLine's fallback chain"); pushed 2026-12-29 (user OK).
+>    Left: check its `:Core` build, then the next release run takes it to `:Release`.
+>    Also seen with it: xdg-open prints `remaining: 0`, a debug echo upstream fixed 2026-03-26
+>    (xdg-utils 07d6d685); Tumbleweed's snapshot is 20251025, devel `X11:common:Factory`, no
+>    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29): 1. add-hwcaps-tool 6.1's release run (user OK), then 6.2 to 6.4 (b). 2. Bumps a and c to j.
+> Next actions (2026-12-29, ninety-third session): 1. `osc results` for `beautyline-icon-theme`
+> in `:Core`, then a release run (user OK) and the ISO rebuild check (`osc buildhist`).
+> 2. Bump h (user's answer). 3. Bumps a, c to g, j. The release workflow now writes
+> obs-release's error to the run summary when OBS is down (untested in a real run).
 > Drift (2026-12-29, snapshot 20261227): `python313-urllib3` now recommends `python313-backports.zstd`;
 > the baseline's `python313-zstandard` entry is stale. Re-point it (user's call).
 > Setup done 2026-12-29: host tools in README.md "Host tools" (QEMU, xorriso, mtools installed by
@@ -74,6 +75,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Daily-driver switch (user action, unblocked: the disk notice is in ISO Build7.3): the user's private checklist
 > `daily-driver-checklist.local.md` (gitignored, `/*.local.md`): backup, disks, installer,
 > checks, recovery for their machine.
+> Package comments still name `openspec/changes/add-hwcaps-tool` (now under `archive/`): `update/`
+> (`varanus-update`, `varanus-hwcaps`, `varanus-hwcaps-reminder`, `varanus_hwcaps.py`), `installer/varanus-post.sh`.
 > Package comments still name `openspec/changes/retry-vendor-install` (now under `archive/`):
 > `patterns/patterns-varanus.spec`, `patterns-varanus-rpmlintrc` (installer fixed in 0.3.3). Fix each with that package's next bump, not alone.
 > After a release that changes an ISO package, check the ISO rebuilt (`osc buildhist`); OBS

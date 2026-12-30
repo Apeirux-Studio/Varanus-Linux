@@ -175,6 +175,22 @@ Logs: `build-out/firstboot/root-test.out`.
 | `ui-test.py` | Exit 10 with the reason line | "Codecs weren't set up: Packman's codecs need libcodec2.so.1.2, which no enabled repository provides. Nothing was installed. Packman probably hasn't rebuilt its codecs for this Tumbleweed yet; try again in a day or two. Varanus offers this again at the next login." |
 | `ui-test.py` | Exit 10 with no reason line; exit 5 | fallback "a library no enabled repository provides"; exit 5 keeps "The log shows zypper's message." |
 | `ui-test.py` | All tests | 26 pass |
+| Install, published ISO Build7.5, Secure Boot on, local 0.1.4 | 267 pass, 2 fail, neither in the helper (below); `varanus-firstboot-0.1.4-0` installed, the window opens with the codecs offer |
+| `vm-test.sh` on that disk (task 3.3) | 33 pass, 0 fail, booted `7.4.0-1-cachyos`: the same checks as 0.1.3 (window, cancel, no network, non-wheel user, "Show at login" off, menu entry, codecs) |
+
+The VM runs (2026-12-30), logs `build-out/vm/firstboot-3.3-install.out` and `build-out/vm/firstboot.out`:
+
+    MIRROR=1 LOCAL_RPMS=build-out/firstboot \
+      ISO=build-out/vm/varanus-iso/7.5/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build7.5.iso \
+      tests/installer/agama-vm-test.sh > build-out/vm/firstboot-3.3-install.out 2>&1
+    tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1
+
+The install's two fails were test timing:
+- `/api/system` listed no patterns at all, not even Tumbleweed's: the test read it before Agama
+  had read the repos. The web UI showed Heroic under Gaming, unchecked, a moment later. The test
+  now waits up to 3 minutes for patterns (not yet run with the wait).
+- Boot 1: 20 frames (about 10 s) after the login were black with only the cursor; the desktop
+  came up after that. Boot 2 showed the splash on 4 frames, and the splash test passed on both boots.
 
 ## Not covered here
 

@@ -715,8 +715,15 @@ print(" ".join(root), "|", " ".join(touched))' 2>/dev/null)
   # kiosk's Firefox. Its URL bar is hidden (Ctrl+L does nothing), so the page opens in a new
   # tab by Firefox's remote command, run with the running Firefox's environment and profile.
   # The tab stays: it is a whole Agama UI and shows the questions as the first tab does.
-  g "curl -sfk -H \"Authorization: Bearer \$(cat /run/agama/token)\" http://localhost/api/system" \
-    > "$W/api-system.json" 2>&1 || echo "  /api/system: curl failed"
+  # Agama lists no patterns until it has read the repos: on 2026-12-30 the first read came back
+  # with an empty list and the web UI showed Heroic a moment later. Wait up to 3 min for any.
+  for _ in $(seq 36); do
+    g "curl -sfk -H \"Authorization: Bearer \$(cat /run/agama/token)\" http://localhost/api/system" \
+      > "$W/api-system.json" 2>&1 || echo "  /api/system: curl failed"
+    python3 -c 'import json, sys; sys.exit(not json.load(open(sys.argv[1])).get("software", {}).get("patterns"))' \
+      "$W/api-system.json" 2>/dev/null && break
+    sleep 5
+  done
   out=$(python3 -c '
 import json, sys
 def walk(o):

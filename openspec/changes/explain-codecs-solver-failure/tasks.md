@@ -34,7 +34,7 @@
   and "try again in a day or two"; code 10 with no reason line shows the fallback; code 5
   still shows "dependency problem" and "The log shows zypper's message". Verify: ui-test.py
   passes.
-- [ ] 3.3 `tests/varanus-firstboot/vm-test.sh` on the published ISO with the local 0.1.4
+- [x] 3.3 `tests/varanus-firstboot/vm-test.sh` on the published ISO with the local 0.1.4
   (or `:Core`'s repos): the existing checks still pass, 0 fail.
 
 ## 4. Release (user OK for each)
@@ -47,7 +47,7 @@
 
 ## 5. Docs
 
-- [ ] 5.1 docs/research/firstboot.md: test dates, commands, results (tasks 3.1 to 3.3). Set
+- [x] 5.1 docs/research/firstboot.md: test dates, commands, results (tasks 3.1 to 3.3). Set
   both specs' "Verified by:" lines to the tests and the note.
 - [ ] 5.2 `docs/roadmap.md`: bump c done.
 - [ ] 5.3 Archive the change (`/opsx:archive`).

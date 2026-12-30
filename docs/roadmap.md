@@ -53,15 +53,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Hold: `firstboot/` until explain-codecs-solver-failure 3.3 passes (VM test of 0.1.4): a scheduled
-> release run would otherwise put it in `:Release` untested by `vm-test.sh`.
-> In progress (2026-12-30): explain-codecs-solver-failure 1.1 to 3.2 done, committed locally, not pushed
-> (hold above): `firstboot/root` exits 10 naming the library and removes the repo it added;
-> 0.1.4 built (`build-out/firstboot/`); root-test 59 pass, ui-test 26 pass (firstboot.md "Packman
-> behind Tumbleweed"). `build-out/vm/varanus-mirror/Release` refreshed 2026-12-30.
-> Next actions (2026-12-30, ninety-fifth session): 1. Task 3.3: `MIRROR=1 LOCAL_RPMS=build-out/firstboot
-> tests/installer/agama-vm-test.sh`, then `tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out`;
-> 0 fail lifts the hold. Then push (user OK), 4.1 `:Core` build, 4.2 release run (user OK), 5.x, archive.
+> Hold lifted 2026-12-30: explain-codecs-solver-failure 3.3 passed (VM test of 0.1.4).
+> In progress (2026-12-30): explain-codecs-solver-failure 1.1 to 3.3 and 5.1 done; 1.1 to 3.2
+> committed locally (ded25b4), not pushed: `firstboot/root` exits 10 naming the library and removes
+> the repo it added; root-test 59 pass, ui-test 26 pass; install on ISO Build7.5 with local 0.1.4
+> 267 pass, 2 fail (test timing, not the helper; `agama-vm-test.sh` now waits for Agama's patterns);
+> `vm-test.sh` 33 pass, 0 fail (firstboot.md "Packman behind Tumbleweed").
+> Next actions (2026-12-30, ninety-sixth session): 1. Push (user OK), 4.1 `:Core` build, 4.2 release
+> run (user OK), 5.2, archive.
 > 2. Bumps a, d to g, j. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then). No VM is running.
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).

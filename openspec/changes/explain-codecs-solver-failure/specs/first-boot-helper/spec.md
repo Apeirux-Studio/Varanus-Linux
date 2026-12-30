@@ -5,7 +5,7 @@ While it works, the helper SHALL show what it is doing. When a step fails (no ne
 server down, a solver problem), it SHALL say which offer failed and why, SHALL keep that offer
 listed, and SHALL open again at the next login. If Packman lags a Tumbleweed library, it
 SHALL name the library and say to try again later.
-Verified by: `vm-test.sh` (2026-12-23; research/firstboot.md). Not yet: Packman lagging.
+Verified by: `vm-test.sh` (2026-12-23, 2026-12-30), `root-test.sh` and `ui-test.py` (2026-12-30); research/firstboot.md.
 
 #### Scenario: No network
 - **WHEN** the user picks an offer while the system has no network

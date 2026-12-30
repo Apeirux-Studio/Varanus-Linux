@@ -10,7 +10,7 @@ For OBS semantics (prjconf syntax, service modes, `<scmsync>`, `.obs/workflows.y
 tokens), read `obs-reference.md` next to this file before writing OBS config.
 
 All Tumbleweed tooling runs in the tools container through `tools/tw` (the Bash guard
-blocks host `osc`/`zypper`/`rpmbuild`). The image rebuilds itself when
+blocks host `osc`/`rpmbuild` and any host `zypper`/`rpm` call that changes something). The image rebuilds itself when
 `tools/container/Containerfile` changes. `tools/tw --rebuild` refreshes it (do it when
 the SessionStart note says it's stale).
 

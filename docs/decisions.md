@@ -1420,5 +1420,35 @@ unrelated Recommends, no v3 copies); a service that installs in the background a
 transaction (fully automatic, but zypper changing the system unasked is surprising;
 deferred until the reminder proves too easy to ignore).
 
+### Host package queries: read-only `zypper` and `rpm` on the host; changes still in `tools/tw` (2026-12-30)
+The host runs Varanus since 2026-12-28, so Claude may query it with `zypper` (search, info,
+what-provides, repos, packages, list-updates and the other list commands, without sudo) and
+`rpm` (`-q`, `-V`, `--checksig`). Anything that changes a system (install, remove, refresh,
+`--dry-run` installs, key imports, `rpmdb` rebuilds) still runs in `tools/tw` or a throwaway
+container, or is the user's to run. Builds (`osc`, `obs-build`, `rpmbuild`, `rpmlint`, `kiwi`)
+stay in `tools/tw`. `.claude/hooks/guard_bash.py` enforces it. The host is one user's system
+(our repos, Packman, local changes), so what stock Tumbleweed ships is still checked with
+`tools/tw-pkg`, and Tumbleweed behavior with /experiment.
+Reason: answering "what does this machine have?" (bump e, `rpm -q kernel-cachyos`) needs the
+host's own package database; a query can't change it. User's choice (roadmap bump a).
+Alternatives considered: keep the full block (every question about the host goes through the
+user); allow all `zypper` and `rpm` on the host (a Claude call could change the user's daily
+system).
+
+### Time zone: Varanus Setup asks at the first login when the installer's default was kept (2026-12-30)
+Agama never guesses the time zone: it uses a hardcoded `Europe/Berlin` unless the user opens
+"Language and region" (docs/research/installer.md "Time zone"). When the user didn't pick one
+in the installer, Varanus Setup (the first-boot helper) shows a time zone offer at the first
+login: a picker with the current zone, Keep, and a Detect button that looks the zone up from the
+IP address only when clicked. A zone picked in the installer is never asked about again.
+How the installer records the case, the lookup service and the root verb are settled in the
+OpenSpec change.
+Reason: the zone is right for users outside Germany, with no network location lookup nobody asked
+for ("Location service off by default"). User's choice (roadmap bump d).
+Alternatives considered: a GeoIP lookup at the ISO's boot that preselects the zone in Agama
+(Anaconda and Ubuntu do; right with no click, but an unasked location lookup); UTC as the
+installer default plus the same offer (no silently wrong foreign zone, but UTC until answered);
+a note in the install guide only (the bug stays).
+
 ## Open
 - None (2026-12-26).

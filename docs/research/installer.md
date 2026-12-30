@@ -593,6 +593,25 @@ sha256 unchanged after the install and at the end; 257 PASS, 0 fail.
 
 Follow-up: openspec/changes/installer-disk-notice (a notice when there are several disks).
 
+## Time zone (2026-12-30)
+
+Seen on the user's machine (2026-12-28): Agama never asked for the time zone, and the installed
+system got `Europe/Berlin`. Checked in Agama's source (`agama-project/agama` main, 2026-12-30)
+and in today's VM install (published ISO Build7.5, Agama 26):
+
+| Check | Result |
+|---|---|
+| `rust/agama-l10n/src/model.rs` `read_system_info()` | `timezone: Default::default()`; the locale and keymap come from the system, the time zone doesn't |
+| `rust/agama-locale-data/src/locale.rs` `impl Default for TimezoneId` | `"Europe/Berlin"`, hardcoded |
+| Code search: `resolvedOptions`, `geoip`, `geolocation` (web UI and services) | no match: Agama guesses nothing from the browser or the network |
+| Upstream live image `live/src/agama-installer.kiwi` (ours is a fork) | `<timezone>Europe/Berlin</timezone>` for the live system; Agama doesn't read it (above) |
+| VM, `GET /api/system` `l10n` (`build-out/vm/agama-run/api-system.json`) | `timezone: Europe/Berlin`, `locale: en_US.UTF-8`, `keymap: us` |
+| VM, `agama config show` before the install (`firstboot-3.3-install.out`, "config:" line) | `l10n None`: with nothing picked, the config holds no time zone |
+
+So every install gets `Europe/Berlin` unless the user opens "Language and region". The last row
+means an installer script can tell "picked by the user" from "Agama's default" (not yet tried
+with a picked zone). Follow-up: decisions.md "Time zone".
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

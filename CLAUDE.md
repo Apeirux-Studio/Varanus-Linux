@@ -19,7 +19,7 @@ COSMIC/other desktops come later, so keep things target- and desktop-agnostic.
 ## Hard rules
 - This repo is the source of truth. `osc/` holds throwaway osc working copies (gitignored).
 - Tumbleweed tooling (osc, obs-build, zypper, rpm*, kiwi) runs in the tools container
-  via `tools/tw`, never on the CachyOS host. Hooks enforce this.
+  via `tools/tw`. On the host (Varanus) only read-only `zypper`/`rpm` queries. Hooks enforce this.
 - zypp config: ship a vendor drop-in under `/usr/etc/zypp/zypp.conf.d/`; never edit `/etc/zypp/zypp.conf`.
 - The name must not use "openSUSE" (trademark). Nothing patent-encumbered or
   non-redistributable may be built on public OBS.

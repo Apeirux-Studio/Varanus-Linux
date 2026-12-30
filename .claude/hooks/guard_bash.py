@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """PreToolUse(Bash) guard for Varanus.
 
-deny: build/packaging tools run on the CachyOS host (they belong in tools/tw),
+deny: build/packaging tools run on the host (they belong in tools/tw), zypper and rpm
+      on the host unless the call only reads (decisions.md "Host package queries"),
       force pushes, blanket staging (git add -A / commit -a).
 ask:  anything that writes to OBS or GitHub, and destructive local git ops.
 Everything else falls through to the normal permission flow.
@@ -12,9 +13,44 @@ import re
 import shlex
 import sys
 
-CONTAINER_ONLY = {"osc", "obs-build", "build", "zypper", "rpmbuild", "rpmlint",
+CONTAINER_ONLY = {"osc", "obs-build", "build", "rpmbuild", "rpmlint",
                   "spec-cleaner", "kiwi-ng", "kiwi", "quilt", "rpmdev-bumpspec"}
 WRAPPERS = {"sudo", "env", "time", "nice", "ionice", "exec", "command", "nohup", "xargs"}
+
+# The host runs Varanus (2026-12-28): zypper and rpm may query it, never change it.
+ZYPPER_READ = {"search", "se", "info", "if", "what-provides", "wp", "repos", "lr", "services",
+               "ls", "packages", "pa", "patterns", "pt", "products", "pd", "patches", "lp",
+               "list-patches", "pch", "list-updates", "lu", "patch-check", "pchk", "locks", "ll",
+               "versioncmp", "vcmp", "targetos", "tos", "licenses", "needs-rebooting", "ps",
+               "search-packages", "help", "lifecycle"}
+ZYPPER_ARG_OPTS = {"--root", "-R", "--config", "-c", "--reposd-dir", "-D", "--cache-dir", "-C",
+                   "--raw-cache-dir", "--solv-cache-dir", "--pkg-cache-dir", "--plus-repo", "-p",
+                   "--plus-content", "--userdata"}
+RPM_WRITE_LONG = {"--install", "--upgrade", "--freshen", "--erase", "--reinstall", "--import",
+                  "--initdb", "--rebuilddb", "--setperms", "--setugids", "--restore",
+                  "--addsign", "--resign", "--delsign", "--delete", "--rebuild"}
+
+
+def zypper_reads(args: list[str]) -> bool:
+    """True if a zypper call only reads: a query subcommand, or only --help/--version."""
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        if args[i] in {"-h", "--help", "-V", "--version"}:
+            return True
+        i += 2 if args[i] in ZYPPER_ARG_OPTS else 1
+    return i < len(args) and args[i] in ZYPPER_READ
+
+
+def rpm_writes(args: list[str]) -> bool:
+    """True if an rpm, rpmkeys or rpmdb call installs, removes, imports or rebuilds."""
+    for a in args:
+        if a == "--":
+            break
+        if a.split("=", 1)[0] in RPM_WRITE_LONG:
+            return True
+        if re.fullmatch(r"-[iUFe]\w*", a):
+            return True
+    return False
 
 OSC_WRITE = re.compile(
     r"\bosc\s+(?:-\S+\s+)*(commit|ci|checkin|sr|submitreq|submitrequest|createrequest|creq|"
@@ -77,6 +113,17 @@ def main() -> None:
         name, args = head(seg)
         if name in {"tw", "docker", "podman"}:
             continue  # inner commands run in a container; write-checks below still apply
+        if name == "zypper":
+            if "sudo" not in seg and zypper_reads(args):
+                continue
+            decide("deny", "On the host, zypper may only query (search, info, what-provides, repos, "
+                           "packages, list-updates ...), without sudo. Anything that changes a system "
+                           "runs in `tools/tw` or a throwaway container (/experiment), or is the user's "
+                           "to run. For what stock Tumbleweed ships, use `tools/tw-pkg`.")
+        if name in {"rpm", "rpmkeys", "rpmdb"} and rpm_writes(args):
+            decide("deny", f"On the host, `{name}` may only query (-q, -V, --checksig). Installing, "
+                           "removing, importing keys or rebuilding the database runs in `tools/tw` or "
+                           "a throwaway container, or is the user's to run.")
         if name in CONTAINER_ONLY:
             decide("deny", f"`{name}` must run in the Tumbleweed tools container so results "
                            f"match OBS: use `tools/tw {name} ...` (see the /osc skill).")

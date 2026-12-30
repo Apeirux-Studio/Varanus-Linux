@@ -9,8 +9,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > config restored with home (`~/reset-garuda-config.sh`, run from a TTY; moves to
 > `~/garuda-config-backup/`; keeps app data). Bumps found on the first day, not yet fixed or
 > verified, in order:
-> a. Guard hook blocks `zypper`/`rpm` on the host, which is now Tumbleweed-based: allow read-only
->    queries there? Changes a CLAUDE.md hard rule (/decide).
+> a. Done 2026-12-30 (user: yes): read-only `zypper`/`rpm` queries allowed on the host, changes still
+>    in `tools/tw` (decisions.md "Host package queries"; `guard_bash.py`, CLAUDE.md).
 > b. v3 hwcaps copies: shipped and archived 2026-12-29 (`openspec/changes/archive/2026-12-29-add-hwcaps-tool/`,
 >    new specs `optimized-libraries`, `system-update`). Release run 52588801350 (user OK; 0 fail) put `varanus-base` 0.10.0,
 >    `varanus-installer` 0.4.0, `varanus-update` 0.1.0 in `:Release` (52586575153 before it hit
@@ -30,14 +30,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    Done 2026-12-30: `varanus-firstboot` 0.1.4 exits 10 naming the library, removes the repo it
 >    added; release run 52764395776 (user OK; 0 fail) put it in `:Release` (not on the ISO).
 >    Archived (`openspec/changes/archive/2026-12-30-explain-codecs-solver-failure/`).
-> d. Installer never asks for the time zone; Agama keeps `Europe/Berlin` unless the user opens
->    "Language and region". Check whether Agama can guess it, else Varanus Setup.
-> e. Running kernel `7.4.0-1-cachyos`: confirm the installed build against `:Release`
->    (`rpm -q kernel-cachyos`), relates to `fix-kernel-version`.
+> d. Time zone: Agama never guesses it (hardcoded `Europe/Berlin`; installer.md "Time zone").
+>    Decided 2026-12-30 (decisions.md "Time zone"): Varanus Setup asks at the first login when the
+>    installer's default was kept. Next: `/opsx:propose add-timezone-offer`.
+> e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
+>    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
 > f. User wants Window Buttons (`moodyhunter/applet-window-buttons6`, GPL-2.0) and Window Title
 >    (`dhruv8sh/plasma6-window-title-applet`, GPL-2.0) packaged, plugin IDs `org.kde.windowbuttons`,
->    `org.kde.windowtitle`; neither is in Tumbleweed. `/opsx:propose add-window-applets`; open:
->    installed by default or optional.
+>    `org.kde.windowtitle`; neither is in Tumbleweed. `/opsx:propose add-window-applets`: installed
+>    by default (user, 2026-12-30).
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
@@ -55,7 +56,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-30, ninety-sixth session): 1. Bumps a, d to g, j (c done).
+> Next actions (2026-12-30, ninety-sixth session): 1. Bumps d (propose `add-timezone-offer`), f, g, j (a, c, e done).
 > 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then). No VM is running.
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).

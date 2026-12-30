@@ -2,7 +2,7 @@
 
 ## 1. Facts
 
-- [ ] 1.1 `tests/installer/agama-vm-test.sh`: a `TIMEZONE=<zone>` input that adds
+- [x] 1.1 `tests/installer/agama-vm-test.sh`: a `TIMEZONE=<zone>` input that adds
   `l10n.timezone` to the test settings (beside `LOCALE`). Add a test-only post script, run
   before varanus-post, that logs `agama config show | jq .l10n` and `ls -l /mnt/etc/localtime`.
   Run it twice on the published ISO: default, and `TIMEZONE=Europe/Berlin` (the "picked the
@@ -26,7 +26,7 @@
 
 ## 3. Varanus Setup
 
-- [ ] 3.1 `firstboot/varanus_firstboot.py`: the marker path, `current_zone()` (reads the
+- [x] 3.1 `firstboot/varanus_firstboot.py`: the marker path, `current_zone()` (reads the
   `/etc/localtime` link), `timezone_state()`, `system_state()["timezone"]`, `offers_left()`
   listing `timezone` when the marker zone equals the current one (design.md D2). Add the
   `zone.tab` and `iso3166.tab` readers and `zones_for_country()` (design.md D5). Paths are
@@ -34,12 +34,12 @@
   gains cases for no marker, marker equal, marker different, marker with an unreadable link,
   `DK` → `Europe/Copenhagen`, `US` → 29 zones with `America/New_York` first, `XX` → none, and
   a zone missing from the system's list dropped. All pass.
-- [ ] 3.2 `firstboot/root`: the `timezone` verb with `--set ZONE` or `--keep` (exactly one),
+- [x] 3.2 `firstboot/root`: the `timezone` verb with `--set ZONE` or `--keep` (exactly one),
   as in design.md D3. Verify: `tests/varanus-firstboot/root-test.sh` gains cases: an unknown
   zone exits 2 and leaves `/etc/localtime` and the marker; `--keep` removes the marker and
   exits 0, and a second `--keep` exits 0; `--set` with no timedated (the container has none)
   fails with `!!`, and the marker stays. The set path itself is checked in task 4.1. All pass.
-- [ ] 3.3 `firstboot/varanus-firstboot`: the Time zone box, Detect in a thread, Set, Keep,
+- [x] 3.3 `firstboot/varanus-firstboot`: the Time zone box, Detect in a thread, Set, Keep,
   texts and `OFFER_NAME` (design.md D5, D6). The intro widens. Verify:
   `tests/varanus-firstboot/ui-test.py` gains cases with a fake root helper and a fake lookup:
   the box is hidden without the offer; Detect `DK` selects `Europe/Copenhagen` and starts no
@@ -48,7 +48,7 @@
   shows no IP address; Set sends `timezone --set <zone>`; Keep sends `timezone --keep`;
   pkexec 126 shows "Authentication was canceled"; `--autostart` opens with only the time zone
   offer left. All pass.
-- [ ] 3.4 `firstboot/org.varanus.firstboot.policy` (description and message, design.md D4),
+- [x] 3.4 `firstboot/org.varanus.firstboot.policy` (description and message, design.md D4),
   both desktop files' `Comment=`, `%description`. In `firstboot/varanus-firstboot.spec`:
   0.1.4 to 0.2.0, `Requires: systemd` and `Requires: timezone` with their reasons, `%dir` and
   `%ghost` for the marker, and a `.changes` entry. Verify: `tools/check firstboot`,

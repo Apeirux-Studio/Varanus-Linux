@@ -33,7 +33,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > d. Time zone: Agama never guesses it (hardcoded `Europe/Berlin`; installer.md "Time zone").
 >    Decided 2026-12-30 (decisions.md "Time zone"): Varanus Setup asks at the first login when the
 >    installer's default was kept. Proposed 2026-12-30: `openspec/changes/add-timezone-offer/`
->    (4/4 artifacts, 0/16 tasks). User's choices: Detect asks `download.opensuse.org/rest/myip`
+>    (4/4 artifacts, 5/16 tasks on 2026-12-30). User's choices: Detect asks `download.opensuse.org/rest/myip`
 >    (MirrorCache, country only; tzdata `zone.tab` gives the zones), Keep is system-wide (root verb).
 > e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
 >    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
@@ -58,19 +58,25 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> In progress (2026-12-30, ninety-eighth session): `/opsx:apply add-timezone-offer`, nothing
-> edited yet. Task 1.1 first (its facts gate group 2): in `tests/installer/agama-vm-test.sh` add
-> `TIMEZONE=` beside `LOCALE` (line 94; run dir name line 109; `cfg["l10n"]` about line 483), and a
-> test-only post script in `pre_post` (about line 495) logging `agama config show | jq .l10n` and
-> `ls -l /mnt/etc/localtime`; fetch its log next to `test-mirror.log` (about line 810). Run on
-> `ISO=build-out/vm/varanus-iso/7.5/...Build7.5.iso`, default and `TIMEZONE=Europe/Berlin`. Group 3
-> (Varanus Setup) doesn't depend on 1.1: code it while the VM runs.
-> Next actions: 1. add-timezone-offer tasks (above). 2. Bumps f (`/opsx:propose
+> Hold: `firstboot/` (varanus-firstboot 0.2.0, the time zone offer) stays off OBS until
+> add-timezone-offer task 4.1 passes and the user OKs task 5.1; `installer/` too once task 2.1 edits it.
+> In progress (2026-12-30, ninety-ninth session): `/opsx:apply add-timezone-offer`, 5/16 (1.1,
+> 3.1 to 3.4). Task 1.1 settled: after the install `agama config show` has `l10n.timezone` only
+> when picked (Berlin too), `/mnt/etc/localtime` is a link at post time (installer.md "Time zone").
+> Group 3 done and tested: state-test 63 OK, root-test 79/0, ui-test 42 OK (container, PyQt6),
+> install-test 33/0 on the local 0.2.0 RPM (`build-out/firstboot`; its spec comment changed after:
+> rebuild). Changed during apply: the zone list comes from tzdata.zi (`known_zones()`), not
+> `timedatectl list-timezones`, which fails with no timedated (design.md D3, "Context").
+> Next: group 2 (installer marker, 2.1 to 2.3), then 4.1/4.2, then docs 6.x. The two task-1.1 VM
+> runs (`build-out/vm/agama-run`, `agama-run-tz-Europe-Berlin`, ports 2223/2224) were still in
+> their boot checks at the handoff (logs in the session scratchpad, lost). Their marker check
+> prints "not checked" (installer 0.4.0 has no `RESULT timezone`). Stop any qemu left running.
+> Next actions: 1. add-timezone-offer tasks (above, `openspec/changes/add-timezone-offer/`). 2. Bumps f (`/opsx:propose
 > add-window-applets`, installed by default), g, j (a, c, e done).
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
 > `agama-vm-test.sh` waits for Agama's patterns since 7af0ed6; not yet run with the wait.
 > 3. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
-> missed desktop-kde 0.6.0, not yet built then). No VM is running.
+> missed desktop-kde 0.6.0, not yet built then).
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs
 > `varanus-release`); fixed in b3495ff. Other install tests that install `varanus-base` may be too.

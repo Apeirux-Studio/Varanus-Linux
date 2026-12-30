@@ -607,10 +607,13 @@ and in today's VM install (published ISO Build7.5, Agama 26):
 | Upstream live image `live/src/agama-installer.kiwi` (ours is a fork) | `<timezone>Europe/Berlin</timezone>` for the live system; Agama doesn't read it (above) |
 | VM, `GET /api/system` `l10n` (`build-out/vm/agama-run/api-system.json`) | `timezone: Europe/Berlin`, `locale: en_US.UTF-8`, `keymap: us` |
 | VM, `agama config show` before the install (`firstboot-3.3-install.out`, "config:" line) | `l10n None`: with nothing picked, the config holds no time zone |
+| VM, test post script before varanus-post: `agama config show \| jq -c .l10n` (ISO Build7.5, 2026-12-30; `test-tz.log`) | nothing picked: `"absent"`; `TIMEZONE=Europe/Berlin` (a profile load standing in for the web UI's pick): `{"timezone":"Europe/Berlin"}`. So the config after the install tells a pick of the default itself from a kept default |
+| Same script: `ls -l /mnt/etc/localtime` | both runs: a relative link, `../usr/share/zoneinfo/Europe/Berlin`, already there when post scripts run |
 
 So every install gets `Europe/Berlin` unless the user opens "Language and region". The last row
-means an installer script can tell "picked by the user" from "Agama's default" (not yet tried
-with a picked zone). Follow-up: decisions.md "Time zone".
+means an installer script can tell "picked by the user" from "Agama's default"; the two
+post-script rows confirm it with a picked zone (openspec add-timezone-offer task 1.1). Run:
+`ISO=build-out/vm/varanus-iso/7.5/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build7.5.iso [PORT=2224 TIMEZONE=Europe/Berlin] tests/installer/agama-vm-test.sh`. Follow-up: decisions.md "Time zone".
 
 ## Calamares
 

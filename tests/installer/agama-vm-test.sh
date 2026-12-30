@@ -56,6 +56,11 @@
 #   screenshot of the software step's pattern list; with on, Heroic starts in the Plasma session.
 #   LOCALE=de_DE.UTF-8 [KEYMAP=de]: install in that language (profile l10n.locale), and check
 #   that zypp's requested locales on the installed system follow it.
+#   TIMEZONE=America/Chicago: the time zone picked (profile l10n.timezone), as a user picks it
+#   in "Language and region"; unset, Agama's default is kept (openspec add-timezone-offer).
+#   Either way a test post script, run before varanus-post, logs `agama config show`'s l10n
+#   and /mnt/etc/localtime (test-tz.log), and the installed system's zone and Varanus Setup's
+#   marker are checked.
 #   ENCRYPT=1: the root partition encrypted (LUKS2, Agama's default key function), with the
 #   user's password. The first boot types a wrong password at the splash, then the right one.
 #   SCREEN=1920x1080: the installed system's screen size (a VGA device whose EDID prefers it;
@@ -93,6 +98,8 @@ MIRROR=${MIRROR:-0}
 LOCAL_RPMS=${LOCAL_RPMS:-}
 LOCALE=${LOCALE:-}
 KEYMAP=${KEYMAP:-}
+TIMEZONE=${TIMEZONE:-}
+[[ -z $TIMEZONE || $TIMEZONE =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] || { echo "TIMEZONE must be a zone name"; exit 1; }
 ENCRYPT=${ENCRYPT:-0}
 SCREEN=${SCREEN:-}
 [[ -z $SCREEN || $SCREEN =~ ^[0-9]+x[0-9]+$ ]] || { echo "SCREEN must be WIDTHxHEIGHT"; exit 1; }
@@ -107,6 +114,7 @@ DISKS=${DISKS:-one}
 case $DISKS in one|several) ;; *) echo "DISKS must be one or several"; exit 1 ;; esac
 W=build-out/vm/agama-run; [ "$SB" = 1 ] || W=build-out/vm/agama-run-nosb
 [ -n "$LOCALE" ] && W=$W-${LOCALE%%.*}
+[ -n "$TIMEZONE" ] && W=$W-tz-${TIMEZONE//\//-}
 [ "$BRAVE" = on ] || W=$W-brave-$BRAVE
 [ "$HEROIC" = on ] && W=$W-heroic
 [ "$ENCRYPT" = 1 ] && W=$W-enc
@@ -447,11 +455,11 @@ EOF
   # Test settings, loaded after the package's profile: the repos (only when they differ from
   # the profile's), the locale, and the post scripts: the package's own plus test-ssh.
   python3 - installer/profile.json "$REPO_URL" "$MIRROR" \
-    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" "$ENCRYPT" "$USERPW" "$HEROIC" \
+    "${LOCAL_RPMS:+http://10.0.2.2:$MIRROR_PORT/local/}" "$LOCALE" "$KEYMAP" "$BRAVE" "$ENCRYPT" "$USERPW" "$HEROIC" "$TIMEZONE" \
     > "$W/test.json" 2> "$W/nrepos" <<'EOF' || { echo "test settings: $(cat "$W/nrepos")"; exit 1; }
 import copy, json, sys
 profile = json.load(open(sys.argv[1]))
-url, mirror, local, locale, keymap, brave, encrypt, password, heroic = sys.argv[2:11]
+url, mirror, local, locale, keymap, brave, encrypt, password, heroic, timezone = sys.argv[2:12]
 cfg = {}
 repos = profile["software"]["extraRepositories"]
 if mirror == "1" or local:
@@ -480,7 +488,7 @@ if encrypt == "1":
         sys.exit(f"ENCRYPT=1: {len(roots)} root partitions in the profile's storage")
     roots[0]["encryption"] = {"luks2": {"password": password}}
     cfg["storage"] = storage
-l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap)) if v}
+l10n = {k: v for k, v in (("locale", locale), ("keymap", keymap), ("timezone", timezone)) if v}
 if l10n:
     cfg["l10n"] = l10n
 # Root ssh access to the installed system with the installer's key.
@@ -489,12 +497,19 @@ ssh = ("#!/bin/bash\ninstall -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized
 # MIRROR=1: the service's repo (varanus:release) points at OBS. Disable them in the target
 # before varanus-post, whose step 6 zypper refreshes every enabled repo. A repo the user
 # disables stays disabled when the service refreshes (tests/repos/install-test.sh).
-pre_post = []
+# What the time zone looks like as varanus-post sees it: the config after the install, and the
+# target's /etc/localtime (openspec add-timezone-offer task 1.1, design.md "Context").
+pre_post = [{"name": "test-tz", "chroot": False, "content": (
+    "#!/bin/bash\nexec >/var/log/test-tz.log 2>&1\n"
+    "[ -e /var/log/varanus-post.log ] && echo 'order: after varanus-post' || echo 'order: before varanus-post'\n"
+    "echo \"l10n: $(agama config show | jq -c '.l10n // \"absent\"')\"\n"
+    "echo \"localtime: $(ls -l /mnt/etc/localtime 2>&1)\"\n"
+    "echo \"readlink: $(readlink /mnt/etc/localtime 2>&1)\"\n")}]
 if mirror == "1":
     import re
     aliases = ["varanus:" + a for a in
                re.findall(r'<repo\b[^>]*\balias="([^"]+)"', open("repos/repoindex.xml").read())]
-    pre_post = [{"name": "test-mirror", "chroot": False, "content": (
+    pre_post += [{"name": "test-mirror", "chroot": False, "content": (
         "#!/bin/bash\nexec >/var/log/test-mirror.log 2>&1\n"
         "[ -e /var/log/varanus-post.log ] && echo 'order: after varanus-post' || echo 'order: before varanus-post'\n"
         f"for a in {' '.join(aliases)}; do\n"
@@ -806,6 +821,10 @@ grep -q '^== varanus-post' "$W/post.log" && ok "post script ran" || bad "post sc
 grep -q 'ssh key copied' <<<"$(g "cat /var/log/test-ssh.log" 2>/dev/null)" && ok "test-ssh post script ran" \
   || bad "test-ssh post script did not run (scripts.post replaced, not merged?)"
 sed -n 's/^RESULT /  post: /p; s/^-- /  post: /p' "$W/post.log"
+g "cat /var/log/test-tz.log" > "$W/test-tz.log" 2>&1
+grep -qx 'order: before varanus-post' "$W/test-tz.log" && ok "test-tz post script ran before varanus-post" \
+  || bad "test-tz post script: $(head -1 "$W/test-tz.log")"
+sed -n '/^order/!s/^/  test-tz: /p' "$W/test-tz.log"
 if [ "$MIRROR" = 1 ]; then
   g "cat /var/log/test-mirror.log" > "$W/test-mirror.log" 2>&1
   grep -qx 'order: before varanus-post' "$W/test-mirror.log" && ok "test-mirror post script ran before varanus-post" \
@@ -1165,6 +1184,22 @@ if [ -n "$LOCALE" ]; then
   echo "  translation packages installed: $(g "rpm -qa --qf '%{NAME}\n' | grep -cE -- '-lang\$|-translations\$'")"
   # What a zypper run in the installed system would add for the requested locales.
   echo "  zypper inr --dry-run: $(g "LC_ALL=C zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'new packages? to install'")"
+fi
+
+echo "== time zone (picked: ${TIMEZONE:-none})"
+zone=$(g "timedatectl show -p Timezone --value")
+echo "  timedatectl: $zone; /etc/localtime -> $(g "readlink /etc/localtime")"
+want=${TIMEZONE:-Europe/Berlin}
+[ "$zone" = "$want" ] && ok "time zone is $want" || bad "time zone is '$zone', not $want"
+marker=/var/lib/varanus-firstboot/timezone-default
+m=$(g "cat $marker 2>/dev/null; stat -c %a $marker 2>/dev/null")
+if ! grep -q '^RESULT timezone' "$W/post.log"; then
+  echo "  this installer has no time zone step (no RESULT timezone): marker '${m//$'\n'/ }' not checked"
+elif [ -n "$TIMEZONE" ]; then
+  [ -z "$m" ] && ok "zone picked: no Varanus Setup marker" || bad "zone picked, yet $marker holds: ${m//$'\n'/ }"
+else
+  [ "$m" = $'Europe/Berlin\n644' ] && ok "default kept: $marker holds Europe/Berlin, mode 644" \
+    || bad "default kept: $marker is '${m//$'\n'/ }'"
 fi
 
 desktop_check "boot1-kernel-$first"

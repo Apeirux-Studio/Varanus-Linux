@@ -27,7 +27,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > c. Codecs helper died on zypper's problem (exit 5) 2026-12-28: Packman's `libavcodec62` pm.6 needed
 >    `libcodec2.so.1.2` after Tumbleweed moved to `libcodec2-1_3`. Cleared by Packman's pm.7 (D3 passes
 >    2026-12-30, packman.md). Packman's own mirror list has no North American mirror (same five).
->    Clearer text: `openspec/changes/explain-codecs-solver-failure/` (user OK 2026-12-30), 8/13 tasks.
+>    Done 2026-12-30: `varanus-firstboot` 0.1.4 exits 10 naming the library, removes the repo it
+>    added; release run 52764395776 (user OK; 0 fail) put it in `:Release` (not on the ISO).
+>    Archived (`openspec/changes/archive/2026-12-30-explain-codecs-solver-failure/`).
 > d. Installer never asks for the time zone; Agama keeps `Europe/Berlin` unless the user opens
 >    "Language and region". Check whether Agama can guess it, else Varanus Setup.
 > e. Running kernel `7.4.0-1-cachyos`: confirm the installed build against `:Release`
@@ -53,15 +55,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Hold lifted 2026-12-30: explain-codecs-solver-failure 3.3 passed (VM test of 0.1.4).
-> In progress (2026-12-30): explain-codecs-solver-failure 1.1 to 3.3 and 5.1 done; 1.1 to 3.2
-> committed locally (ded25b4), not pushed: `firstboot/root` exits 10 naming the library and removes
-> the repo it added; root-test 59 pass, ui-test 26 pass; install on ISO Build7.5 with local 0.1.4
-> 267 pass, 2 fail (test timing, not the helper; `agama-vm-test.sh` now waits for Agama's patterns);
-> `vm-test.sh` 33 pass, 0 fail (firstboot.md "Packman behind Tumbleweed").
-> Next actions (2026-12-30, ninety-sixth session): 1. Push (user OK), 4.1 `:Core` build, 4.2 release
-> run (user OK), 5.2, archive.
-> 2. Bumps a, d to g, j. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> Next actions (2026-12-30, ninety-sixth session): 1. Bumps a, d to g, j (c done).
+> 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then). No VM is running.
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs

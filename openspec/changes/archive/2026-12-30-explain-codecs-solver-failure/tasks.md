@@ -39,9 +39,9 @@
 
 ## 4. Release (user OK for each)
 
-- [ ] 4.1 Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-firstboot`.
+- [x] 4.1 Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-firstboot`.
   Verify: succeeded, 0.1.4.
-- [ ] 4.2 Release run (`.github/workflows/release.yml`, dispatched). Verify:
+- [x] 4.2 Release run (`.github/workflows/release.yml`, dispatched). Verify:
   `varanus-firstboot` 0.1.4 in `:Release`. No ISO rebuild: it isn't in
   `images/agama-installer.kiwi`.
 
@@ -49,5 +49,5 @@
 
 - [x] 5.1 docs/research/firstboot.md: test dates, commands, results (tasks 3.1 to 3.3). Set
   both specs' "Verified by:" lines to the tests and the note.
-- [ ] 5.2 `docs/roadmap.md`: bump c done.
-- [ ] 5.3 Archive the change (`/opsx:archive`).
+- [x] 5.2 `docs/roadmap.md`: bump c done.
+- [x] 5.3 Archive the change (`/opsx:archive`).

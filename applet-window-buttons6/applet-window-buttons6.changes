@@ -1,0 +1,9 @@
+-------------------------------------------------------------------
+Wed Dec 30 21:01:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package applet-window-buttons6 0.14.0: the Window Buttons
+  Plasma widget with its C++ QML plugin
+- Add applet-window-buttons6-pr31.patch (upstream pull request #31):
+  fixes the settings' decoration and color menus on Plasma 6.6 and
+  later (issue #30), and finds Aurorae themes under Plasma 6.8's
+  plugin ID org.kde.kwin.aurorae.v2 (issue #37)

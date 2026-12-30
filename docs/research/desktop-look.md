@@ -411,3 +411,29 @@ Run: `tools/local-build beautyline-icon-theme`, then
 
 Qt writes its log to the journal, not stderr, when stderr isn't a terminal: the test sets
 `QT_FORCE_STDERR_LOGGING=1`, else the warning never shows in a piped run.
+
+## Window Buttons and Window Title (2026-12-30)
+
+Packages `applet-window-buttons6` 0.14.0 and `plasma6-window-title-applet` 0.9.0
+(openspec/changes/add-window-applets). Upstream state and the source choice: that change's
+proposal.md and design.md.
+
+Review of Window Buttons PR #31 (task 1.2, 2026-12-30), four commits: menu code in
+`ColorsComboBox.qml` and `DecorationsComboBox.qml` reads model rows by role number instead of
+delegate role names; C++ standard 14 to 20; one `org.kde.kwin.aurorae.v2` comparison in
+`decorationsmodel.cpp`; README text. Nothing runs commands or touches files. The role numbers it
+uses (`Qt.UserRole + 4/5/6`) match `decorationsmodel.cpp` (plugin, theme) and `schemesmodel.cpp`
+(file, backgroundColor, textColor) at the v0.14.0 tag. It applies to v0.14.0 with line offsets
+only (`git apply --check`). Window Title PR #41 deletes one import; `AppMenuPrivate` is used
+nowhere else in v0.9.0's tree.
+
+QML Requires: both specs use `qml-autoreqprov`. In a noarch build root it generates nothing
+unless `qt6-declarative-tools` is a BuildRequires (it only comes with `libQt6Qml6`).
+
+| Test (2026-12-30) | Result |
+| --- | --- |
+| `tools/local-build applet-window-buttons6` | builds; rpmlint 1 warning, `unstripped-binary-or-object` (local builds only, above) |
+| `tools/local-build plasma6-window-title-applet` | builds; rpmlint clean |
+| `tests/desktop-kde-widgets/install-test.sh` (run line in its header) | 11 pass, 0 fail: 17 and 14 QML imports all installed, plugin libraries resolve |
+
+Not yet tested: loading in a Plasma session, Klassy's buttons in the widget (tasks 3.2, 3.3).

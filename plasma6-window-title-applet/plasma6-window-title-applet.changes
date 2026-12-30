@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Wed Dec 30 21:01:05 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package plasma6-window-title-applet 0.9.0: the Window
+  Title Plasma widget
+- Add plasma6-window-title-applet-pr41.patch (upstream pull request
+  #41): drops the import of org.kde.plasma.private.appmenu, which
+  Plasma 6.6 removed, so the widget loads again (issue #40)

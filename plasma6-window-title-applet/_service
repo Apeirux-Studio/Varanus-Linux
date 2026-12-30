@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync and
+     stores the pinned upstream tag as an obscpio archive. The buildtime "tar" and
+     "recompress" services turn it into plasma6-window-title-applet-<version>.tar.zst inside
+     the build root, where workers have no network. tools/local-build runs obs_scm itself.
+     Bump: change "revision" and the spec's Version together. -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/dhruv8sh/plasma6-window-title-applet.git</param>
+    <param name="scm">git</param>
+    <param name="revision">v0.9.0</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+    <param name="versionrewrite-pattern">v(.*)</param>
+    <!-- GitHub funding links; nothing in the build reads them. -->
+    <param name="exclude">.github</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+</services>

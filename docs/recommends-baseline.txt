@@ -71,7 +71,7 @@ augeas-lenses zypper ships its own lens (/usr/share/zypper/zypper.aug)
 python313-Brotli optional Python module nothing Varanus installs needs
 python313-h2 optional Python module nothing Varanus installs needs
 python313-PySocks optional Python module nothing Varanus installs needs
-python313-zstandard optional Python module nothing Varanus installs needs
+python313-backports.zstd optional Python module nothing Varanus installs needs
 python313-pyOpenSSL optional Python module nothing Varanus installs needs
 python313-curses optional Python module nothing Varanus installs needs
 python313-dbm optional Python module nothing Varanus installs needs

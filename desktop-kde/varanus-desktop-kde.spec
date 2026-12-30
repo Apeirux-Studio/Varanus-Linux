@@ -11,7 +11,7 @@
 %define lnf_id io.github.nwyfre.varanus.desktop
 %define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.5.0
+Version:        0.6.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -82,6 +82,10 @@ BuildRequires:  varanus-wallpapers
 # - varanus-firstboot: offers Packman's codecs and NVIDIA's driver at first login. Here, not
 #   in varanus-base, so installs without a desktop get no Qt (docs/decisions.md "First-boot
 #   helper").
+# - wl-clipboard (wl-copy, wl-paste): the clipboard for command-line programs on Wayland,
+#   such as gh copying its login code. Stock Tumbleweed KDE doesn't get it. Here, not in
+#   varanus-base, so installs without a desktop get no Wayland libraries
+#   (docs/research/desktop-kde.md "Command-line clipboard").
 Requires:       (klassy if varanus-needs-x86-64-v3-cpu)
 Requires:       (libmbim if ModemManager)
 Requires:       (plasma6-nm if NetworkManager)
@@ -170,6 +174,7 @@ Requires:       varanus-desktop-kde-settings = %{version}
 Requires:       varanus-firstboot
 Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       vlc
+Requires:       wl-clipboard
 Requires:       xdg-desktop-portal-gtk
 Requires:       xf86-input-libinput
 Requires:       xwaylandvideobridge

@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Tue Dec 29 21:37:10 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.0
+- Requires wl-clipboard: wl-copy and wl-paste, so command-line
+  programs on the Plasma session can use the clipboard (gh copying
+  its login code failed without them)
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

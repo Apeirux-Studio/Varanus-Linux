@@ -207,3 +207,16 @@ Stock gets these from patterns, and the drift job only flags what a package on V
   Sources: RPM changelogs and dry-run installs, 2026-12-14; https://github.com/shundhammer/myrlyn
   (same author as YaST's Qt package selector; its README says YaST will be phased out in favor
   of Agama and Cockpit). No official removal date for YaST in Tumbleweed was found.
+
+## Command-line clipboard (2026-12-29, openspec add-clipboard-cli)
+
+On the user's machine `gh auth login` couldn't copy its one-time code: the KDE edition had no
+clipboard tool. `varanus-desktop-kde` 0.6.0 requires `wl-clipboard` (`wl-copy`, `wl-paste`).
+
+| Check | Result |
+|---|---|
+| `tools/tw-pkg info wl-clipboard` (snapshot 20261227) | 2.3.0-1.5, 174.6 KiB; Requires glibc and `libwayland-client.so.0`; Recommends `shared-mime-info`, `xdg-utils`, `mailcap` |
+| `tools/tw-pkg rdeps wl-clipboard` | recommended by deskflow, ibus-typing-booster, neovim, password-store, pi-coding-agent, waynergy, the sway and hyprland patterns; no KDE package or pattern |
+| gh's clipboard (cli/cli trunk 19a8e684264c, 2026-12-29; Tumbleweed ships gh 2.108.0) | `gh auth login --clipboard` (or config `clipboard: enabled`) copies through `github.com/atotto/clipboard` v0.1.4. Its `clipboard_unix.go`: with `WAYLAND_DISPLAY` set it uses `wl-copy` when `wl-copy` and `wl-paste` are both on PATH, else `xclip`, `xsel`, then Termux; with none, "No clipboard utilities available" |
+| `tests/varanus-desktop-kde/install-test.sh` (container, Requires only, local 0.6.0, 2026-12-29) | 154 PASS, 0 FAIL. `wl-clipboard` installed, `wl-copy` and `wl-paste --version` run. Of its Recommends, `shared-mime-info` and `xdg-utils` come anyway; `mailcap` doesn't, and isn't needed for text (see the VM row) |
+| `MIRROR=1 LOCAL_RPMS=build-out/desktop-kde TW_MIRROR=https://ftp.fau.de/opensuse tests/installer/agama-vm-test.sh` (stock Agama ISO, Secure Boot on, local 0.6.0, 2026-12-29) | 263 PASS, 0 FAIL. On both boots (kernel-default, then kernel-cachyos): the user manager has `WAYLAND_DISPLAY=wayland-1`; `printf %s <random> \| wl-copy`, then `wl-paste -n` in the same unit gives it back, and Klipper's `getClipboardContents` (D-Bus `org.kde.klipper`) returns it. No focused window was needed, and `mailcap` wasn't installed |

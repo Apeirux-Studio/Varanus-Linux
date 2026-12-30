@@ -287,6 +287,22 @@ baloo_check() {
   [[ $out == *'No index information found'* ]] && [[ $(as_user baloosearch6 gamefile 2>&1) != */Games/* ]] \
     && ok "$n: no ~/Games file in the index" || bad "$n: ~/Games indexed: $out"
 }
+# Command-line clipboard (openspec add-clipboard-cli, spec desktop-kde): wl-copy in the user's
+# session, read back by wl-paste and by Klipper (the Plasma clipboard, standing in for a
+# desktop app). One unit for all three: systemd-run stops wl-copy's helper when the unit ends.
+clipboard_check() {
+  local n=$1 out s
+  out=$(as_user printenv WAYLAND_DISPLAY 2>&1)
+  [[ $out == wayland-* ]] && ok "$n: the user manager has WAYLAND_DISPLAY=$out" \
+    || { bad "$n: no WAYLAND_DISPLAY in the user manager: $out"; return; }
+  s=varanus-clip-$RANDOM$RANDOM
+  out=$(as_user sh -c "'printf %s $s | wl-copy && sleep 2 && wl-paste -n && echo &&
+    busctl --user call org.kde.klipper /klipper org.kde.klipper.klipper getClipboardContents'" 2>&1)
+  [[ $(head -1 <<<"$out") == "$s" ]] && ok "$n: wl-copy, then wl-paste gives the text back" \
+    || bad "$n: wl-paste after wl-copy: $out"
+  [[ $(sed -n 2p <<<"$out") == "s \"$s\"" ]] && ok "$n: Klipper sees the copied text" \
+    || bad "$n: Klipper after wl-copy: $out"
+}
 # varanus-settings on the running kernel: tests/varanus-settings/verify.sh (sysctls, ntsync,
 # zram, scx, writeback; read-only), sent over ssh. Each of its FAIL lines counts. $1 names the boot.
 settings_check() {
@@ -331,6 +347,7 @@ desktop_check() {
   look_check "$n"
   fonts_check "$n"
   baloo_check "$n"
+  clipboard_check "$n"
 
   # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
   usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on

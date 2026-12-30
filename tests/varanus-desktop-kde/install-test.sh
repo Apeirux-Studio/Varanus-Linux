@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: MIT
 # Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
 # image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
-# Run from the repo root after tools/local-build for settings, secureboot, base, cpu-check,
+# Run from the repo root after tools/local-build for release, settings, secureboot, repos, update, base, cpu-check,
 # needs-x86-64-v3-cpu, branding, firstboot, desktop-kde and the look's parts (klassy,
 # plasma-panel-colorizer, beautyline-icon-theme, plasma-theme):
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # Needs network: Brave comes from Brave's own repo (brave-browser-rpm-release.s3.brave.com).
 # There is no boot here: the SDDM login, the Plasma session and mounting a drive are
@@ -22,9 +22,15 @@ pkgs() { rpm -qa --qf '%{NAME}\n' | LC_ALL=C sort -u; }
 
 image_patterns=$(pkgs | grep '^patterns-')
 zypper -n -q ref >/dev/null
+# varanus-base requires varanus-release: first the one-time switch from openSUSE-release, as in
+# tests/varanus-base/install-test.sh (Conflicts only, so it needs --force-resolution).
+zypper -n -q --no-gpg-checks in -y --force-resolution /rpms/release/varanus-release-*.noarch.rpm \
+  >/dev/null || { echo "FAIL: switch to varanus-release"; exit 1; }
 zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/settings/varanus-settings-[0-9]*.noarch.rpm \
   /rpms/secureboot/varanus-secureboot-[0-9]*.noarch.rpm \
+  /rpms/repos/varanus-repos-[0-9]*.noarch.rpm \
+  /rpms/update/varanus-update-[0-9]*.noarch.rpm \
   /rpms/base/varanus-base-[0-9]*.noarch.rpm \
   /rpms/branding/plymouth-branding-varanus-[0-9]*.noarch.rpm \
   /rpms/branding/grub2-branding-varanus-[0-9]*.noarch.rpm \
@@ -41,6 +47,9 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/firstboot/varanus-firstboot-[0-9]*.noarch.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
+# The rest runs against Tumbleweed and the local RPMs only, as in tests/varanus-base/install-test.sh:
+# varanus-repos' service repos would ask for our key and offer OBS's builds.
+zypper -n -q mr -d varanus:release >/dev/null || { echo "FAIL: disable the varanus repo"; fail=1; }
 
 # Spec desktop-kde, "Default KDE apps", plus VLC and Myrlyn (decisions.md).
 apps=(dolphin konsole kate ark gwenview okular spectacle kcalc discover6
@@ -55,6 +64,15 @@ for p in gvfs gvfs-backends gvfs-fuse xdg-desktop-portal-gtk gtk3-metatheme-bree
   check "installed: $p" quiet rpm -q "$p"
 done
 check "no varanus-gaming" not quiet rpm -q varanus-gaming
+# Spec desktop-kde, "Command-line clipboard on the desktop" (openspec add-clipboard-cli).
+# The copy itself needs a Wayland session: tests/installer/agama-vm-test.sh checks it.
+check "installed: wl-clipboard" quiet rpm -q wl-clipboard
+check "wl-copy and wl-paste run (--version)" quiet sh -c 'wl-copy --version && wl-paste --version'
+# wl-clipboard only Recommends these, for guessing the type of non-text data (design.md D2).
+for p in shared-mime-info xdg-utils mailcap; do
+  rpm -q "$p" >/dev/null 2>&1 && echo "INFO: wl-clipboard's recommend $p is installed" \
+    || echo "INFO: wl-clipboard's recommend $p is not installed"
+done
 # First-boot helper (decisions.md "First-boot helper"), with the PyQt6 it runs on.
 check "installed: varanus-firstboot" quiet rpm -q varanus-firstboot
 check "varanus-firstboot's window starts (--help)" \

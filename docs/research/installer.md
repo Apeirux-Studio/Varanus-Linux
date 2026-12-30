@@ -615,6 +615,27 @@ means an installer script can tell "picked by the user" from "Agama's default"; 
 post-script rows confirm it with a picked zone (openspec add-timezone-offer task 1.1). Run:
 `ISO=build-out/vm/varanus-iso/7.5/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build7.5.iso [PORT=2224 TIMEZONE=Europe/Berlin] tests/installer/agama-vm-test.sh`. Follow-up: decisions.md "Time zone".
 
+The post script's step 1b (varanus-installer 0.5.0) acts on this: with no `l10n.timezone` it
+writes `/var/lib/varanus-firstboot/timezone-default` (mode 0644, one line) with the zone the
+target's `/etc/localtime` links to, or `Europe/Berlin` when there is no link into `zoneinfo/`.
+A picked zone writes nothing. `tests/installer/post-timezone-test.sh` (2026-12-30, the local
+0.5.0 RPM): 38 pass, 0 fail, over a kept default, another linked zone, an absolute link, no
+link, a link outside `zoneinfo/`, `l10n` with no zone, and two picked zones. Run from the repo
+root after `tools/local-build installer`:
+`docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/post-timezone-test.sh`.
+`post-repos-test.sh`'s stub now gives a picked zone, since its `none` case wants `/mnt` unchanged.
+
+In the VM (2026-12-30, stock Agama ISO, local installer 0.5.0 and firstboot 0.2.0, Secure Boot on):
+
+| Run | Result |
+|---|---|
+| Nothing picked (`build-out/vm/agama-tz-install.out`) | 265 pass, 0 fail; `RESULT timezone not picked: marker Europe/Berlin (from /mnt/etc/localtime)`; the marker holds `Europe/Berlin`, mode 644; the first login offers the time zone (firstboot.md "Time zone offer") |
+| `TIMEZONE=America/Chicago` (`build-out/vm/agama-tz-chicago.out`, task 4.2) | 266 pass, 0 fail; `RESULT timezone picked: America/Chicago, no marker`; `timedatectl` says `America/Chicago`; no marker; Varanus Setup's `timezone_state()` is `None`, so its window has no time zone box |
+
+The `timezone_state()` check was added to `agama-vm-test.sh` for the second run. Run:
+`TIMEZONE=America/Chicago PORT=2225 MIRROR_PORT=8090 MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/installer" tests/installer/agama-vm-test.sh`
+(its own ports, so it can run beside another VM test).
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

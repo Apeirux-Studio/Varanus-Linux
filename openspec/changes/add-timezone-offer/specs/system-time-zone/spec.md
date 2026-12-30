@@ -13,7 +13,7 @@ When the user didn't pick a time zone in the installer, the first-login helper S
 set the time zone. The offer SHALL show the current zone. It SHALL NOT appear when the user
 picked a zone in the installer, even the same zone as the default. This holds with Secure Boot
 on and off, and on every CPU target and desktop.
-Verified by: not yet (tasks 4.1, 4.2: VM installs with and without a picked zone).
+Verified by: `post-timezone-test.sh`, `agama-vm-test.sh` (two runs), `vm-test.sh`, 2026-12-30; installer.md "Time zone".
 
 #### Scenario: Default kept
 - **WHEN** the user installs without opening the installer's time zone setting and logs in for the first time
@@ -32,7 +32,7 @@ When the user picks a zone and sets it, the system's time zone SHALL become that
 after the admin authentication succeeds. The offer SHALL then be gone for every user. Only
 zones the system knows SHALL be accepted. A canceled or failed authentication SHALL change
 nothing and keep the offer.
-Verified by: not yet (tasks 3.2, 3.3, 4.1).
+Verified by: `tests/varanus-firstboot/root-test.sh`, `ui-test.py`, `vm-test.sh`, 2026-12-30; firstboot.md "Time zone offer".
 
 #### Scenario: Zone set
 - **WHEN** the user picks `America/Chicago` and sets it, and the authentication succeeds
@@ -49,7 +49,7 @@ Verified by: not yet (tasks 3.2, 3.3, 4.1).
 ### Requirement: Keeping the zone ends the offer
 When the user keeps the current zone, the zone SHALL stay as it is and the offer SHALL be gone
 for every user, after the admin authentication succeeds.
-Verified by: not yet (tasks 3.2, 4.1).
+Verified by: `tests/varanus-firstboot/root-test.sh`, `ui-test.py`, 2026-12-30; firstboot.md "Time zone offer" (not pressed in the VM).
 
 #### Scenario: Keep
 - **WHEN** the user clicks Keep and the authentication succeeds
@@ -58,7 +58,7 @@ Verified by: not yet (tasks 3.2, 4.1).
 ### Requirement: A zone changed elsewhere ends the offer
 When the system's time zone was changed by any other means after the install, the offer SHALL
 NOT be shown.
-Verified by: not yet (tasks 3.1, 4.1).
+Verified by: `tests/varanus-firstboot/state-test.py`, `vm-test.sh` (`timedatectl`), 2026-12-30; firstboot.md "Time zone offer".
 
 #### Scenario: Changed in the desktop's settings
 - **WHEN** the user changes the time zone in the desktop's settings or with `timedatectl`, then logs in again
@@ -69,7 +69,7 @@ The offer SHALL look up the user's location only when the user clicks Detect. It
 server it asks before the click. It SHALL send nothing but the request itself. The lookup
 SHALL preselect a zone of the user's country and SHALL NOT set it. Without the click, Varanus
 SHALL make no location lookup for the time zone.
-Verified by: not yet (tasks 3.3, 4.1).
+Verified by: `tests/varanus-firstboot/ui-test.py`, `vm-test.sh`, 2026-12-30; firstboot.md "Time zone offer".
 
 #### Scenario: Country with one zone
 - **WHEN** the user clicks Detect from Denmark
@@ -86,7 +86,7 @@ Verified by: not yet (tasks 3.3, 4.1).
 ### Requirement: A failed lookup is shown and changes nothing
 When the lookup fails, the offer SHALL say so and why, SHALL leave the selection and the zone
 as they were, and SHALL let the user pick a zone by hand.
-Verified by: not yet (task 3.3).
+Verified by: `tests/varanus-firstboot/ui-test.py`, 2026-12-30; firstboot.md "Time zone offer".
 
 #### Scenario: No network
 - **WHEN** the user clicks Detect while the system is offline

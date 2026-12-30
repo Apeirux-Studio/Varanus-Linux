@@ -188,9 +188,53 @@ The VM runs (2026-12-30), logs `build-out/vm/firstboot-3.3-install.out` and `bui
 The install's two fails were test timing:
 - `/api/system` listed no patterns at all, not even Tumbleweed's: the test read it before Agama
   had read the repos. The web UI showed Heroic under Gaming, unchecked, a moment later. The test
-  now waits up to 3 minutes for patterns (not yet run with the wait).
+  now waits up to 3 minutes for patterns (passed with the wait 2026-12-30, "Time zone offer").
 - Boot 1: 20 frames (about 10 s) after the login were black with only the cursor; the desktop
   came up after that. Boot 2 showed the splash on 4 frames, and the splash test passed on both boots.
+
+## Time zone offer (0.2.0, 2026-12-30)
+
+openspec change `add-timezone-offer`, tasks 3.1 to 4.1. The installer's marker is in
+installer.md "Time zone". Container tests run as in "Container tests" above, with
+`--security-opt label=disable` on this host.
+
+| Test | Case | Result |
+|---|---|---|
+| `state-test.py` (3.1) | No marker, marker equal, marker different, unreadable link; `DK` → `Europe/Copenhagen`, `US` → 29 zones with `America/New_York` first, `XX` → none; a zone missing from the system's list dropped; `known_zones()` equals `timedatectl list-timezones` (599) | 63 OK |
+| `root-test.sh` (3.2) | Unknown zone: exit 2, `/etc/localtime` and the marker unchanged; `--keep` removes the marker, a second `--keep` exits 0; `--set` with no timedated (container) fails with `!!`, marker kept | 79 pass, 0 fail |
+| `ui-test.py` (3.3) | Box hidden without the offer; Detect `DK`, `US`, network error, `Unknown`; no lookup before the click; no IP in the log; Set and Keep send their verbs; pkexec 126; `--autostart` with only the time zone left | 42 OK |
+| `install-test.sh` (3.4) | Requires only; `rpm -qf` names the marker's package; the folder exists, mode 755; no marker after the package install | 33 pass, 0 fail (again on the rebuilt RPM, 2026-12-30) |
+
+VM (task 4.1): an install with the local installer 0.5.0 and firstboot 0.2.0 on the stock Agama
+ISO, Secure Boot on: 265 pass, 0 fail. The post log says `RESULT timezone not picked: marker
+Europe/Berlin (from /mnt/etc/localtime)`, and the marker is `Europe/Berlin`, mode 644. The
+pattern wait added in 7af0ed6 passed in this run. Then `vm-test.sh` on that disk, booted
+`7.4.0-1-cachyos`: 54 pass, 0 fail.
+
+| Check | Result |
+|---|---|
+| First login | the window opens with "Current time zone: Europe/Berlin (the installer's default)", the zone list shows `Europe/Berlin` |
+| `timedatectl set-timezone America/Denver` as root, new login | no offer; the box says "Time zone: America/Denver" |
+| `Europe/Berlin` set back, new login | the offer is back (design D2: marker zone equals the current one) |
+| Set, password canceled | "Authentication was canceled or failed. Nothing was changed."; zone and marker unchanged; the offer stays |
+| Detect (the VM's address is the host's) | "Detected: United States, which has 29 time zones."; `America/New_York: Eastern (most areas)` selected; no password dialog; zone and marker unchanged; no address in the log pane |
+| Set `America/Chicago` | "Done. The time zone is now America/Chicago."; `timedatectl` says `America/Chicago`; the marker is gone; `date` in the session: `14:00_CST` |
+| Plasma's panel clock, 1 minute after Set, same session | 2:01 PM, Chicago's time (Berlin's was 21:01; `build-out/vm/firstboot/tz-clock.png`). So the clock follows without a new login, and the done text needs no "log out" (design "Risks") |
+| Next login | the window opens for the codecs offer, with no time zone box |
+| The checks after it (codecs cancel, no network, non-wheel user, "Show at login", codecs set up) | all pass, as with 0.1.4 |
+
+Keep is not pressed in the VM: `root-test.sh` and `ui-test.py` cover it. The zone set elsewhere
+is checked in the same VM, before the window's Set, not in a second overlay as task 4.1 said.
+That saves a boot and also shows the offer coming back. The time zone part must run before the
+codecs checks and be followed by a new login: polkit's `auth_admin_keep` remembers Set's
+password for the session. In the first try the no-network check then got no dialog, the default
+route was back by the time the codecs ran, and the codecs were set up.
+
+Runs (2026-12-30), logs `build-out/vm/agama-tz-install.out` and `build-out/vm/firstboot.out`:
+
+    MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/installer" tests/installer/agama-vm-test.sh \
+      > build-out/vm/agama-tz-install.out 2>&1
+    tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out 2>&1
 
 ## Not covered here
 

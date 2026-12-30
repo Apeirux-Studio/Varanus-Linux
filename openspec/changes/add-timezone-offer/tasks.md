@@ -14,14 +14,14 @@
 
 ## 2. Installer
 
-- [ ] 2.1 `installer/varanus-post.sh`: step 1b writes the marker when `.l10n.timezone` is
+- [x] 2.1 `installer/varanus-post.sh`: step 1b writes the marker when `.l10n.timezone` is
   absent, with the zone from `/mnt/etc/localtime` or the `Europe/Berlin` fallback. Add the
   header line and a `RESULT timezone` line (design.md D1). Verify: `tools/check installer`.
-- [ ] 2.2 A post-script test in the style of `tests/installer/post-grub-test.sh`: a fake
+- [x] 2.2 A post-script test in the style of `tests/installer/post-grub-test.sh`: a fake
   `agama` that prints a config with and without `l10n.timezone`, a `/mnt` tree with and
   without `etc/localtime`. Check the marker's presence, content and mode 0644. Verify: the new
   test passes with 0 fail, and its run command is in its header and in installer.md.
-- [ ] 2.3 `installer/varanus-installer.spec`: 0.4.0 to 0.5.0, `.changes` entry. Verify:
+- [x] 2.3 `installer/varanus-installer.spec`: 0.4.0 to 0.5.0, `.changes` entry. Verify:
   `tools/check installer`, `tools/local-build installer`.
 
 ## 3. Varanus Setup
@@ -57,7 +57,7 @@
 
 ## 4. On an installed system
 
-- [ ] 4.1 `tests/varanus-firstboot/vm-test.sh`: the first login shows the time zone offer
+- [x] 4.1 `tests/varanus-firstboot/vm-test.sh`: the first login shows the time zone offer
   with `Europe/Berlin`. Canceling the password changes nothing. Detect selects a US zone (the
   VM's address is the host's). Set `America/Chicago` through the window: `timedatectl` says
   `America/Chicago`, the marker is gone, and the Plasma clock shows Chicago's time (screenshot
@@ -65,7 +65,10 @@
   Then a separate overlay: `timedatectl set-timezone` as root, and the next login has no time
   zone offer. Run with `MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/installer ..."`
   `agama-vm-test.sh` first, so the install writes the marker. Verify: vm-test.sh 0 fail.
-- [ ] 4.2 `TIMEZONE=America/Chicago tests/installer/agama-vm-test.sh` with the local
+  Done 2026-12-30: 54 pass, 0 fail. The zone set as root is checked in the same VM before
+  Set (America/Denver, then Europe/Berlin back), not in a separate overlay (firstboot.md
+  "Time zone offer").
+- [x] 4.2 `TIMEZONE=America/Chicago tests/installer/agama-vm-test.sh` with the local
   installer: no marker, the system's zone is `America/Chicago`, and the first login shows no
   time zone box. Verify: 0 fail, results in installer.md "Time zone".
 

@@ -1442,7 +1442,9 @@ in the installer, Varanus Setup (the first-boot helper) shows a time zone offer 
 login: a picker with the current zone, Keep, and a Detect button that looks the zone up from the
 IP address only when clicked. A zone picked in the installer is never asked about again.
 How the installer records the case, the lookup service and the root verb are settled in the
-OpenSpec change.
+OpenSpec change. Settled there (2026-12-30): the installer's post script writes a marker,
+`/var/lib/varanus-firstboot/timezone-default`, holding the zone it left, and Detect asks
+`download.opensuse.org/rest/myip` (MirrorCache) for the country only (add-timezone-offer D1, D5).
 Reason: the zone is right for users outside Germany, with no network location lookup nobody asked
 for ("Location service off by default"). User's choice (roadmap bump d).
 Alternatives considered: a GeoIP lookup at the ISO's boot that preselects the zone in Agama

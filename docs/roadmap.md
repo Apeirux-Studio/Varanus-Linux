@@ -33,7 +33,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > d. Time zone: Agama never guesses it (hardcoded `Europe/Berlin`; installer.md "Time zone").
 >    Decided 2026-12-30 (decisions.md "Time zone"): Varanus Setup asks at the first login when the
 >    installer's default was kept. Proposed 2026-12-30: `openspec/changes/add-timezone-offer/`
->    (4/4 artifacts, 5/16 tasks on 2026-12-30). User's choices: Detect asks `download.opensuse.org/rest/myip`
+>    (4/4 artifacts, 10/16 tasks on 2026-12-30). User's choices: Detect asks `download.opensuse.org/rest/myip`
 >    (MirrorCache, country only; tzdata `zone.tab` gives the zones), Keep is system-wide (root verb).
 > e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
 >    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
@@ -58,23 +58,21 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Hold: `firstboot/` (varanus-firstboot 0.2.0, the time zone offer) stays off OBS until
-> add-timezone-offer task 4.1 passes and the user OKs task 5.1; `installer/` too once task 2.1 edits it.
-> In progress (2026-12-30, ninety-ninth session): `/opsx:apply add-timezone-offer`, 5/16 (1.1,
-> 3.1 to 3.4). Task 1.1 settled: after the install `agama config show` has `l10n.timezone` only
-> when picked (Berlin too), `/mnt/etc/localtime` is a link at post time (installer.md "Time zone").
-> Group 3 done and tested: state-test 63 OK, root-test 79/0, ui-test 42 OK (container, PyQt6),
-> install-test 33/0 on the local 0.2.0 RPM (`build-out/firstboot`; its spec comment changed after:
-> rebuild). Changed during apply: the zone list comes from tzdata.zi (`known_zones()`), not
-> `timedatectl list-timezones`, which fails with no timedated (design.md D3, "Context").
-> Next: group 2 (installer marker, 2.1 to 2.3), then 4.1/4.2, then docs 6.x. The two task-1.1 VM
-> runs (`build-out/vm/agama-run`, `agama-run-tz-Europe-Berlin`, ports 2223/2224) were still in
-> their boot checks at the handoff (logs in the session scratchpad, lost). Their marker check
-> prints "not checked" (installer 0.4.0 has no `RESULT timezone`). Stop any qemu left running.
+> Hold: `firstboot/` (varanus-firstboot 0.2.0) and `installer/` (varanus-installer 0.5.0), the time
+> zone offer, stay off OBS until the user OKs add-timezone-offer task 5.1 (push). Task 4.1 passed 2026-12-30.
+> In progress (2026-12-30, hundredth session): `/opsx:apply add-timezone-offer`, 10/16. Done and
+> tested: groups 1 to 4. Installer 0.5.0: post step 1b writes the marker only when no zone was picked
+> (`post-timezone-test.sh` 38/0; `post-repos-test.sh` stub now gives a picked zone). VM, local RPMs,
+> stock Agama ISO: install 265/0 (marker Europe/Berlin), `vm-test.sh` 54/0 (offer, cancel, Detect US,
+> Set Chicago, Plasma clock follows at once), `TIMEZONE=America/Chicago` install 266/0 (no marker).
+> Results in firstboot.md "Time zone offer", installer.md "Time zone"; spec "Verified by" lines set;
+> decisions.md line (6.2) done. Left: 5.1 to 5.3 (user OK each: push, release run, ISO rebuild + test),
+> then 6.1's task-5.3 row, 6.3 (roadmap; user's machine has no marker), `/opsx:archive`.
+> The agama-vm-test pattern wait (7af0ed6) passed on the stock ISO. Two VM tests can run at once with
+> `PORT=2225 MIRROR_PORT=8090` on the second. No VM is running.
 > Next actions: 1. add-timezone-offer tasks (above, `openspec/changes/add-timezone-offer/`). 2. Bumps f (`/opsx:propose
 > add-window-applets`, installed by default), g, j (a, c, e done).
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
-> `agama-vm-test.sh` waits for Agama's patterns since 7af0ed6; not yet run with the wait.
 > 3. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).

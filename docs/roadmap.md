@@ -56,8 +56,20 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-30, ninety-sixth session): 1. Bumps d (propose `add-timezone-offer`), f, g, j (a, c, e done).
-> 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> Next actions (2026-12-30, ninety-seventh session): 1. `/opsx:propose add-timezone-offer` (bump d;
+> not started, no files). Found for it: `installer/varanus-post.sh` step 1 already reads
+> `agama config show` with jq, so it can check `.l10n.timezone` and write a marker in `/mnt` when
+> none was picked (installer.md "Time zone": untested with a zone picked). Varanus Setup's
+> `system_state()`/`offers_left()` (`firstboot/varanus_firstboot.py`) decide offers from the
+> system, so the offer follows the marker. A new root verb sets the zone with `timedatectl`
+> (checked against `timedatectl list-timezones`) and removes the marker; Keep removes it too.
+> Detect runs in the window (no root); the service is unverified (candidates
+> `geoip.fedoraproject.org/city`, `geoip.ubuntu.com/lookup`; not ip-api.com, non-commercial
+> terms); the window names the service it asks. 2. Bumps f (`/opsx:propose add-window-applets`,
+> installed by default), g, j (a, c, e done).
+> Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
+> `agama-vm-test.sh` waits for Agama's patterns since 7af0ed6; not yet run with the wait.
+> 3. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then). No VM is running.
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs

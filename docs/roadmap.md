@@ -32,7 +32,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    Archived (`openspec/changes/archive/2026-12-30-explain-codecs-solver-failure/`).
 > d. Time zone: Agama never guesses it (hardcoded `Europe/Berlin`; installer.md "Time zone").
 >    Decided 2026-12-30 (decisions.md "Time zone"): Varanus Setup asks at the first login when the
->    installer's default was kept. Next: `/opsx:propose add-timezone-offer`.
+>    installer's default was kept. Proposed 2026-12-30: `openspec/changes/add-timezone-offer/`
+>    (4/4 artifacts, 0/16 tasks). User's choices: Detect asks `download.opensuse.org/rest/myip`
+>    (MirrorCache, country only; tzdata `zone.tab` gives the zones), Keep is system-wide (root verb).
 > e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
 >    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
 > f. User wants Window Buttons (`moodyhunter/applet-window-buttons6`, GPL-2.0) and Window Title
@@ -56,17 +58,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-30, ninety-seventh session): 1. `/opsx:propose add-timezone-offer` (bump d;
-> not started, no files). Found for it: `installer/varanus-post.sh` step 1 already reads
-> `agama config show` with jq, so it can check `.l10n.timezone` and write a marker in `/mnt` when
-> none was picked (installer.md "Time zone": untested with a zone picked). Varanus Setup's
-> `system_state()`/`offers_left()` (`firstboot/varanus_firstboot.py`) decide offers from the
-> system, so the offer follows the marker. A new root verb sets the zone with `timedatectl`
-> (checked against `timedatectl list-timezones`) and removes the marker; Keep removes it too.
-> Detect runs in the window (no root); the service is unverified (candidates
-> `geoip.fedoraproject.org/city`, `geoip.ubuntu.com/lookup`; not ip-api.com, non-commercial
-> terms); the window names the service it asks. 2. Bumps f (`/opsx:propose add-window-applets`,
-> installed by default), g, j (a, c, e done).
+> In progress (2026-12-30, ninety-eighth session): `/opsx:apply add-timezone-offer`, nothing
+> edited yet. Task 1.1 first (its facts gate group 2): in `tests/installer/agama-vm-test.sh` add
+> `TIMEZONE=` beside `LOCALE` (line 94; run dir name line 109; `cfg["l10n"]` about line 483), and a
+> test-only post script in `pre_post` (about line 495) logging `agama config show | jq .l10n` and
+> `ls -l /mnt/etc/localtime`; fetch its log next to `test-mirror.log` (about line 810). Run on
+> `ISO=build-out/vm/varanus-iso/7.5/...Build7.5.iso`, default and `TIMEZONE=Europe/Berlin`. Group 3
+> (Varanus Setup) doesn't depend on 1.1: code it while the VM runs.
+> Next actions: 1. add-timezone-offer tasks (above). 2. Bumps f (`/opsx:propose
+> add-window-applets`, installed by default), g, j (a, c, e done).
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
 > `agama-vm-test.sh` waits for Agama's patterns since 7af0ed6; not yet run with the wait.
 > 3. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run

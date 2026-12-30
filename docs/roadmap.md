@@ -24,10 +24,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    too (2026-12-29), and every `docker run` in `tests/*/` (858d0d2, 2026-12-29). `tools/check` now
 >    catches a shellcheck error; the `bash -c "$(cat ...)"` and tar-on-stdin workarounds in
 >    tests still work but are no longer needed.
-> c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
->    `libavcodec62` 8.1.3-1699.12.pm.6 still needs `libcodec2.so.1.2` (2026-12-28). Say so
->    plainly. Mirror list is Europe and China only; user is in America/New_York: check Packman's
->    official list for a North American mirror.
+> c. Codecs helper died on zypper's problem (exit 5) 2026-12-28: Packman's `libavcodec62` pm.6 needed
+>    `libcodec2.so.1.2` after Tumbleweed moved to `libcodec2-1_3`. Cleared by Packman's pm.7 (D3 passes
+>    2026-12-30, packman.md). Packman's own mirror list has no North American mirror (same five).
+>    Clearer text: `openspec/changes/explain-codecs-solver-failure/` (user OK 2026-12-30), 8/13 tasks.
 > d. Installer never asks for the time zone; Agama keeps `Europe/Berlin` unless the user opens
 >    "Language and region". Check whether Agama can guess it, else Varanus Setup.
 > e. Running kernel `7.4.0-1-cachyos`: confirm the installed build against `:Release`
@@ -39,11 +39,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
-> h. No clipboard CLI: `openspec/changes/add-clipboard-cli/` (user OK 2026-12-29), 7/11 tasks.
->    `varanus-desktop-kde` 0.6.0 requires `wl-clipboard`; local tests pass (container 154 PASS,
->    VM 263 PASS, both kernels; desktop-kde.md "Command-line clipboard"). Pushed 2026-12-29 (b3495ff).
->    Left: 2.1 `:Core` build, 3.1 release run (user OK), 3.2 VM test on the published ISO (no
->    rebuild: desktop-kde isn't on the ISO), 4.2 roadmap; then archive.
+> h. No clipboard CLI: done 2026-12-30. `varanus-desktop-kde` 0.6.0 (Requires `wl-clipboard`) built
+>    in `:Core`, release run 52740755098 (user OK; 0 fail) put it in `:Release`; VM test on ISO Build7.5
+>    (no rebuild: not on the ISO), Secure Boot on: 259 pass, 0 fail, round-trip on both boots.
+>    Archived (`openspec/changes/archive/2026-12-30-add-clipboard-cli/`).
 > i. `kf.iconthemes: Icon theme "AdwaitaLegacy" not found` (2026-12-29, user: complete the
 >    chain): `beautyline-icon-theme` now requires `adwaita-icon-theme-legacy`, built and
 >    tested locally (desktop-look.md "BeautyLine's fallback chain"). Done 2026-12-29: 3.0.5-139.1
@@ -54,11 +53,17 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29, ninety-fourth session): 1. add-clipboard-cli: `tools/tw osc results
-> home:johnny_swingdice:Varanus:Core varanus-desktop-kde` (0.6.0, Requires `wl-clipboard`), then a
-> release run (user OK), then `ISO=... tests/installer/agama-vm-test.sh` on the published ISO, then
-> archive. 2. Bumps a, c to g, j. The release workflow now writes obs-release's error to the run
-> summary when OBS is down (untested in a real run).
+> Hold: `firstboot/` until explain-codecs-solver-failure 3.3 passes (VM test of 0.1.4): a scheduled
+> release run would otherwise put it in `:Release` untested by `vm-test.sh`.
+> In progress (2026-12-30): explain-codecs-solver-failure 1.1 to 3.2 done, committed locally, not pushed
+> (hold above): `firstboot/root` exits 10 naming the library and removes the repo it added;
+> 0.1.4 built (`build-out/firstboot/`); root-test 59 pass, ui-test 26 pass (firstboot.md "Packman
+> behind Tumbleweed"). `build-out/vm/varanus-mirror/Release` refreshed 2026-12-30.
+> Next actions (2026-12-30, ninety-fifth session): 1. Task 3.3: `MIRROR=1 LOCAL_RPMS=build-out/firstboot
+> tests/installer/agama-vm-test.sh`, then `tests/varanus-firstboot/vm-test.sh > build-out/vm/firstboot.out`;
+> 0 fail lifts the hold. Then push (user OK), 4.1 `:Core` build, 4.2 release run (user OK), 5.x, archive.
+> 2. Bumps a, d to g, j. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> missed desktop-kde 0.6.0, not yet built then). No VM is running.
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs
 > `varanus-release`); fixed in b3495ff. Other install tests that install `varanus-base` may be too.

@@ -103,6 +103,9 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   nothing shipped (docs/research/brave.md task 1.2). The dock pins Brave
   only if it is installed before the user's first login (openspec `desktop-kde-look`, "Pinned
   apps"); installed later, it adds no pin of its own
+- [x] Command-line clipboard: `wl-clipboard` (`wl-copy`, `wl-paste`), so CLI tools such as
+  `gh auth login` can copy (openspec `add-clipboard-cli`; `varanus-desktop-kde` 0.6.0 in
+  `:Release`, 2026-12-30). Evidence: docs/research/desktop-kde.md "Command-line clipboard"
 
 ## Identity and repos (varanus-release, varanus-repos; `:Core`, 2026-12-24)
 - [x] os-release, product and login texts: `varanus-release` replaces `openSUSE-release`

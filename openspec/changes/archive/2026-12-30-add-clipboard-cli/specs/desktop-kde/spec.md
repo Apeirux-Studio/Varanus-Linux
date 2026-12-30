@@ -7,7 +7,7 @@ An installed KDE edition SHALL include `wl-copy` and `wl-paste`, so command-line
 in the Plasma session can copy text to the clipboard and read it back. Desktop apps SHALL
 paste the same text. Installs without a desktop get neither. Same with either kernel.
 Verified by: `tests/varanus-desktop-kde/install-test.sh`, `tests/installer/agama-vm-test.sh`
-(2026-12-29), docs/research/desktop-kde.md "Command-line clipboard".
+(2026-12-29; 2026-12-30 on ISO Build7.5), docs/research/desktop-kde.md "Command-line clipboard".
 
 #### Scenario: Copy from a terminal
 - **WHEN** a user runs `echo hello | wl-copy` in Konsole in the Plasma session

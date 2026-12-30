@@ -14,7 +14,7 @@
 
 ## 2. Session test
 
-- [ ] 2.1 (user OK) Push the package change, then check the `:Core` build with
+- [x] 2.1 (user OK) Push the package change, then check the `:Core` build with
   `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-desktop-kde`.
   Verify: succeeded, and its Requires list `wl-clipboard`.
 - [x] 2.2 `tests/installer/agama-vm-test.sh`: after login, check `WAYLAND_DISPLAY` in the
@@ -29,9 +29,9 @@
 
 ## 3. Release
 
-- [ ] 3.1 (user OK) Release run (`.github/workflows/release.yml`, dispatched). Verify:
+- [x] 3.1 (user OK) Release run (`.github/workflows/release.yml`, dispatched). Verify:
   `varanus-desktop-kde` 0.6.0 in `:Release` (`tools/tw osc ls -b home:johnny_swingdice:Varanus:Release`).
-- [ ] 3.2 ISO test run on the published ISO (no rebuild: `varanus-desktop-kde` isn't on the
+- [x] 3.2 ISO test run on the published ISO (no rebuild: `varanus-desktop-kde` isn't on the
   ISO, `images/agama-installer.kiwi`; installs take it from `:Release`). Verify:
   `ISO=build-out/vm/varanus-iso/<build>/... tests/installer/agama-vm-test.sh` passes with
   0 fail, `varanus-desktop-kde-0.6.0` installed, and the clipboard checks pass.
@@ -41,7 +41,7 @@
 - [x] 4.1 Research note: `docs/research/desktop-kde.md`, section "Command-line clipboard":
   test dates, commands, results table (tasks 1.2, 2.3, 2.4). Set the spec's
   "Verified by:" to the tests and the note.
-- [ ] 4.2 `docs/roadmap.md`: bump h done, with the release run and ISO build.
+- [x] 4.2 `docs/roadmap.md`: bump h done, with the release run and ISO build.
   `docs/system-config.md`: add `wl-clipboard` to the shipped KDE list if it keeps one.
 
 ## Workflow follow-up

@@ -21,7 +21,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > k. SELinux on this host (repo disk `unlabeled_t`, bind mounts unreadable, `tools/check` false
 >    greens): fixed 2026-12-29 with `--security-opt label=disable` in `tools/tw` and the
 >    /experiment and /osc `docker run` lines (user's choice over relabeling). `tools/recommends-drift`
->    too (2026-12-29). Left: the `docker run` lines in about 30 test headers (`tests/*/`) lack it. `tools/check` now
+>    too (2026-12-29), and every `docker run` in `tests/*/` (858d0d2, 2026-12-29). `tools/check` now
 >    catches a shellcheck error; the `bash -c "$(cat ...)"` and tar-on-stdin workarounds in
 >    tests still work but are no longer needed.
 > c. Codecs helper (`firstboot/root codecs`) dies on zypper's problem prompt (exit 5): Packman's
@@ -39,24 +39,29 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
-> h. No clipboard CLI (`wl-clipboard`, 175 KiB); `gh auth login` couldn't copy its code. User
->    wants no errors there (2026-12-29). Proposed, not yet answered: `Requires: wl-clipboard` in
->    `varanus-desktop-kde` (every planned desktop is Wayland).
+> h. No clipboard CLI: `openspec/changes/add-clipboard-cli/` (user OK 2026-12-29), 7/11 tasks.
+>    `varanus-desktop-kde` 0.6.0 requires `wl-clipboard`; local tests pass (container 154 PASS,
+>    VM 263 PASS, both kernels; desktop-kde.md "Command-line clipboard"). Pushed 2026-12-29 (b3495ff).
+>    Left: 2.1 `:Core` build, 3.1 release run (user OK), 3.2 VM test on the published ISO (no
+>    rebuild: desktop-kde isn't on the ISO), 4.2 roadmap; then archive.
 > i. `kf.iconthemes: Icon theme "AdwaitaLegacy" not found` (2026-12-29, user: complete the
 >    chain): `beautyline-icon-theme` now requires `adwaita-icon-theme-legacy`, built and
->    tested locally (desktop-look.md "BeautyLine's fallback chain"); pushed 2026-12-29 (user OK).
->    Left: check its `:Core` build, then the next release run takes it to `:Release`.
+>    tested locally (desktop-look.md "BeautyLine's fallback chain"). Done 2026-12-29: 3.0.5-139.1
+>    built in `:Core`, release run 52618303539 (user OK; 0 fail) put it in `:Release`. Not on the
+>    ISO (`images/agama-installer.kiwi`), so no ISO rebuild.
 >    Also seen with it: xdg-open prints `remaining: 0`, a debug echo upstream fixed 2026-03-26
 >    (xdg-utils 07d6d685); Tumbleweed's snapshot is 20251025, devel `X11:common:Factory`, no
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> Next actions (2026-12-29, ninety-third session): 1. `osc results` for `beautyline-icon-theme`
-> in `:Core`, then a release run (user OK) and the ISO rebuild check (`osc buildhist`).
-> 2. Bump h (user's answer). 3. Bumps a, c to g, j. The release workflow now writes
-> obs-release's error to the run summary when OBS is down (untested in a real run).
-> Drift (2026-12-29, snapshot 20261227): `python313-urllib3` now recommends `python313-backports.zstd`;
-> the baseline's `python313-zstandard` entry is stale. Re-point it (user's call).
+> Next actions (2026-12-29, ninety-fourth session): 1. add-clipboard-cli: `tools/tw osc results
+> home:johnny_swingdice:Varanus:Core varanus-desktop-kde` (0.6.0, Requires `wl-clipboard`), then a
+> release run (user OK), then `ISO=... tests/installer/agama-vm-test.sh` on the published ISO, then
+> archive. 2. Bumps a, c to g, j. The release workflow now writes obs-release's error to the run
+> summary when OBS is down (untested in a real run).
+> Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
+> `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs
+> `varanus-release`); fixed in b3495ff. Other install tests that install `varanus-base` may be too.
 > Setup done 2026-12-29: host tools in README.md "Host tools" (QEMU, xorriso, mtools installed by
 > the user; VM tests run here); osc logged in on this host; `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.

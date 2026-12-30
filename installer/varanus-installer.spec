@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-installer
-Version:        0.4.0
+Version:        0.5.0
 Release:        0
 Summary:        Agama installer configuration for the Varanus OS ISO
 License:        MIT
@@ -27,7 +27,7 @@ Source9:        50-varanus-cpu-check.conf
 Source10:       50-varanus-splash.conf
 Source11:       05-varanus-cursor.issue
 Source12:       grub-menu
-# disk-notice: openspec/changes/installer-disk-notice (design.md D1 to D5).
+# disk-notice: openspec/changes/archive/2026-12-28-installer-disk-notice (design.md D1 to D5).
 Source13:       disk-notice
 # vendor-repos/ (a folder, so no Source tag): one folder per vendor repo the post script
 # can add (openspec/changes/archive/2026-12-17-add-brave/design.md D3). OBS's scm bridge

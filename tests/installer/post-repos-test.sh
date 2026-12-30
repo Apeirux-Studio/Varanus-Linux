@@ -4,8 +4,8 @@
 # task 5.2; one repo since openspec/changes/archive/2026-12-26-add-release-flow D7, task 4.3): the plain Varanus
 # repo files Agama writes from the profile go once the varanus service is in the target.
 # The whole post script runs against scratch targets at /mnt in a throwaway container, with a
-# stub agama (`config show` gives {}); the other steps find no target system and only log
-# failures. Cases, each on a fresh /mnt:
+# stub agama (`config show` gives a picked time zone, so step 1b writes no marker); the other
+# steps find no target system and only log failures. Cases, each on a fresh /mnt:
 #   service    the service file, its repo file varanus:release (service=varanus), the plain
 #              varanus-release and the three older plain files (varanus-core, -gaming, -kernel),
 #              one .rpmsave copy (varanus-repos' %post), a Tumbleweed repo, caches: the plain
@@ -35,7 +35,7 @@ mkdir -p /usr/local/bin
 cat >/usr/local/bin/agama <<'EOF'
 #!/bin/bash
 case "$1 $2" in
-  "config show") echo '{}' ;;
+  "config show") echo '{"l10n":{"timezone":"Europe/Berlin"}}' ;;
   *) exit 1 ;;
 esac
 EOF

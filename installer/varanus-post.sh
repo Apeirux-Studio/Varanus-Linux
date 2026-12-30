@@ -4,6 +4,7 @@
 # after the packages are in; the new system is mounted at /mnt. load-profile puts it into
 # Agama's config (decisions.md "Installer", "kernel-cachyos MOK enrollment"):
 #   1. read the first user from Agama's config, as the web UI leaves it
+#   1b. with no time zone picked, write the marker that makes Varanus Setup offer one
 #   2. add that user to the gamemode and lact groups
 #   3. queue the kernel-cachyos MOK cert with the user's password (only with Secure Boot on)
 #      and tell the user about the MokManager screen (an Agama question, in the background)
@@ -24,6 +25,29 @@ user=$(jq -r '.user.userName // empty' <<<"$cfg")
 hashed=$(jq -r '.user.hashedPassword // false' <<<"$cfg")
 pw=$(jq -r '.user.password // empty' <<<"$cfg")
 echo "RESULT user=$user hashedPassword=$hashed password_readable=$([ -n "$pw" ] && echo yes || echo no)"
+
+# 1b. Time zone (decisions.md "Time zone"; openspec change add-timezone-offer, design.md D1).
+# Agama never guesses the zone: unless the user picks one, the system gets its hardcoded
+# Europe/Berlin. After the install the config holds l10n.timezone only when a zone was picked,
+# the default too (docs/research/installer.md "Time zone"). With none, write the zone the
+# target's /etc/localtime links to (a relative link into zoneinfo/, already there when this
+# runs) as the marker; Varanus Setup offers the time zone while the system's zone is still
+# that one. No readable link: Agama's default. A picked zone writes nothing.
+marker=/mnt/var/lib/varanus-firstboot/timezone-default
+if picked=$(jq -re '.l10n.timezone // empty' <<<"$cfg"); then
+  echo "RESULT timezone picked: $picked, no marker"
+else
+  link=$(readlink /mnt/etc/localtime 2>/dev/null)
+  zone=
+  [[ $link == *zoneinfo/* ]] && { zone=${link#*zoneinfo/}; zone=${zone%/}; }
+  how="from /mnt/etc/localtime"
+  [ -n "$zone" ] || { zone=Europe/Berlin how="fallback, link: ${link:-none}"; }
+  if install -d -m 0755 "${marker%/*}" && printf '%s\n' "$zone" >"$marker" && chmod 0644 "$marker"; then
+    echo "RESULT timezone not picked: marker $zone ($how)"
+  else
+    echo "RESULT timezone not picked: marker FAIL"
+  fi
+fi
 
 # /proc, /sys and /dev in the target, for chrooted tools and package scriptlets (steps 5, 6).
 bound=()
@@ -348,7 +372,7 @@ if [ "${#pats[@]}" -gt 0 ]; then
     && echo "RESULT varanus pattern packages removed" || echo "RESULT varanus pattern removal FAIL"
 fi
 
-# 6d. Optimized library copies (openspec/changes/add-hwcaps-tool design.md D7; decisions.md
+# 6d. Optimized library copies (openspec/changes/archive/2026-12-29-add-hwcaps-tool design.md D7; decisions.md
 # "Optimized library copies"): Tumbleweed's <lib>-x86-64-vN copies come only through
 # Supplements, which onlyRequires skips. The network from this live system, as in 6a: refresh
 # the target's repos (zypp's cache under /mnt), let the target's varanus-hwcaps list the

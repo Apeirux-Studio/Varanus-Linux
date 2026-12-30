@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Wed Dec 30 18:38:07 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.5.0:
+  * When no time zone was picked in the installer, the post script
+    writes /var/lib/varanus-firstboot/timezone-default with the zone
+    the new system got (Agama's default, Europe/Berlin), so Varanus
+    Setup offers to set the time zone at the first login. A picked
+    zone, Europe/Berlin too, writes nothing
+  * Comments name the archived add-hwcaps-tool and
+    installer-disk-notice changes
+
+-------------------------------------------------------------------
 Tue Dec 29 13:59:38 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.4.0:

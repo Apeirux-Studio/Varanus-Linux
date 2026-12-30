@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
-# Disk notice (openspec/changes/installer-disk-notice, design.md D2 to D5): on a machine with
-# more than one disk the installer could use, tells the user which disk the storage proposal
-# erases and where to change that, as an Agama question (an OK dialog over the web UI).
+# Disk notice (openspec/changes/archive/2026-12-28-installer-disk-notice, design.md D2 to
+# D5): on a machine with more than one disk the installer could use, tells the user which
+# disk the storage proposal erases and where to change that, as an Agama question (an OK
+# dialog over the web UI).
 # Agama preselects the first disk and Install works without a visit to Storage
 # (docs/research/installer.md "Several disks"). load-profile starts this in the background
 # after it loads the profile, once per boot of the ISO.

@@ -5,7 +5,8 @@
 # tools/local-build firstboot and tools/local-build secureboot (it Requires
 # varanus-secureboot >= 0.3.1, which Tumbleweed doesn't have):
 #   docker run --rm --security-opt label=disable -v "$PWD:/w:ro" opensuse/tumbleweed bash /w/tests/varanus-firstboot/install-test.sh
-# Checks: the install pulls PyQt6, pkexec and polkit; the polkit action is auth_admin_keep
+# Checks: the install pulls PyQt6, pkexec, polkit, systemd and timezone; rpm -qf names the
+# time zone marker (a ghost file, not created); the polkit action is auth_admin_keep
 # for active sessions and names the root helper (pkaction, with polkitd on a private system
 # bus); both desktop entries validate; the installed programs start; the root helper leaves
 # no __pycache__; and the spec's %check passes on the installed files and fails with a key
@@ -27,9 +28,15 @@ rpms+=("${sb[@]}")
 zypper -n -q --no-gpg-checks in --no-recommends "${rpms[@]}" >/tmp/install.log 2>&1 \
   || { echo "FAIL: install"; tail -30 /tmp/install.log; exit 1; }
 echo "PASS: installed $(rpm -q varanus-firstboot)"
+# The installer's time zone marker (add-timezone-offer task 3.4): the package owns its folder
+# and the ghost file, which the install doesn't create.
+M=/var/lib/varanus-firstboot/timezone-default
+check "rpm -qf names the marker's package" quiet bash -c "rpm -qf $M | grep -q '^varanus-firstboot-'"
+check "the marker's folder exists, mode 755" test "$(stat -c %a "${M%/*}" 2>/dev/null)" = 755
+check "no marker after the package install" test ! -e "$M"
 check "requires varanus-secureboot >= 0.3.1 (has $(rpm -q varanus-secureboot))" \
   bash -c "rpm -q --requires varanus-firstboot | grep -qx 'varanus-secureboot >= 0.3.1'"
-for p in python313-PyQt6 pkexec polkit gpg2 zypper rpm ca-certificates-mozilla; do
+for p in python313-PyQt6 pkexec polkit gpg2 zypper rpm ca-certificates-mozilla systemd timezone; do
   check "installed: $p" quiet rpm -q "$p"
 done
 check "rpm -V varanus-firstboot" quiet rpm -V varanus-firstboot
@@ -79,7 +86,9 @@ check "no __pycache__ under /usr/share/varanus-firstboot" \
 # The spec's %check on a copy of the installed files.
 br=/tmp/br
 mkdir -p "$br"
+# Ghost files (the time zone marker) aren't on disk: left out.
 rpm -ql varanus-firstboot | while read -r f; do
+  [ -e "$f" ] || continue
   if [ -d "$f" ]; then mkdir -p "$br$f"; else mkdir -p "$br$(dirname "$f")"; cp -p "$f" "$br$f"; fi
 done
 # rpm 4.20 derives %{buildroot} from the build folder (a --define is ignored), so the

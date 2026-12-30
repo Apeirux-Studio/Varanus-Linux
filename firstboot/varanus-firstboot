@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: MIT
 """varanus-firstboot: offers what Varanus may not ship itself, media codecs from Packman and
-NVIDIA's driver (openspec change add-first-boot-helper, design D1, D2, D5).
+NVIDIA's driver (openspec change add-first-boot-helper, design D1, D2, D5), and the time zone
+when the installer's default was kept (openspec change add-timezone-offer, design D5, D6).
 
   varanus-firstboot              the window (app menu)
   varanus-firstboot --autostart  the window only when this user is an admin (in wheel), hasn't
@@ -24,11 +25,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, "/usr/share/varanus-firstboot")
 import varanus_firstboot as vf  # noqa: E402  (path set above)
 
-from PyQt6.QtCore import QProcess, pyqtSignal  # noqa: E402
+from PyQt6.QtCore import QProcess, Qt, pyqtSignal  # noqa: E402
 from PyQt6.QtGui import QFontDatabase  # noqa: E402
 from PyQt6.QtWidgets import (  # noqa: E402
-    QApplication, QCheckBox, QComboBox, QGroupBox, QHBoxLayout, QLabel, QPlainTextEdit,
-    QPushButton, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QCompleter, QGroupBox, QHBoxLayout, QLabel,
+    QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 APP_ID = "varanus-firstboot"
@@ -58,7 +59,8 @@ FALLBACK = {
     vf.EXIT_LICENSE: "NVIDIA's license wasn't accepted",
     vf.EXIT_CERT: "the Varanus signing certificate isn't enrolled yet",
 }
-OFFER_NAME = {"codecs": "Codecs", "nvidia": "NVIDIA's driver"}
+OFFER_NAME = {"codecs": "Codecs", "nvidia": "NVIDIA's driver", "timezone": "The time zone"}
+OFFER_VERB = {"codecs": "weren't set up", "nvidia": "wasn't installed", "timezone": "wasn't set"}
 
 
 # Settings: ~/.config/varanus-firstboot.conf, one key=value per line (design D2).
@@ -110,13 +112,36 @@ def load_license():
     return vf.nvidia_license()
 
 
+# The time zone offer's data; replaced by tests.
+def load_zones():
+    return vf.known_zones()
+
+
+def load_zone_tab():
+    try:
+        return vf.read_zone_tab()
+    except (OSError, UnicodeDecodeError):
+        return []
+
+
+def load_countries():
+    try:
+        return vf.read_countries()
+    except (OSError, UnicodeDecodeError):
+        return {}
+
+
+def lookup():
+    """The country code from the lookup server, or None; raises vf.LookupFailed."""
+    return vf.lookup_country()
+
+
 def failure_text(offer, code, reason):
     if code in PKEXEC_CANCELED:
         return "Authentication was canceled or failed. Nothing was changed."
     reason = (reason or FALLBACK.get(code, f"the setup stopped with exit code {code}"))
     reason = reason.rstrip(". ")
-    verb = "weren't set up" if offer == "codecs" else "wasn't installed"
-    text = f"{OFFER_NAME[offer]} {verb}: {reason}."
+    text = f"{OFFER_NAME[offer]} {OFFER_VERB[offer]}: {reason}."
     advice = ADVICE.get(code, "The log shows what happened.")
     if advice:
         text += " " + advice
@@ -143,10 +168,13 @@ CERT_WAIT_TEXT = {
               "chose). Varanus Setup offers NVIDIA's driver at the next login after that.",
 }
 NVIDIA_DONE = "Done. Restart the computer to use it."
+TZ_ALL = "All zones"
+TZ_SERVER = f"Asks {vf.LOOKUP_HOST} for your country"
 
 
 class Window(QWidget):
     license_loaded = pyqtSignal(str, str)  # text, error
+    tz_detected = pyqtSignal(str, str)     # country code ("" when unknown), error
 
     def __init__(self, state):
         super().__init__()
@@ -155,12 +183,57 @@ class Window(QWidget):
         self.running = None
         self.reason = ""
         self.license_ok = False
+        self.detecting = False
+        self.tz_action = None     # ("set" or "keep", zone) while the helper runs for it
+        self.tz_answered = None   # the zone, once answered in this window
         self.setWindowTitle(TITLE)
-        self.resize(720, 640)
+        self.resize(720, 720)
 
-        intro = QLabel("Varanus can add software it may not ship itself. Each offer asks for "
-                       "your password, and you can come back to it from the app menu.")
+        intro = QLabel("Varanus can set up a few settings and add software it may not ship "
+                       "itself. Each offer asks for your password, and you can come back to it "
+                       "from the app menu.")
         intro.setWordWrap(True)
+
+        # Time zone (add-timezone-offer design D6), first: it touches every user.
+        self.zones, self.zone_rows, self.countries = [], [], {}
+        if self.state.get("timezone") is not None:
+            self.zones, self.zone_rows, self.countries = (load_zones(), load_zone_tab(),
+                                                          load_countries())
+        self.tz_box = QGroupBox("Time zone")
+        self.tz_text = QLabel()
+        self.tz_text.setWordWrap(True)
+        self.tz_combo = QComboBox()
+        self.tz_combo.setEditable(True)
+        self.tz_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.tz_combo.setAccessibleName("Time zone")
+        completer = self.tz_combo.completer()
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self.tz_combo.currentTextChanged.connect(self.update_buttons)
+        self.tz_combo.activated.connect(self.on_zone_activated)
+        self.tz_detect = QPushButton("Detect")
+        self.tz_detect.clicked.connect(self.start_detect)
+        self.tz_server = QLabel(TZ_SERVER)
+        self.tz_set = QPushButton("Set")
+        self.tz_set.clicked.connect(self.run_tz_set)
+        self.tz_keep = QPushButton("Keep")
+        self.tz_keep.clicked.connect(self.run_tz_keep)
+        self.tz_status = QLabel()
+        self.tz_status.setWordWrap(True)
+        row = QHBoxLayout()
+        row.addWidget(self.tz_combo, 1)
+        row.addWidget(self.tz_set)
+        row.addWidget(self.tz_keep)
+        drow = QHBoxLayout()
+        drow.addWidget(self.tz_detect)
+        drow.addWidget(self.tz_server, 1)
+        lay = QVBoxLayout(self.tz_box)
+        lay.addWidget(self.tz_text)
+        lay.addLayout(row)
+        lay.addLayout(drow)
+        lay.addWidget(self.tz_status)
+        self.fill_zones()
 
         self.codecs_box = QGroupBox("Media codecs")
         self.codecs_text = QLabel()
@@ -225,13 +298,18 @@ class Window(QWidget):
 
         self.main = QVBoxLayout(self)
         self.main.addWidget(intro)
+        self.main.addWidget(self.tz_box)
         self.main.addWidget(self.codecs_box)
         self.main.addWidget(self.nvidia_box)
         self.main.addWidget(log_box, 1)
         self.main.addLayout(bottom)
 
         self.license_loaded.connect(self.on_license)
+        self.tz_detected.connect(self.on_detect)
         self.apply_state()
+        tz = self.state.get("timezone")
+        if tz and tz["current"]:
+            self.select_zone(tz["current"])
         if self.nvidia_installable():
             self.start_license()
 
@@ -240,7 +318,22 @@ class Window(QWidget):
     def nvidia_installable(self):
         return self.state["nvidia"] == "offer" and not self.state.get("cert")
 
+    def tz_offered(self):
+        return vf.timezone_offered(self.state.get("timezone"))
+
     def apply_state(self):
+        tz = self.state.get("timezone")
+        offered = self.tz_offered()
+        self.tz_box.setVisible(tz is not None or self.tz_answered is not None)
+        for w in (self.tz_combo, self.tz_set, self.tz_keep, self.tz_detect, self.tz_server):
+            w.setVisible(offered)
+        if offered:
+            self.tz_text.setText(f"Current time zone: {tz['default']} (the installer's "
+                                 "default). Pick yours and click Set, or click Keep.")
+        else:
+            zone = self.tz_answered or (tz or {}).get("current") or vf.current_zone()
+            self.tz_text.setText(f"Time zone: {zone or 'unknown'}")
+
         if self.state["codecs"]:
             self.codecs_text.setText("Codecs are set up: the codec packages come from "
                                      "Packman Essentials, and OpenH264 and GStreamer's "
@@ -279,6 +372,10 @@ class Window(QWidget):
 
     def update_buttons(self):
         busy = self.running is not None
+        offered = self.tz_offered()
+        self.tz_set.setEnabled(not busy and offered and self.selected_zone() is not None)
+        self.tz_keep.setEnabled(not busy and offered)
+        self.tz_detect.setEnabled(not busy and offered and not self.detecting)
         self.codecs_button.setEnabled(not busy and not self.state["codecs"])
         self.mirror.setEnabled(not busy)
         self.accept_box.setEnabled(not busy and self.license_ok)
@@ -312,7 +409,102 @@ class Window(QWidget):
             self.license.setPlainText(text)
         self.update_buttons()
 
+    # The zone list: every zone, or one country's after Detect (design D5)
+
+    def fill_zones(self, country_zones=None):
+        """All zones, or [(zone, comment)] of one country labeled "<zone>: <comment>" with
+        an entry to go back to all zones."""
+        self.tz_combo.blockSignals(True)
+        self.tz_combo.clear()
+        if country_zones:
+            for zone, comment in country_zones:
+                self.tz_combo.addItem(f"{zone}: {comment}" if comment else zone, zone)
+            self.tz_combo.addItem(TZ_ALL, None)
+        else:
+            for zone in self.zones:
+                self.tz_combo.addItem(zone, zone)
+        self.tz_combo.setCurrentIndex(-1)
+        self.tz_combo.blockSignals(False)
+
+    def select_zone(self, zone):
+        i = self.tz_combo.findData(zone)
+        if i >= 0:
+            self.tz_combo.setCurrentIndex(i)
+        else:
+            self.tz_combo.setEditText(zone)
+        self.update_buttons()
+
+    def selected_zone(self):
+        """The zone the combo names: a listed entry, or a typed name of a known zone."""
+        text = self.tz_combo.currentText().strip()
+        i = self.tz_combo.findText(text, Qt.MatchFlag.MatchFixedString)
+        if i >= 0:
+            return self.tz_combo.itemData(i)
+        return text if text in self.zones else None
+
+    def on_zone_activated(self, index):
+        if self.tz_combo.itemData(index) is None and self.tz_combo.itemText(index) == TZ_ALL:
+            current = (self.state.get("timezone") or {}).get("current")
+            self.fill_zones()
+            if current:
+                self.select_zone(current)
+
+    # Detect, in a thread: one request to the lookup server, only on the click (design D5)
+
+    def start_detect(self):
+        if self.detecting or not self.tz_offered():
+            return
+        self.detecting = True
+        self.tz_status.setText(f"Asking {vf.LOOKUP_HOST} for your country…")
+        self.log_line(f":: Detect: asking {vf.LOOKUP_URL} for the country")
+        self.update_buttons()
+
+        def work():
+            try:
+                country, err = lookup() or "", ""
+            except vf.LookupFailed as e:
+                country, err = "", str(e)
+            except Exception as e:  # noqa: BLE001 (shown to the user, never fatal)
+                country, err = "", f"{type(e).__name__}: {e}"
+            self.tz_detected.emit(country, err)
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_detect(self, country, err):
+        self.detecting = False
+        if err:
+            self.tz_status.setText(f"{err}. Pick the zone from the list.")
+            self.log_line(f"!! Detect: {err}")
+        else:
+            zones = vf.zones_for_country(country, self.zone_rows, self.zones) if country else []
+            name = self.countries.get(country, country)
+            self.log_line(f"Detect: country {country or 'unknown'}")
+            if not zones:
+                self.tz_status.setText("The location is unknown. Pick the zone from the list.")
+            elif len(zones) == 1:
+                self.fill_zones()
+                self.select_zone(zones[0][0])
+                self.tz_status.setText(f"Detected: {name}. Click Set to use {zones[0][0]}.")
+            else:
+                self.fill_zones(zones)
+                self.tz_combo.setCurrentIndex(0)
+                self.tz_status.setText(f"Detected: {name}, which has {len(zones)} time zones. "
+                                       "Pick the one for your area, then click Set.")
+        self.update_buttons()
+
     # Running the root helper
+
+    def run_tz_set(self):
+        zone = self.selected_zone()
+        if zone is None or not self.tz_offered():
+            return
+        self.tz_action = ("set", zone)
+        self.start("timezone", ["timezone", "--set", zone])
+
+    def run_tz_keep(self):
+        if not self.tz_offered():
+            return
+        self.tz_action = ("keep", self.state["timezone"]["default"])
+        self.start("timezone", ["timezone", "--keep"])
 
     def run_codecs(self):
         self.start("codecs", ["codecs", "--mirror", self.mirror.currentData()])
@@ -322,8 +514,12 @@ class Window(QWidget):
             return
         self.start("nvidia", ["nvidia", "--accept-license"])
 
+    def status_label(self, offer):
+        return {"codecs": self.codecs_status, "nvidia": self.nvidia_status,
+                "timezone": self.tz_status}[offer]
+
     def start(self, offer, args):
-        status = self.codecs_status if offer == "codecs" else self.nvidia_status
+        status = self.status_label(offer)
         status.setText("Working… the log below shows each step.")
         self.running, self.reason = offer, ""
         self.proc = QProcess(self)
@@ -364,13 +560,20 @@ class Window(QWidget):
             self.state = read_state()
         except Exception as e:  # noqa: BLE001 (keep the old state, say why)
             self.log_line(f"!! couldn't read the system's state: {e}")
-        if code == vf.EXIT_OK:
+        if code == vf.EXIT_OK and offer == "timezone":
+            how, zone = self.tz_action
+            self.tz_answered = zone
+            text = (f"Done. The time zone is now {zone}." if how == "set"
+                    else f"Done. The time zone stays {zone}.")
+        elif code == vf.EXIT_OK:
             text = CODECS_DONE if offer == "codecs" else NVIDIA_DONE
         else:
             text = failure_text(offer, code, reason)
+        if offer == "timezone":
+            self.tz_action = None
         self.log_line(f"(exit code {code})")
         self.apply_state()
-        (self.codecs_status if offer == "codecs" else self.nvidia_status).setText(text)
+        self.status_label(offer).setText(text)
         bar = self.log.verticalScrollBar()
         bar.setValue(bar.maximum())   # end on the result, whatever the layout change did
 

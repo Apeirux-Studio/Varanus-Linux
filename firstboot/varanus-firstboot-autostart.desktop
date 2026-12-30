@@ -7,7 +7,7 @@
 [Desktop Entry]
 Type=Application
 Name=Varanus Setup
-Comment=Set up media codecs and the NVIDIA driver
+Comment=Set up media codecs, the NVIDIA driver and the time zone
 Exec=varanus-firstboot --autostart
 Icon=system-software-install
 Terminal=false

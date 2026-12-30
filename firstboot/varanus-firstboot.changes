@@ -1,4 +1,21 @@
 -------------------------------------------------------------------
+Wed Dec 30 18:21:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0:
+  * New offer, Time zone, first in the window: shown when the
+    installer's marker /var/lib/varanus-firstboot/timezone-default
+    exists and the system's zone is still the one it holds. Set
+    changes the zone (root helper: timezone --set ZONE, through
+    timedatectl, only zones tzdata lists), Keep leaves it (timezone
+    --keep); both remove the marker. Detect asks
+    download.opensuse.org/rest/myip for the country, only when
+    clicked, and preselects a zone from zone.tab; the address it
+    returns is never shown or logged
+  * The polkit action's description and message, the desktop
+    entries and the intro name settings as well as software
+  * Requires systemd and timezone; owns the marker as a ghost file
+
+-------------------------------------------------------------------
 Wed Dec 30 12:13:59 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.1.4:

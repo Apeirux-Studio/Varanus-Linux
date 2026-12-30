@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Test varanus-firstboot's state and GPU detection (add-first-boot-helper task 3.2, design
 D5), and whether the NVIDIA install waits for the signing certificate (task 3.8, design D8),
-with sample sysfs trees and zypper and rpm states; standard library only, no root, no
+with sample sysfs trees and zypper and rpm states, and the time zone offer's state, zone
+tables and lookup parse (add-timezone-offer task 3.1); standard library only, no root, no
 zypper (the parsers get zypper's real XML, captured 2026-12-22 in a Tumbleweed container).
 Needs gpg for the pinned-key and license-signature cases.
   python3 -I tests/varanus-firstboot/state-test.py -v
@@ -171,6 +172,10 @@ class Codecs(unittest.TestCase):
         self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "old"}), [])
         self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "set-up"}), [])
         self.assertEqual(vf.offers_left({"codecs": False, "nvidia": "none"}), ["codecs"])
+        tz = {"default": "Europe/Berlin", "current": "Europe/Berlin"}
+        self.assertEqual(vf.offers_left({"codecs": False, "nvidia": "offer", "timezone": tz}),
+                         ["timezone", "codecs", "nvidia"])
+        self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "none", "timezone": None}), [])
 
 
 CERT = b"0\x82\x03\x10" + os.urandom(300)    # stands in for a DER certificate
@@ -286,6 +291,156 @@ class Cert(unittest.TestCase):
         self.assertIsNone(self.waits())
         self.queued.write_text(str(self.certs / "varanus.crt") + "\n")
         self.assertEqual(self.waits(), "queued")
+
+
+ZONE_TAB = """# tzdb timezone descriptions (sample)
+#
+#country-
+#code\tcoordinates\tTZ\tcomments
+DE\t+5230+01322\tEurope/Berlin\tmost of Germany
+DE\t+4742+00841\tEurope/Busingen\tBusingen
+DK\t+5540+01235\tEurope/Copenhagen
+US\t+404251-0740023\tAmerica/New_York\tEastern (most areas)
+US\t+415100-0873900\tAmerica/Chicago\tCentral (most areas)
+US\t+211825-1575130\tPacific/Honolulu\tHawaii
+"""
+ISO3166 = "# ISO 3166 alpha-2 country codes\nDE\tGermany\nDK\tDenmark\nUS\tUnited States\n"
+SYSTEM_ZONE_TAB = Path("/usr/share/zoneinfo/zone.tab")
+
+
+class TimeZone(unittest.TestCase):
+    """add-timezone-offer task 3.1, design D2 and D5."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.marker = self.tmp / "timezone-default"
+        self.localtime = self.tmp / "localtime"
+
+    def state(self, marker=None, link=None):
+        if marker is not None:
+            self.marker.write_text(marker + "\n")
+        if link is not None:
+            self.localtime.symlink_to(link)
+        return vf.timezone_state(self.marker, self.localtime)
+
+    def test_no_marker(self):
+        st = self.state(link="../usr/share/zoneinfo/Europe/Berlin")
+        self.assertIsNone(st)
+        self.assertNotIn("timezone", vf.offers_left({"codecs": True, "nvidia": "none",
+                                                     "timezone": st}))
+
+    def test_marker_equal(self):
+        st = self.state("Europe/Berlin", "../usr/share/zoneinfo/Europe/Berlin")
+        self.assertEqual(st, {"default": "Europe/Berlin", "current": "Europe/Berlin"})
+        self.assertEqual(vf.offers_left({"codecs": True, "nvidia": "none", "timezone": st}),
+                         ["timezone"])
+
+    def test_absolute_link(self):
+        st = self.state("Europe/Berlin", "/usr/share/zoneinfo/Europe/Berlin")
+        self.assertTrue(vf.timezone_offered(st))
+
+    def test_marker_different(self):
+        """A zone changed in System Settings or with timedatectl ends the offer."""
+        st = self.state("Europe/Berlin", "../usr/share/zoneinfo/America/Chicago")
+        self.assertEqual(st["current"], "America/Chicago")
+        self.assertFalse(vf.timezone_offered(st))
+
+    def test_marker_unreadable_link(self):
+        """No link (a plain file, or none): the zone isn't known to be the default."""
+        self.assertEqual(self.state("Europe/Berlin"),
+                         {"default": "Europe/Berlin", "current": None})
+        self.localtime.write_text("TZif")
+        st = vf.timezone_state(self.marker, self.localtime)
+        self.assertIsNone(st["current"])
+        self.assertFalse(vf.timezone_offered(st))
+
+    def test_link_outside_zoneinfo(self):
+        self.assertIsNone(vf.zone_from_link("/etc/somewhere"))
+        self.assertIsNone(vf.zone_from_link("../usr/share/zoneinfo/"))
+        self.assertEqual(vf.zone_from_link("../usr/share/zoneinfo/UTC"), "UTC")
+
+    def test_empty_marker(self):
+        self.marker.write_text("")
+        self.localtime.symlink_to("../usr/share/zoneinfo/Europe/Berlin")
+        self.assertFalse(vf.timezone_offered(vf.timezone_state(self.marker, self.localtime)))
+
+    def tables(self):
+        (self.tmp / "zone.tab").write_text(ZONE_TAB)
+        (self.tmp / "iso3166.tab").write_text(ISO3166)
+        return vf.read_zone_tab(self.tmp / "zone.tab"), vf.read_countries(self.tmp / "iso3166.tab")
+
+    def test_tables(self):
+        rows, names = self.tables()
+        self.assertEqual(len(rows), 6)
+        self.assertIn(("DK", "Europe/Copenhagen", ""), rows)
+        self.assertEqual(names, {"DE": "Germany", "DK": "Denmark", "US": "United States"})
+
+    def test_one_zone_country(self):
+        rows, _ = self.tables()
+        self.assertEqual(vf.zones_for_country("DK", rows), [("Europe/Copenhagen", "")])
+
+    def test_several_zones_first_is_main(self):
+        rows, _ = self.tables()
+        us = vf.zones_for_country("US", rows)
+        self.assertEqual(us[0], ("America/New_York", "Eastern (most areas)"))
+        self.assertEqual(len(us), 3)
+
+    def test_unknown_country(self):
+        rows, _ = self.tables()
+        self.assertEqual(vf.zones_for_country("XX", rows), [])
+
+    def test_zone_missing_from_system_dropped(self):
+        rows, _ = self.tables()
+        known = ["America/New_York", "Pacific/Honolulu", "Europe/Berlin"]
+        self.assertEqual([z for z, _ in vf.zones_for_country("US", rows, known)],
+                         ["America/New_York", "Pacific/Honolulu"])
+        self.assertEqual(vf.zones_for_country("DK", rows, known), [])
+
+    @unittest.skipUnless(SYSTEM_ZONE_TAB.exists(), "no tzdata zone.tab on this system")
+    def test_system_zone_tab(self):
+        """The real zone.tab (timezone 2026e: 29 US rows, New York first; design "Context")."""
+        rows = vf.read_zone_tab()
+        self.assertEqual(vf.zones_for_country("DK", rows), [("Europe/Copenhagen", "")])
+        us = vf.zones_for_country("US", rows)
+        self.assertEqual(len(us), 29)
+        self.assertEqual(us[0], ("America/New_York", "Eastern (most areas)"))
+        self.assertEqual(vf.zones_for_country("XX", rows), [])
+        self.assertEqual(vf.read_countries()["US"], "United States")
+
+    def test_known_zones(self):
+        (self.tmp / "tzdata.zi").write_text(
+            "# version 2026e\nR E 1981 ma - Mar lastSu 1u 1 S\n"
+            "Z Europe/Berlin 0:53:28 - LMT 1893 Ap\n1 c CE%sT 1945 May 24 2\n"
+            "Z America/Chicago -5:50:36 - LMT 1883 N 18 18u\n"
+            "L Europe/Berlin Europe/Copenhagen\nL Etc/UTC Etc/Universal\n")
+        self.assertEqual(vf.known_zones(self.tmp), ["America/Chicago", "Etc/Universal",
+                                                    "Europe/Berlin", "Europe/Copenhagen",
+                                                    "UTC"])
+        self.assertEqual(vf.known_zones(self.tmp / "missing"), [])
+
+    @unittest.skipUnless(shutil.which("timedatectl") and SYSTEM_ZONE_TAB.exists(),
+                         "no timedatectl or tzdata")
+    def test_known_zones_as_timedatectl(self):
+        p = subprocess.run(["timedatectl", "list-timezones"], capture_output=True, text=True,
+                           check=False)
+        if p.returncode != 0:
+            self.skipTest("timedatectl can't list zones here (no timedated)")
+        self.assertEqual(vf.known_zones(), sorted(p.stdout.split()))
+
+    def test_parse_myip(self):
+        self.assertEqual(vf.parse_myip(b'{"country":"US","ip":"192.0.2.1","region":"NA"}'), "US")
+        for reply in (b'{"country":"Unknown"}', b'{"ip":"192.0.2.1"}', b'{"country":"us"}',
+                      b'{"country":"USA"}', b'{"country":null}'):
+            self.assertIsNone(vf.parse_myip(reply), reply)
+        for reply in (b"<html>", b'["US"]', b"\xff"):
+            with self.assertRaises(vf.LookupFailed):
+                vf.parse_myip(reply)
+
+    def test_lookup_unreachable(self):
+        with self.assertRaises(vf.LookupFailed) as cm:
+            vf.lookup_country("http://127.0.0.1:9/rest/myip", timeout=2)
+        self.assertEqual(str(cm.exception), "Couldn't reach download.opensuse.org")
 
 
 class Parsers(unittest.TestCase):

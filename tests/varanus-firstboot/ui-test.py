@@ -3,8 +3,10 @@
 """Smoke test of varanus-firstboot's window (add-first-boot-helper task 3.3, design D1, D2)
 with QT_QPA_PLATFORM=offscreen and a fake root helper: --autostart rules, the codecs offer,
 failure texts, the NVIDIA license checkbox, the restart message, and the NVIDIA install
-waiting for the signing certificate under Secure Boot (design D8). State, admin
-check, license download and the root command are replaced; nothing runs as root.
+waiting for the signing certificate under Secure Boot (design D8), and the time zone offer
+(add-timezone-offer task 3.3, design D5, D6). State, admin check, license download, zone
+tables, the country lookup and the root command are replaced; nothing runs as root and
+nothing goes to the network.
 Needs PyQt6. In a throwaway Tumbleweed container, from the repo root:
   docker run --rm --security-opt label=disable -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
     'zypper -n -q in python313-PyQt6 gpg2 >/dev/null && \
@@ -48,8 +50,19 @@ sys.exit(plan["code"])
 '''
 
 
-def state(codecs=False, nvidia="none", cert=None):
-    return {"codecs": codecs, "nvidia": nvidia, "cert": cert}
+def state(codecs=False, nvidia="none", cert=None, timezone=None):
+    return {"codecs": codecs, "nvidia": nvidia, "cert": cert, "timezone": timezone}
+
+
+BERLIN = {"default": "Europe/Berlin", "current": "Europe/Berlin"}
+ZONES = ["America/Chicago", "America/New_York", "Europe/Berlin", "Europe/Copenhagen",
+         "Pacific/Honolulu", "UTC"]
+ZONE_ROWS = [("DE", "Europe/Berlin", "most of Germany"), ("DK", "Europe/Copenhagen", ""),
+             ("US", "America/New_York", "Eastern (most areas)"),
+             ("US", "America/Chicago", "Central (most areas)"),
+             ("US", "America/Denver", "Mountain (most areas)"),   # not in ZONES: dropped
+             ("US", "Pacific/Honolulu", "Hawaii")]
+COUNTRIES = {"DE": "Germany", "DK": "Denmark", "US": "United States"}
 
 
 class Base(unittest.TestCase):
@@ -67,6 +80,12 @@ class Base(unittest.TestCase):
         self.patch(fb, "is_admin", lambda: True)
         self.patch(fb, "read_state", lambda: self.next_state)
         self.patch(fb, "load_license", lambda: LICENSE)
+        self.patch(fb, "load_zones", lambda: list(ZONES))
+        self.patch(fb, "load_zone_tab", lambda: list(ZONE_ROWS))
+        self.patch(fb, "load_countries", lambda: dict(COUNTRIES))
+        self.lookups = []
+        self.answer = lambda: "US"
+        self.patch(fb, "lookup", lambda: self.lookups.append(1) or self.answer())
 
     def patch(self, obj, name, value):
         if obj is os.environ:
@@ -355,6 +374,167 @@ class Nvidia(Base):
         self.assertFalse(w.close())
         self.wait(lambda: w.running is None)
         self.assertTrue(w.close())
+
+
+class TimeZone(Base):
+    def offer(self, st=None):
+        w = self.window(st or state(codecs=True, timezone=dict(BERLIN)))
+        self.next_state = state(codecs=True, timezone=dict(BERLIN))   # unchanged by default
+        return w
+
+    def detect(self, w):
+        self.assertTrue(w.tz_detect.isEnabled())
+        w.tz_detect.click()
+        self.wait(lambda: not w.detecting)
+
+    def test_hidden_without_offer(self):
+        w = self.window(state())
+        self.assertTrue(w.tz_box.isHidden())
+
+    def test_offer_shown(self):
+        w = self.offer()
+        self.assertFalse(w.tz_box.isHidden())
+        self.assertIn("Current time zone: Europe/Berlin (the installer's default)",
+                      w.tz_text.text())
+        self.assertEqual(w.selected_zone(), "Europe/Berlin")
+        self.assertEqual(w.tz_combo.count(), len(ZONES))
+        self.assertEqual(w.tz_server.text(), "Asks download.opensuse.org for your country")
+        self.assertTrue(w.tz_set.isEnabled())
+        self.assertTrue(w.tz_keep.isEnabled())
+        self.assertLess(w.main.indexOf(w.tz_box), w.main.indexOf(w.codecs_box), "comes first")
+
+    def test_no_lookup_before_click(self):
+        self.offer()
+        APP.processEvents()
+        time.sleep(0.2)
+        APP.processEvents()
+        self.assertEqual(self.lookups, [])
+
+    def test_detect_one_zone(self):
+        w = self.offer()
+        self.answer = lambda: "DK"
+        self.detect(w)
+        self.assertEqual(self.lookups, [1])
+        self.assertEqual(w.selected_zone(), "Europe/Copenhagen")
+        self.assertEqual(w.tz_combo.count(), len(ZONES), "one zone: the full list stays")
+        self.assertIn("Detected: Denmark", w.tz_status.text())
+        self.assertEqual(self.calls(), [], "Detect starts no root command")
+
+    def test_detect_several_zones(self):
+        w = self.offer()
+        self.detect(w)
+        items = [w.tz_combo.itemText(i) for i in range(w.tz_combo.count())]
+        self.assertEqual(items, ["America/New_York: Eastern (most areas)",
+                                 "America/Chicago: Central (most areas)",
+                                 "Pacific/Honolulu: Hawaii", fb.TZ_ALL])
+        self.assertEqual(w.selected_zone(), "America/New_York")
+        self.assertIn("Detected: United States", w.tz_status.text())
+        self.assertEqual(self.calls(), [])
+        w.tz_combo.setCurrentIndex(1)
+        self.assertEqual(w.selected_zone(), "America/Chicago")
+        w.tz_combo.setCurrentIndex(3)
+        w.tz_combo.activated.emit(3)
+        self.assertEqual(w.tz_combo.count(), len(ZONES), "All zones goes back")
+        self.assertEqual(w.selected_zone(), "Europe/Berlin")
+
+    def test_detect_network_error(self):
+        w = self.offer()
+
+        def offline():
+            raise vf.LookupFailed("Couldn't reach download.opensuse.org")
+        self.answer = offline
+        self.detect(w)
+        self.assertIn("Couldn't reach download.opensuse.org", w.tz_status.text())
+        self.assertEqual(w.selected_zone(), "Europe/Berlin", "selection kept")
+        self.assertTrue(w.tz_set.isEnabled(), "the list still works")
+        self.assertTrue(w.tz_detect.isEnabled(), "Detect can be tried again")
+
+    def test_detect_unknown(self):
+        w = self.offer()
+        for answer in (lambda: None, lambda: "XX"):
+            self.answer = answer
+            self.detect(w)
+            self.assertIn("The location is unknown", w.tz_status.text())
+            self.assertEqual(w.selected_zone(), "Europe/Berlin", "selection kept")
+
+    def test_log_has_no_address(self):
+        w = self.offer()
+        self.answer = lambda: vf.parse_myip(b'{"country":"US","ip":"192.0.2.7","region":"NA"}')
+        self.detect(w)
+        self.assertNotIn("192.0.2.7", w.log.toPlainText())
+        self.assertNotIn("192.0.2.7", w.tz_status.text())
+        self.assertIn("country US", w.log.toPlainText())
+
+    def test_typed_zone(self):
+        w = self.offer()
+        w.tz_combo.setEditText("america/chicago")
+        self.assertEqual(w.selected_zone(), "America/Chicago")
+        w.tz_combo.setEditText("Nowhere/Zone")
+        self.assertIsNone(w.selected_zone())
+        self.assertFalse(w.tz_set.isEnabled())
+
+    def test_set(self):
+        w = self.offer()
+        w.select_zone("America/Chicago")
+        self.next_state = state(codecs=True)   # marker gone
+        self.plan(0, [":: Setting the time zone to America/Chicago",
+                      "$ timedatectl set-timezone America/Chicago"])
+        self.run_helper(w, w.tz_set)
+        self.assertEqual(self.calls(), [["timezone", "--set", "America/Chicago"]])
+        self.assertEqual(w.tz_status.text(), "Done. The time zone is now America/Chicago.")
+        self.assertEqual(w.tz_text.text(), "Time zone: America/Chicago")
+        for x in (w.tz_combo, w.tz_set, w.tz_keep, w.tz_detect):
+            self.assertTrue(x.isHidden())
+        self.assertFalse(w.tz_box.isHidden())
+
+    def test_set_after_detect(self):
+        w = self.offer()
+        self.detect(w)
+        w.tz_combo.setCurrentIndex(1)
+        self.run_helper(w, w.tz_set)
+        self.assertEqual(self.calls(), [["timezone", "--set", "America/Chicago"]])
+
+    def test_keep(self):
+        w = self.offer()
+        self.next_state = state(codecs=True)
+        self.run_helper(w, w.tz_keep)
+        self.assertEqual(self.calls(), [["timezone", "--keep"]])
+        self.assertEqual(w.tz_status.text(), "Done. The time zone stays Europe/Berlin.")
+        self.assertEqual(w.tz_text.text(), "Time zone: Europe/Berlin")
+
+    def test_auth_canceled(self):
+        w = self.offer()
+        w.select_zone("America/Chicago")
+        self.plan(126, ["Error executing command as another user: Request dismissed"])
+        self.run_helper(w, w.tz_set)
+        self.assertIn("Authentication was canceled", w.tz_status.text())
+        self.assertIn("Nothing was changed", w.tz_status.text())
+        self.assertTrue(w.tz_set.isEnabled(), "the offer stays")
+        self.assertEqual(w.selected_zone(), "America/Chicago", "selection kept")
+
+    def test_refused(self):
+        w = self.offer()
+        self.plan(vf.EXIT_ERROR, ["$ timedatectl set-timezone Europe/Berlin",
+                                  "!! timedatectl set-timezone Europe/Berlin failed with exit code 1"])
+        self.run_helper(w, w.tz_set)
+        text = w.tz_status.text()
+        self.assertIn("The time zone wasn't set: timedatectl set-timezone", text)
+        self.assertIn("next login", text)
+
+    def test_autostart_only_time_zone_left(self):
+        self.next_state = state(codecs=True, timezone=dict(BERLIN))
+        ok, st = fb.should_open(True)
+        self.assertTrue(ok)
+        self.assertEqual(vf.offers_left(st), ["timezone"])
+        self.next_state = state(codecs=True, timezone={"default": "Europe/Berlin",
+                                                       "current": "America/Chicago"})
+        self.assertFalse(fb.should_open(True)[0], "changed elsewhere: no offer")
+
+    def test_changed_elsewhere_shows_zone(self):
+        w = self.window(state(codecs=True, timezone={"default": "Europe/Berlin",
+                                                     "current": "America/Chicago"}))
+        self.assertEqual(w.tz_text.text(), "Time zone: America/Chicago")
+        self.assertTrue(w.tz_set.isHidden())
 
 
 if __name__ == "__main__":

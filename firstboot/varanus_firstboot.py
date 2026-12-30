@@ -1,13 +1,18 @@
 # SPDX-License-Identifier: MIT
 """Shared by the varanus-firstboot window and its root helper (openspec change
 add-first-boot-helper): data paths, the fixed lists the root helper accepts, exit codes,
-pinned keys, the codec list and GPU detection (design D5). Standard library only.
+pinned keys, the codec list and GPU detection (design D5), and the time zone offer (openspec
+change add-timezone-offer). Standard library only.
 """
 import base64
 import fnmatch
 import gzip
 import hashlib
+import http.client
 import io
+import json
+import os
+import re
 import subprocess
 import tempfile
 import urllib.request
@@ -56,6 +61,16 @@ ENROLL_QUEUED = Path("/run/varanus-secureboot/enroll-queued")
 CERT_DIR = Path("/etc/uefi/certs")
 EFI_GLOBAL = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
 SHIM_GUID = "605dab50-e046-4300-abb6-3dd810dd8b23"
+
+# Written by the installer's post script when no time zone was picked: the zone Agama set
+# (add-timezone-offer design D1). The root helper's timezone verb removes it.
+TIMEZONE_MARKER = Path("/var/lib/varanus-firstboot/timezone-default")
+LOCALTIME = Path("/etc/localtime")
+ZONEINFO = Path("/usr/share/zoneinfo")
+# Detect asks MirrorCache for the country (design D5): the server every Varanus system
+# already sends its address to on each refresh. Answers {"country": "US", "ip": ..., ...}.
+LOOKUP_HOST = "download.opensuse.org"
+LOOKUP_URL = f"https://{LOOKUP_HOST}/rest/myip"
 
 # Root helper exit codes; the window turns them into the failure text.
 EXIT_OK = 0
@@ -236,7 +251,8 @@ def nvidia_state(support, installed):
 
 
 def system_state(sysfs="/sys", data=DATA):
-    """{'codecs': bool set up, 'nvidia': nvidia_state(...)} read from this system."""
+    """{'codecs': bool set up, 'nvidia': nvidia_state(...), 'cert': cert_waits(...),
+    'timezone': timezone_state()} read from this system."""
     installed = installed_packages()
     repo_list = repos()
     has_pm = any(r["alias"] == PACKMAN_ALIAS for r in repo_list)
@@ -246,16 +262,129 @@ def system_state(sysfs="/sys", data=DATA):
         "codecs": codecs_set_up(repo_list, key, installed, packman_names, codec_globs(data)),
         "nvidia": nvidia_state(nvidia_support(sysfs), installed),
         "cert": cert_waits(sysfs),
+        "timezone": timezone_state(),
     }
 
 
 def offers_left(state):
-    """The offers still to set up: 'codecs' and 'nvidia'. An NVIDIA GPU that is too old
-    gets an explanation, not an offer, so it doesn't count."""
-    left = [] if state["codecs"] else ["codecs"]
+    """The offers still to set up: 'timezone', 'codecs' and 'nvidia', in the window's order.
+    An NVIDIA GPU that is too old gets an explanation, not an offer, so it doesn't count."""
+    left = ["timezone"] if timezone_offered(state.get("timezone")) else []
+    if not state["codecs"]:
+        left.append("codecs")
     if state["nvidia"] == "offer":
         left.append("nvidia")
     return left
+
+
+# Time zone (add-timezone-offer design D2, D5): the offer applies while the installer's marker
+# exists and the system's zone is still the one in it, so a zone changed any other way ends it.
+
+def zone_from_link(target):
+    """The zone name in an /etc/localtime link target (the part after zoneinfo/), or None."""
+    _, sep, zone = str(target).partition("zoneinfo/")
+    if not sep:
+        return None
+    return zone.strip("/") or None
+
+
+def current_zone(localtime=LOCALTIME):
+    """The zone /etc/localtime links to, or None (no link, or not into zoneinfo/)."""
+    try:
+        return zone_from_link(os.readlink(localtime))
+    except OSError:
+        return None
+
+
+def timezone_state(marker=TIMEZONE_MARKER, localtime=LOCALTIME):
+    """None without the installer's marker, else {'default': marker zone, 'current': the
+    zone /etc/localtime links to, or None}."""
+    try:
+        lines = Path(marker).read_text().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return {"default": lines[0].strip() if lines else "", "current": current_zone(localtime)}
+
+
+def timezone_offered(tz):
+    """Whether the time zone offer applies: the marker's zone is still the system's."""
+    return bool(tz) and bool(tz["default"]) and tz["default"] == tz["current"]
+
+
+def _tab_rows(path):
+    """Fields of a tzdata .tab file's rows, comment lines left out."""
+    rows = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            rows.append(line.split("\t"))
+    return rows
+
+
+def read_zone_tab(path=ZONEINFO / "zone.tab"):
+    """[(country, zone, comment)] in zone.tab's order; comment is "" when it has none."""
+    return [(f[0], f[2], f[3] if len(f) > 3 else "") for f in _tab_rows(path) if len(f) >= 3]
+
+
+def read_countries(path=ZONEINFO / "iso3166.tab"):
+    """{country code: name} from iso3166.tab."""
+    return {f[0]: f[1] for f in _tab_rows(path) if len(f) >= 2}
+
+
+def known_zones(zoneinfo=ZONEINFO):
+    """The zones this system knows, sorted: the list `timedatectl list-timezones` gives,
+    which systemd builds from tzdata.zi's zone (Z) and link (L) lines plus UTC (same 599
+    zones on timezone 2026e, systemd 262, 2026-12-30). Read directly, so it needs neither
+    root nor a running timedated. Empty if tzdata.zi can't be read."""
+    zones = set()
+    try:
+        text = (Path(zoneinfo) / "tzdata.zi").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) > 1 and f[0] == "Z":
+            zones.add(f[1])
+        elif len(f) > 2 and f[0] == "L":
+            zones.add(f[2])
+    zones.add("UTC")
+    return sorted(zones)
+
+
+def zones_for_country(country, rows, known=None):
+    """[(zone, comment)] for a country, in zone.tab's order (its main zone first). With
+    known (the system's zones), zones it doesn't list are left out."""
+    keep = set(known) if known is not None else None
+    return [(z, c) for cc, z, c in rows if cc == country and (keep is None or z in keep)]
+
+
+class LookupFailed(Exception):
+    """Detect's request failed or its answer didn't parse; the text says why."""
+
+
+def parse_myip(data):
+    """The country code in MirrorCache's /rest/myip answer, or None when it names none
+    (missing, "Unknown", or not two capital letters). Raises LookupFailed on bad JSON."""
+    try:
+        reply = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as e:
+        raise LookupFailed(f"{LOOKUP_HOST} sent an answer that isn't JSON") from e
+    if not isinstance(reply, dict):
+        raise LookupFailed(f"{LOOKUP_HOST} sent an unexpected answer")
+    country = reply.get("country")
+    return country if isinstance(country, str) and re.fullmatch(r"[A-Z]{2}", country) else None
+
+
+def lookup_country(url=LOOKUP_URL, timeout=10, limit=4096):
+    """Ask MirrorCache for the country (design D5): one GET, no cookies or query, at most
+    limit bytes read. The address in the answer is never returned. Raises LookupFailed."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 (https only)
+            data = r.read(limit + 1)
+    except (OSError, http.client.HTTPException) as e:
+        raise LookupFailed(f"Couldn't reach {LOOKUP_HOST}") from e
+    if len(data) > limit:
+        raise LookupFailed(f"{LOOKUP_HOST} sent an answer larger than {limit} bytes")
+    return parse_myip(data)
 
 
 def _read_hex(path):

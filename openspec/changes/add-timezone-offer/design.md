@@ -25,6 +25,7 @@ Tumbleweed and Agama behavior relied on:
 | `timezone` ships `/usr/share/zoneinfo/zone.tab` and `iso3166.tab`; `varanus-base` requires `timezone` | host, `rpm -qf`, `rpm -q --whatrequires timezone`, 2026-12-30 |
 | `zone.tab`: 247 countries, 216 with one zone; the first row of a several-zone country is its main zone (`US` → `America/New_York` "Eastern (most areas)", `DE` → `Europe/Berlin` "most of Germany") | host, timezone 2026e, 2026-12-30 |
 | `timedatectl list-timezones` runs without root (599 zones) | host, 2026-12-30 |
+| That list is tzdata.zi's `Z` and `L` names plus `UTC`: the same 599 zones read directly; in a container with no timedated `timedatectl list-timezones` fails ("Host is down") | host, systemd 262, timezone 2026e, and a Tumbleweed container, 2026-12-30 (`state-test.py` `test_known_zones_as_timedatectl`) |
 | `https://download.opensuse.org/rest/myip` answers `{"country":"US","ip":"…","region":"NA"}` as JSON; so do `mirrorcache.opensuse.org`, `mirrorcache-us` and `cdn.opensuse.org` | curl from the host, 2026-12-30; route `my_ip#show` in MirrorCache `lib/MirrorCache/WebAPI.pm` |
 | `timedatectl set-timezone` as root changes `/etc/localtime` at once, and Plasma's clock follows without a new login | **not yet**: task 4.1 |
 
@@ -76,8 +77,10 @@ who fixed the zone in System Settings would still be asked.
 
 ### D3: One root verb, `timezone`, with `--set` or `--keep`
 
-`root timezone --set <zone>`: the zone must be a line of `timedatectl list-timezones`, or the
-helper exits `EXIT_USAGE` and changes nothing. It then runs `timedatectl set-timezone <zone>`,
+`root timezone --set <zone>`: the zone must be one `timedatectl list-timezones` lists, or the
+helper exits `EXIT_USAGE` and changes nothing. The helper and the window read that list from
+tzdata.zi as systemd does (`known_zones()`), so the check needs no running timedated
+(changed during apply, 2026-12-30: see "Context"). It then runs `timedatectl set-timezone <zone>`,
 checks `timedatectl show -p Timezone --value`, and removes the marker. `root timezone --keep`
 removes the marker; with no marker it is a no-op that exits 0. Output follows the helper's
 `::`, `$`, `!!` lines, so the window's log shows the same commands a user could run.

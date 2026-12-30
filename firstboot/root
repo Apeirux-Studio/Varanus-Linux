@@ -9,6 +9,9 @@ The window runs it with pkexec; it takes only a verb and works out the rest itse
                                 without --accept-license (the user ticked "I accept
                                 NVIDIA's license" in the window; decisions.md "NVIDIA's
                                 license")
+  root timezone --set ZONE      the system's time zone, then the installer's marker removed
+  root timezone --keep          the marker removed, the zone left as it is (openspec change
+                                add-timezone-offer, design D3)
 
 Output, one line at a time on stdout: ":: <step>", "$ <command>" (each change can be done
 again by hand with these), the commands' own output, and on failure "!! <reason>".
@@ -205,6 +208,35 @@ def nvidia(accepted):
     step("NVIDIA's driver is installed; it loads after a restart")
 
 
+def remove_marker():
+    run(["rm", "-f", str(vf.TIMEZONE_MARKER)])
+
+
+def timezone(zone):
+    """--set ZONE (zone given) or --keep (zone None), design D3."""
+    if zone is None:
+        step(f"Keeping the time zone {vf.current_zone() or 'as it is'}")
+        remove_marker()
+        step("The time zone offer is answered")
+        return
+    known = vf.known_zones()
+    if not known:
+        raise Failed(vf.EXIT_ERROR, f"can't read the list of time zones "
+                                    f"({vf.ZONEINFO}/tzdata.zi); nothing was changed")
+    if zone not in known:
+        raise Failed(vf.EXIT_USAGE, f"{zone} is not a time zone this system knows; "
+                                    "nothing was changed")
+    step(f"Setting the time zone to {zone}")
+    # timedated changes /etc/localtime and tells the desktop over D-Bus.
+    run(["timedatectl", "set-timezone", zone])
+    _, now = run(["timedatectl", "show", "-p", "Timezone", "--value"])
+    if now.strip() != zone:
+        raise Failed(vf.EXIT_ERROR, f"the time zone is {now.strip() or 'unknown'} "
+                                    f"afterwards, not {zone}")
+    remove_marker()
+    step(f"The time zone is {zone}")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="root", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="verb", required=True)
@@ -213,6 +245,10 @@ def main():
     n = sub.add_parser("nvidia")
     n.add_argument("--accept-license", action="store_true",
                    help="the user accepted NVIDIA's license in the window")
+    t = sub.add_parser("timezone")
+    tg = t.add_mutually_exclusive_group(required=True)
+    tg.add_argument("--set", dest="zone", metavar="ZONE", help="set this zone")
+    tg.add_argument("--keep", action="store_true", help="keep the current zone")
     a = ap.parse_args()
     if os.geteuid() != 0:
         print("!! must run as root (the window starts it with pkexec)", flush=True)
@@ -220,8 +256,10 @@ def main():
     try:
         if a.verb == "codecs":
             codecs(a.mirror)
-        else:
+        elif a.verb == "nvidia":
             nvidia(a.accept_license)
+        else:
+            timezone(a.zone)
     except Failed as e:
         print(f"!! {e.reason}", flush=True)
         return e.code

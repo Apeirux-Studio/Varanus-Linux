@@ -14,7 +14,10 @@
 # (repo-oss disabled): exit 10 naming a library, the repo it added gone, an existing one kept; codecs switches exactly the codec packages,
 # leaves python313-docutils, installs OpenH264; codecs again is a no-op; nvidia
 # --accept-license with a sample sysfs tree (Ampere) installs openSUSE-repos-Tumbleweed-NVIDIA and varanus-nvidia with no
-# key question. Results: docs/research/firstboot.md
+# key question. Time zone (add-timezone-offer task 3.2, design D3): an unknown zone, a path,
+# --set with --keep or neither exit 2 and change nothing; --set with no timedated (the
+# container has none) fails with "!!" and keeps the marker; --keep removes it, twice exits 0.
+# Results: docs/research/firstboot.md
 set -uo pipefail
 pass=0 fail=0
 ok() { echo "PASS: $*"; pass=$((pass + 1)); }
@@ -33,8 +36,9 @@ DATA=/usr/share/varanus-firstboot
 
 printf '[main]\nsolver.onlyRequires = true\n' > /etc/zypp/zypp.conf.d/50-varanus.conf
 zypper -n -q refresh >/dev/null 2>&1
-# What varanus-firstboot will Require for the root helper: python3, gpg2, rpm, zypper.
-zypper -n -q in python313 gpg2 util-linux >/dev/null 2>&1 || { echo "FAIL: base tools"; exit 1; }
+# What varanus-firstboot will Require for the root helper: python3, gpg2, rpm, zypper,
+# systemd (timedatectl), timezone (in the image already).
+zypper -n -q in python313 gpg2 util-linux systemd timezone >/dev/null 2>&1 || { echo "FAIL: base tools"; exit 1; }
 # shellcheck disable=SC2086
 zypper -n -q in $OVERLAP $BYSTANDER >/dev/null 2>&1 || { echo "FAIL: codec packages"; exit 1; }
 
@@ -113,6 +117,33 @@ rm /run/varanus-secureboot/enroll-queued
 rm -f /etc/uefi/certs/varanus-test.crt
 check "certificate refusals: no key imported" bash -c '! rpm -q gpg-pubkey-db27fd5a'
 check "refusals added no NVIDIA package" bash -c '! rpm -q openSUSE-repos-Tumbleweed-NVIDIA && ! rpm -q varanus-nvidia'
+
+echo "== timezone"
+M=/var/lib/varanus-firstboot/timezone-default
+mkdir -p "${M%/*}" && echo Europe/Berlin > "$M"
+lt=$(readlink /etc/localtime)
+echo "INFO: /etc/localtime -> $lt"
+tz_unchanged() {
+  check "$1: marker kept" grep -qx Europe/Berlin "$M"
+  check "$1: /etc/localtime unchanged" test "$(readlink /etc/localtime)" = "$lt"
+}
+helper "timezone, unknown zone" 2 "$HELPER" timezone --set Mars/Olympus_Mons
+check "unknown zone: says nothing was changed" grep -q 'not a time zone this system knows; nothing was changed' /tmp/out
+tz_unchanged "unknown zone"
+helper "timezone, a path" 2 "$HELPER" timezone --set ../../../etc/passwd
+helper "timezone, --set and --keep" 2 "$HELPER" timezone --set UTC --keep
+helper "timezone, no option" 2 "$HELPER" timezone
+helper "timezone, not root" 2 setpriv --reuid=65534 --regid=65534 --clear-groups "$HELPER" timezone --keep
+tz_unchanged "refusals"
+helper "timezone --set, no timedated" 1 "$HELPER" timezone --set America/Chicago
+check "no timedated: a !! line" grep -q '^!! ' /tmp/out
+check "no timedated: the command shown" grep -qx '$ timedatectl set-timezone America/Chicago' /tmp/out
+tz_unchanged "no timedated"
+helper "timezone --keep" 0 "$HELPER" timezone --keep
+check "keep: marker gone" test ! -e "$M"
+check "keep: the command shown" grep -qx "\$ rm -f $M" /tmp/out
+check "keep: /etc/localtime unchanged" test "$(readlink /etc/localtime)" = "$lt"
+helper "timezone --keep, no marker" 0 "$HELPER" timezone --keep
 
 echo "== planted wrong key file (NVIDIA's key under Packman's name)"
 cp "$DATA/vendor-repos/nvidia/keys/$NV_FPR.asc" "$DATA/vendor-repos/packman/keys/$PM_FPR.asc"

@@ -3,7 +3,7 @@
 # Does a real update (not "zypper in -f") bring back a package the user removed, when
 # the updated package Recommends it? Stock zypp settings (recommends on).
 # See docs/research/recommends-update.md.
-# Run: docker run --rm -v "$PWD/tests/recommends-update:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/recommends-update:/t:ro" opensuse/tumbleweed bash /t/test.sh
 rm -f /usr/etc/zypp/zypp.conf.d/no-recommends.conf   # behave like a stock desktop install
 zypper -n -q in rpm-build createrepo_c >/dev/null 2>&1 || { echo "setup failed"; exit 1; }
 

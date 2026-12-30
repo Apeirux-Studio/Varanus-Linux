@@ -3,7 +3,7 @@
 # Brave's documented openSUSE install (https://brave.com/linux/) with Recommends off, as on
 # Varanus: what the repo file, key, dependencies and Brave's own files look like.
 # docs/research/brave.md. Needs network. Run from the repo root:
-#   docker run --rm -v "$PWD/tests/brave:/t:ro" opensuse/tumbleweed bash /t/install-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/brave:/t:ro" opensuse/tumbleweed bash /t/install-test.sh
 set -uo pipefail
 fail=0
 check() { local d=$1; shift; if "$@"; then echo "PASS: $d"; else echo "FAIL: $d"; fail=1; fi; }

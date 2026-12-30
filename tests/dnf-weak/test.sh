@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Does dnf5's exclude_from_weak_autodetect make a removed Recommends stick on upgrade?
 # Same setup as tests/recommends-update (zypper). Run in OpenMandriva ROME (dnf5):
-#   docker run --rm -v "$PWD/tests/dnf-weak:/t:ro" openmandriva/minimal:rolling bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/dnf-weak:/t:ro" openmandriva/minimal:rolling bash /t/test.sh
 set -u
 q() { "$@" >/dev/null 2>&1; }
 

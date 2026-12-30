@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Where KF6 Baloo reads a vendor baloofilerc, and which game folders it indexes.
-# Run: docker run --rm -v "$PWD/tests/baloo:/t:ro" \
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/baloo:/t:ro" \
 #        -v "$PWD/desktop-kde/baloofilerc:/vendor/baloofilerc:ro" opensuse/tumbleweed bash /t/test.sh
 # (without the second -v the cases with the packaged file are skipped)
 # No systemd and no Plasma session: config is read by balooctl6 (same KConfig code as

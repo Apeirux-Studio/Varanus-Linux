@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Hard gate by RPM arch x86_64_v3: what does zypper say on a CPU below v3, and does a
 # marker capability (varanus-needs-x86-64-v3-cpu) make that error readable?
-# Run: docker run --rm -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/arch-gate.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/arch-gate.sh
 # "Old CPU" is simulated with "arch = x86_64" in /etc/zypp/zypp.conf.d (docs/research/cpu-check.md).
 zypper -n -q in rpm-build createrepo_c >/dev/null 2>&1 || { echo "setup failed"; exit 1; }
 top=/tmp/rpmbuild repo=/tmp/repo; mkdir -p "$repo"

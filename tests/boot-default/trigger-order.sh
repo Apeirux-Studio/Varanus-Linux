@@ -5,7 +5,7 @@
 # dracut, grub2-mkconfig and grub2-check-default are replaced by loggers, so no initrd or
 # grub.cfg is really built; the order of the log lines is the result.
 # Runs in a throwaway container (no systemd needed):
-#   docker run --rm -v "$PWD/tests/boot-default:/t:ro" -v "$PWD/build-out/obs-kernel:/k:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/boot-default:/t:ro" -v "$PWD/build-out/obs-kernel:/k:ro" \
 #     opensuse/tumbleweed bash /t/trigger-order.sh
 # Results: docs/research/boot-default.md
 # shellcheck disable=SC2016  # stub bodies are single-quoted on purpose: they expand when run

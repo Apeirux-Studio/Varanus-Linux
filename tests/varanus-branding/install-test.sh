@@ -3,7 +3,7 @@
 # Install-test varanus-branding's subpackages in a throwaway Tumbleweed container
 # (openspec/changes/add-branding/tasks.md 3.5, design.md D1, D3, D4, D8).
 # Run from the repo root after tools/local-build branding:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-branding:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-branding:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
 # Not checked here (no bootloader, no display): grub.cfg, the drawn splash (task 5.1, VM).

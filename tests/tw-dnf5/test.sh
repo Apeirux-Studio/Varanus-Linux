@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # dnf5 on Tumbleweed: repos, defaults, removed Recommends, new Supplements, zypper afterward.
-#   docker run --rm -v "$PWD/tests/tw-dnf5:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/tw-dnf5:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # Same local-repo setup as tests/recommends-update and tests/dnf-weak.
 set -u
 q() { "$@" >/dev/null 2>&1; }

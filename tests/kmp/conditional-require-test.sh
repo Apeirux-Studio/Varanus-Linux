@@ -6,7 +6,7 @@
 # controller KMPs this way; 0.6.0 dropped it (decisions.md "KMP install", changed
 # 2026-12-25). The test stays as the record of how such a require behaves.
 # Runs in a throwaway Tumbleweed container, with the OBS RPMs (tools/tw osc getbinaries):
-#   docker run --rm -v "$PWD/build-out/obs-kernel-7.3.10:/kernel:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/obs-kernel-7.3.10:/kernel:ro" \
 #     -v "$PWD/build-out/obs-kmp-7.3.10:/kmp:ro" -v "$PWD/tests/kmp:/t:ro" \
 #     opensuse/tumbleweed bash /t/conditional-require-test.sh
 # Results: docs/research/kmp.md

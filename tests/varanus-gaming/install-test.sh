@@ -6,12 +6,12 @@
 # for settings, secureboot, branding, release, repos, base, gaming, bottles, ananicy-cpp,
 # ananicy-rules-cachyos, game-devices-udev, cpu-check and needs-x86-64-v3-cpu:
 #   for o in together ananicy-first settings-first; do
-#     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
+#     docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
 #       opensuse/tumbleweed bash /t/install-test.sh "$o"; done
 # with-kernel: as together, plus kernel-cachyos, which brings no controller KMP; then the
 # by-hand install the description gives (decisions.md "KMP install", changed 2026-12-25).
 # Also mount the OBS RPMs of one kernel version (tools/tw osc getbinaries) as /kernel, /kmp:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
 #     -v "$PWD/build-out/obs-kernel-7.3.10:/kernel:ro" -v "$PWD/build-out/obs-kmp-7.3.10:/kmp:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh with-kernel
 set -uo pipefail

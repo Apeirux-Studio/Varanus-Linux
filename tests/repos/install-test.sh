@@ -11,7 +11,7 @@
 # Run from the repo root after tools/local-build repos:
 #   rm -rf build-out/repos-0.1.1 && mkdir -p build-out/repos-0.1.1 &&
 #     git archive dbf17d2 repos | tar -x -C build-out/repos-0.1.1 --strip-components=1
-#   docker run --rm -v "$PWD/build-out/repos:/rpms:ro" -v "$PWD/build-out/repos-0.1.1:/old:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/repos:/rpms:ro" -v "$PWD/build-out/repos-0.1.1:/old:ro" \
 #     -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/install-test.sh
 set -uo pipefail
 fail=0

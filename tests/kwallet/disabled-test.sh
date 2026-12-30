@@ -4,7 +4,7 @@
 # read, which of its two switches matter, does a user's own setting still win, and what do
 # apps that use the Secret Service then see?
 # Run from the repo root:
-#   docker run --rm -v "$PWD/tests/kwallet:/t:ro" opensuse/tumbleweed bash /t/disabled-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/kwallet:/t:ro" opensuse/tumbleweed bash /t/disabled-test.sh
 # Results: docs/research/kwallet.md
 set -uo pipefail
 zypper -n -q ref >/dev/null

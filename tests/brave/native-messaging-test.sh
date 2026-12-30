@@ -5,7 +5,7 @@
 # strace, with Tumbleweed's plasma6-browser-integration installed. Brave reads Google Chrome's
 # directory, not Chromium's, and Plasma ships its host file there. docs/research/brave.md.
 # Needs network. Run from the repo root:
-#   docker run --rm -v "$PWD/tests/brave:/t:ro" opensuse/tumbleweed bash /t/native-messaging-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/brave:/t:ro" opensuse/tumbleweed bash /t/native-messaging-test.sh
 set -uo pipefail
 fail=0
 # shellcheck disable=SC2329  # called through check

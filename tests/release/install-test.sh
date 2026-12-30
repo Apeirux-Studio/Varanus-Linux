@@ -3,7 +3,7 @@
 # Install-test the local varanus-release in a throwaway Tumbleweed container that starts with
 # openSUSE-release (openspec/changes/archive/2026-12-24-add-release-package, tasks 2.4 to 2.6; design D1 to D3).
 # Run from the repo root after tools/local-build release:
-#   docker run --rm -v "$PWD/build-out/release:/rpms:ro" -v "$PWD/tests/release:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/release:/rpms:ro" -v "$PWD/tests/release:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 set -uo pipefail
 fail=0

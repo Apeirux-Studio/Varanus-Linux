@@ -10,7 +10,7 @@
 # Same stand-in as tests/installer/vendor-fallback-exp.sh: download.opensuse.org mapped to
 # 127.0.0.1, vendor-fallback-mirror.py sends every file to a mirror that lacks the
 # appdata-icons file repomd.xml names. About 1 minute:
-#   docker run --rm -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/mirrorlist-cache-exp.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/mirrorlist-cache-exp.sh
 set -uo pipefail
 
 zypper -n -q in -y rpm-build createrepo_c python3 curl >/dev/null || { echo "setup failed"; exit 1; }

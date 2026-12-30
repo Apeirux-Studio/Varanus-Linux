@@ -3,7 +3,7 @@
 # Which fonts a Tumbleweed system gets per language with Recommends off, as on Varanus:
 # English (nothing added) and, through `zypper addlocale`, Japanese, Simplified Chinese and
 # Arabic (locale Supplements). docs/research/fonts.md. Needs network. Run from the repo root:
-#   docker run --rm -v "$PWD/tests/fonts:/t:ro" opensuse/tumbleweed bash /t/locale-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/fonts:/t:ro" opensuse/tumbleweed bash /t/locale-test.sh
 set -uo pipefail
 fail=0
 check() { local d=$1; shift; if "$@"; then echo "PASS: $d"; else echo "FAIL: $d"; fail=1; fi; }

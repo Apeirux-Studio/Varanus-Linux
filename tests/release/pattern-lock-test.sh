@@ -13,7 +13,7 @@ rpm=$(find build-out/patterns -maxdepth 1 -name 'patterns-varanus-heroic-*.noarc
 [ -n "$rpm" ] || { echo "no patterns-varanus-heroic RPM; run tools/local-build patterns"; exit 1; }
 repo=$(mktemp -d); trap 'rm -rf "$repo"' EXIT
 cp "$rpm" "$repo/"
-docker run --rm -v "$repo:/repo:ro" opensuse/tumbleweed bash -c '
+docker run --rm --security-opt label=disable -v "$repo:/repo:ro" opensuse/tumbleweed bash -c '
 fails=0
 ok() { echo "  PASS $*"; }
 bad() { echo "  FAIL $*"; fails=$((fails + 1)); }

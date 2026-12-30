@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Does a vendor preset enable scx.service, whatever the install order? (docs/research/sched-ext.md)
-# Run: docker run --rm -v "$PWD/tests/sched-ext:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/sched-ext:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # `systemctl preset` works offline (no running systemd needed), so a plain container suffices.
 set -u
 zypper -n -q --gpg-auto-import-keys refresh >/dev/null 2>&1

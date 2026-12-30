@@ -7,7 +7,7 @@
 # nvidia and cpu-check, with kernel-cachyos and its KMP from OBS
 # (tools/tw osc getbinaries) in build-out/obs-kernel-7.3.8 and build-out/obs-kmp:
 #   for o in together kernel-first both-kernels no-kernel; do
-#     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-nvidia:/t:ro" \
+#     docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-nvidia:/t:ro" \
 #       opensuse/tumbleweed bash /t/install-test.sh "$o"; done
 # both-kernels: as together, plus kernel-default (Varanus's fallback kernel): the meta
 # must still bring no -kmp-default. no-kernel (informational): the meta alone, as on

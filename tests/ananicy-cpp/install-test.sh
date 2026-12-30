@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Install-test ananicy-cpp with ananicy-rules-cachyos in a throwaway Tumbleweed container.
 # Run from the repo root after tools/local-build ananicy-cpp and ananicy-rules-cachyos:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/ananicy-cpp:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/ananicy-cpp:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The daemon itself (BPF process listener, renicing) needs a booted system.
 set -uo pipefail

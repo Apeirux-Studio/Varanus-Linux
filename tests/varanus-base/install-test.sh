@@ -3,7 +3,7 @@
 # Install-test varanus-base (with varanus-settings) in a throwaway Tumbleweed container.
 # Run from the repo root after tools/local-build settings, secureboot, branding, release,
 # repos, update and base:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
 set -uo pipefail

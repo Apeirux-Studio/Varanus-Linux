@@ -3,7 +3,7 @@
 # Does solver.onlyRequires drop the -lang packages Tumbleweed installs for a requested
 # locale? -lang packages declare "Provides: locale(<pkg>:<lang>)", libsolv's locale
 # namespace, rather than a plain Supplements. Dry runs only, in a throwaway container:
-#   docker run --rm -v "$PWD/tests/lang-onlyrequires:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/lang-onlyrequires:/t:ro" opensuse/tumbleweed bash /t/test.sh
 set -uo pipefail
 Z=zypper
 PKGS="snapper dolphin konsole kate libQt6Core6 plasma6-workspace"

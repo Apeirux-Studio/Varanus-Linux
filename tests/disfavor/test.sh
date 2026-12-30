@@ -4,7 +4,7 @@
 # Recommends on, yet still let the package in when something Requires it? libzypp doesn't
 # use either job today, so this replays zypper's own solver testcases through testsolv
 # with the job added. See docs/research/disfavor.md.
-# Run: docker run --rm -v "$PWD/tests/disfavor:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/disfavor:/t:ro" opensuse/tumbleweed bash /t/test.sh
 Z=zypper
 rm -f /usr/etc/zypp/zypp.conf.d/no-recommends.conf   # behave like a stock desktop install
 $Z -n -q in rpm-build createrepo_c libsolv-tools >/dev/null 2>&1 || { echo "setup failed"; exit 1; }

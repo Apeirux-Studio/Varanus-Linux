@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Show what stock Tumbleweed already sets for the items in docs/system-config.md.
-#   docker run --rm -v "$PWD/tests/tw-defaults:/t:ro" opensuse/tumbleweed bash /t/survey.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/tw-defaults:/t:ro" opensuse/tumbleweed bash /t/survey.sh
 # Results: docs/research/tw-defaults.md
 set -uo pipefail
 zypper -n -q ref >/dev/null

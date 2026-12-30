@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Test varanus-unpattern on a Tumbleweed install with patterns, in a throwaway container.
 # Run from the repo root after tools/local-build settings and unpattern:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/unpattern:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/unpattern:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 set -uo pipefail
 fail=0

@@ -3,7 +3,7 @@
 # When a repo's signing key gets a later expiry date (same fingerprint), does zypper's refresh
 # update the trusted copy by itself, before and after the old one has expired?
 # Packman's key F887...1AFB expires 2027-03-31 and rpmkey-packman doesn't carry the current key.
-# Run: docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/key-update.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/key-update.sh
 # Results: docs/research/packman.md "Key renewal"
 set -u
 zypper -n -q in createrepo_c gpg2 gawk >/dev/null 2>&1 || { echo "!! tool install failed"; exit 1; }

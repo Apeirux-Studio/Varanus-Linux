@@ -4,7 +4,7 @@
 #  (a) does Plymouth treat `splash=silent` as `splash`?
 #  (b) do grub2-branding-openSUSE and -upstream share a provide or conflict?
 #  (c) what does plymouth-dracut copy into the initrd for a two-step theme, and which font?
-# Run: docker run --rm -v "$PWD/tests/branding:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/branding:/t:ro" opensuse/tumbleweed bash /t/test.sh
 set -uo pipefail
 zypper -n -q refresh >/dev/null 2>&1
 zypper -n -q in -y findutils diffutils >/dev/null 2>&1

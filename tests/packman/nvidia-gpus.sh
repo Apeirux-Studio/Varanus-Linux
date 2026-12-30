@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Does design D5's rule (NVIDIA device ID >= 0x1e00 means the G07 driver supports it) match
 # NVIDIA's supported-gpus.json from the newest nvidia-common-G07 in NVIDIA's repo?
-# Run: docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/nvidia-gpus.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/nvidia-gpus.sh
 # Results: docs/research/packman.md "NVIDIA GPU detection"
 set -u
 REPO=https://download.nvidia.com/opensuse/tumbleweed/x86_64/

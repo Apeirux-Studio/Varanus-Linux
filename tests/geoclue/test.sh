@@ -5,7 +5,7 @@
 # docs/research/geoclue.md). Runs geoclue on a private system bus in a throwaway
 # Tumbleweed container, as its own user, and asks for a location with the where-am-i demo
 # (authorized by the demo agent, as on Plasma).
-#   docker run --rm -v "$PWD/tests/geoclue:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/geoclue:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # Per case it prints the sources geoclue reports enabled, whether it contacted beaconDB
 # (the network lookup service in Tumbleweed's build), and whether where-am-i got a location.
 set -uo pipefail

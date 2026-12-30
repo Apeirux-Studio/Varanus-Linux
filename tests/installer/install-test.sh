@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Install-test varanus-installer in a throwaway Tumbleweed container, Requires only (as on
 # Varanus). Run from the repo root after tools/local-build installer:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # Checks the files, the presets, the splash drop-in and issue file, the CPU check (with a
 # stub loader) and what load-profile hands to `agama config load` (with a stub agama in front

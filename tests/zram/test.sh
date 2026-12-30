@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # How zram-generator and the kernel's swap defaults behave on stock Tumbleweed.
-#   docker run --rm -v "$PWD/tests/zram:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/zram:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # Results: docs/research/zram.md
 # The generator runs against a fake root (ZRAM_GENERATOR_ROOT), so no systemd boot or
 # zram device is needed; it only writes the units it would create. Device setup

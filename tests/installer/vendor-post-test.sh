@@ -30,7 +30,7 @@
 #                checked pattern: heroic-games-launcher arrives as a dependency, auto-installed):
 #                Heroic kept, as installed by the user, not unneeded, no pattern left.
 # Run from the repo root after tools/local-build installer and tools/local-build patterns:
-#   docker run --rm --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
+#   docker run --rm --security-opt label=disable --privileged -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/vendor-post-test.sh
 # MIRROR (default https://ftp.fau.de/opensuse) is the target's Tumbleweed mirror.
 set -uo pipefail

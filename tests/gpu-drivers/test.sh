@@ -5,7 +5,7 @@
 # "Supplements: (kernel-default and namespace:modalias(pci:...))", Mesa-libva only
 # "Supplements: Mesa". The container sees the host's /sys, so modalias matching fires for
 # the host's GPU. steam needs the Non-OSS repo, which the stock image has enabled.
-# Run: docker run --rm -v "$PWD/tests/gpu-drivers:/t:ro" -v "$PWD/settings:/s:ro" \
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/gpu-drivers:/t:ro" -v "$PWD/settings:/s:ro" \
 #        opensuse/tumbleweed bash /t/test.sh
 # Results: docs/research/gpu-drivers.md
 CONF=/usr/etc/zypp/zypp.conf.d

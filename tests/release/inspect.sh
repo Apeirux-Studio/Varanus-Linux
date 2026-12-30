@@ -3,7 +3,7 @@
 # Inspect how Tumbleweed's openSUSE-release is packaged: file modes and flags,
 # scripts, the os-release text, and which installed tools read the product files.
 # Read-only, in a throwaway Tumbleweed container:
-#   docker run --rm -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/inspect.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/inspect.sh
 set -euo pipefail
 
 zypper -nq --gpg-auto-import-keys refresh >/dev/null

@@ -7,7 +7,7 @@
 # (docs/research/optimized.md "Mesa builds").
 # Run from the repo root, in a throwaway container (needs osc/optimized/Mesa, see
 # mesa-build.sh); the .so lands in build-out/mesa-shim/:
-#   docker run --rm -v "$PWD:/work" opensuse/tumbleweed bash /work/tests/optimized/mesa-shim.sh
+#   docker run --rm --security-opt label=disable -v "$PWD:/work" opensuse/tumbleweed bash /work/tests/optimized/mesa-shim.sh
 set -euo pipefail
 
 tarball=$(ls /work/osc/optimized/Mesa/mesa-*.tar.xz)

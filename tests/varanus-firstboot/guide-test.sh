@@ -5,7 +5,7 @@
 # Varanus KDE install and python313-docutils, Recommends off, plus the varanus-firstboot RPM
 # (with the local varanus-secureboot it requires) and build-out/nvidia as a local repo. Run
 # from the repo root after tools/local-build firstboot, secureboot and nvidia:
-#   docker run --rm -v "$PWD/docs/user:/guide:ro" -v "$PWD/build-out/firstboot:/fb:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/docs/user:/guide:ro" -v "$PWD/build-out/firstboot:/fb:ro" \
 #     -v "$PWD/build-out/secureboot:/sb:ro" \
 #     -v "$PWD/build-out/nvidia:/rpms:ro" -v "$PWD/tests/varanus-firstboot:/t:ro" \
 #     opensuse/tumbleweed bash /t/guide-test.sh

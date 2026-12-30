@@ -3,7 +3,7 @@
 # What does python313-pyside6 add to a Varanus KDE install (Recommends off), is there a smaller
 # package for Qt Widgets only, and what do the alternatives (PyQt6, C++ Qt Widgets) add?
 # (design add-first-boot-helper D1)
-# Run: docker run --rm -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/pyside6-plan.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/pyside6-plan.sh
 # Results: docs/research/packman.md "PySide6 on a KDE install". Takes minutes (about 1500 packages).
 set -u
 CORE=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/

@@ -3,7 +3,7 @@
 # Tumbleweed's font rendering defaults: what fonts-config writes from its sysconfig template
 # and what fontconfig then resolves for sans-serif. docs/research/fonts.md. Needs network.
 # Run from the repo root:
-#   docker run --rm -v "$PWD/tests/fonts:/t:ro" opensuse/tumbleweed bash /t/render-defaults.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/fonts:/t:ro" opensuse/tumbleweed bash /t/render-defaults.sh
 set -uo pipefail
 zypper -n -q refresh >/dev/null 2>&1
 zypper -n -q install fonts-config fontconfig google-noto-sans-fonts >/dev/null 2>&1

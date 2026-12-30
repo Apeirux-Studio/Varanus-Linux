@@ -16,7 +16,7 @@
 #   none       the service and its files only: nothing removed, nothing else changed
 # Each case also checks that step 4c logs before step 6 (whose zypper would see both copies).
 # Run from the repo root after tools/local-build installer:
-#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/post-repos-test.sh
 # shellcheck disable=SC2015  # `test && ok || bad`: ok only echoes, so bad runs only on a failed test
 set -uo pipefail

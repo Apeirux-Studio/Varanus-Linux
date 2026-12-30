@@ -11,7 +11,7 @@
 # installed throughout, as on Varanus.
 # Runs in a throwaway Tumbleweed container (no systemd, no boot: module files, depmod and
 # modprobe's dry run only), with the OBS RPMs (tools/tw osc getbinaries):
-#   docker run --rm \
+#   docker run --rm --security-opt label=disable \
 #     -v "$PWD/build-out/obs-kernel-7.3.8:/k738:ro" -v "$PWD/build-out/obs-kmp:/m738:ro" \
 #     -v "$PWD/build-out/obs-kernel-7.3.10:/k7310:ro" -v "$PWD/build-out/obs-kmp-7.3.10:/m7310:ro" \
 #     -v "$PWD/build-out/obs-kernel-7.4.0:/k740:ro" -v "$PWD/build-out/obs-kmp-7.4.0:/m740:ro" \

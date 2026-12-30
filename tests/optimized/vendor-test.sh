@@ -3,7 +3,7 @@
 # How zypper picks between Tumbleweed's build of a package and a Varanus :Optimized rebuild
 # of it (docs/research/optimized.md "Our build next to Factory's").
 # Run from the repo root, in a throwaway container (the CPU must be x86-64-v3 or better):
-#   docker run --rm -v "$PWD/tests/optimized:/t:ro" opensuse/tumbleweed bash /t/vendor-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/optimized:/t:ro" opensuse/tumbleweed bash /t/vendor-test.sh
 # Two local repos: "tw" (vendor openSUSE, arch x86_64, as Factory) and "var" (vendor
 # obs://build.opensuse.org/home:johnny_swingdice, arch x86_64_v3, as our OBS builds). Each
 # build has "mesa" and "mesa-drivers" (Requires: mesa = %{version}-%{release}, as a

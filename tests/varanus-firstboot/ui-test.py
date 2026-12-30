@@ -6,7 +6,7 @@ failure texts, the NVIDIA license checkbox, the restart message, and the NVIDIA 
 waiting for the signing certificate under Secure Boot (design D8). State, admin
 check, license download and the root command are replaced; nothing runs as root.
 Needs PyQt6. In a throwaway Tumbleweed container, from the repo root:
-  docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
+  docker run --rm --security-opt label=disable -v "$PWD:/w:ro" opensuse/tumbleweed bash -c \
     'zypper -n -q in python313-PyQt6 gpg2 >/dev/null && \
      QT_QPA_PLATFORM=offscreen python3 -I /w/tests/varanus-firstboot/ui-test.py -v'
 """

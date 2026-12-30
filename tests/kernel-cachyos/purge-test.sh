@@ -11,7 +11,7 @@
 # tied to it by Requires: kernel-uname-r (real KMPs by ksym()). A preloaded uname() sets the
 # running kernel zypper sees (a container sees the host's).
 # Run from the repo root (about 1 minute):
-#   docker run --rm -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/purge-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/purge-test.sh
 # Prints PASS/FAIL per spec case and NOTE lines for recorded behavior. Exit 1 on any FAIL.
 # Results: docs/research/kmp.md "kernel-cachyos version fix".
 set -uo pipefail

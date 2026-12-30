@@ -10,7 +10,7 @@
 #   missing   no /etc/default/grub: exit 1, nothing created
 # Each case also checks that every other line of the file is kept.
 # Run from the repo root:
-#   docker run --rm -v "$PWD/installer:/i:ro" -v "$PWD/tests/installer:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/installer:/i:ro" -v "$PWD/tests/installer:/t:ro" \
 #     opensuse/tumbleweed bash /t/post-grub-test.sh
 # shellcheck disable=SC2015  # `test && ok || bad`: ok only echoes, so bad runs only on a failed test
 set -uo pipefail

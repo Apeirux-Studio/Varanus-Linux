@@ -3,7 +3,7 @@
 # Install test against the published OBS repos: does varanus-gaming resolve on an
 # x86-64-v3 CPU, and does a CPU below v3 get the readable "nothing provides
 # 'varanus-needs-x86-64-v3-cpu'" error? Dry runs only.
-# Run (on an x86-64-v3 host): docker run --rm -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/repo-install.sh
+# Run (on an x86-64-v3 host): docker run --rm --security-opt label=disable -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/repo-install.sh
 # "Old CPU" is simulated with "arch = x86_64" in /etc/zypp/zypp.conf.d (docs/research/cpu-check.md).
 base=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:
 for sub in Core Gaming; do

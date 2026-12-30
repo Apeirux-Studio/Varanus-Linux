@@ -6,7 +6,7 @@
 # and compares `make kernelrelease`. The spec's BuildRequires are installed first, so
 # kconfig sees the same toolchain (gcc, pahole) as on OBS.
 # Used by .github/workflows/kernel-bump.yml before a bump is pushed. Run from the repo root:
-#   docker run --rm -v "$PWD/kernel-cachyos:/pkg:ro" -v "$PWD/tests/kernel-cachyos:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/kernel-cachyos:/pkg:ro" -v "$PWD/tests/kernel-cachyos:/t:ro" \
 #     opensuse/tumbleweed bash /t/prep-check.sh
 # About 3 GB of downloads and disk.
 set -euo pipefail

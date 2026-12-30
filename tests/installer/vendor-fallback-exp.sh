@@ -6,7 +6,7 @@
 #   a) Does `zypper -n install` drop the repo, or use the metadata it has cached from before?
 #   c) With a mirror list of two, does zypper (or a second run) take the other mirror?
 # Run from the repo root, in a throwaway container (about 2 minutes):
-#   docker run --rm -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/vendor-fallback-exp.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/installer:/t:ro" opensuse/tumbleweed bash /t/vendor-fallback-exp.sh
 # download.opensuse.org is mapped to 127.0.0.1, where vendor-fallback-mirror.py plays
 # MirrorCache: it serves repomd.xml, lists mirrors in ?mirrorlist and 302s every other file to
 # one mirror. Snapshot snap1 holds fake-a; snap2 adds fake-b and an appdata-icons file, which

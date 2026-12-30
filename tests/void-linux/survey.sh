@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Survey Void Linux's live repos as a possible Varanus base (docs/research/base-candidates.md).
 # Run inside a Void container:
-#   docker run --rm -v "$PWD/tests/void-linux:/t:ro" ghcr.io/void-linux/void-glibc-full \
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/void-linux:/t:ro" ghcr.io/void-linux/void-glibc-full \
 #     sh -c 'xbps-install -Syu xbps >/dev/null 2>&1; xbps-install -Sy bash >/dev/null; bash /t/survey.sh'
 set -u
 

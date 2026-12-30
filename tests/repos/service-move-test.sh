@@ -11,7 +11,7 @@
 # 3. Does `zypper -n ref` alone also apply the new index?
 # Offline after the first package install: local repos signed with a throwaway key stand in for
 # OBS. Run from the repo root:
-#   docker run --rm -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-move-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-move-test.sh
 # shellcheck disable=SC2015  # `A && B || fail`: either step failing is a setup failure; the rest only echo
 set -uo pipefail
 zypper -n -q --gpg-auto-import-keys ref >/dev/null

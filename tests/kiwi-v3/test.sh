@@ -5,7 +5,7 @@
 # its own zypp config and sets "arch" there only for --target-arch, so test both.
 # Needs a host CPU with x86-64-v3, and --privileged (kiwi bind-mounts /dev, /proc, /sys
 # into the image root). Downloads a few GB (the full profile installs varanus-gaming):
-#   docker run --rm --privileged -v "$PWD/tests/kiwi-v3:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable --privileged -v "$PWD/tests/kiwi-v3:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # Mount a directory at /out to keep the kiwi logs.
 set -uo pipefail
 zypper -n -q in python3-kiwi kiwi-systemdeps-core >/dev/null || { echo "setup: kiwi install failed"; exit 1; }

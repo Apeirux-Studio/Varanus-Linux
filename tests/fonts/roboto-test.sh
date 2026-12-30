@@ -3,7 +3,7 @@
 # Which font sans-serif resolves to once google-roboto-fonts (required by nodejs-electron, so
 # by Heroic) sits next to google-noto-sans-fonts, and whether settings/59-varanus-sans.conf
 # keeps Noto Sans. Run in a throwaway container from the repo root:
-#   docker run --rm -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/roboto-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/roboto-test.sh
 # Cases: fontconfig alone; with fonts-config (xorg-x11-fonts-core requires it on Varanus),
 # whose 60-family-prefer.conf lists Roboto first for sans-serif; then our file on top.
 set -uo pipefail

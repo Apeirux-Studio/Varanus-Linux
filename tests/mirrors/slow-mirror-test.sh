@@ -3,7 +3,7 @@
 # Does a vendor zypp drop-in with download.min_download_speed make zypper leave a slow
 # mirror for another one from MirrorCache's mirror list? (docs/research/mirrors.md)
 # Run from the repo root, in a throwaway container:
-#   docker run --rm -v "$PWD/tests/mirrors:/t:ro" opensuse/tumbleweed bash /t/slow-mirror-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/mirrors:/t:ro" opensuse/tumbleweed bash /t/slow-mirror-test.sh
 # download.opensuse.org is mapped to 127.0.0.1, where fake-mirror.py plays MirrorCache: it
 # redirects every RPM to a slow mirror (16 KB/s) and lists mirrors in ?mirrorlist.
 # Prints one line per case: "[case] -> exit, seconds, RPM requests per port, zypp log lines".

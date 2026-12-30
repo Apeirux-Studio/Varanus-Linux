@@ -4,7 +4,7 @@
 # flavor that is not built from kernel-source? Simulates a "cachyos" flavor by cloning
 # kernel-default-devel's obj tree with kernelrelease <ver>-cachyos, then builds a trivial
 # KMP and inspects the result. Runs in a throwaway Tumbleweed container:
-#   docker run --rm -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/kmp-flavor.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/kmp-flavor.sh
 # Results: docs/research/kernel-cachyos.md
 set -euo pipefail
 zypper -n -q --gpg-auto-import-keys ref >/dev/null

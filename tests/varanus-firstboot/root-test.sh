@@ -4,7 +4,7 @@
 # Tumbleweed container with the 23 codec packages of a Varanus KDE install and
 # python313-docutils (docs/research/packman.md), Recommends off, the helper's files at their
 # installed paths. Run from the repo root after tools/local-build nvidia:
-#   docker run --rm -v "$PWD/firstboot:/src:ro" -v "$PWD/build-out/nvidia:/rpms:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/firstboot:/src:ro" -v "$PWD/build-out/nvidia:/rpms:ro" \
 #     -v "$PWD/tests/varanus-firstboot:/t:ro" opensuse/tumbleweed bash /t/root-test.sh
 # Cases: refusals (not root, unknown verb or mirror, nvidia without --accept-license or
 # without a supported GPU, or with Secure Boot on and the signing certificate flagged or

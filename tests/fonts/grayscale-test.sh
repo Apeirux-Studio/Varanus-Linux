@@ -4,7 +4,7 @@
 # admin's /etc/fonts/local.conf and a user's ~/.config/fontconfig/fonts.conf still win, and
 # lang-tagged CJK picks the region's font. docs/research/fonts.md. Needs network.
 # Run from the repo root:
-#   docker run --rm -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/grayscale-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/fonts:/t:ro" -v "$PWD/settings:/s:ro" opensuse/tumbleweed bash /t/grayscale-test.sh
 set -uo pipefail
 pass=0 fail=0
 check() { # name expected actual

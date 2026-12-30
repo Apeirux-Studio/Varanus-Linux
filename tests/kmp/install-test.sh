@@ -5,7 +5,7 @@
 # its ksym() Requires must resolve, no -kmp-default or kernel-default may come along,
 # and modinfo must find every module for the installed kernel-cachyos.
 # Runs in a throwaway Tumbleweed container, with the RPMs from tools/local-build:
-#   docker run --rm -v "$PWD/build-out/xpadneo:/rpms:ro" -v "$PWD/tests/kmp:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/xpadneo:/rpms:ro" -v "$PWD/tests/kmp:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # NVIDIA: add NVIDIA's repo and install its userspace with the KMP, to check that
 # nvidia-common-G07's "-kmp = <version>" resolves to ours:

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Which installed tools name opensuse-tumbleweed or test os-release ID/ID_LIKE against (open)suse.
-#   docker run --rm -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/id-scan.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/id-scan.sh
 set -uo pipefail
 zypper -nq --gpg-auto-import-keys refresh >/dev/null
 pk="grub2 grub2-x86_64-efi shim dracut transactional-update opensuse-welcome sdbootutil update-bootloader kernel-default snapper zypper PackageKit PackageKit-backend-zypp discover6 fwupd flatpak systemd systemd-boot os-prober mokutil plasma6-workspace kinfocenter6 AppStream fastfetch steam lact gamemode distrobox sddm-qt6 btrfsmaintenance purge-kernels-service agama openSUSE-repos-Tumbleweed python313-distro firewalld dkms kernel-install-tools"

@@ -12,7 +12,7 @@ order=(factory build-out/mesa-stock build-out/mesa-v3 build-out/mesa-cachy)
 rev=()
 for ((i = ${#order[@]} - 1; i >= 0; i--)); do rev+=("${order[i]}"); done
 for v in "${order[@]}" "${rev[@]}"; do
-  docker run --rm -e THREADS="${THREADS:-8}" -e GPU="${GPU:-gfx1201}" -v "$PWD:/work:ro" \
+  docker run --rm --security-opt label=disable -e THREADS="${THREADS:-8}" -e GPU="${GPU:-gfx1201}" -v "$PWD:/work:ro" \
     -v "$foz:/foz:ro" -v "$bin:/bin2:ro" opensuse/tumbleweed \
     bash /work/tests/optimized/mesa-bench.sh "$v" "$runs" /foz/witcher3.foz /foz/kcd2.foz /foz/plaguetale.foz
 done

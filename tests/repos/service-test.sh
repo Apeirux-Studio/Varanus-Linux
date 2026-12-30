@@ -11,7 +11,7 @@
 #    `rpmkeys --import` from %post, in a package installed by zypper (rpm's lock is held)?
 # Offline after the first package install: local repos signed with throwaway GPG keys stand in
 # for the OBS project's repos and key. Run from the repo root:
-#   docker run --rm -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/repos:/t:ro" opensuse/tumbleweed bash /t/service-test.sh
 set -uo pipefail
 zypper -n -q --gpg-auto-import-keys ref >/dev/null
 zypper -n -q in -y --no-recommends rpm-build createrepo_c gpg2 >/dev/null 2>&1 ||

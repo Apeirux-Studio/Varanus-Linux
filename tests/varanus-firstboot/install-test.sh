@@ -4,7 +4,7 @@
 # container (openspec change add-first-boot-helper, task 3.4). Run from the repo root after
 # tools/local-build firstboot and tools/local-build secureboot (it Requires
 # varanus-secureboot >= 0.3.1, which Tumbleweed doesn't have):
-#   docker run --rm -v "$PWD:/w:ro" opensuse/tumbleweed bash /w/tests/varanus-firstboot/install-test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD:/w:ro" opensuse/tumbleweed bash /w/tests/varanus-firstboot/install-test.sh
 # Checks: the install pulls PyQt6, pkexec and polkit; the polkit action is auth_admin_keep
 # for active sessions and names the root helper (pkaction, with polkitd on a private system
 # bus); both desktop entries validate; the installed programs start; the root helper leaves

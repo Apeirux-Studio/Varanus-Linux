@@ -4,7 +4,7 @@
 # namespace:modalias(...) and kernel: kernel-firmware-*, ucode-*, sof-firmware) when
 # solver.onlyRequires = true (Varanus's zypp drop-in)? The container sees the host's
 # /sys, so modalias matching fires for the host's hardware.
-# Run: docker run --rm -v "$PWD/tests/firmware:/t:ro" -v "$PWD/settings:/s:ro" \
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/firmware:/t:ro" -v "$PWD/settings:/s:ro" \
 #        opensuse/tumbleweed bash /t/test.sh
 # Results: docs/research/firmware.md
 CONF=/usr/etc/zypp/zypp.conf.d

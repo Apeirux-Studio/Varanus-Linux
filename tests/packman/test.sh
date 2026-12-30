@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # How should the first-boot helper move codecs to Packman Essentials, and do they stay there?
-# Run: docker run --rm -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh [MODE]
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh [MODE]
 #   (no MODE)    cases a to i: ways to switch, and what later updates do
 #   d3           design add-first-boot-helper D3's exact steps
 #   other-alias  D3 when full Packman is already there under another alias (packman-gwdg)

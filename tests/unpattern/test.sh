@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # What an "unpattern" helper must handle on an existing Tumbleweed install
 # (docs/research/unpattern.md). Run:
-#   docker run --rm -v "$PWD/tests/unpattern:/t:ro" opensuse/tumbleweed bash /t/test.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/unpattern:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # 1. Do a pattern's contents become "unneeded" once the pattern package is removed?
 # 2. Which ways of clearing the autoinstalled flag work?
 # 3. Does any non-pattern package require a pattern package?

@@ -7,7 +7,7 @@
 # Run from the repo root, in a throwaway container. Arguments: a build-out/mesa-<variant>
 # directory (or "factory" for Tumbleweed's published RPMs), runs per file, and .foz files
 # under /foz. fossilize-replay (built from github.com/ValveSoftware/Fossilize) under /bin2:
-#   docker run --rm -v "$PWD:/work:ro" -v <dir with .foz>:/foz:ro -v <dir>:/bin2:ro \
+#   docker run --rm --security-opt label=disable -v "$PWD:/work:ro" -v <dir with .foz>:/foz:ro -v <dir>:/bin2:ro \
 #     opensuse/tumbleweed bash /work/tests/optimized/mesa-bench.sh build-out/mesa-v3 3 /foz/*.foz
 # Env: GPU (drm-shim device, default gfx1201 = RX 9070), THREADS (replay threads, default 1).
 # Prints one line per run: "<variant> <file> run <n>: <seconds> s".

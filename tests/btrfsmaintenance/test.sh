@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # What btrfsmaintenance runs by default on Tumbleweed: sysconfig defaults, timer
 # schedules and preset state. See docs/research/btrfsmaintenance.md.
-# Run: docker run --rm -v "$PWD/tests/btrfsmaintenance:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/btrfsmaintenance:/t:ro" opensuse/tumbleweed bash /t/test.sh
 zypper -n -q refresh >/dev/null 2>&1
 # systemd first, as on an installed system: btrfsmaintenance's %post enables timers with
 # systemctl and presets its units, which both do nothing when systemd is missing.

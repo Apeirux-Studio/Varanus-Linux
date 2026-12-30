@@ -8,7 +8,7 @@
 #   B. RPM arch x86_64_v4: do rpm and zypper refuse it, and what do they say?
 #   C. Requires: namespace:modalias(cpu:...) (what Tumbleweed's x86_64_v3 hwcaps pattern
 #      supplements on): the v3 feature list, and the v4 one (AVX-512, absent on the host).
-# Run: docker run --rm -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/test.sh
+# Run: docker run --rm --security-opt label=disable -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/test.sh
 # Results: docs/research/cpu-check.md
 set -uo pipefail
 zypper -n -q in --no-recommends rpm-build createrepo_c >/dev/null 2>&1 || { echo "setup failed"; exit 1; }

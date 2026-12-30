@@ -4,7 +4,7 @@
 # against the installed kernel-cachyos-devel with SUSE's macros and check that its
 # ksym() Requires resolve against the installed kernel. Finally remove the kernel.
 # Runs in a throwaway Tumbleweed container, with the RPMs from tools/local-build:
-#   docker run --rm -v "$PWD/build-out/kernel-cachyos:/rpms:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/kernel-cachyos:/rpms:ro" \
 #     -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/install-test.sh
 # Results: docs/research/kernel-cachyos.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here

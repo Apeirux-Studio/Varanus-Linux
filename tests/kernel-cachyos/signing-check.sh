@@ -6,7 +6,7 @@
 # Runs in a throwaway Tumbleweed container, with the RPMs from OBS:
 #   tools/tw osc getbinaries -d build-out/obs-kernel \
 #     home:johnny_swingdice:Varanus:Kernel kernel-cachyos x86_64_v3 x86_64
-#   docker run --rm -v "$PWD/build-out/obs-kernel:/rpms:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/obs-kernel:/rpms:ro" \
 #     -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/signing-check.sh
 # Results: docs/research/kernel-cachyos.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here

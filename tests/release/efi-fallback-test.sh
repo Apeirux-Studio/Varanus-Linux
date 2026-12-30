@@ -4,7 +4,7 @@
 # design D5; docs/decisions.md "EFI fallback refresh"): the packaged efi-fallback script on fake
 # ESP trees, then its %transfiletriggerin under zypper, which must run after shim's %posttrans.
 # Run from the repo root after tools/local-build release (/boot/efi must be a mount point):
-#   docker run --rm --tmpfs /boot/efi -v "$PWD/build-out/release:/rpms:ro" \
+#   docker run --rm --security-opt label=disable --tmpfs /boot/efi -v "$PWD/build-out/release:/rpms:ro" \
 #     -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/efi-fallback-test.sh
 # The real update-bootloader can't run here: with no EFI variables it calls shim-install with
 # --removable --no-nvram, and grub2-probe fails on tmpfs. A stub stands in for it and does what

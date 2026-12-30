@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Install-test the built varanus-settings RPM in a throwaway Tumbleweed container.
 # Run from the repo root after tools/local-build settings:
-#   docker run --rm -v "$PWD/build-out/settings:/rpms:ro" -v "$PWD/tests/varanus-settings:/t:ro" \
+#   docker run --rm --security-opt label=disable -v "$PWD/build-out/settings:/rpms:ro" -v "$PWD/tests/varanus-settings:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # Kernel-level effects (sysctl values, ntsync, schedulers) need a booted system: verify.sh.
 set -uo pipefail

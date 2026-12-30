@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Does a package providing product() = Varanus in a plain createrepo_c repo give zypper a
 # product:Varanus, and does product(Plain) alone give none? (design add-release-package; docs/research/release-package.md)
-#   docker run --rm -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/product-solvable.sh
+#   docker run --rm --security-opt label=disable -v "$PWD/tests/release:/t:ro" opensuse/tumbleweed bash /t/product-solvable.sh
 set -euo pipefail
 zypper -nq --gpg-auto-import-keys refresh >/dev/null
 zypper -nq install -y rpm-build createrepo_c >/dev/null

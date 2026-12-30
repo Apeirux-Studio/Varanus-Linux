@@ -11,7 +11,7 @@ cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 # Install, then exec systemd as PID 1. The install runs before systemd, as in an installer.
-docker run -d --name "$name" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+docker run -d --name "$name" --privileged --security-opt label=disable --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
   --tmpfs /run --tmpfs /tmp -v "$here:/t:ro" opensuse/tumbleweed \
   bash /t/boot-inner.sh >/dev/null
 

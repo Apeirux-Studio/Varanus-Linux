@@ -114,6 +114,44 @@ Packman ships its own. Test details: `rpmrebuild` needs `LC_ALL=C.UTF-8` (in the
 rpmbuild rejects the changelog's non-ASCII names), and the doc lines are dropped from the
 spec because the image installs no docs.
 
+### Tumbleweed moves a library before Packman rebuilds
+
+On 2026-12-28, the codecs button failed on the user's machine with exit 5 (`EXIT_SOLVER`).
+zypper's problem was that Packman's `libavcodec62` `8.1.3-1699.12.pm.6` needed
+`libcodec2.so.1.2`, which Tumbleweed no longer had. This was seen on that machine only; no
+log was kept in the repo.
+
+Run again on 2026-12-30: `docker run --rm --security-opt label=disable -v
+"$PWD/tests/packman:/t:ro" opensuse/tumbleweed bash /t/test.sh d3`. The container was
+Tumbleweed 20261228 with Packman from FAU.
+
+| Check | Result |
+|---|---|
+| Tumbleweed's codec2 | `libcodec2-1_3` `1.3.0-1.1` only, no `libcodec2-1_2` |
+| Packman's `libavcodec62` | `8.1.3-1699.12.pm.7`, requires `libcodec2.so.1.3()(64bit)` |
+| D3 switch | the 23 switched, 131 new, none removed, as in mode `d3` above |
+| Step 4 again, `zypper dup`, `zypper up` | no vendor change |
+
+So when Tumbleweed bumps a library's soname, Packman's builds fail to install until Packman
+rebuilds them. That took at most two days here (`pm.6` failed 2026-12-28, `pm.7` worked
+2026-12-30); the exact gap wasn't measured. The helper reported it as a plain
+"zypper found a dependency problem", with nothing about the cause or that waiting fixes it.
+
+What zypper prints in that case, made on purpose (2026-12-30, MODE `lag`: `bash
+/t/test.sh lag` in the same `docker run`). After the 23 are installed and Packman is added,
+`repo-oss` is disabled, so Tumbleweed's GStreamer and other libraries that Packman's builds
+need are gone. Then D3 step 4 runs for real with `LC_ALL=C.UTF-8`, as the root helper runs it.
+
+| Check | Result |
+|---|---|
+| Exit code of `zypper -n install --from packman ...` | 4 |
+| Problem lines | `Problem: 1: nothing provides 'libgstreamer-1.0.so.0()(64bit)' needed by the to be installed gstreamer-plugins-ugly-codecs-1.28.10-1699.1.pm.1.x86_64`, and so on, numbered |
+| A 32-bit library | `nothing provides 'libsmbclient.so.0' needed by ... libavformat62-32bit-...pm.7.x86_64`: no `()(64bit)` suffix |
+| Vendors afterwards | all 24 still openSUSE: nothing was installed |
+
+So a missing library shows as `nothing provides 'lib<name>.so.<n>[()(64bit)]'` after
+`Problem: <n>: `, and `zypper -n` changes nothing when the solver stops.
+
 ## rpmkey-packman
 
 Read on 2026-12-22 from the FAU mirror's Essentials `noarch/` (both builds there,
@@ -198,6 +236,10 @@ Facts the root helper (`firstboot/root`) is built on, 2026-12-22, rpm 4.20.1, in
   test gives the helper its sample sysfs tree through `VARANUS_FIRSTBOOT_SYSFS`.
 - All five mirrors of opi's list (FAU, Aachen, GWDG, Karneval, Aliyun) serve Essentials with
   the pinned key's `repomd.xml.key`.
+- Packman's own mirror list (`http://packman.links2linux.de/mirrors`, read 2026-12-30; the
+  site's HTTPS fails with "unsupported protocol" in curl) has the same five and no others:
+  three in Germany, one in the Czech Republic, one in China. None is in North America, so the
+  helper has none to add for a user there.
 
 ## NVIDIA GPU detection
 

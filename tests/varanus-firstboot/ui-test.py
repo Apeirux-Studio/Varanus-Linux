@@ -204,6 +204,33 @@ class Codecs(Base):
         self.plan(vf.EXIT_SOLVER, ["Problem: nothing provides libfoo"])
         self.run_helper(w, w.codecs_button)
         self.assertIn("dependency problem", w.codecs_status.text())
+        self.assertIn("The log shows zypper's message.", w.codecs_status.text())
+
+    # openspec change explain-codecs-solver-failure: Packman lags a Tumbleweed library.
+    def test_packman_behind(self):
+        w = self.window(state())
+        self.plan(vf.EXIT_PACKMAN_BEHIND, [
+            "Problem: 1: nothing provides 'libcodec2.so.1.2()(64bit)' needed by the to be "
+            "installed libavcodec62-8.1.3-1699.12.pm.6.x86_64",
+            "!! Packman's codecs need libcodec2.so.1.2, which no enabled repository provides"])
+        self.run_helper(w, w.codecs_button)
+        text = w.codecs_status.text()
+        self.assertIn("Codecs weren't set up: Packman's codecs need libcodec2.so.1.2", text)
+        self.assertIn("Nothing was installed.", text)
+        self.assertIn("hasn't rebuilt its codecs for this Tumbleweed yet", text)
+        self.assertIn("try again in a day or two", text)
+        self.assertNotIn("The log shows zypper's message", text)
+        self.assertIn("next login", text)
+        self.assertTrue(w.codecs_button.isEnabled())
+        self.assertTrue(fb.should_open(True)[0], "opens again at the next login")
+
+    def test_packman_behind_no_reason_line(self):
+        w = self.window(state())
+        self.plan(vf.EXIT_PACKMAN_BEHIND, ["Problem: 1: nothing provides 'libfoo.so.1'"])
+        self.run_helper(w, w.codecs_button)
+        text = w.codecs_status.text()
+        self.assertIn("a library no enabled repository provides", text)
+        self.assertIn("try again in a day or two", text)
 
     def test_helper_missing(self):
         self.patch(fb, "ROOT_CMD", [str(self.tmp / "no-such-program")])

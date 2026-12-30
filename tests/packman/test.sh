@@ -6,6 +6,7 @@
 #   d3           design add-first-boot-helper D3's exact steps
 #   other-alias  D3 when full Packman is already there under another alias (packman-gwdg)
 #   same-alias   D3 when alias packman already exists (full Packman, as opi or the wiki set it)
+#   lag          step 4 with repo-oss disabled: zypper's exit code and "nothing provides" lines
 #   newer-tw     D3, with Tumbleweed shipping a newer FFmpeg and fdk-aac than Packman's: the
 #                installed Tumbleweed builds repackaged with the version bumped, vendor kept
 # Results: docs/research/packman.md
@@ -82,6 +83,21 @@ switch_list() {
     done
   done < <(rpm -qa --qf '%{NAME}\n' | sort -u)
 }
+# MODE lag (openspec change explain-codecs-solver-failure task 1.1): what zypper prints when
+# Packman's builds need libraries no enabled repo has, as when Tumbleweed moves a library's
+# soname before Packman rebuilds. repo-oss is disabled, so Tumbleweed's GStreamer libraries
+# the codecs plugins need are gone. Step 4 runs for real, in the root helper's locale.
+if [ "$MODE" = lag ]; then
+  mapfile -t list < <(switch_list)
+  zypper -n -q mr -d repo-oss >/dev/null
+  echo "[lag] repo-oss disabled; enabled: $(zypper -n -q lr -E | awk -F'|' 'NR>2 && $2 !~ /Alias/ {gsub(/ /, "", $2); printf "%s ", $2}')"
+  out=$(LC_ALL=C.UTF-8 zypper -n install --from packman "${list[@]}" \
+    gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs 2>&1); rc=$?
+  echo "[lag] step 4 exit code: $rc"
+  grep -E '^Problem: |nothing provides' <<<"$out" | head -12 | sed 's/^/   /'
+  vendors
+  exit 0
+fi
 # MODE newer-tw: Tumbleweed's FFmpeg libraries and fdk-aac, rebuilt from the installed packages
 # with the last version component raised by one (8.1.3 -> 8.1.4) in Version and in versioned
 # dependencies, vendor openSUSE kept, in an unsigned local repo at Tumbleweed's priority. The

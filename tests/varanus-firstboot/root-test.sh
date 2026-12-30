@@ -10,7 +10,8 @@
 # without a supported GPU, or with Secure Boot on and the signing certificate flagged or
 # queued, design D8); a
 # planted wrong key file stops codecs before any repo or key; a pin of another key: the
-# Packman refresh fails, nothing from Packman, the repo it added is gone again; codecs switches exactly the codec packages,
+# Packman refresh fails, nothing from Packman, the repo it added is gone again; Packman behind
+# (repo-oss disabled): exit 10 naming a library, the repo it added gone, an existing one kept; codecs switches exactly the codec packages,
 # leaves python313-docutils, installs OpenH264; codecs again is a no-op; nvidia
 # --accept-license with a sample sysfs tree (Ampere) installs openSUSE-repos-Tumbleweed-NVIDIA and varanus-nvidia with no
 # key question. Results: docs/research/firstboot.md
@@ -139,6 +140,29 @@ check "another key: the repo it added is gone again" bash -c '! zypper -n lr pac
 # Undo: the fake key.
 rpm -e "gpg-pubkey-${fake: -8}" 2>/dev/null || rpm -e "gpg-pubkey-$(tr 'A-F' 'a-f' <<<"${fake: -8}")"
 install_helper
+
+echo "== Packman behind: repo-oss disabled, so libraries Packman's builds need are gone"
+# As when Tumbleweed moves a library's soname before Packman rebuilds (openspec change
+# explain-codecs-solver-failure; docs/research/packman.md, MODE lag).
+zypper -n -q mr -d repo-oss >/dev/null
+# Without gpg-pubkey: the pinned key it imports stays (checked on its own below).
+vendors_now() { rpm -qa --qf '%{NAME} %{VENDOR}\n' | grep -v '^gpg-pubkey ' | sort; }
+before_lag=$(vendors_now)
+helper "Packman behind" 10 "$HELPER" codecs
+check "Packman behind: the reason names a library" grep -qE "^!! Packman's codecs need lib[^ ]*\.so" /tmp/out
+check "Packman behind: the repo it added is gone again" bash -c '! zypper -n lr packman'
+check "Packman behind: no package changed vendor" test "$before_lag" = "$(vendors_now)"
+diff <(echo "$before_lag") <(vendors_now) | sed 's/^/INFO: changed: /'
+check "Packman behind: Packman's pinned key stays (design D3)" rpm -q gpg-pubkey-1abd1afb
+grep -E '^(::|!!) ' /tmp/out | sed 's/^/INFO:   /'
+echo "== Packman behind, alias packman already there"
+PM_URL=https://ftp.fau.de/packman/suse/openSUSE_Tumbleweed/Essentials/
+zypper -n -q ar -f -p 90 "$PM_URL" packman >/dev/null
+helper "Packman behind, existing repo" 10 "$HELPER" codecs
+check "existing repo: still there" has_repo packman
+check "existing repo: same URL" bash -c "zypper -n lr packman | grep -Eq '^URI +: ${PM_URL}\$'"
+zypper -n -q rr packman >/dev/null
+zypper -n -q mr -e repo-oss >/dev/null
 
 echo "== codecs"
 before_other=$(rpm -qa --qf '%{NAME} %{VENDOR}\n' | sort)

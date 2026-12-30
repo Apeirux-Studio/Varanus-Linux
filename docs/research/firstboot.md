@@ -157,6 +157,25 @@ waits up to 60 s for that line. A boot-only rerun passed all 12 checks
 Screenshots `login1-window.png` and `codecs-done.png` checked by eye. Logs and files:
 `build-out/vm/varanus-iso/6.2/{install-sb,firstboot}{,.log}`.
 
+## Packman behind Tumbleweed (0.1.4, 2026-12-30)
+
+openspec change `explain-codecs-solver-failure`. When a Packman build needs a library that
+no enabled repo provides, as on 2026-12-28 (packman.md "Tumbleweed moves a library before
+Packman rebuilds"), the root helper exits 10 and names the library. If nothing came from
+Packman, it also removes the repo it added. The tests make the case by disabling `repo-oss`
+before `root codecs`, since the real case can't be replayed now that Packman has `pm.7`.
+Run lines as in "Container tests" above, plus `--security-opt label=disable` on this host.
+Logs: `build-out/firstboot/root-test.out`.
+
+| Test | Case | Result |
+|---|---|---|
+| `root-test.sh` | Packman behind: `repo-oss` disabled, no `packman` alias | exit 10; `!! Packman's codecs need libgstreamer-1.0.so.0, which no enabled repository provides`; `:: Removing Packman Essentials again: nothing was installed from it`; no `packman` repo after; no package changed vendor; Packman's pinned key stays |
+| `root-test.sh` | Packman behind, alias `packman` there before (FAU Essentials) | exit 10; the repo is still there with the same URL |
+| `root-test.sh` | All cases | 59 pass, 0 fail |
+| `ui-test.py` | Exit 10 with the reason line | "Codecs weren't set up: Packman's codecs need libcodec2.so.1.2, which no enabled repository provides. Nothing was installed. Packman probably hasn't rebuilt its codecs for this Tumbleweed yet; try again in a day or two. Varanus offers this again at the next login." |
+| `ui-test.py` | Exit 10 with no reason line; exit 5 | fallback "a library no enabled repository provides"; exit 5 keeps "The log shows zypper's message." |
+| `ui-test.py` | All tests | 26 pass |
+
 ## Not covered here
 
 - The driver loading on a real NVIDIA GPU, with Secure Boot on and off, and the "too old" text

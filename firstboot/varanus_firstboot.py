@@ -68,6 +68,8 @@ EXIT_NO_GPU = 6       # nvidia: no NVIDIA GPU the open G07 module supports
 EXIT_LOCKED = 7       # another program holds the package manager lock
 EXIT_LICENSE = 8      # nvidia: NVIDIA's license wasn't accepted (--accept-license)
 EXIT_CERT = 9         # nvidia: Secure Boot on and the signing certificate not enrolled yet
+EXIT_PACKMAN_BEHIND = 10  # codecs: a Packman build needs a library no enabled repo has
+#                           (Tumbleweed moved it before Packman rebuilt; packman.md)
 
 
 class PinError(Exception):

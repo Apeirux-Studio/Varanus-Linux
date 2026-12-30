@@ -43,6 +43,8 @@ ADVICE = {
     vf.EXIT_NETWORK: "Check the network connection, or pick another mirror, and try again.",
     vf.EXIT_KEY: "Nothing from that repository was installed.",
     vf.EXIT_SOLVER: "The log shows zypper's message.",
+    vf.EXIT_PACKMAN_BEHIND: "Nothing was installed. Packman probably hasn't rebuilt its codecs "
+                            "for this Tumbleweed yet; try again in a day or two.",
     vf.EXIT_LOCKED: "",
     vf.EXIT_CERT: "",
 }
@@ -50,6 +52,7 @@ FALLBACK = {
     vf.EXIT_NETWORK: "a server couldn't be reached",
     vf.EXIT_KEY: "a repository is signed by a key Varanus doesn't trust",
     vf.EXIT_SOLVER: "zypper found a dependency problem",
+    vf.EXIT_PACKMAN_BEHIND: "Packman's codecs need a library no enabled repository provides",
     vf.EXIT_LOCKED: "another program is installing software",
     vf.EXIT_NO_GPU: "no NVIDIA graphics card the open driver supports",
     vf.EXIT_LICENSE: "NVIDIA's license wasn't accepted",

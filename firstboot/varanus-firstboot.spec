@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-firstboot
-Version:        0.1.3
+Version:        0.1.4
 Release:        0
 Summary:        First-login helper for media codecs and the NVIDIA driver on Varanus OS
 License:        MIT

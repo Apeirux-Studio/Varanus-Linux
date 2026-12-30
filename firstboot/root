@@ -80,7 +80,15 @@ def classify(cmd, rc, out):
                       r"Timeout exceeded", out):
         host = m.group(1).split("://", 1)[1] if m else "the server"
         return Failed(vf.EXIT_NETWORK, f"couldn't reach {host}")
-    if what == "zypper" and (rc == 104 or re.search(r"^Problem: ", out, re.M)):
+    solver = what == "zypper" and (rc == 104 or re.search(r"^Problem: ", out, re.M))
+    # Packman's step: a missing shared library means Packman hasn't rebuilt against the
+    # library Tumbleweed has now (docs/research/packman.md "Tumbleweed moves a library
+    # before Packman rebuilds"). zypper: nothing provides 'libfoo.so.1()(64bit)' needed by ...
+    m = re.search(r"nothing provides '(lib[^'()\s]*\.so[^'()\s]*)", out)
+    if solver and m and "--from" in cmd and vf.PACKMAN_ALIAS in cmd:
+        return Failed(vf.EXIT_PACKMAN_BEHIND, f"Packman's codecs need {m.group(1)}, "
+                                              "which no enabled repository provides")
+    if solver:
         return Failed(vf.EXIT_SOLVER, "zypper found a dependency problem (see the log)")
     return Failed(vf.EXIT_ERROR, f"{' '.join(cmd[:3])} failed with exit code {rc}")
 
@@ -138,7 +146,15 @@ def codecs(mirror):
         raise Failed(vf.EXIT_ERROR, f"{vf.PACKMAN_NAME} has no {', '.join(missing)}")
     step(f"Switching {len(switch)} installed codec packages to Packman's builds"
          f" and adding {', '.join(vf.PACKMAN_EXTRA)}")
-    zypper("install", "--from", vf.PACKMAN_ALIAS, *switch, *vf.PACKMAN_EXTRA)
+    try:
+        zypper("install", "--from", vf.PACKMAN_ALIAS, *switch, *vf.PACKMAN_EXTRA)
+    except Failed:
+        # As after a failed refresh, a repo this run added goes again, unless something did
+        # come from Packman (a commit that stopped part way): those keep their repo for updates.
+        if added and not any(vf.is_packman_vendor(v) for v in vf.installed_packages().values()):
+            step(f"Removing {vf.PACKMAN_NAME} again: nothing was installed from it")
+            zypper("removerepo", vf.PACKMAN_ALIAS, ok={0})
+        raise
 
     step("Installing OpenH264 and GStreamer's FFmpeg plugin from Tumbleweed")
     zypper("install", *vf.TUMBLEWEED_EXTRA)

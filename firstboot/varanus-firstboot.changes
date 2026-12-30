@@ -1,4 +1,18 @@
 -------------------------------------------------------------------
+Wed Dec 30 12:13:59 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.1.4:
+  * When Packman's codecs need a library no enabled repository
+    provides (Tumbleweed moved it before Packman rebuilt, as with
+    libcodec2.so.1.2 on 2026-12-28), the root helper names the
+    library and exits with code 10, and the window says Packman
+    probably hasn't rebuilt for this Tumbleweed yet and to try again
+    in a day or two. Other dependency problems keep their text
+  * When the codec install fails and nothing came from Packman, the
+    root helper removes the Packman repo it added, as it already
+    did after a failed refresh
+
+-------------------------------------------------------------------
 Fri Dec 25 15:22:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - URL: the project moved to

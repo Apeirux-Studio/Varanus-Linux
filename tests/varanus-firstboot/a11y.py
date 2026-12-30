@@ -7,12 +7,18 @@ with QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 (Qt registers on the accessibility bus o
 asked to).
 
   a11y.py tree            every object of the window: "role | name | states | text"
-  a11y.py texts           the names of the labels and buttons that are showing, one per line,
+  a11y.py texts [GROUP]   the names of the labels and buttons that are showing, one per line,
                           "log: <line>" for each line of the log pane and "text: <line>" for
-                          each line of another text field (NVIDIA's license)
+                          each line of another text field (NVIDIA's license); with GROUP, only
+                          those in the showing group box titled GROUP ("Time zone")
   a11y.py press NAME      press the showing push button named NAME
   a11y.py toggle NAME     toggle the showing check box named NAME
   a11y.py checked NAME    exit 0 when the check box NAME is checked, 1 when not
+  a11y.py value GROUP     the text the first showing combo box in the group box titled GROUP
+                          shows (Qt names a combo box after its current text, so it is found
+                          by its group box)
+  a11y.py type GROUP TEXT put TEXT in the edit field of that combo box, as typing it would
+                          (add-timezone-offer task 4.1)
 Exit 3: no varanus-firstboot window on the accessibility bus; 4: no such widget.
 """
 import sys
@@ -29,6 +35,9 @@ S = Atspi.StateType
 # Role names differ between at-spi2-core versions ("push button" became "button").
 BUTTON = ("push button", "button")
 CHECK = ("check box",)
+COMBO = ("combo box",)
+# Qt gives a QGroupBox the Grouping role, which at-spi2 calls "panel" (older: "grouping").
+GROUP = ("panel", "grouping")
 
 
 def window():
@@ -71,6 +80,21 @@ def find(root, roles, name):
     return None
 
 
+def combo_edit(combo):
+    """The edit field of an editable combo box: its child with an editable text."""
+    for obj, _ in walk(combo):
+        if obj is not combo and obj.get_editable_text_iface() is not None:
+            return obj
+    return None
+
+
+def combo_value(combo):
+    edit = combo_edit(combo)
+    if edit is not None:
+        return text(edit)
+    return text(combo) or combo.get_name()
+
+
 def act(obj):
     a = obj.get_action_iface()
     if a is None or a.get_n_actions() < 1:
@@ -90,8 +114,14 @@ def main(argv):
             print(f"{'  ' * d}{obj.get_role_name()} | {obj.get_name()} | "
                   f"{','.join(states(obj))} | {body}")
         return 0
-    if cmd == "texts":
-        for obj, _ in walk(w):
+    if cmd == "texts" and len(argv) in (2, 3):
+        root = w
+        if len(argv) == 3:
+            root = find(w, GROUP, argv[2])
+            if root is None:
+                print(f"no showing group box named {argv[2]!r}", file=sys.stderr)
+                return 4
+        for obj, _ in walk(root):
             if "showing" not in states(obj):
                 continue
             role = obj.get_role_name()
@@ -115,6 +145,21 @@ def main(argv):
             print(f"{argv[2]!r} is disabled", file=sys.stderr)
             return 4
         return 0 if act(obj) else 5
+    if cmd in ("value", "type") and len(argv) == (3 if cmd == "value" else 4):
+        group = find(w, GROUP, argv[2])
+        obj = next((o for o, _ in walk(group) if o.get_role_name() in COMBO
+                    and "showing" in states(o)), None) if group is not None else None
+        if obj is None:
+            print(f"no showing combo box in a group box titled {argv[2]!r}", file=sys.stderr)
+            return 4
+        if cmd == "value":
+            print(combo_value(obj))
+            return 0
+        edit = combo_edit(obj)
+        if edit is None:
+            print(f"{argv[2]!r} has no edit field", file=sys.stderr)
+            return 4
+        return 0 if Atspi.EditableText.set_text_contents(edit, argv[3]) else 5
     print(__doc__, file=sys.stderr)
     return 2
 

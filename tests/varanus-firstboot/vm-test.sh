@@ -21,6 +21,15 @@
 #   (kioclient exec, as the menu starts it) still opens it; then the codecs offer through the
 #   window: codec packages from Packman, every other package keeps its vendor, GStreamer has
 #   avdec_h264 on Packman's libavcodec, and openh264dec; the next login opens no window.
+# Time zone (add-timezone-offer task 4.1; needs an install that wrote the marker, so run
+# agama-vm-test.sh with the local installer too: LOCAL_RPMS="build-out/firstboot
+# build-out/installer ..."): the first login shows the offer with Europe/Berlin; a zone set
+# as root (timedatectl, America/Denver) shows no offer at the next login, and Europe/Berlin
+# set back brings it back (design D2); canceling the password changes nothing; Detect lists
+# the VM's country (the host's address, US), starts no root command and logs no address;
+# Set America/Chicago through the window: timedatectl says it, the marker is gone, the
+# session's date and a screenshot of the Plasma clock (tz-clock.png) after it; the next
+# login (a new session, so the codecs checks get their password dialog) has no time zone box.
 # Inputs: build-out/vm/agama-run/{disk.qcow2,vars.bin,key} (SRC=...), build-out/vm/ovmf/,
 # build-out/vm/varanus-mirror/ (the installed system's Varanus repos point to it on the host).
 # Needs network (Packman's FAU mirror, Tumbleweed). Takes about 30 min.
@@ -105,6 +114,101 @@ else
   g "journalctl -b --no-pager" > "$W/login1-journal.log" 2>&1
 fi
 
+TZ_MARKER=/var/lib/varanus-firstboot/timezone-default
+tz_sys() { g "echo zone=\$(timedatectl show -p Timezone --value) marker=\$(cat $TZ_MARKER 2>/dev/null || echo none)"; }
+tz_texts() { a11y texts 'Time zone' 2>/dev/null; }
+tz_has() { grep -qF -- "$1" <<<"$(tz_texts)"; }
+tz_offer_shown() { tz_has "Current time zone: $1 (the installer's default)" && grep -qx Detect <<<"$(tz_texts)"; }
+
+echo "== time zone: the offer at the first login"
+echo "    system: $(tz_sys)"
+[ "$(tz_sys)" = "zone=Europe/Berlin marker=Europe/Berlin" ] && ok "the install left Europe/Berlin and its marker" \
+  || bad "no marker or another zone: $(tz_sys) (an install with installer 0.5.0 is needed)"
+tz_texts > "$W/tz-login1.txt"
+tz_offer_shown Europe/Berlin && ok "the window offers the time zone with Europe/Berlin" \
+  || bad "no time zone offer: $(tr '\n' ';' < "$W/tz-login1.txt")"
+v=$(a11y value 'Time zone')
+[ "$v" = Europe/Berlin ] && ok "the zone list shows Europe/Berlin" || bad "the zone list shows '$v'"
+
+echo "== time zone: a zone set as root ends the offer, the marker's zone brings it back"
+a11y press Close >/dev/null 2>&1; sleep 2
+g "timedatectl set-timezone America/Denver"
+login "$USERNAME"
+if wait_for 60 fb_window; then
+  tz_texts > "$W/tz-denver.txt"
+  grep -qx 'Time zone: America/Denver' "$W/tz-denver.txt" && ! grep -qx Detect "$W/tz-denver.txt" \
+    && ok "zone America/Denver: no offer, the box says 'Time zone: America/Denver'" \
+    || bad "zone America/Denver: $(tr '\n' ';' < "$W/tz-denver.txt")"
+else
+  bad "no window (the codecs offer is still left)"
+fi
+a11y press Close >/dev/null 2>&1; sleep 2
+g "timedatectl set-timezone Europe/Berlin"
+login "$USERNAME"
+wait_for 60 fb_window && tz_offer_shown Europe/Berlin && ok "Europe/Berlin again: the offer is back" \
+  || bad "Europe/Berlin again: $(tz_texts | tr '\n' ';')"
+fbpng tz-offer
+
+echo "== time zone: cancel, Detect, Set"
+before=$(tz_sys)
+a11y type 'Time zone' America/Chicago
+if a11y press Set; then
+  answer_polkit esc tzcancel && ok "the password dialog opens" || bad "no password dialog"
+  wait_for 30 tz_has 'Authentication was canceled' && ok "the box says: $(grep -m1 'Authentication' <<<"$(tz_texts)")" \
+    || bad "no cancel text in the box: $(tz_texts | tr '\n' ';')"
+  [ "$(tz_sys)" = "$before" ] && ok "zone and marker unchanged ($before)" || bad "changed: $(tz_sys)"
+  tz_offer_shown Europe/Berlin && ok "the offer is still there" || bad "the offer is gone after a cancel"
+else
+  bad "can't press Set"
+fi
+if a11y press Detect; then
+  wait_for 60 tz_has 'Detected: ' || wait_for 5 tz_has 'Pick the zone from the list'
+  st=$(tz_texts | grep -m1 -E '^(Detected: |The location is unknown|Couldn)')
+  v=$(a11y value 'Time zone')
+  echo "    Detect: $st; selected: $v"
+  [[ $st == "Detected: United States, which has "* ]] && [[ $v == America/New_York* ]] \
+    && ok "Detect: the US, America/New_York selected" || bad "Detect: '$st', selected '$v'"
+  polkit_window && bad "Detect raised a password dialog" || ok "Detect started no root command"
+  [ "$(tz_sys)" = "$before" ] && ok "Detect changed nothing ($before)" || bad "Detect changed: $(tz_sys)"
+  a11y texts > "$W/tz-detect-texts.txt" 2>&1; fbpng tz-detect
+  out=$(grep '^log: ' "$W/tz-detect-texts.txt" | grep -E '([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-f]{1,4}:[0-9a-f]{0,4}:[0-9a-f]{1,4}')
+  [ -z "$out" ] && ok "the log shows no address" || bad "an address in the log: $out"
+else
+  bad "can't press Detect"
+fi
+a11y type 'Time zone' America/Chicago
+v=$(a11y value 'Time zone')
+[ "$v" = America/Chicago ] && ok "America/Chicago typed in" || bad "the zone list shows '$v'"
+echo "    before Set: guest date $(g "date '+%H:%M %Z'"); host Chicago $(TZ=America/Chicago date '+%H:%M %Z')"
+if a11y press Set; then
+  answer_polkit pw tzset || echo "    (no dialog)"
+  wait_for 60 tz_has 'Done. The time zone is now America/Chicago.' && ok "the box says: Done. The time zone is now America/Chicago." \
+    || bad "no done text: $(tz_texts | tr '\n' ';')"
+  [ "$(tz_sys)" = "zone=America/Chicago marker=none" ] && ok "timedatectl: America/Chicago, the marker is gone" || bad "after Set: $(tz_sys)"
+  tz_has 'Time zone: America/Chicago' && ! grep -qx Detect <<<"$(tz_texts)" && ok "the box says 'Time zone: America/Chicago'" \
+    || bad "the box: $(tz_texts | tr '\n' ';')"
+  d=$(u "$USERNAME" date +%H:%M_%Z)   # one word: u joins its arguments into a command line
+  [[ $d == *_CST || $d == *_CDT ]] && ok "date in the session: $d" || bad "date in the session: $d"
+  # The panel clock, a minute after the change: compare with the times above (Berlin's is 7 h ahead).
+  a11y press Close >/dev/null 2>&1; sleep 60
+  png tz-clock
+  echo "    Plasma clock screenshot $W/tz-clock.png at Chicago $(TZ=America/Chicago date '+%H:%M'), Berlin $(TZ=Europe/Berlin date '+%H:%M')"
+else
+  bad "can't press Set"
+fi
+# A new login: the codecs checks below want a password dialog, and auth_admin_keep remembers
+# the Set's password for this session.
+a11y press Close >/dev/null 2>&1; sleep 2
+login "$USERNAME"
+if wait_for 60 fb_window; then
+  ok "the next login opens the window (the codecs offer is left)"
+  a11y texts 'Time zone' >/dev/null 2>&1 && bad "the time zone box is still there after Set" \
+    || ok "no time zone box once the time zone is set"
+else
+  bad "no window at the login after Set"; png tz-nowindow
+fi
+
+
 echo "== cancel the password prompt"
 before=$(sys_state)
 if a11y press 'Set up codecs'; then
@@ -152,6 +256,7 @@ echo "== login 2: offered again after the failure"
 login "$USERNAME"
 wait_for 60 fb_window && { ok "the window opens again at the next login"; fbpng login2-window; } \
   || { bad "no window after the failed offer"; png login2-nowindow; }
+a11y texts 'Time zone' >/dev/null 2>&1 && bad "login 2: a time zone box" || ok "login 2: still no time zone box"
 
 echo "== $PLAIN (not in wheel)"
 a11y press Close >/dev/null 2>&1

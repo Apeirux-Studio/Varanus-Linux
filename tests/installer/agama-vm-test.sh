@@ -1201,6 +1201,18 @@ else
   [ "$m" = $'Europe/Berlin\n644' ] && ok "default kept: $marker holds Europe/Berlin, mode 644" \
     || bad "default kept: $marker is '${m//$'\n'/ }'"
 fi
+# What Varanus Setup reads (add-timezone-offer design D2): its window shows the time zone box
+# only when this isn't None, and offers the zone while default equals current.
+if g "test -f /usr/share/varanus-firstboot/varanus_firstboot.py"; then
+  st=$(g "python3 -I -c 'import sys; sys.path.insert(0, \"/usr/share/varanus-firstboot\"); import varanus_firstboot as v; t = v.timezone_state(); print(t, v.timezone_offered(t))'")
+  echo "  Varanus Setup: timezone_state, offered: $st"
+  if [ -n "$TIMEZONE" ]; then
+    [ "$st" = "None False" ] && ok "zone picked: Varanus Setup shows no time zone box" || bad "zone picked: Varanus Setup reads '$st'"
+  elif grep -q '^RESULT timezone' "$W/post.log"; then
+    [ "$st" = "{'default': 'Europe/Berlin', 'current': 'Europe/Berlin'} True" ] \
+      && ok "default kept: Varanus Setup offers the time zone" || bad "default kept: Varanus Setup reads '$st'"
+  fi
+fi
 
 desktop_check "boot1-kernel-$first"
 [ -n "$(wayland_session)" ] && apps_check

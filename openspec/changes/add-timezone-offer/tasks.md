@@ -74,7 +74,7 @@
 
 ## 5. Release (user OK for each)
 
-- [ ] 5.1 (user OK) Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core`
+- [x] 5.1 (user OK) Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core`
   for `varanus-installer` and `varanus-firstboot`. Verify: both succeeded, 0.5.0 and 0.2.0.
 - [ ] 5.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
   `tools/obs-release status` shows both built. Verify: both in `:Release`.

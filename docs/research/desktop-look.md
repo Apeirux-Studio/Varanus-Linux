@@ -435,5 +435,7 @@ unless `qt6-declarative-tools` is a BuildRequires (it only comes with `libQt6Qml
 | `tools/local-build applet-window-buttons6` | builds; rpmlint 1 warning, `unstripped-binary-or-object` (local builds only, above) |
 | `tools/local-build plasma6-window-title-applet` | builds; rpmlint clean |
 | `tests/desktop-kde-widgets/install-test.sh` (run line in its header) | 11 pass, 0 fail: 17 and 14 QML imports all installed, plugin libraries resolve |
+| `tests/varanus-desktop-kde/install-test.sh` with `varanus-desktop-kde` 0.7.0 and both local RPMs (task 3.1) | 162 pass, 0 fail: both widgets installed with the meta; a dry-run `zypper rm` of either removes only it and the meta; after a real `zypper rm plasma6-window-title-applet` (meta already gone) nothing requires it and a dry-run dup doesn't bring it back |
 
-Not yet tested: loading in a Plasma session, Klassy's buttons in the widget (tasks 3.2, 3.3).
+Not yet tested: loading in a Plasma session, Klassy's buttons in the widget (task 3.3, with
+`tests/installer/widgets-check.sh`, run by `agama-vm-test.sh` at each login).

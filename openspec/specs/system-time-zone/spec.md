@@ -1,4 +1,4 @@
-# Spec Delta
+# system-time-zone Specification
 
 ## Purpose
 
@@ -6,14 +6,14 @@ The installed system's time zone is the one the user meant. When the installer's
 kept, Varanus asks at the first login, and it looks the zone up from the network only when
 the user asks it to.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: A zone kept from the installer's default is asked about at login
 When the user didn't pick a time zone in the installer, the first-login helper SHALL offer to
 set the time zone. The offer SHALL show the current zone. It SHALL NOT appear when the user
 picked a zone in the installer, even the same zone as the default. This holds with Secure Boot
 on and off, and on every CPU target and desktop.
-Verified by: `post-timezone-test.sh`, `agama-vm-test.sh` (two runs), `vm-test.sh`, 2026-12-30; installer.md "Time zone".
+Verified by: `post-timezone-test.sh`, `agama-vm-test.sh` (stock ISO twice, published ISO Build7.6), `vm-test.sh`, 2026-12-30; installer.md "Time zone".
 
 #### Scenario: Default kept
 - **WHEN** the user installs without opening the installer's time zone setting and logs in for the first time

@@ -636,6 +636,15 @@ The `timezone_state()` check was added to `agama-vm-test.sh` for the second run.
 `TIMEZONE=America/Chicago PORT=2225 MIRROR_PORT=8090 MIRROR=1 LOCAL_RPMS="build-out/firstboot build-out/installer" tests/installer/agama-vm-test.sh`
 (its own ports, so it can run beside another VM test).
 
+Published ISO (task 5.3, 2026-12-30): release run 52860646970 (0 fail) put `varanus-installer`
+0.5.0 and `varanus-firstboot` 0.2.0 in `:Release`. OBS didn't rebuild the ISO again (still
+Build7.5); `osc rebuild` built Build7.6 (23:57 UTC). Run, nothing picked, Secure Boot on:
+`ISO=build-out/vm/varanus-iso/7.6/varanus-installer.x86_64-0.1.0-Varanus_KDE-Build7.6.iso tests/installer/agama-vm-test.sh`.
+
+| Run | Result |
+|---|---|
+| ISO Build7.6, nothing picked (`build-out/vm/timezone-5.3.out`) | 262 pass, 0 fail; live system has `varanus-installer-0.5.0-1.1`, target `varanus-firstboot-0.2.0-1.1`; `RESULT timezone not picked: marker Europe/Berlin`; the marker holds `Europe/Berlin`, mode 644; `timezone_state()` is `{'default': 'Europe/Berlin', 'current': 'Europe/Berlin'}`, offered |
+
 ## Calamares
 
 Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.

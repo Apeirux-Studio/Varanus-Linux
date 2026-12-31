@@ -3,8 +3,9 @@
 # Install-test varanus-desktop-kde in a throwaway Tumbleweed container, Requires only (the
 # image sets solver.onlyRequires, as Varanus does). About 1000 packages: it takes minutes.
 # Run from the repo root after tools/local-build for release, settings, secureboot, repos, update, base, cpu-check,
-# needs-x86-64-v3-cpu, branding, firstboot, desktop-kde and the look's parts (klassy,
-# plasma-panel-colorizer, beautyline-icon-theme, plasma-theme):
+# needs-x86-64-v3-cpu, branding, firstboot, desktop-kde, the look's parts (klassy,
+# plasma-panel-colorizer, beautyline-icon-theme, plasma-theme) and the window widgets
+# (applet-window-buttons6, plasma6-window-title-applet):
 #   docker run --rm --security-opt label=disable -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-desktop-kde:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # Needs network: Brave comes from Brave's own repo (brave-browser-rpm-release.s3.brave.com).
@@ -45,6 +46,8 @@ zypper -n -q --no-gpg-checks in --no-recommends NetworkManager \
   /rpms/beautyline-icon-theme/beautyline-icon-theme-[0-9]*.noarch.rpm \
   /rpms/plasma-theme/varanus-plasma-theme-[0-9]*.noarch.rpm \
   /rpms/firstboot/varanus-firstboot-[0-9]*.noarch.rpm \
+  /rpms/applet-window-buttons6/applet-window-buttons6-[0-9]*.x86_64.rpm \
+  /rpms/plasma6-window-title-applet/plasma6-window-title-applet-[0-9]*.noarch.rpm \
   /rpms/desktop-kde/varanus-desktop-kde-[0-9]*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-desktop-kde varanus-base | tr '\n' ' ')($(pkgs | wc -l) packages)"
 # The rest runs against Tumbleweed and the local RPMs only, as in tests/varanus-base/install-test.sh:
@@ -272,6 +275,17 @@ rm_plan=$(zypper -n rm -D spectacle 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +
   sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
 check "zypper rm spectacle would remove only Spectacle and the meta-package (got: $rm_plan)" \
   test "$rm_plan" = "spectacle varanus-desktop-kde "
+# Spec desktop-kde-widgets (openspec add-window-applets): both widgets come with the meta, and
+# "A removed widget stays removed": removing one takes only it and the meta-package.
+for p in applet-window-buttons6 plasma6-window-title-applet; do
+  check "installed: $p" quiet rpm -q "$p"
+done
+for p in applet-window-buttons6 plasma6-window-title-applet; do
+  rm_plan=$(zypper -n rm -D "$p" 2>&1 | sed -n '/REMOVED:/,/^$/p' | tail -n +2 | tr -s ' \n' '\n' |
+    sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ')
+  check "zypper rm $p would remove only it and the meta-package (got: $rm_plan)" \
+    test "$rm_plan" = "$p varanus-desktop-kde "
+done
 
 # GStreamer elements for VP9 and Opus; the inspect tool isn't part of the desktop.
 zypper -n -q in --no-recommends gstreamer-utils >/dev/null || { echo "FAIL: install gstreamer-utils"; fail=1; }
@@ -318,6 +332,20 @@ gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
 check "removing klassy removes only Klassy (got: $gone)" test "$gone" = "klassy "
 check "the look and its vendor theme stay" \
   test -s /usr/etc/xdg/kdeglobals -a -d "$lnf_dir" -a -s /usr/etc/xdg/konsolerc
+
+# Spec desktop-kde-widgets "A removed widget stays removed" (the meta-package went with Kate).
+# The local RPMs are in no enabled repo, so a dup can't bring it back here: nothing installed
+# may still require it.
+before=$(pkgs)
+zypper -n -q rm plasma6-window-title-applet >/dev/null || { echo "FAIL: remove plasma6-window-title-applet"; fail=1; }
+gone=$(comm -23 <(echo "$before") <(pkgs) | tr '\n' ' ')
+check "removing plasma6-window-title-applet removes only it (got: $gone)" \
+  test "$gone" = "plasma6-window-title-applet "
+check "nothing installed requires it after that" \
+  not quiet rpm -q --whatrequires plasma6-window-title-applet
+dup=$(zypper -n dup -D --no-recommends 2>&1); rc=$?
+check "a dry-run dup after that solves" test "$rc" = 0
+check "and doesn't bring the widget back" not grep -qw plasma6-window-title-applet <<<"$dup"
 
 # Then BeautyLine: the look's defaults go, every default app stays.
 before=$(pkgs)

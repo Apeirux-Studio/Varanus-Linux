@@ -26,6 +26,8 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps; `-settings` (KWallet, SDDM defaults) and `-look` (Varanus global theme, colors, panel layout) |
 | `klassy/` | `klassy` Plasma app style and window decoration, without its Qt 5 style |
 | `plasma-panel-colorizer/` | `plasma-panel-colorizer` Plasma widget that styles panels (the top bar's pills), with its C++ plugin |
+| `applet-window-buttons6/` | `applet-window-buttons6` Window Buttons Plasma widget: the active window's buttons in a panel, with its QML plugin |
+| `plasma6-window-title-applet/` | `plasma6-window-title-applet` Window Title Plasma widget: the active window's title in a panel (noarch) |
 | `beautyline-icon-theme/` | `beautyline-icon-theme` icon theme, artwork unmodified (noarch) |
 | `plasma-theme/` | `varanus-plasma-theme` Plasma panel theme: Sweet Ambar Blue recolored to the Varanus palette at build time (noarch) |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |

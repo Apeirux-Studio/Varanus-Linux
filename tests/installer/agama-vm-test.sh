@@ -21,6 +21,8 @@
 #     With Secure Boot on this runs on both boots: kernel-default, then kernel-cachyos.
 #   - Look (openspec add-kde-look, tests/installer/look-check.sh): theme, panels, pins, a
 #     maximized window and the dock, in the same session; no core dumps.
+#   - Window Buttons and Window Title (openspec add-window-applets, tests/installer/widgets-check.sh):
+#     not on the default panels; both on a test panel with Kate open, no QML errors, screenshot.
 #   - Branding (openspec add-branding, tests/installer/boot-check.sh): screenshots of GRUB's
 #     menu, the splash and the login screen at each boot of the installed system, the splash
 #     at the reboot, the Varanus login theme and Plasma splash; in look-check.sh the
@@ -141,6 +143,8 @@ case "$(basename "$(realpath "$ISO")")" in varanus-installer*)
 . tests/lib/vm.sh
 # shellcheck source=tests/installer/look-check.sh
 . tests/installer/look-check.sh
+# shellcheck source=tests/installer/widgets-check.sh
+. tests/installer/widgets-check.sh
 # shellcheck source=tests/installer/boot-check.sh
 . tests/installer/boot-check.sh
 # shellcheck source=tests/release/vm-release-check.sh
@@ -356,6 +360,7 @@ desktop_check() {
   fonts_check "$n"
   baloo_check "$n"
   clipboard_check "$n"
+  widgets_check "$n"
 
   # A USB disk plugged in while the user is logged in. It stays plugged in over a reboot.
   usb_seen || mon device_add usb-storage,bus=xhci.0,drive=usbstick,removable=on

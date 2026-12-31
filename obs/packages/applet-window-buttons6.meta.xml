@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after applet-window-buttons6/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/applet-window-buttons6.meta.xml home:johnny_swingdice:Varanus:Core applet-window-buttons6 -->
+<package name="applet-window-buttons6" project="home:johnny_swingdice:Varanus:Core">
+  <title>applet-window-buttons6</title>
+  <description>Window Buttons Plasma widget (the active window's buttons in a panel), with its QML plugin. Built from applet-window-buttons6/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=applet-window-buttons6#main</scmsync>
+</package>

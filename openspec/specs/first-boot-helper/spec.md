@@ -2,8 +2,9 @@
 
 ## Purpose
 After install, Varanus offers the software it may not ship itself (media codecs, NVIDIA's
-driver) in one small window that opens at login and in any desktop, and stops asking once
-everything is set up or the user says no.
+driver) and, when the installer's default time zone was kept, a time zone choice
+(spec system-time-zone), in one small window that opens at login and in any desktop, and stops
+asking once everything is set up or the user says no.
 
 ## Requirements
 

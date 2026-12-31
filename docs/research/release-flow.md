@@ -305,7 +305,9 @@ check `osc buildhist` and trigger a rebuild if needed. Again on 2026-12-28: rele
 52328851032 promoted varanus-installer 0.3.3 at about 16:08 UTC; at 16:15 the ISO was still
 Build7.2, not dirty; `osc rebuild` built Build7.3 (published 17:04 UTC). Again on 2026-12-29:
 release run 52588801350 promoted varanus-installer 0.4.0 at 19:06 UTC; at 19:24 the ISO was still
-Build7.4, not dirty; `osc rebuild` built Build7.5 (published about 19:45 UTC).
+Build7.4, not dirty; `osc rebuild` built Build7.5 (published about 19:45 UTC). Again on 2026-12-30:
+release run 52860646970 promoted varanus-installer 0.5.0 at 23:39 UTC; at 23:42 the ISO was still
+Build7.5; `osc rebuild` built Build7.6 (23:57 UTC).
 
 OBS down (2026-12-29): release run 52586575153 started during an OBS maintenance window
 (api.opensuse.org answered HTTP 503 from about 18:32 to 18:38 UTC). `tools/obs-release status`

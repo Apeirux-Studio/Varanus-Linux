@@ -30,13 +30,13 @@
 
 ## 3. Desktop and session test
 
-- [ ] 3.1 `desktop-kde/varanus-desktop-kde.spec`: `Requires: (applet-window-buttons6 if
+- [x] 3.1 `desktop-kde/varanus-desktop-kde.spec`: `Requires: (applet-window-buttons6 if
   varanus-needs-x86-64-v3-cpu)` and `Requires: plasma6-window-title-applet`, with a comment
   line (design.md D3). Version 0.6.0 to 0.7.0, `.changes` entry. Verify: `tools/check
   desktop-kde`; `tests/varanus-desktop-kde/install-test.sh` with the three local RPMs shows
   both widgets installed, and `zypper rm plasma6-window-title-applet` removes only it and the
   meta (spec "A removed widget stays removed").
-- [ ] 3.2 `tests/installer/agama-vm-test.sh`: in the user's session, add each widget to a new
+- [x] 3.2 `tests/installer/agama-vm-test.sh`: in the user's session, add each widget to a new
   panel with `org.kde.PlasmaShell.evaluateScript`, check no QML error names
   `org.kde.windowbuttons` or `org.kde.windowtitle` in the journal, take a screenshot, then
   remove the panel. Check the default panels hold neither widget (design.md D5). Verify:

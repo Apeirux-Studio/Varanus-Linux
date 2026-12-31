@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after plasma6-window-title-applet/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/plasma6-window-title-applet.meta.xml home:johnny_swingdice:Varanus:Core plasma6-window-title-applet -->
+<package name="plasma6-window-title-applet" project="home:johnny_swingdice:Varanus:Core">
+  <title>plasma6-window-title-applet</title>
+  <description>Window Title Plasma widget (the active window's title and icon in a panel; noarch). Built from plasma6-window-title-applet/ in https://github.com/Apeirux-Studio/Varanus-Linux</description>
+  <scmsync>https://github.com/Apeirux-Studio/Varanus-Linux?subdir=plasma6-window-title-applet#main</scmsync>
+</package>

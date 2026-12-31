@@ -76,20 +76,20 @@
 
 - [x] 5.1 (user OK) Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core`
   for `varanus-installer` and `varanus-firstboot`. Verify: both succeeded, 0.5.0 and 0.2.0.
-- [ ] 5.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
+- [x] 5.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
   `tools/obs-release status` shows both built. Verify: both in `:Release`.
-- [ ] 5.3 (user OK) `osc rebuild` of the ISO, then an ISO test run on the published ISO
+- [x] 5.3 (user OK) `osc rebuild` of the ISO, then an ISO test run on the published ISO
   (`ISO=... tests/installer/agama-vm-test.sh`, default zone): the marker is written, and the
   first login shows the offer. Verify: 0 fail, `osc buildhist` shows the new build.
 
 ## 6. Docs
 
-- [ ] 6.1 docs/research/firstboot.md: test dates, commands and results for tasks 3.1 to 4.1.
+- [x] 6.1 docs/research/firstboot.md: test dates, commands and results for tasks 3.1 to 4.1.
   docs/research/installer.md "Time zone": tasks 1.1, 4.2, 5.3. Set each requirement's
   "Verified by:" line in the delta spec to its tests and note.
-- [ ] 6.2 decisions.md "Time zone": one line naming the lookup server and the marker (design
+- [x] 6.2 decisions.md "Time zone": one line naming the lookup server and the marker (design
   D1, D5), with the date.
-- [ ] 6.3 `docs/roadmap.md`: bump d done. The user's machine has no marker (installed before
+- [x] 6.3 `docs/roadmap.md`: bump d done. The user's machine has no marker (installed before
   0.5.0): say so, and that `sudo timedatectl set-timezone` is the fix if its zone is still wrong.
 
 ## Workflow follow-up

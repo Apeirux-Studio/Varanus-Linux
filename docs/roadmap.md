@@ -30,11 +30,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    Done 2026-12-30: `varanus-firstboot` 0.1.4 exits 10 naming the library, removes the repo it
 >    added; release run 52764395776 (user OK; 0 fail) put it in `:Release` (not on the ISO).
 >    Archived (`openspec/changes/archive/2026-12-30-explain-codecs-solver-failure/`).
-> d. Time zone: Agama never guesses it (hardcoded `Europe/Berlin`; installer.md "Time zone").
->    Decided 2026-12-30 (decisions.md "Time zone"): Varanus Setup asks at the first login when the
->    installer's default was kept. Proposed 2026-12-30: `openspec/changes/add-timezone-offer/`
->    (4/4 artifacts, 10/16 tasks on 2026-12-30). User's choices: Detect asks `download.opensuse.org/rest/myip`
->    (MirrorCache, country only; tzdata `zone.tab` gives the zones), Keep is system-wide (root verb).
+> d. Time zone: done 2026-12-30 (decisions.md "Time zone"). Varanus Setup offers the zone at the
+>    first login when the installer's default was kept. Release run 52860646970 (user OK; 0 fail) put
+>    `varanus-installer` 0.5.0 and `varanus-firstboot` 0.2.0 in `:Release`; `osc rebuild` built ISO
+>    Build7.6; VM test on it, Secure Boot on: 262 pass, 0 fail (installer.md "Time zone").
+>    The user's machine was installed before 0.5.0, so it has no marker and gets no offer: if its
+>    zone is wrong, `sudo timedatectl set-timezone <Zone>` fixes it.
 > e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
 >    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
 > f. Window Buttons and Window Title: `openspec/changes/add-window-applets/` (4/4 artifacts, 5/14 tasks,
@@ -58,24 +59,24 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> In progress (2026-12-30, hundred-first session): two changes.
-> - add-timezone-offer 11/16: 5.1 done (the user pushed; `:Core` built varanus-installer 0.5.0 and
->   varanus-firstboot 0.2.0). 5.2 release run is OKed by the user but blocked: `tools/obs-release status`
->   exits 3, `:Gaming` `game-devices-udev` "broken: service error" (its `obs_scm` fetch from codeberg
->   failed 20:47 UTC). `osc service remoterun` (user OK) answered "ok", yet it was still broken after.
->   Look at its `serviceinfo` (`tools/tw osc api /source/home:johnny_swingdice:Varanus:Gaming/game-devices-udev`),
->   then dispatch the release run. Left after it: 5.3 (user OK: ISO rebuild + test), 6.1's 5.3 row, 6.3, archive.
-> - add-window-applets 5/14: packages `applet-window-buttons6/`, `plasma6-window-title-applet/` build
->   locally; `tests/desktop-kde-widgets/install-test.sh` 11/0; PR #31 review in desktop-look.md
->   "Window Buttons and Window Title". Noarch QML packages need `BuildRequires: qt6-declarative-tools`
->   for `qml-autoreqprov` to generate Requires. Not on OBS yet: no `obs/packages/*.meta.xml`, README
->   rows or `.obs/workflows.yml` steps yet (new-package step 4; meta after push, user OK).
+> In progress (2026-12-31, hundred-second session): add-window-applets 7/14. 3.1 done: `varanus-desktop-kde`
+>   0.7.0 requires both widgets, `tests/varanus-desktop-kde/install-test.sh` 162 pass, 0 fail
+>   (desktop-look.md "Window Buttons and Window Title"). 3.2 done: `tests/installer/widgets-check.sh`,
+>   run by `agama-vm-test.sh` at each login (skips with a NOTE while the meta doesn't require the
+>   widgets). Wiring done except `.obs/workflows.yml` steps (after the meta is applied): meta files
+>   `obs/packages/applet-window-buttons6.meta.xml`, `plasma6-window-title-applet.meta.xml`, README rows.
+>   Unverified: where Plasma puts the test panel (`location = "top"`, beside the top bar or over it).
+>   Noarch QML packages need `BuildRequires: qt6-declarative-tools` for `qml-autoreqprov`.
+> - add-timezone-offer: shipped and archived 2026-12-31 (bump d above;
+>   `openspec/changes/archive/2026-12-31-add-timezone-offer/`, new spec `system-time-zone`).
+>   `game-devices-udev`'s service failure was a Codeberg outage: a second `remoterun` (22:11 UTC) succeeded.
 > No VM is running.
-> Next actions: 1. Unblock and dispatch the add-timezone-offer release run (above), then 5.3.
-> 2. add-window-applets from task 3.1 (`varanus-desktop-kde` 0.7.0), 3.2 and 3.3 (VM), new-package wiring.
-> 3. Bumps g, j (a, c, e done).
+> Next actions: 1. add-window-applets 3.3: VM run with `MIRROR=1 LOCAL_RPMS="build-out/desktop-kde
+> build-out/applet-window-buttons6 build-out/plasma6-window-title-applet"` (stock Agama ISO), then the
+> user's checks in the VM; then 4.1 (user OK: push, apply both metas, add the workflow steps).
+> 2. Bumps g, j (a, c, e done).
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
-> 4. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> 3. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs

@@ -10,7 +10,7 @@
         "Id": "io.github.nwyfre.varanus.desktop",
         "License": "MIT AND CC-BY-SA-4.0",
         "Name": "Varanus",
-        "Version": "0.7.0",
+        "Version": "0.6.0",
         "Website": "https://github.com/Apeirux-Studio/Varanus-Linux"
     },
     "X-Plasma-APIVersion": "2"

@@ -1,12 +1,4 @@
 -------------------------------------------------------------------
-Wed Dec 30 23:18:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
-
-- Update to 0.7.0
-- Requires applet-window-buttons6 and plasma6-window-title-applet:
-  panel widgets for the active window's buttons and title, ready
-  to add to a panel. Neither is on the default panels
-
--------------------------------------------------------------------
 Tue Dec 29 21:37:10 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.0

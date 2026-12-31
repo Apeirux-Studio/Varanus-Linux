@@ -48,7 +48,10 @@
 
 ## 4. Release
 
-- [ ] 4.1 (user OK) Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core` for
+- [ ] 4.1 (user OK) Apply both metas (`tools/tw osc meta pkg -F obs/packages/<name>.meta.xml
+  home:johnny_swingdice:Varanus:Core <name>`) and add their `.obs/workflows.yml` steps. Then
+  re-apply 3.1, which `df5ad94` pushed too early and a later commit reverted on 2026-12-31
+  (`git log --oneline -- desktop-kde/`, `git revert` that commit). Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core` for
   the three packages. Verify: all succeeded, with the versions above.
 - [ ] 4.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
   `tools/obs-release status` shows them built. Verify: all three in `:Release`.

@@ -59,21 +59,20 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> In progress (2026-12-31): `openspec/changes/add-window-applets/`, 7/14. `df5ad94` is pushed with
->   `varanus-desktop-kde` 0.7.0, which requires both widgets, but OBS has neither package yet (metas
->   not applied). So `:Core` is expected to hold an uninstallable meta and release runs to fail their
->   test until this is fixed (inferred, not yet seen; check `gh run list --workflow release.yml`).
->   Also open: `tools/obs-release status` showed `:Core`/`:Gaming` still building at handoff.
+> In progress (2026-12-31): `openspec/changes/add-window-applets/`, 7/14. `df5ad94` pushed
+>   `varanus-desktop-kde` 0.7.0, which requires both widgets, before OBS had either package (metas
+>   not applied). Reverted 2026-12-31 (user's choice, option b): `desktop-kde/` is back at 0.6.0 on
+>   `main`, so releases aren't blocked; `:Core` was building 0.7.0 then, and the push takes it back to
+>   0.6.0. Task 3.1 is done locally (`build-out/desktop-kde/` holds 0.7.0 for 3.3) and is re-applied
+>   before 4.1 by reverting the revert (`git log --oneline -- desktop-kde/`), with the metas applied first.
 >   3.3 (VM) not run. Unverified: where Plasma puts `widgets-check.sh`'s test panel.
 > Vendor keys issue #9: Packman's key expires 2027-03-31 and both mirrors still serve it unchanged,
 >   so the daily run stays red until Packman extends it (then: refresh the key file, bump
 >   `varanus-firstboot`). User to say whether to shrink the 90-day window instead.
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions: 1. (user OK) Unblock releases, one of: (a) apply both metas (`tools/tw osc meta pkg -F
-> obs/packages/<name>.meta.xml home:johnny_swingdice:Varanus:Core <name>`), then add the two
-> `.obs/workflows.yml` steps; the widgets may then reach `:Release` before 3.3. Or (b) revert the
-> `desktop-kde/` part of `df5ad94` and push, then re-apply after 3.3.
+> Next actions: 1. Check `:Core` built `varanus-desktop-kde` 0.6.0 again after the revert push
+> (`tools/obs-release status`, `tools/tw osc results home:johnny_swingdice:Varanus:Core -p varanus-desktop-kde`).
 > 2. add-window-applets 3.3: VM run with `MIRROR=1 LOCAL_RPMS="build-out/desktop-kde
 > build-out/applet-window-buttons6 build-out/plasma6-window-title-applet"` (stock Agama ISO), then the
 > user's checks in the VM (user action).

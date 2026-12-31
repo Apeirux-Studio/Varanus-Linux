@@ -11,7 +11,7 @@
 %define lnf_id io.github.nwyfre.varanus.desktop
 %define lnf_dir %{_datadir}/plasma/look-and-feel/%{lnf_id}
 Name:           varanus-desktop-kde
-Version:        0.7.0
+Version:        0.6.0
 Release:        0
 Summary:        Varanus OS KDE Plasma desktop
 License:        MIT
@@ -86,11 +86,6 @@ BuildRequires:  varanus-wallpapers
 #   such as gh copying its login code. Stock Tumbleweed KDE doesn't get it. Here, not in
 #   varanus-base, so installs without a desktop get no Wayland libraries
 #   (docs/research/desktop-kde.md "Command-line clipboard").
-# - Window Buttons and Window Title: panel widgets the user can add, not on the default
-#   panels. Here, not in the look, so removing one removes only this metapackage
-#   (openspec add-window-applets, design.md D3). Window Buttons is built for x86-64-v3,
-#   so it comes through the CPU marker; Window Title is noarch.
-Requires:       (applet-window-buttons6 if varanus-needs-x86-64-v3-cpu)
 Requires:       (klassy if varanus-needs-x86-64-v3-cpu)
 Requires:       (libmbim if ModemManager)
 Requires:       (plasma6-nm if NetworkManager)
@@ -160,7 +155,6 @@ Requires:       plasma6-disks
 Requires:       plasma6-session
 Requires:       plasma6-systemmonitor
 Requires:       plasma6-thunderbolt
-Requires:       plasma6-window-title-applet
 Requires:       polkit-default-privs
 Requires:       poppler-data
 Requires:       qalculate-data
@@ -201,8 +195,6 @@ varanus-base, since Varanus ignores Recommends and installs no patterns:
 - GeoClue for apps that use a location, off until the user turns it on
 - The Varanus look (varanus-desktop-kde-look) and its app style and title
   bars, Klassy
-- Window Buttons and Window Title, panel widgets for the active window's
-  buttons and title, ready to add to a panel
 
 Removing a default app also removes this metapackage and the app's own add-ons,
 but no other default app.

@@ -22,3 +22,4 @@ Repro: `docker run --rm -v "$PWD/tests/kwallet:/t:ro" opensuse/tumbleweed bash /
   asks the same. **Unverified**: that a new Wi-Fi password is then saved system-wide by
   NetworkManager and isn't asked for again. Check on hardware with Wi-Fi.
 - **Unverified**: that the switch in System Settings writes `[Wallet] Enabled` to the user's file.
+- User guide (what has no Secret Service, turning the wallet on): docs/user/passwords-and-kwallet.md.

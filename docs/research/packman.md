@@ -240,6 +240,10 @@ Facts the root helper (`firstboot/root`) is built on, 2026-12-22, rpm 4.20.1, in
   site's HTTPS fails with "unsupported protocol" in curl) has the same five and no others:
   three in Germany, one in the Czech Republic, one in China. None is in North America, so the
   helper has none to add for a user there.
+- No unlisted North American mirror carries it either (2026-12-31): a HEAD request for
+  `<base>/suse/openSUSE_Tumbleweed/Essentials/repodata/repomd.xml` gave 404 on Princeton, MIT,
+  Waterloo CSC, UMD, kernel.org, OCF Berkeley, OSUOSL, Leaseweb US, Rackspace, XMission and FCIX
+  (each with `/packman` or `/pub/packman` as base). A web search found none.
 
 ## NVIDIA GPU detection
 

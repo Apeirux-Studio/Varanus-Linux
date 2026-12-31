@@ -1128,6 +1128,9 @@ turning it on needs no install, and pam_kwallet can unlock the wallet at login t
 Evidence: docs/research/kwallet.md. Chosen by the user.
 Consequence: nothing provides the Secret Service (`org.freedesktop.secrets`), so apps that
 store passwords there can't. Some fall back to their own, weaker storage, others ask each time.
+Revisited 2026-12-31: kept off (user's choice) after `gh` saved its token in plain text on the
+user's machine. Brave and Electron apps fall back to a fixed-key store. docs/user/passwords-and-kwallet.md
+lists what has no Secret Service and how a user turns the wallet on.
 Alternatives considered: KWallet on and unlocked by the login password (stock Tumbleweed KDE,
 and the plan until now); the packages left out (Plasma needs the libraries, and turning it on
 would take an install); the file in `varanus-desktop-kde` (removing Kate would remove it) or in

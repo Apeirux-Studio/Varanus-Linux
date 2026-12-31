@@ -5,9 +5,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > In progress (2026-12-28): the user's machine runs Varanus now. `git`, `gh`, `docker`,
 > `docker-buildx`, `ShellCheck` installed by the user (setup done, below). First check
-> `tools/tw` and `tools/check` run on this host. The user is resetting the Garuda/CachyOS desktop
-> config restored with home (`~/reset-garuda-config.sh`, run from a TTY; moves to
-> `~/garuda-config-backup/`; keeps app data). Bumps found on the first day, not yet fixed or
+> `tools/tw` and `tools/check` run on this host. The user's home restore is complete (2026-12-31):
+> no Garuda/CachyOS desktop config left, only app data (Brave site settings, LibreWolf flag, Falkon
+> profile named `garuda`); backups in `~/garuda-config-backup/`. Bumps found on the first day, not yet fixed or
 > verified, in order:
 > a. Done 2026-12-30 (user: yes): read-only `zypper`/`rpm` queries allowed on the host, changes still
 >    in `tools/tw` (decisions.md "Host package queries"; `guard_bash.py`, CLAUDE.md).
@@ -44,7 +44,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    Title"). Package dirs kept, shelved: not on OBS, meta 0.6.0 doesn't require them.
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
->    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
+>    set `BROWSER`, `EDITOR`, `TERM=xterm`. Decided 2026-12-31 (user): nothing for now, a known
+>    issue; revisit if other users report it (options then: a docs/user page or a Varanus Setup check).
 > h. No clipboard CLI: done 2026-12-30. `varanus-desktop-kde` 0.6.0 (Requires `wl-clipboard`) built
 >    in `:Core`, release run 52740755098 (user OK; 0 fail) put it in `:Release`; VM test on ISO Build7.5
 >    (no rebuild: not on the ISO), Secure Boot on: 259 pass, 0 fail, round-trip on both boots.
@@ -57,17 +58,21 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    Also seen with it: xdg-open prints `remaining: 0`, a debug echo upstream fixed 2026-03-26
 >    (xdg-utils 07d6d685); Tumbleweed's snapshot is 20251025, devel `X11:common:Factory`, no
 >    request open. User's call: ask the maintainers (draft offered), or wait.
-> j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
->    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
+> j. `gh auth login` saved its token in plain text: no Secret Service on the session. Decided
+>    2026-12-31 (user): KWallet stays off, documented in docs/user/passwords-and-kwallet.md
+>    (decisions.md "KWallet off by default", Revisited). The user turns it on for themselves.
 > Vendor keys issue #9: Packman's key expires 2027-03-31 and both mirrors still serve it unchanged,
 >   so the daily run stays red until Packman extends it (then: refresh the key file, bump
 >   `varanus-firstboot`). User to say whether to shrink the 90-day window instead.
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions: 1. Bump j: should KWallet provide `org.freedesktop.secrets`? (`gh` saved its token in
-> plain text; check kwallet.md.) 2. Bump g: decide on a checklist note or a Varanus Setup check for
-> a home restored from another distro (user's call). 3. `openspec/changes/fix-kernel-version/`
-> (4/8): check whether CachyOS 7.4.1 is out; group 4 waits for it.
+> Next actions: 1. `openspec/changes/fix-kernel-version/`
+> (4/8): check whether CachyOS 7.4.1 is out; group 4 waits for it. Checked 2026-12-31 ~14:00 UTC:
+> newest tag still `cachyos-7.4.0-5`, no bump PR open, daily runs green. Upstream now sets pkgrel
+> one above the tag release (`_tagrel=5`, `pkgrel=6`, linux-cachyos b98f8d1b), so
+> `tools/kernel-bump` gives `review=tag release 5 differs from pkgrel 6`. Harmless while
+> `changed=0`, but while the offset lasts every same-series bump opens a PR instead of going to
+> `main`. Decide after 7.4.1 whether to accept pkgrel = tag release + 1.
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
 > 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).
@@ -78,7 +83,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > the user; VM tests run here); osc logged in on this host; `openspec` 2.5.0 in `~/.local`; `tools/tw` and `tools/check` run here.
 > `tests/varanus-settings/verify.sh` reads `/proc/sys` (no `/usr/sbin` on a user's PATH); all pass.
 > Setup done 2026-12-28: docker group and service, `gh` logged in; Garuda reset ran (58 items in
-> `~/garuda-config-backup/.config`). Splash after the reset not yet confirmed.
+> `~/garuda-config-backup/.config`). Varanus splash shows after the reset (user, 2026-12-31).
 > Fixed in the user's home only: `.bashrc` Garuda line, Konsole profile, wallpaper, plasmarc
 > theme, `environment.d` (backups `*.garuda-bak`).
 > Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes

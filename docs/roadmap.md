@@ -64,7 +64,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >   `varanus-firstboot`). User to say whether to shrink the 90-day window instead.
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions: 1. Bumps g, j (a, c, e done; f dropped).
+> Next actions: 1. Bump j: should KWallet provide `org.freedesktop.secrets`? (`gh` saved its token in
+> plain text; check kwallet.md.) 2. Bump g: decide on a checklist note or a Varanus Setup check for
+> a home restored from another distro (user's call). 3. `openspec/changes/fix-kernel-version/`
+> (4/8): check whether CachyOS 7.4.1 is out; group 4 waits for it.
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
 > 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).

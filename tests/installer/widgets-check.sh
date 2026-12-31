@@ -45,9 +45,14 @@ EOF
   sleep 15; shot "$n-widgets"
   echo "  CHECK the screenshot $W/$n-widgets.ppm: Kate's buttons in Klassy's style and Kate's title in the new panel"
   g "journalctl -b -q --no-pager --since @$since" > "$W/$n-widgets-journal.log" 2>&1
-  out=$(grep -E 'org\.kde\.(windowbuttons|windowtitle)|org/kde/appletdecoration' "$W/$n-widgets-journal.log" |
+  all=$(grep -E 'org\.kde\.(windowbuttons|windowtitle)|org/kde/appletdecoration' "$W/$n-widgets-journal.log" |
     grep -iE '\.qml|error|warning|not installed|not a type')
-  [ -z "$out" ] && ok "$n: no QML message in the journal names either widget" \
+  # Qt's deprecation warnings (Window Buttons 0.14.0's old-style Connections handlers,
+  # main.qml:220 and :225, 2026-12-31) still work: list them, fail on anything else.
+  dep=$(grep -E ' are deprecated\. ' <<<"$all")
+  out=$(grep -vE ' are deprecated\. ' <<<"$all")
+  [ -n "$dep" ] && echo "    note: $(wc -l <<<"$dep") QML deprecation warning(s): $(head -2 <<<"$dep" | sed 's/.*plasmoids\///' | tr '\n' ';')"
+  [ -z "$out" ] && ok "$n: no QML error in the journal names either widget" \
     || bad "$n: QML messages for the widgets: $(head -5 <<<"$out" | tr '\n' ';')"
   if [ -n "$id" ]; then
     out=$(as_user /var/tmp/varanus-widgets.sh remove "$id" 2>&1)

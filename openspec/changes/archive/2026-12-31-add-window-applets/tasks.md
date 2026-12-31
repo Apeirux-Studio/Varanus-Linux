@@ -1,5 +1,10 @@
 # Tasks
 
+Dropped 2026-12-31 (user's choice) at 7/14 and archived without syncing its delta spec: no
+`desktop-kde-widgets` main spec. 3.3's VM checks found Window Buttons drawing Breeze instead of
+Klassy (docs/research/desktop-look.md "Window Buttons and Window Title"). `desktop-kde/` was
+reverted to 0.6.0 in 3948cc2; the two package dirs stay in the repo, not on OBS.
+
 ## 1. Window Buttons package
 
 - [x] 1.1 `/new-package applet-window-buttons6`: `_service` (`obs_scm` on tag `v0.14.0`,
@@ -41,32 +46,32 @@
   `org.kde.windowbuttons` or `org.kde.windowtitle` in the journal, take a screenshot, then
   remove the panel. Check the default panels hold neither widget (design.md D5). Verify:
   `tools/check tests/installer`.
-- [ ] 3.3 VM run with the local RPMs (stock Agama ISO, as add-timezone-offer 4.1). Verify:
+- Dropped: 3.3 VM run with the local RPMs (stock Agama ISO, as add-timezone-offer 4.1). Verify:
   0 fail; the screenshot shows the buttons in Klassy's style and Kate's title. Then the user
   checks in the VM (user OK to use their time): a click on close closes Kate, the settings'
   decoration and color menus list choices, the title follows Dolphin.
 
 ## 4. Release
 
-- [ ] 4.1 (user OK) Apply both metas (`tools/tw osc meta pkg -F obs/packages/<name>.meta.xml
+- Dropped: 4.1 (user OK) Apply both metas (`tools/tw osc meta pkg -F obs/packages/<name>.meta.xml
   home:johnny_swingdice:Varanus:Core <name>`) and add their `.obs/workflows.yml` steps. Then
   re-apply 3.1, which `df5ad94` pushed too early and a later commit reverted on 2026-12-31
   (`git log --oneline -- desktop-kde/`, `git revert` that commit). Push, then `tools/tw osc results home:johnny_swingdice:Varanus:Core` for
   the three packages. Verify: all succeeded, with the versions above.
-- [ ] 4.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
+- Dropped: 4.2 (user OK) Release run (`.github/workflows/release.yml`, dispatched), after
   `tools/obs-release status` shows them built. Verify: all three in `:Release`.
-- [ ] 4.3 ISO test run on the published ISO (no rebuild: none of the three is on the ISO,
+- Dropped: 4.3 ISO test run on the published ISO (no rebuild: none of the three is on the ISO,
   `images/agama-installer.kiwi`). Verify: `ISO=... tests/installer/agama-vm-test.sh`
   passes with 0 fail and the widget checks from 3.2.
 
 ## 5. Docs
 
-- [ ] 5.1 Research note `docs/research/desktop-look.md`, section "Window Buttons and Window
+- Dropped: 5.1 Research note `docs/research/desktop-look.md`, section "Window Buttons and Window
   Title": upstream state, PR review (1.2), test dates, commands and results (1.3, 2.2, 3.3,
   4.3). Set each requirement's "Verified by:" line in the delta spec.
-- [ ] 5.2 `/decide`: the upstream-plus-PR choice over the fork (design.md D1) as a line in
+- Dropped: 5.2 `/decide`: the upstream-plus-PR choice over the fork (design.md D1) as a line in
   decisions.md "Desktop look", with the date.
-- [ ] 5.3 `docs/roadmap.md`: bump f done. `docs/system-config.md`: the two widgets in the KDE
+- Dropped: 5.3 `docs/roadmap.md`: bump f done. `docs/system-config.md`: the two widgets in the KDE
   list if it keeps one.
 
 ## Workflow follow-up

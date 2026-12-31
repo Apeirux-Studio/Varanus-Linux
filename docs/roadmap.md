@@ -38,10 +38,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    zone is wrong, `sudo timedatectl set-timezone <Zone>` fixes it.
 > e. Done 2026-12-30: the host runs `kernel-cachyos-7.4.0.5-1.2`, the build in `:Release`
 >    (`rpm -q`, `zypper se -s`); `uname` says `7.4.0-1-cachyos` (`fix-kernel-version`).
-> f. Window Buttons and Window Title: `openspec/changes/add-window-applets/` (4/4 artifacts, 5/14 tasks,
->    2026-12-30). Upstream tags plus open upstream PRs as patches (Buttons PR #31, Title PR #41), not
->    the ciolansteen fork (recommended to the user, who asked; `/decide` is task 5.2). Installed by
->    default, not on the default panels.
+> f. Window Buttons and Window Title: dropped 2026-12-31 (user's choice), change archived unfinished
+>    (`openspec/changes/archive/2026-12-31-add-window-applets/`, 7/14, no spec synced). VM run found
+>    Window Buttons stuck on Breeze (wrong kwinrc group; desktop-look.md "Window Buttons and Window
+>    Title"). Package dirs kept, shelved: not on OBS, meta 0.6.0 doesn't require them.
 > g. Restoring a home from another distro leaves its desktop config: Garuda's plasmarc theme
 >    killed the Varanus splash, a store wallpaper plugin left a black desktop, `environment.d`
 >    set `BROWSER`, `EDITOR`, `TERM=xterm`. Worth a checklist note or a Varanus Setup check?
@@ -59,26 +59,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >    request open. User's call: ask the maintainers (draft offered), or wait.
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Should
 >    KWallet provide `org.freedesktop.secrets` on Varanus? Check kwallet.md.
-> In progress (2026-12-31): `openspec/changes/add-window-applets/`, 7/14. `df5ad94` pushed
->   `varanus-desktop-kde` 0.7.0, which requires both widgets, before OBS had either package (metas
->   not applied). Reverted 2026-12-31 (user's choice, option b): `desktop-kde/` is back at 0.6.0 on
->   `main`, so releases aren't blocked; `:Core` was building 0.7.0 then, and the push takes it back to
->   0.6.0. Task 3.1 is done locally (`build-out/desktop-kde/` holds 0.7.0 for 3.3) and is re-applied
->   before 4.1 by reverting the revert (`git log --oneline -- desktop-kde/`), with the metas applied first.
->   3.3 (VM) not run. Unverified: where Plasma puts `widgets-check.sh`'s test panel.
 > Vendor keys issue #9: Packman's key expires 2027-03-31 and both mirrors still serve it unchanged,
 >   so the daily run stays red until Packman extends it (then: refresh the key file, bump
 >   `varanus-firstboot`). User to say whether to shrink the 90-day window instead.
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions: 1. Check `:Core` built `varanus-desktop-kde` 0.6.0 again after the revert push
-> (`tools/obs-release status`, `tools/tw osc results home:johnny_swingdice:Varanus:Core -p varanus-desktop-kde`).
-> 2. add-window-applets 3.3: VM run with `MIRROR=1 LOCAL_RPMS="build-out/desktop-kde
-> build-out/applet-window-buttons6 build-out/plasma6-window-title-applet"` (stock Agama ISO), then the
-> user's checks in the VM (user action).
-> 3. Bumps g, j (a, c, e done).
+> Next actions: 1. Bumps g, j (a, c, e done; f dropped).
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
-> 4. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs

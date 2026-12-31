@@ -437,5 +437,21 @@ unless `qt6-declarative-tools` is a BuildRequires (it only comes with `libQt6Qml
 | `tests/desktop-kde-widgets/install-test.sh` (run line in its header) | 11 pass, 0 fail: 17 and 14 QML imports all installed, plugin libraries resolve |
 | `tests/varanus-desktop-kde/install-test.sh` with `varanus-desktop-kde` 0.7.0 and both local RPMs (task 3.1) | 162 pass, 0 fail: both widgets installed with the meta; a dry-run `zypper rm` of either removes only it and the meta; after a real `zypper rm plasma6-window-title-applet` (meta already gone) nothing requires it and a dry-run dup doesn't bring it back |
 
-Not yet tested: loading in a Plasma session, Klassy's buttons in the widget (task 3.3, with
-`tests/installer/widgets-check.sh`, run by `agama-vm-test.sh` at each login).
+In a Plasma session (task 3.3, 2026-12-31): `MIRROR=1 LOCAL_RPMS="build-out/installer
+build-out/desktop-kde build-out/applet-window-buttons6 build-out/plasma6-window-title-applet"
+tests/installer/agama-vm-test.sh` (stock Agama ISO, Secure Boot on, Plasma 6.8.4, KWin 6.8.4).
+Then by hand in the installed VM, with the widgets on a bottom panel and clicks sent from a uinput
+pointer in the guest (QEMU's monitor `mouse_move` reached no guest device under `-display gtk`).
+
+| Check (2026-12-31) | Result |
+| --- | --- |
+| `agama-vm-test.sh` | 272 pass, 2 fail. Both fails are Qt deprecation warnings (old-style `Connections` handlers, Window Buttons `main.qml:220`, `:225`) on each boot; `widgets-check.sh` now lists those as notes. Replayed on the run's journals: 0 errors |
+| Both widgets on a new top panel with Kate open | Plasma puts that panel over the left end of the default top bar; buttons and "Kate : Welcome" drawn |
+| Click on Window Buttons' close | Kate closes |
+| Window Title with Dolphin, Kate, then Dolphin active | Follows each: "Dolphin - Home", "Kate : Welcome", "Dolphin - Home"; "Default" (the activity) with no window |
+| Window Buttons settings | Decoration menu lists Breeze, Klassy, Plastik; Colors "Plasma Theme" |
+| Buttons in Klassy's style | **No: Breeze.** `decorationsmodel.cpp` reads the current decoration from kwinrc group `org.kde.kdecoration3`, but KWin keeps it in `org.kde.kdecoration2` (`kreadconfig6` in the session gives `org.kde.klassy`), so the widget always falls back to `org.kde.breeze`. Upstream PR #38 fixed this and was closed unmerged 2026-11-19 (upstream looks unmaintained) |
+
+Shelved 2026-12-31 (user's choice): the change is archived unfinished
+(`openspec/changes/archive/2026-12-31-add-window-applets/`), the meta doesn't require the
+widgets, and neither package is on OBS. A revival needs PR #38's kwinrc group fix.

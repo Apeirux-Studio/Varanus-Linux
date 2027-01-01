@@ -1,0 +1,7 @@
+-------------------------------------------------------------------
+Fri Jan  1 18:01:48 UTC 2027 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package plasmazones 3.7.0, for the tiling bake-off
+  (candidate A). Built offline from the seven archives upstream pins
+  (phosphor-libs, phosphor-engine-libs, phosphor-components,
+  phosphor-branding, phosphor-shader-packs, Luau, jsoncons).

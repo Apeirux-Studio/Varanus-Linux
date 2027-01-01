@@ -80,8 +80,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > 2027-01-02; a dispatch needs the user's OK). The 2027-01-01 13:58 run was red but ran on
 > 54d56fd, before the fix; locally `tools/vendor-keys-check` exits 3 (one WARN, Packman).
 > 2. Tiling bake-off: stage 1 for A without PlasmaZones and for C done 2027-01-01, 0 failures
-> each (tiling-desktop.md "Stage 1 results"). Next: PlasmaZones through `/new-package`, then A's
-> full run; compare gamescope nested with Plasma in the same VM. Stage 2 is the user's.
+> each (tiling-desktop.md "Stage 1 results"). `plasmazones/` 3.7.0 packaged and built locally
+> 2027-01-01 (0 rpmlint errors; RPM in `build-out/plasmazones/`), never installed or run, not on
+> OBS. Next: (a) add it to `tests/tiling/vm-bakeoff.sh` A (`gput` the local RPM,
+> `zypper in --allow-unsigned-rpm`; `plasmazones.service` wanted by
+> `kwin-noctalia-session.target`) and run A in full, with gamescope nested in Plasma too; ask
+> before starting it if the user is using the machine. (b) Then `obs/packages/plasmazones.meta.xml`
+> (subproject not decided: ask the user). Stage 2 is the user's.
 > 3. (user action) `sudo zypper dup` for `varanus-firstboot` 0.1.4.
 > Waiting: `openspec/changes/fix-kernel-version/`
 > (4/8): group 4 waits for CachyOS 7.4.1. Checked 2026-12-31 ~14:00 UTC:
@@ -1300,7 +1305,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] Tiling desktop for gaming (user, 2026-12-27): bake-off of KWin + PlasmaZones, Umbriel,
       cosmic-comp and Hyprland, each with Noctalia (docs/research/tiling-desktop.md). Source
       survey done; stage 1 (VM, `tests/tiling/vm-bakeoff.sh`) done for B (Umbriel), C and A
-      without PlasmaZones; A with PlasmaZones and the Hyprland control not yet; stages 2 (user)
+      without PlasmaZones; PlasmaZones packaged (`plasmazones/`, local build only); A with it and
+      the Hyprland control not yet; stages 2 (user)
       and 3 (hardware) not run
 - [ ] Own domain in front of the download.opensuse.org repo URLs
 - [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")

@@ -25,6 +25,7 @@ Varanus OS is an independent project and is not affiliated with or endorsed by o
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
 | `desktop-kde/` | `varanus-desktop-kde`: meta-package requiring the KDE Plasma desktop and its apps; `-settings` (KWallet, SDDM defaults) and `-look` (Varanus global theme, colors, panel layout) |
 | `klassy/` | `klassy` Plasma app style and window decoration, without its Qt 5 style |
+| `plasmazones/` | `plasmazones` window snapping, tiling and scrolling for KWin, for the tiling bake-off; not on OBS yet |
 | `plasma-panel-colorizer/` | `plasma-panel-colorizer` Plasma widget that styles panels (the top bar's pills), with its C++ plugin |
 | `applet-window-buttons6/` | `applet-window-buttons6` Window Buttons Plasma widget: the active window's buttons in a panel, with its QML plugin. Shelved 2026-12-31: not on OBS, not required by any package (`openspec/changes/archive/2026-12-31-add-window-applets/`) |
 | `plasma6-window-title-applet/` | `plasma6-window-title-applet` Window Title Plasma widget: the active window's title in a panel (noarch). Shelved 2026-12-31, as above |

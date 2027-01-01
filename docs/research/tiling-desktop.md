@@ -248,6 +248,26 @@ Design read from the sources and `tools/tw-pkg info`; the B parts ran as the res
   /org/freedesktop/portal/desktop org.freedesktop.portal.ScreenCast AvailableSourceTypes`
   and the same for Screenshot and FileChooser `version`.
 
+### PlasmaZones package (2027-01-01)
+`plasmazones/` 3.7.0, adapted from upstream's recipe (phosphorworks/packaging,
+`plasmazones/rpm`). Repro, local build (obs-build doesn't fetch assets itself): copy the
+directory to `build-out/pzsrc/plasmazones`, run
+`tools/tw /usr/lib/build/download_assets --noassetdir .` in it, then
+`tools/local-build build-out/pzsrc/plasmazones`.
+
+| Check | Result |
+|---|---|
+| `download_assets` with `#/<name>` fragments | 8 assets fetched, digests checked, files named by the fragment |
+| Offline build (`PHOSPHOR_DEPS_ARCHIVES`) | succeeds, about 7 min |
+| rpmlint | 0 errors (`unstripped-binary-or-object` warnings, as in local klassy builds) |
+| Private libraries | excluded from Provides and Requires |
+| Install, session, tiling | not run |
+
+From the source, not run: `plasmazones.service` is `WantedBy=plasma-workspace.target`, so
+session A must want it itself; the daemon marks the session not presentable while that
+target is inactive (`plasmazones/src/plasmaworkspace.cpp`), inferred to hold back OSDs only.
+Upstream also publishes `home:fuddlesworth/plasmazones` on OBS (not used).
+
 ## Stage 2: tiling feel (user)
 
 The user drives each candidate through the same tasks, in the VM or on a spare session:

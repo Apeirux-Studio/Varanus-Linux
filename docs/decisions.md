@@ -191,6 +191,9 @@ Reason: keeps this repo the only source of truth with the least moving parts.
 Exception (2026-12-05): kernel-cachyos fetches CachyOS's signed release tarball
 server-side instead of using `obs_scm` (see "Kernel"). Its spec and config overlay still
 live here.
+Exception (2027-01-01): `plasmazones` fetches its release tarball and the seven archives
+upstream pins through `#!RemoteAsset` (as xone), because upstream's CMake checks each
+archive against its SHA-256, which an `obs_scm` tarball would not match.
 
 ### Kernel: separate `kernel-cachyos` package
 It is built from CachyOS's kernel sources and config, adapted for openSUSE (SELinux,

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Filters for plasmazones. Each says why the finding is wrong for this package.
+
+# A System Settings page (KCM): its desktop file names the host, systemsettings, as
+# every KCM does. The page is optional; PlasmaZones' own settings app covers it.
+addFilter("desktopfile-without-binary .*kcm_plasmazones_.*systemsettings")

@@ -1,0 +1,9 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Bake-off candidate A (docs/research/tiling-desktop.md): KWin without plasmashell, Noctalia
+# as the shell. SDDM runs this from kwin-noctalia.desktop. KWin runs in the login session
+# and exits when bakeoff-session does. XDG_CURRENT_DESKTOP=KDE picks Noctalia's KDE
+# backend and the KDE portals.
+export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KWIN XDG_SESSION_TYPE=wayland
+export BAKEOFF_TARGET=kwin-noctalia-session.target
+exec /usr/bin/kwin_wayland --xwayland --exit-with-session=/usr/local/libexec/bakeoff-session

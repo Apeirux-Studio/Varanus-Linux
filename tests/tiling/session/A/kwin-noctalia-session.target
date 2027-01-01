@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Bake-off candidate A: the user services of a KWin session without plasmashell. Noctalia's
+# unit is its packaged /usr/share/noctalia/assets/noctalia.service; kded6 (Plasma's
+# modules) and the polkit agent are Plasma's own units. KWin hosts global shortcuts.
+[Unit]
+Description=KWin and Noctalia session (bake-off A)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target graphical-session.target xdg-desktop-autostart.target
+Wants=noctalia.service plasma-kded6.service plasma-polkit-agent.service
+After=graphical-session-pre.target
+Before=graphical-session.target xdg-desktop-autostart.target

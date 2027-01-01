@@ -1,0 +1,24 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Session helper for the tiling bake-off (docs/research/tiling-desktop.md, candidates A
+# and C). The compositor starts it once Wayland and Xwayland are up (KWin
+# --exit-with-session, cosmic-comp's command argument), with WAYLAND_DISPLAY and DISPLAY
+# set, and exits when it does. It hands that environment to the systemd user manager and
+# D-Bus activation, starts the session's user services ($BAKEOFF_TARGET, set by the
+# candidate's start script) and waits while that target runs. Stopping the target, or a
+# TERM from logind at logout, ends the session. XDG_SESSION_ID lets Noctalia, a user service
+# outside the login session, find that session (logind lock signal, brightness).
+target=${BAKEOFF_TARGET:?set by the start script}
+vars="WAYLAND_DISPLAY DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_SESSION_ID"
+# shellcheck disable=SC2086  # a word list
+dbus-update-activation-environment --systemd $vars
+stop() {
+  systemctl --user stop "$target" graphical-session.target
+  # shellcheck disable=SC2086
+  systemctl --user unset-environment $vars
+}
+trap stop EXIT
+trap 'exit 0' HUP INT TERM
+systemctl --user reset-failed
+systemctl --user start "$target"
+while systemctl --user -q is-active "$target"; do sleep 1; done

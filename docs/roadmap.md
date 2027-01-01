@@ -61,6 +61,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Decided
 >    2026-12-31 (user): KWallet stays off, documented in docs/user/passwords-and-kwallet.md
 >    (decisions.md "KWallet off by default", Revisited). The user turns it on for themselves.
+> l. Every kernel-cachyos install on a sudo-only system (root locked) prints `Failed to get root
+>    password hash`, `Failed to import /etc/uefi/certs/75B9F6A1.crt`, `%post ... scriptlet failed,
+>    exit status 255` (seen on the user's machine 2027-01-01, `zypper dup` to 7.4.0.5-1.3; Secure
+>    Boot off there, kernel installed, zypper exit 107, which our tools accept). Known and kept by
+>    decisions.md "kernel-cachyos MOK enrollment" (SUSE's cert-script unchanged; kernel-cachyos.md
+>    "--root-pw"). User's call later: skip the `--root-pw` import when root is locked (leave it to
+>    `varanus-secureboot`) so the warning goes, or keep it. Verify in a VM before changing.
 > Vendor keys issue #9: Packman's key expires 2027-03-31 and Packman's copy still has that date.
 >   Decided 2027-01-01 (user): a vendor key not yet renewed is a WARN until 30 days before expiry
 >   (`tools/vendor-keys-check --fail-days`, exit 3; the workflow keeps #9 open, run green; test
@@ -68,10 +75,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >   when Packman renews it (then: refresh the key file, bump `varanus-firstboot`).
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions (2027-01-01): 1. Check the first Vendor keys run after this handoff's push is green and
-> #9 names the Packman warning (`gh run list --workflow vendor-keys.yml`; scheduled ~14:00 UTC; a
-> dispatch needs the user's OK). 2. Tiling bake-off stage 1: A without PlasmaZones, then C (below,
-> "Next (2026-12-28"). 3. (user action) `sudo zypper dup` for `varanus-firstboot` 0.1.4.
+> Next actions (2027-01-01): 1. Check the first Vendor keys run after 14141d4 is green and #9 names
+> the Packman warning (`gh run list --workflow vendor-keys.yml`; next scheduled ~14:00 UTC
+> 2027-01-02; a dispatch needs the user's OK). The 2027-01-01 13:58 run was red but ran on
+> 54d56fd, before the fix; locally `tools/vendor-keys-check` exits 3 (one WARN, Packman).
+> 2. Tiling bake-off: stage 1 for A without PlasmaZones and for C done 2027-01-01, 0 failures
+> each (tiling-desktop.md "Stage 1 results"). Next: PlasmaZones through `/new-package`, then A's
+> full run; compare gamescope nested with Plasma in the same VM. Stage 2 is the user's.
+> 3. (user action) `sudo zypper dup` for `varanus-firstboot` 0.1.4.
 > Waiting: `openspec/changes/fix-kernel-version/`
 > (4/8): group 4 waits for CachyOS 7.4.1. Checked 2026-12-31 ~14:00 UTC:
 > newest tag still `cachyos-7.4.0-5`, no bump PR open, daily runs green. Upstream now sets pkgrel
@@ -93,9 +104,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Fixed in the user's home only: `.bashrc` Garuda line, Konsole profile, wallpaper, plasmarc
 > theme, `environment.d` (backups `*.garuda-bak`).
 > Next (2026-12-28, in the eighty-ninth session): 1. Tiling bake-off stage 1 (docs/research/tiling-desktop.md "Stage 1 results"): B passes
-> (4debcf9). Next: A without PlasmaZones (KWin + Noctalia, our session script), then C
-> (cosmic-comp). gamescope nested fails on lavapipe under Umbriel: compare with Plasma in the
-> same VM. PlasmaZones needs `/new-package` before A's full run. Stage 2 is the user's; stage 3
+> (4debcf9); A without PlasmaZones and C pass (2027-01-01, above). Stage 3
 > runs on the user's machine after the switch.
 > 2. `openspec/changes/fix-kernel-version/`: 4/8, group 4 waits for CachyOS 7.4.1 (still
 > `cachyos-7.4.0-5` at 2026-12-28 11:30 UTC; no bump PR open). A 7.4.0 re-tag before 7.4.1
@@ -1290,8 +1299,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] COSMIC edition, then other desktops
 - [ ] Tiling desktop for gaming (user, 2026-12-27): bake-off of KWin + PlasmaZones, Umbriel,
       cosmic-comp and Hyprland, each with Noctalia (docs/research/tiling-desktop.md). Source
-      survey done; stage 1 (VM, `tests/tiling/vm-bakeoff.sh`) done for B (Umbriel), A and C
-      not yet; stages 2 (user) and 3 (hardware) not run
+      survey done; stage 1 (VM, `tests/tiling/vm-bakeoff.sh`) done for B (Umbriel), C and A
+      without PlasmaZones; A with PlasmaZones and the Hyprland control not yet; stages 2 (user)
+      and 3 (hardware) not run
 - [ ] Own domain in front of the download.opensuse.org repo URLs
 - [ ] Live KDE Plasma ISO with Agama (decisions.md "ISO type")
 - [ ] (optional) Offline installer ISO that carries our packages as a repo on the medium. Not

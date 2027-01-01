@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Bake-off candidate C: the user services of a cosmic-comp session with Noctalia. Noctalia's
+# unit is its packaged /usr/share/noctalia/assets/noctalia.service. No polkit agent: whether
+# Noctalia's own polkit panel takes that role is a stage 1 check.
+[Unit]
+Description=cosmic-comp and Noctalia session (bake-off C)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target graphical-session.target xdg-desktop-autostart.target
+Wants=noctalia.service
+After=graphical-session-pre.target
+Before=graphical-session.target xdg-desktop-autostart.target

@@ -4,8 +4,9 @@ Goal (user, 2026-12-27): a tiling desktop as good for gaming as KWin, with niri-
 scrolling and the Noctalia shell, or a better shell if one turns up. If it needs new code,
 that is its own project, packaged into Varanus when done. Started from KineticWE (a KWin
 fork that does this). Nothing here is decided: see "Decision rule" at the end.
-Status: source survey done (below); stage 1 run for B on 2026-12-27 (0 failures, "Stage 1
-results"); A, C and the control not run; stages 2 and 3 not run.
+Status: source survey done (below); stage 1 run for B on 2026-12-27, for A (without
+PlasmaZones) and C on 2027-01-01, 0 failures each ("Stage 1 results"); A with PlasmaZones and
+the control not run; stages 2 and 3 not run.
 
 ## What exists (2026-12-27)
 
@@ -107,8 +108,7 @@ the bake-off finds a gap that no candidate fills).
 Base: the installed disk of the last `tests/installer/agama-vm-test.sh` run
 (`build-out/vm/agama-run/disk.qcow2`), one qcow2 overlay per candidate so the base stays
 unchanged. Install each candidate's packages with `zypper in` (Requires only, as on
-Varanus), then log in to its session from SDDM. A test script to write:
-`tests/tiling/vm-bakeoff.sh CANDIDATE`.
+Varanus), then log in to its session from SDDM. Test script: `tests/tiling/vm-bakeoff.sh CANDIDATE`.
 
 Checks per candidate:
 1. Packages: count and size added (`tools/tw-pkg plan`); nothing needed is only a
@@ -127,23 +127,39 @@ Checks per candidate:
 
 A VM can't show VRR, tearing, HDR or real direct scanout; those wait for stage 3.
 
-### Stage 1 results (2026-12-27)
-Run: `tests/tiling/vm-bakeoff.sh B` (about 15 min; `KEEP=1` leaves the VM up, `STEAM=0`
-skips Steam). Base: the Agama install of 2026-12-27 16:35 (kernel `7.4.0-1-cachyos`,
-Secure Boot on), `-vga std`, llvmpipe and lavapipe. Logs and screenshots:
-`build-out/vm/tiling-B/`. A and C wait for their session setup in the script.
+### Stage 1 results (2026-12-27, 2027-01-01)
+Run: `tests/tiling/vm-bakeoff.sh B|A|C` (about 10 to 15 min each; `KEEP=1` leaves the VM up,
+`STEAM=0` skips Steam). Base: B on the Agama install of 2026-12-27 16:35, A and C on the one of
+2026-12-31 (both kernel `7.4.0-1-cachyos`, Secure Boot on); `-vga std`, llvmpipe and lavapipe.
+Logs and screenshots: `build-out/vm/tiling-<candidate>/`. A ran without PlasmaZones (not
+packaged yet), so its windows float: it tests KWin plus Noctalia, not the tiling.
 
-| Check | B: Umbriel 1.1.0 + Noctalia 5.8.0 |
-|---|---|
-| 1. Packages | `umbriel noctalia`: 16 new packages, 86.4 MiB; nothing removed. Recommends left out: `xdg-desktop-portal-gnome`, `gnome-keyring`, `ddcutil`, `google-noto-fonts`, a terminal (kitty, alacritty or foot), a file manager (nautilus or nemo); none needed for these checks |
-| 2. Session | SDDM lists `umbriel.desktop`, Plasma's `plasmawayland.desktop` stays; autologin starts Umbriel (a user service), which starts Noctalia; logind `Desktop=Umbriel Type=wayland` |
-| 3. Protocols | layer-shell, tearing-control, color-manager, ext-workspace, screencopy and ext-image-copy-capture, both data-control, gamma-control, both foreign-toplevel, pointer-constraints, relative-pointer, ext-session-lock, content-type, presentation, xdg-decoration. Absent: fifo, commit-timing (as the source survey found), drm-syncobj (the VM's bochs DRM has no syncobj; real hardware is stage 3) |
-| 4. Noctalia | owns `org.freedesktop.Notifications` and the tray watcher; a D-Bus notification shows; launcher, control center and session menu (Lock, Log Out, Lock & Suspend, Reboot, Shut Down) open by `noctalia msg panel-open`; volume OSD; `loginctl lock-session` shows its lock screen and the password unlocks it |
-| 5. Apps | Dolphin (Qt), Zenity (GTK 4), XEyes (Xwayland), Brave and Steam (login window) run |
-| 6. Portals | `xdg-desktop-portal-umbriel` + `-gtk` (`umbriel-portals.conf`: `default=umbriel;gtk`); ScreenCast source types 3, Screenshot v2, FileChooser v4 |
-| 7. Games | vkcube windowed, and fullscreen by `umbriel msg window-toggle-fullscreen`. gamescope nested: vkcube segfaults in lavapipe ("Gamescope WSI: Failed to get Wayland objects"); not yet compared with Plasma in the same VM |
-| 8. Settings | KDE System Settings opens; which modules work there is for stage 2. `umbriel outputs`, `color`, `tearing` report state |
-| Core dumps | none from the session (the gamescope vkcube one is the test tool) |
+| Check | B: Umbriel 1.1.0 + Noctalia 5.8.0 | A: KWin 6.8.4 + Noctalia 5.8.0 | C: cosmic-comp 1.7.0 + Noctalia 5.8.0 |
+|---|---|---|---|
+| 1. Packages | `umbriel noctalia`: 16 new, 86.4 MiB | `noctalia`: 10 new, 72.7 MiB (KWin is on Varanus) | `cosmic-comp xdg-desktop-portal-cosmic noctalia`: 12 new, 164.1 MiB |
+| 2. Session | `umbriel.desktop` (packaged); Umbriel as a user service starts Noctalia; logind `Desktop=Umbriel` | ours: `kwin_wayland --xwayland --exit-with-session=bakeoff-session`; no plasmashell; logind `Desktop=KDE` | ours: `cosmic-comp bakeoff-session` (its command argument); no cosmic-session or cosmic-panel; autotile on; logind `Desktop=COSMIC` |
+| 3. Protocols | see below | layer-shell, tearing-control, color-manager, fifo, ext-data-control, pointer-constraints, relative-pointer, content-type, presentation, xdg-decoration, KDE virtual desktops | layer-shell, ext-workspace, ext-image-copy-capture, both data-control, ext-foreign-toplevel-list, pointer-constraints, relative-pointer, ext-session-lock, presentation, xdg-decoration |
+| 3. Absent | fifo, commit-timing, drm-syncobj | commit-timing, drm-syncobj, ext-workspace, screencopy and image-copy, wlr data-control, gamma-control, foreign-toplevel, ext-session-lock | tearing-control, color-manager, fifo, commit-timing, content-type, drm-syncobj, wlr screencopy, gamma-control, wlr foreign-toplevel |
+| 4. Noctalia | its own backend | KDE backend (`kde-vd=yes`) | generic ext-workspace (no COSMIC backend) |
+| 4. Notifications, tray | Noctalia owns both | Noctalia owns both | Noctalia owns both |
+| 4. Panels, OSD | launcher, control center, session menu, volume OSD | same | same |
+| 4. Lock | Noctalia's lock screen | KDE's (`kscreenlocker_greet`, run by KWin): KWin has no ext-session-lock | Noctalia's lock screen |
+| 5. Apps | Dolphin, Zenity (GTK 4), XEyes (Xwayland), Brave, Steam (login window) run | same | same |
+| 6. Portals | `-umbriel` + `-gtk`: ScreenCast source types 3, Screenshot v2, FileChooser v4 | `-kde` + `-gtk`: ScreenCast 7, Screenshot v2, FileChooser v4 | `-cosmic` + `-gtk`: ScreenCast 3, Screenshot v2, FileChooser v4 (without `-cosmic`: FileChooser only) |
+| 7. Games | vkcube windowed and fullscreen (`umbriel msg`) | vkcube windowed; fullscreen not scripted (no action CLI) | vkcube windowed; fullscreen not scripted |
+| 7. gamescope nested | vkcube segfaults in lavapipe ("Failed to get Wayland objects") | same as B | gamescope stops: lavapipe lacks `VK_KHR_present_wait` |
+| 8. Settings | KDE System Settings opens; `umbriel outputs`, `color`, `tearing` | KDE System Settings opens; `supportInformation` over D-Bus | KDE System Settings opens; COSMIC Settings not installed |
+| Core dumps | none from the session | none | none |
+
+B's protocols: layer-shell, tearing-control, color-manager, ext-workspace, screencopy and
+ext-image-copy-capture, both data-control, gamma-control, both foreign-toplevel,
+pointer-constraints, relative-pointer, ext-session-lock, content-type, presentation,
+xdg-decoration. Every candidate lacks drm-syncobj here (the VM's bochs DRM has no syncobj).
+A lacks commit-timing although KWin's source registers it; it may need a real DRM device
+(not checked). C's absent list matches the source survey. Recommends left out: B
+`xdg-desktop-portal-gnome`, `gnome-keyring`, `ddcutil`, `google-noto-fonts`, a terminal, a
+file manager; A and C `ddcutil`, `gnome-keyring` (Noctalia's). None are needed for these
+checks. Noctalia Requires `git` and `qalculate`, so they are in every count.
 
 Found on the way (each handled in the script):
 - openSUSE's SDDM takes the autologin user from `/etc/sysconfig/displaymanager`
@@ -157,6 +173,21 @@ Found on the way (each handled in the script):
   keep them on purpose.
 - Chromium (Brave) moves itself to its own `app-org.chromium.Chromium-*.scope`, out of the
   unit that started it.
+- (2027-01-01) Noctalia as a user service is outside the login session. Without
+  `XDG_SESSION_ID` in the user manager's environment it logs "logind session lock monitor
+  disabled", and `loginctl lock-session` locks nothing (seen on C). `start-umbriel` imports
+  the whole login environment, so B had it; `bakeoff-session` passes it.
+- (2027-01-01) Plasma's XDG autostart runs in A (`DesktopNames=KDE`) and partly in C: in A,
+  "Plasma Session Restore" reopened the Brave window of the last Plasma session (C skips it by
+  its condition); Varanus Setup, the Discover notifier and `xwaylandvideobridge` start in
+  both. On C a black window is tiled at login; KWin hides `xwaylandvideobridge`'s X11 window
+  and cosmic-comp doesn't, so it is likely that window (inferred, not checked).
+- (2027-01-01) Noctalia shows its setup wizard on the first start. Its "Anonymous Startup
+  Ping" is off there by default.
+- (2027-01-01) KWin 6.8.4 advertises ext-data-control. Noctalia's KDE page says clipboard
+  history doesn't work on KWin; that may be out of date (not tested).
+- (2027-01-01) The 2026-12-31 base has the Agama test's `varanus-local` repo, which no longer
+  refreshes: zypper exits 106 and the script accepts it.
 
 ### Script notes (2026-12-27)
 Design read from the sources and `tools/tw-pkg info`; the B parts ran as the results say.
@@ -185,12 +216,21 @@ Design read from the sources and `tools/tw-pkg info`; the B parts ran as the res
   then `XDG_CURRENT_DESKTOP` (contains "kde" or "plasma": the KDE backend)
   (`src/compositors/compositor_detect.cpp`). Noctalia Recommends `gnome-keyring`,
   `upower`, `power-profiles-daemon`, `ddcutil`.
-- KWin (A): no session file exists for KWin without plasmashell. Model: KineticWE's
-  `scripts/start-kineticwe.sh` starts the compositor with `--xwayland`, waits for its new
-  `wayland-*` socket, imports `WAYLAND_DISPLAY`/`DISPLAY`/`XDG_CURRENT_DESKTOP` into the
-  systemd user manager, then starts the shell. Set `XDG_CURRENT_DESKTOP=KDE`.
-  PlasmaZones isn't packaged yet: first run A without it (Noctalia on KWin), then again
-  once it's built (`/new-package`; its four Phosphor tarballs as sources).
+- A and C sessions (2027-01-01): `tests/tiling/session/`. The start script sets
+  `XDG_CURRENT_DESKTOP` (KDE, COSMIC) and `BAKEOFF_TARGET`, then runs the compositor, which
+  starts `bakeoff-session` once Xwayland is up and exits when it does (KWin
+  `--exit-with-session`; cosmic-comp runs its command argument, `src/lib.rs` "kiosk child",
+  epoch-1.7.0). `bakeoff-session` passes the session's environment to systemd and D-Bus and
+  starts the candidate's user target: Noctalia's packaged unit
+  (`/usr/share/noctalia/assets/noctalia.service`), plus Plasma's `plasma-kded6` and
+  `plasma-polkit-agent` for A. KWin hosts global shortcuts (no `plasma-kglobalaccel` unit
+  on Tumbleweed). Model: KineticWE's `scripts/start-kineticwe.sh`.
+  PlasmaZones isn't packaged yet: A ran without it; run A again once it's built
+  (`/new-package`; its four Phosphor tarballs as sources).
+- cosmic-comp (C): tiles when `~/.config/cosmic/com.system76.CosmicComp/v1/autotile` is
+  `true` (cosmic-config, what COSMIC Settings writes). Tumbleweed's package has no session
+  file or systemd units; upstream's `data/` has a launcher (`cosmic-service`) and units that
+  it doesn't install.
 - Noctalia on KWin is limited by design (Noctalia `docs/user/compositor-settings/kde.mdx`):
   no clipboard history, Noctalia screenshots, night light, keyboard-layout widget or
   Screen Time (KWin lacks data-control, screencopy, gamma-control, virtual-keyboard,

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[Desktop Entry]
+Type=Application
+Name=KWin + Noctalia (bake-off)
+Comment=KWin without plasmashell, Noctalia as the shell
+Exec=/usr/libexec/plasma-dbus-run-session-if-needed /usr/local/bin/start-kwin-noctalia
+TryExec=/usr/local/bin/start-kwin-noctalia
+DesktopNames=KDE

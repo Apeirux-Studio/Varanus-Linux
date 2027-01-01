@@ -1,0 +1,10 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Bake-off candidate C (docs/research/tiling-desktop.md): cosmic-comp without cosmic-session
+# or cosmic-panel, Noctalia as the shell. SDDM runs this from cosmic-noctalia.desktop.
+# cosmic-comp runs its command argument once Xwayland is up and exits when it does
+# (src/lib.rs "kiosk child", epoch-1.7.0). Noctalia has no COSMIC backend: it falls back to
+# ext-workspace (src/compositors/compositor_detect.cpp).
+export XDG_CURRENT_DESKTOP=COSMIC XDG_SESSION_DESKTOP=COSMIC XDG_SESSION_TYPE=wayland
+export BAKEOFF_TARGET=cosmic-noctalia-session.target
+exec /usr/bin/cosmic-comp /usr/local/libexec/bakeoff-session

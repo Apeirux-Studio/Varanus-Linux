@@ -4,8 +4,10 @@
 # candidate session on an overlay of the last Agama install's disk, log in to it through
 # SDDM autologin, and run the functional checks 1 to 8 of that note. Most checks are
 # reported as INFO (a VM can't judge them); PASS/FAIL only where the answer is clear.
-#   tests/tiling/vm-bakeoff.sh CANDIDATE      B (Umbriel + Noctalia); A, C, control and niri
-#                                             are listed but not written yet
+#   tests/tiling/vm-bakeoff.sh CANDIDATE      B (Umbriel + Noctalia), A (KWin + Noctalia, no
+#                                             plasmashell), C (cosmic-comp + Noctalia); A and C
+#                                             use our session files in tests/tiling/session/;
+#                                             control and niri are listed but not written yet
 # Env: KEEP=1 leaves the VM running at the end (ssh: PORT, key in the work dir);
 #   STEAM=0 skips Steam (its first start downloads about 300 MB); PORT (default 2224).
 # Base: build-out/vm/agama-run/{disk.qcow2,vars.bin,key} from tests/installer/agama-vm-test.sh
@@ -37,7 +39,11 @@ case $CAND in
   # Umbriel Recommends noctalia and xdg-desktop-portal-gnome; its portals.conf uses umbriel;gtk,
   # and -gtk is already on Varanus (varanus-desktop-kde), so -gnome is left out.
   B) PKGS="umbriel noctalia"; SESSION=umbriel.desktop; COMP=umbriel ;;
-  A|C|control|niri) echo "candidate $CAND: session setup not written yet (see the research note)"; exit 2 ;;
+  # KWin is on Varanus already (Plasma). No PlasmaZones yet: not packaged (research note).
+  A) PKGS="noctalia"; SESSION=kwin-noctalia.desktop; COMP=kwin_wayland ;;
+  # cosmic-comp's portal (Screenshot, ScreenCast), as B has xdg-desktop-portal-umbriel.
+  C) PKGS="cosmic-comp xdg-desktop-portal-cosmic noctalia"; SESSION=cosmic-noctalia.desktop; COMP=cosmic-comp ;;
+  control|niri) echo "candidate $CAND: session setup not written yet (see the research note)"; exit 2 ;;
   *) echo "usage: $0 B|A|C|control|niri"; exit 2 ;;
 esac
 
@@ -76,8 +82,13 @@ info "$PKGS: ${new:-0} new packages, ${size:-?} installed ($W/dry-run.log)"
 grep -qE 'packages? to remove|package to remove' "$W/dry-run.log" \
   && bad "the install would remove packages (Plasma must stay): $(grep -A3 'to remove' "$W/dry-run.log" | tr '\n' ' ')" \
   || ok "nothing removed: the session installs next to Plasma"
-g "zypper -n in $PKGS $TOOLS" > "$W/zypper-in.log" 2>&1 \
-  && ok "installed $PKGS (+ test tools)" || { bad "zypper in: $(tail -5 "$W/zypper-in.log" | tr '\n' ' ')"; exit 1; }
+# 106: a repo didn't refresh (the Agama test's varanus-local medium is gone); 107: a %post
+# failed; both still install.
+g "zypper -n in $PKGS $TOOLS" > "$W/zypper-in.log" 2>&1; rc=$?
+case $rc in
+  0|106|107) ok "installed $PKGS (+ test tools; zypper exit $rc)" ;;
+  *) bad "zypper in (exit $rc): $(tail -5 "$W/zypper-in.log" | tr '\n' ' ')"; exit 1 ;;
+esac
 # Recommends of the candidate's packages that Varanus leaves out: informational, but anything
 # the session needs must be in PKGS.
 # A rich dependency, "(a or b)", is listed as it stands.
@@ -86,7 +97,6 @@ missing=$(g "for p in $PKGS; do rpm -q --recommends \$p; done | sort -u |
 info "Recommends left out: ${missing:-none}"
 
 echo "== 2. session"
-g "test -f /usr/share/wayland-sessions/$SESSION" && ok "SDDM lists $SESSION" || bad "no /usr/share/wayland-sessions/$SESSION"
 g "ls /usr/share/wayland-sessions/plasma*.desktop" >/dev/null 2>&1 && ok "Plasma's session still listed" || bad "no plasma*.desktop session"
 case $CAND in
   B)
@@ -100,7 +110,29 @@ case $CAND in
     grep -q '^[0-9]*:autostart = \["noctalia"\]' "$W/config-lines.txt" \
       && ok "umbriel config starts noctalia" || bad "umbriel config: $(tr '\n' ' ' < "$W/config-lines.txt")"
     ;;
+  A|C)
+    # No session exists for KWin without plasmashell, or cosmic-comp without cosmic-session:
+    # ours, from tests/tiling/session/ (under /usr/local in the guest; a package would use
+    # /usr). Noctalia's user unit is shipped as an asset only: enabled here for the session.
+    d=tests/tiling/session/$CAND
+    start=$(basename "$d"/start-*); target=$(basename "$d"/*.target)
+    gput tests/tiling/session/bakeoff-session "$d"/*
+    g "install -D -m 755 /root/$start /usr/local/bin/$start &&
+       install -D -m 755 /root/bakeoff-session /usr/local/libexec/bakeoff-session &&
+       install -D -m 644 /root/$target /etc/systemd/user/$target &&
+       install -D -m 644 /usr/share/noctalia/assets/noctalia.service /etc/systemd/user/noctalia.service &&
+       install -D -m 644 /root/$SESSION /usr/share/wayland-sessions/$SESSION" \
+      && ok "session $CAND files installed" || bad "installing the session $CAND files"
+    # cosmic-comp tiles only when asked (cosmic-config key, as COSMIC Settings writes it).
+    if [ "$CAND" = C ]; then
+      c=~$USERNAME/.config/cosmic
+      g "install -d -o $USERNAME -g users $c $c/com.system76.CosmicComp $c/com.system76.CosmicComp/v1 &&
+         echo true > $c/com.system76.CosmicComp/v1/autotile && chown $USERNAME:users $c/com.system76.CosmicComp/v1/autotile" \
+        && ok "cosmic-comp autotile on" || bad "writing cosmic-comp's autotile key"
+    fi
+    ;;
 esac
+g "test -f /usr/share/wayland-sessions/$SESSION" && ok "SDDM lists $SESSION" || bad "no /usr/share/wayland-sessions/$SESSION"
 # openSUSE's SDDM takes the autologin user from sysconfig (DISPLAYMANAGER_AUTOLOGIN; empty there
 # turns autologin off whatever sddm.conf says), the session from sddm.conf (2026-12-27).
 g "sed -i 's/^DISPLAYMANAGER_AUTOLOGIN=.*/DISPLAYMANAGER_AUTOLOGIN=\"$USERNAME\"/' /etc/sysconfig/displaymanager"
@@ -202,17 +234,29 @@ sid=$(g "loginctl list-sessions --no-legend | awk '\$3 == \"$USERNAME\" && \$0 ~
 g "loginctl lock-session $sid"; sleep 4; png locked
 g "loginctl show-session $sid -p LockedHint" > "$W/lockedhint.txt" 2>&1
 info "after lock-session: $(cat "$W/lockedhint.txt") (screen in locked.png)"
-typetext "$USERPW"; keys ret; sleep 4; png unlocked
-grep -qx LockedHint=no <<<"$(g "loginctl show-session $sid -p LockedHint")" \
-  && ok "lock screen from logind's lock-session; unlocked with the password" \
-  || bad "after typing the password: $(g "loginctl show-session $sid -p LockedHint") (unlocked.png)"
+info "lock screen processes: $(g "pgrep -a -u $USERNAME -f 'kscreenlocker|noctalia' | awk '{print \$2}' | xargs -n1 basename" 2>/dev/null | sort -u | tr '\n' ' ')"
+if grep -qx LockedHint=yes "$W/lockedhint.txt"; then
+  typetext "$USERPW"; keys ret; sleep 4; png unlocked
+  grep -qx LockedHint=no <<<"$(g "loginctl show-session $sid -p LockedHint")" \
+    && ok "lock screen from logind's lock-session; unlocked with the password" \
+    || bad "after typing the password: $(g "loginctl show-session $sid -p LockedHint") (unlocked.png)"
+else
+  bad "logind's lock-session locked nothing (locked.png; noctalia: $(g "journalctl -b --no-pager -o cat _UID=\$(id -u $USERNAME) | grep -m1 'session lock monitor'" 2>/dev/null))"
+fi
 
 echo "== 5. apps"
+# A Brave restored by Plasma's session restore (XDG autostart, runs in KDE sessions) would take
+# the new window and exit ("Opening in existing browser session").
+g "pkill -u $USERNAME -f /opt/brave" 2>/dev/null && sleep 3
 app dolphin dolphin; app zenity zenity --info --text=GTK4; app xeyes xeyes; app brave brave-browser
 sleep 25
 for a in dolphin zenity xeyes brave; do alive $a && ok "$a still running after 25 s" || bad "$a exited: $(g "journalctl -b --no-pager -n 5 _SYSTEMD_USER_UNIT=bakeoff-$a.service" 2>&1 | tr '\n' ' ')"; done
 info "windows: $(windows | tr '\n' ' ')"
-case $CAND in B) grep -qi '^xeyes (X11)' <<<"$(windows)" && ok "xeyes runs through Xwayland" || bad "xeyes not an Xwayland window" ;; esac
+case $CAND in
+  B) grep -qi '^xeyes (X11)' <<<"$(windows)" && ok "xeyes runs through Xwayland" || bad "xeyes not an Xwayland window" ;;
+  A|C) g "pgrep -u $USERNAME -x Xwayland" >/dev/null && ok "Xwayland running (no window list CLI; xeyes alive above)" \
+       || bad "no Xwayland process" ;;
+esac
 png apps
 for a in dolphin zenity xeyes brave; do stop_app $a; done
 g "pkill -u $USERNAME -f /opt/brave" 2>/dev/null   # Chromium moves itself to its own scope
@@ -245,6 +289,7 @@ case $CAND in B)
   in_s "umbriel msg window-toggle-fullscreen" >/dev/null 2>&1; sleep 3; png vkcube-fullscreen
   grep -q '^vkcube.*(fullscreen)' <<<"$(windows)" && ok "vkcube fullscreen (compositor action)" \
     || bad "vkcube not fullscreen: $(windows | tr '\n' ' ')" ;;
+  A|C) info "vkcube fullscreen: not scripted on $COMP (no action CLI; stage 2 checks it by hand)" ;;
 esac
 stop_app vkcube
 if g "command -v gamescope" >/dev/null 2>&1; then
@@ -257,6 +302,10 @@ echo "== 8. settings"
 case $CAND in B)
   for q in outputs color tearing; do in_s "umbriel $q" > "$W/umbriel-$q.txt" 2>&1; done
   info "umbriel outputs, color, tearing: $W/umbriel-*.txt" ;;
+  A)
+    in_s "busctl --user call org.kde.KWin /KWin org.kde.KWin supportInformation" > "$W/kwin-support.txt" 2>&1
+    info "KWin support information: $W/kwin-support.txt" ;;
+  C) info "COSMIC Settings not installed (cosmic-settings pulls most of COSMIC): $(g "rpm -q --whatrequires cosmic-comp" 2>&1 | head -3 | tr '\n' ' ')" ;;
 esac
 app systemsettings systemsettings; sleep 15
 alive systemsettings && info "KDE System Settings opens (systemsettings.png): which modules work is stage 2" \

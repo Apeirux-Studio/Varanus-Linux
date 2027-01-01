@@ -65,18 +65,22 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 >   Decided 2027-01-01 (user): a vendor key not yet renewed is a WARN until 30 days before expiry
 >   (`tools/vendor-keys-check --fail-days`, exit 3; the workflow keeps #9 open, run green; test
 >   25 pass; decisions.md "Vendor repos", Changed 2027-01-01). Runs red again from 2027-03-01, or
->   when Packman renews it (then: refresh the key file, bump `varanus-firstboot`). Needs a push.
+>   when Packman renews it (then: refresh the key file, bump `varanus-firstboot`).
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
-> Next actions: 1. `openspec/changes/fix-kernel-version/`
-> (4/8): check whether CachyOS 7.4.1 is out; group 4 waits for it. Checked 2026-12-31 ~14:00 UTC:
+> Next actions (2027-01-01): 1. Check the first Vendor keys run after this handoff's push is green and
+> #9 names the Packman warning (`gh run list --workflow vendor-keys.yml`; scheduled ~14:00 UTC; a
+> dispatch needs the user's OK). 2. Tiling bake-off stage 1: A without PlasmaZones, then C (below,
+> "Next (2026-12-28"). 3. (user action) `sudo zypper dup` for `varanus-firstboot` 0.1.4.
+> Waiting: `openspec/changes/fix-kernel-version/`
+> (4/8): group 4 waits for CachyOS 7.4.1. Checked 2026-12-31 ~14:00 UTC:
 > newest tag still `cachyos-7.4.0-5`, no bump PR open, daily runs green. Upstream now sets pkgrel
 > one above the tag release (`_tagrel=5`, `pkgrel=6`, linux-cachyos b98f8d1b), so
 > `tools/kernel-bump` gives `review=tag release 5 differs from pkgrel 6`. Harmless while
 > `changed=0`, but while the offset lasts every same-series bump opens a PR instead of going to
 > `main`. Decide after 7.4.1 whether to accept pkgrel = tag release + 1.
 > Firstboot 0.1.4 needs an update on the user's machine (host has 0.1.3; `:Release` has 0.1.4).
-> 2. Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
+> Before a release run, check `tools/obs-release status` (the 2026-12-29 21:32 run
 > missed desktop-kde 0.6.0, not yet built then).
 > Drift: baseline entry re-pointed to `python313-backports.zstd` (7a2ec1b, 2026-12-29; review 0, stale 0).
 > `tests/varanus-desktop-kde/install-test.sh` was broken by `varanus-base` 0.10.0 (needs

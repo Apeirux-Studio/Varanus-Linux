@@ -519,6 +519,12 @@ made daily by the user's choice so a Brave dependency drift is caught sooner) fa
 "Vendor keys" issue open, when a repo is signed by a key we don't ship, the vendor publishes a
 key we don't ship, a shipped key expires within 90 days, or the vendor's `.repo` file differs
 from our copy. The fix is a new key file and pin, a `varanus-installer` bump and an ISO rebuild.
+Changed 2027-01-01 (user's choice): a vendor key whose vendor hasn't renewed it yet is a warning
+until 30 days before it expires: the issue stays open and names it, the run stays green. It
+fails once the vendor's copy has a later expiry, or from 30 days before. Our own OBS key still
+fails at 90 days. Reason: from 2026-12-31 Packman's key (expires 2027-03-31) kept the run red
+every day over something only Packman can fix. Alternatives: shrink the window to 30 days for
+every key (our OBS key needs more lead time), or leave the run red.
 Adding a vendor is a folder, its URLs in the tool, and the drift tool's allow-list.
 Reason: a pinned key from the ISO is checked against something not served by the vendor's
 own server, and a check that runs without an ISO rebuild catches rotations before old ISOs

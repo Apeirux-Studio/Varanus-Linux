@@ -15,7 +15,9 @@ check fails when:
   - the repo's repomd.xml is signed by a key we don't ship, or its signature doesn't verify;
   - the vendor's published key file has a key we don't ship (a rotation is coming);
   - a shipped key (or one of its signing subkeys) is revoked, expired or expires within
-    --days (default 90);
+    --days (default 90). A vendor key that the vendor's published copy hasn't renewed yet
+    is a warning, not a failure, until --fail-days (default 30) before it expires: only
+    the vendor can renew it, and the check fails once it does (refresh the file) or then;
   - where the vendor publishes a .repo file: it differs from our copy, byte for byte.
 A failure means a new key file and pin (or .repo copy) and a package bump: varanus-installer
 and an ISO rebuild for installer/, varanus-firstboot for firstboot/.
@@ -42,8 +44,10 @@ and for a new key also the profile pins and an ISO rebuild.
 A vendor's published key URL, and its .repo URL or repo URL, are in VENDORS below; a folder
 not listed there fails. Folder names must be unique across the --dir folders.
 Keys are compared by fingerprint, not bytes: vendors re-export keys with other line ends.
-Prints one line per finding ("FAIL vendor: ...") and per vendor ("ok vendor"); exits 1 on any
-failure. --report writes the same as Markdown (for the workflow's step summary).
+Prints one line per finding ("FAIL vendor: ...", "WARN vendor: ...") and per vendor with no
+failure ("ok vendor"); exits 1 on any failure, 3 on warnings alone (2 is argparse's usage
+error), 0 on none. --report writes the same as Markdown (for the workflow's step summary and
+issue).
 """
 import argparse
 import datetime
@@ -150,9 +154,11 @@ def baseurl(repo_text):
     return m.group(1).replace("$basearch", BASEARCH).rstrip("/")
 
 
-def check_expiry(alias, shipped, published_exp, days, now, fail):
+def check_expiry(alias, shipped, published_exp, days, now, fail, warn=None, fail_days=None):
     """Revocation and expiry within days of each shipped key {fpr: (file, key)} and its
-    signing subkeys; published_exp is {fpr: expiry} of the vendor's copy, for the hint."""
+    signing subkeys; published_exp is {fpr: expiry} of the vendor's copy, for the hint.
+    With warn and fail_days (vendor keys): a primary key the vendor's copy hasn't renewed
+    is a warning until fail_days before it expires."""
     limit = now + days * 86400
     for fpr, (_, k) in sorted(shipped.items()):
         if k["validity"] == "r":
@@ -164,8 +170,14 @@ def check_expiry(alias, shipped, published_exp, days, now, fail):
                                          or published_exp[fpr] > k["expires"]):
                 later = day(published_exp[fpr]) if published_exp[fpr] else "never"
                 hint = f"; the vendor's copy expires {later}: refresh the key file"
-            fail(alias, f"shipped key {fpr} {state} {day(k['expires'])} "
-                        f"(within {days} days){hint}")
+            msg = f"shipped key {fpr} {state} {day(k['expires'])} (within {days} days)"
+            fail_from = k["expires"] - (fail_days or 0) * 86400
+            if (warn and fail_days is not None and not hint and state == "expires"
+                    and fpr in published_exp and now < fail_from):
+                warn(alias, f"{msg}; the vendor hasn't renewed it yet, so this fails from "
+                            f"{day(fail_from)} ({fail_days} days before)")
+            else:
+                fail(alias, msg + hint)
         for s in k["subs"]:
             if "s" not in s["caps"] or s["validity"] in ("r", "e"):
                 continue
@@ -426,7 +438,8 @@ def check_vendor(folder, days, now, fail, opts):
                 fail(alias, f"{urls['keys']} has key {k['fpr']}, which we don't ship")
         published_exp = {k["fpr"]: k["expires"] for k in published}
 
-        check_expiry(alias, shipped, published_exp, days, now, fail)
+        check_expiry(alias, shipped, published_exp, days, now, fail, opts.warn,
+                     opts.fail_days)
 
         # The vendor's published .repo file, byte for byte, where it publishes one; the
         # repo whose signature is checked comes from our copy then, else from VENDORS.
@@ -460,7 +473,10 @@ def main():
                     help="a folder of vendor folders; repeatable (default "
                          "installer/vendor-repos and firstboot/vendor-repos)")
     ap.add_argument("--days", type=int, default=90,
-                    help="fail on a shipped key that expires within this many days")
+                    help="report a shipped key that expires within this many days")
+    ap.add_argument("--fail-days", type=int, default=30,
+                    help="a vendor key the vendor hasn't renewed is a warning until this "
+                         "many days before it expires (our own keys fail at --days)")
     ap.add_argument("--report", type=Path, help="also write the findings as Markdown")
     ap.add_argument("--own", action="append", default=[], metavar="NAME=FILE",
                     help="check FILE in place of the key file of OWN_KEYS[NAME]; repeatable")
@@ -482,10 +498,17 @@ def main():
     dirs = a.dir or VENDOR_DIRS
     now = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
     failures = []
+    warnings = []
 
     def fail(alias, msg):
         failures.append((alias, msg))
         print(f"FAIL {alias}: {msg}", flush=True)
+
+    def warn(alias, msg):
+        warnings.append((alias, msg))
+        print(f"WARN {alias}: {msg}", flush=True)
+
+    a.warn = warn
 
     folders = []
     for d in dirs:
@@ -519,8 +542,9 @@ def main():
 
     if a.report:
         lines = ["## Vendor keys", ""]
+        lines += [f"- **{al}**: {m}" for al, m in failures]
+        lines += [f"- **{al}** (warning): {m}" for al, m in warnings]
         if failures:
-            lines += [f"- **{al}**: {m}" for al, m in failures]
             lines += ["", "Fix: update the vendor's folder (key file, `fingerprints`, `.repo` "
                       "copy). In `installer/vendor-repos/`: bump `varanus-installer`, rebuild "
                       "the ISO. A Tumbleweed dependency of a vendor app: add it to the marker's "
@@ -529,13 +553,17 @@ def main():
                       "For `varanus-repos` (our OBS key): refresh the key file in `repos/`, "
                       "bump `varanus-repos`; a new key also needs the pins in "
                       "`installer/profile.json` and an ISO rebuild."]
+        elif warnings:
+            lines += ["", "Nothing to do yet: only the vendor can renew its key. The check "
+                      "fails when the vendor's copy has a later expiry (then refresh the key "
+                      "file) or on the date given."]
         else:
             lines += [f"All {len(folders)} vendor repos match what their vendors publish, "
                       f"our OBS key matches what OBS publishes, every vendor app's marker "
                       f"requires its Tumbleweed dependencies; "
                       f"no shipped key expires within {a.days} days."]
         a.report.write_text("\n".join(lines) + "\n")
-    return 1 if failures else 0
+    return 1 if failures else 3 if warnings else 0
 
 
 if __name__ == "__main__":

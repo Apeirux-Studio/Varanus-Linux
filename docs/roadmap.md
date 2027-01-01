@@ -61,9 +61,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > j. `gh auth login` saved its token in plain text: no Secret Service on the session. Decided
 >    2026-12-31 (user): KWallet stays off, documented in docs/user/passwords-and-kwallet.md
 >    (decisions.md "KWallet off by default", Revisited). The user turns it on for themselves.
-> Vendor keys issue #9: Packman's key expires 2027-03-31 and both mirrors still serve it unchanged,
->   so the daily run stays red until Packman extends it (then: refresh the key file, bump
->   `varanus-firstboot`). User to say whether to shrink the 90-day window instead.
+> Vendor keys issue #9: Packman's key expires 2027-03-31 and Packman's copy still has that date.
+>   Decided 2027-01-01 (user): a vendor key not yet renewed is a WARN until 30 days before expiry
+>   (`tools/vendor-keys-check --fail-days`, exit 3; the workflow keeps #9 open, run green; test
+>   25 pass; decisions.md "Vendor repos", Changed 2027-01-01). Runs red again from 2027-03-01, or
+>   when Packman renews it (then: refresh the key file, bump `varanus-firstboot`). Needs a push.
 > add-timezone-offer shipped and archived 2026-12-31 (spec `system-time-zone`; bump d above).
 > No VM is running.
 > Next actions: 1. `openspec/changes/fix-kernel-version/`

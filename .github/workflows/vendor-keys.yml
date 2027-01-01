@@ -8,6 +8,8 @@
 # (add-release-package design D6): pin, rpm file name, the profile's pins, what OBS publishes,
 # expiry, and that it signs the Core, Gaming and Kernel repos.
 # - A finding: open the "Vendor keys" issue, or update its body when the findings changed.
+#   The run stays red on a failure, green on warnings alone (the tool's exit 3: a vendor key
+#   expiring that only the vendor can renew, until 30 days before it expires).
 # - Nothing left: close the issue.
 # Idempotent: with no change upstream, it does nothing. The fix for a finding: new key file
 # and pin (or .repo copy), then a varanus-installer bump and an ISO rebuild, or a
@@ -68,5 +70,6 @@ jobs:
           else
             echo "Issue #$num is up to date."
           fi
-          # Keep the run red while a finding is open, so it shows in the Actions list.
-          exit 1
+          # Keep the run red while a failure is open, so it shows in the Actions list;
+          # warnings alone (exit 3) wait on the vendor and stay in the issue only.
+          [ "$RC" = 3 ] || exit 1

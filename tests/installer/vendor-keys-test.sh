@@ -10,8 +10,10 @@
 # Brave's Tumbleweed dependencies (retry-vendor-install task 2.2): the shipped marker in
 # patterns/patterns-varanus.spec passes (live, in the first case), and offline cases fail
 # when the newest brave-browser names a package the marker lacks.
-# Packman's key expires 2027-03-31: from 2026-12-31 on, the first case fails until Packman
-# extends the key and firstboot/vendor-repos/packman/ has the refreshed key file.
+# A vendor key the vendor hasn't renewed is a warning (exit 3) until --fail-days (30) before
+# it expires; our OBS key fails at --days. Packman's key expires 2027-03-31: the shipped
+# cases accept exit 3 from 2026-12-31, and fail from 2027-03-01 until Packman extends the
+# key and firstboot/vendor-repos/packman/ has the refreshed key file.
 #   tests/installer/vendor-keys-test.sh
 set -uo pipefail
 
@@ -26,14 +28,15 @@ pass=0 fail=0
 ok() { echo "PASS: $*"; pass=$((pass + 1)); }
 bad() { echo "FAIL: $*"; fail=$((fail + 1)); }
 
-# run NAME WANT_EXIT PATTERN ARGS...: the tool exits WANT_EXIT and its output matches PATTERN.
+# run NAME WANT_EXIT PATTERN ARGS...: the tool exits WANT_EXIT (one code, or codes as a|b) and
+# its output matches PATTERN.
 run() {
   local name=$1 want=$2 pat=$3 out rc
   shift 3
   out=$("$tool" "$@" 2>&1)
   rc=$?
   printf '%s\n' "$out" | sed 's/^/    /'
-  if [ "$rc" -ne "$want" ]; then
+  if ! [[ $rc =~ ^($want)$ ]]; then
     bad "$name: exit $rc, wanted $want"
   elif ! grep -qE -- "$pat" <<<"$out"; then
     bad "$name: output lacks /$pat/"
@@ -44,20 +47,24 @@ run() {
 
 fresh() { rm -rf "$work/v"; cp -R "$src" "$work/v"; }
 
-run "shipped folders pass: brave-browser" 0 '^ok brave-browser$'
-run "shipped folders pass: packman" 0 '^ok packman$'
-run "shipped folders pass: nvidia" 0 '^ok nvidia$'
-run "our OBS key passes: varanus-repos" 0 '^ok varanus-repos$'
+run "shipped folders pass: brave-browser" "0|3" '^ok brave-browser$'
+run "shipped folders pass: packman" "0|3" '^ok packman$'
+run "shipped folders pass: nvidia" "0|3" '^ok nvidia$'
+run "our OBS key passes: varanus-repos" "0|3" '^ok varanus-repos$'
 
-# Packman's F887...1AFB expires 2027-03-31, within 120 days of 2026-12-22.
-run "120-day window names Packman's key" 1 \
-  'FAIL packman: shipped key F8875B880D518B6B8C530D1345A1D0671ABD1AFB expires 2027-03-31' \
-  --days 120
+# Packman's F887...1AFB expires 2027-03-31, within 120 days of 2026-12-22. Packman's copy
+# has the same expiry: a warning while outside --fail-days, a failure inside it.
+run "120-day window: Packman's unrenewed key warns" 3 \
+  "WARN packman: shipped key F8875B880D518B6B8C530D1345A1D0671ABD1AFB expires 2027-03-31 \\(within 120 days\\); the vendor hasn't renewed it yet, so this fails from 2027-03-31 \\(0 days before\\)" \
+  --days 120 --fail-days 0
+run "120-day window: Packman's key inside --fail-days fails" 1 \
+  '^FAIL packman: shipped key F8875B880D518B6B8C530D1345A1D0671ABD1AFB expires 2027-03-31 \(within 120 days\)$' \
+  --days 120 --fail-days 120
 
 # DBF1...8257 expires 2032-12-24; 3000 days from 2026-12 reach past it.
 run "90-day window moved past a key's expiry" 1 \
   'FAIL brave-browser: shipped key DBF1A116C220B8C7164F98230686B78420038257 expires 2032-' \
-  --days 3000
+  --days 3000 --fail-days 3000
 
 fresh
 rm "$work/v/brave-browser/keys/DBF1A116C220B8C7164F98230686B78420038257.asc"
@@ -88,7 +95,8 @@ run "NVIDIA key file removed: pin without a key file" 1 \
   'FAIL nvidia: pinned key 2FB03195DECD49492BD1C17AB1D0D788DB27FD5A has no key file' \
   --dir "$work/fb"
 
-# Our OBS key 0D98...0948 expires 2029-02-10; 3000 days reach past it.
+# Our OBS key 0D98...0948 expires 2029-02-10; 3000 days reach past it. --fail-days (default
+# 30) doesn't apply to it: it fails at --days.
 run "90-day window moved past our OBS key's expiry" 1 \
   'FAIL varanus-repos: shipped key 0D985E0046888A1368D57B7092F2ED99017F0948 expires 2029-02-10' \
   --days 3000
